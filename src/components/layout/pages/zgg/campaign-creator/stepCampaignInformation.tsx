@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,7 +9,6 @@ import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@
 import { Edit2Icon, PlusIcon, TrashIcon } from "lucide-react";
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
 import { CountryLanguageDrawer } from "./drawer";
-import { getCountryNamesByIds, getLanguageNamesByIds, getAppOptions, getGameOptions } from '@/lib/gg-constants';
 import { useKeys } from "@/providers/keys-provider";
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -32,11 +31,11 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
         fullCampaignName: initialData?.fullCampaignName || "",
         appsflyer: initialData?.appsflyer || false,
     });
-    
+
     const { keys, setKeys } = useKeys();
     const userInfo = keys.userInfo;
     const workspace = keys.workspace;
-    const games = (keys?.games ?? []).map(game => ({ label: game.appName, value: game.appNameID }));
+    // const games = (keys?.games ?? []).map(game => ({ label: game.appName, value: game.appNameID }));
     const getStoreIdFromUrl = (url: string, platform: string) => {
         if (platform === 'iOS') {
             const match = url.match(/id(\d+)/);
@@ -47,21 +46,17 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
         }
         return "";
     };
-    const apps = (keys?.apps ?? []).map(app => ({
-        label: app.name,
-        id_app: app.appCode,
-        value: getStoreIdFromUrl(app.storeUrl, app.platform),
-        platform: app.platform,
-        icon_app: app.logoUrl,
-    })) || [];
     const userManageGames = userInfo?.permission?.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
-    const filteredGames = games.filter(game => userManageGames?.includes(game.value)).map(game => ({ label: game.value + " - " + game.label, value: game.value }));
-    // State for app options from cache
-    const [appOptions, setAppOptions] = useState<Array<{ label: string, value: string, packageName?: string, platform?: string, icon_app?: string }>>([]);
+    // const filteredGames = games.filter(game => userManageGames?.includes(game.value)).map(game => ({ label: game.value + " - " + game.label, value: game.value }));
 
     // State for game options from cache
     const [gameOptions, setGameOptions] = useState<Array<{ label: string, value: string }>>([]);
     const [filteredGameOptions, setFilteredGameOptions] = useState<Array<{ label: string, value: string }>>([]);
+    const [filteredApps, setFilteredApps] = useState<Array<{ label: string, id_app: string, value: string, platform: string, icon_app: string }>>([]);
+    const gameSearchInputRef = useRef<HTMLInputElement>(null);
+    const appSearchInputRef = useRef<HTMLInputElement>(null);
+    const [gameSearchValue, setGameSearchValue] = useState("");
+    const [appSearchValue, setAppSearchValue] = useState("");
 
     const productOptions = [
         { label: "ZingPlay Sea", value: "S|097" },
@@ -72,27 +67,36 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
         { label: "BCO", value: "T|698" },
     ];
 
-    // Load app options from cache
+    const [apps, setApps] = useState<Array<{ label: string, id_app: string, value: string, platform: string, icon_app: string }>>([]);
+    const [games, setGames] = useState<Array<{ label: string, value: string }>>([]);
+    const [filteredGames, setFilteredGames] = useState<Array<{ label: string, value: string }>>([]);
     React.useEffect(() => {
-        const loadAppOptions = () => {
-            try {
-                const apps = getAppOptions();
-                if (apps.length > 0) {
-                    setAppOptions(apps);
-                }
-            } catch (error) {
-                console.error('Failed to load app options from constants:', error);
-            }
-        };
+        setGames((keys?.games ?? []).map(game => ({ label: game.appName, value: game.appNameID })));
+    }, [keys?.games]);
+    React.useEffect(() => {
+        setApps((keys?.apps ?? []).map(app => ({
+            label: app.name,
+            id_app: app.appCode,
+            value: getStoreIdFromUrl(app.storeUrl, app.platform),
+            platform: app.platform,
+            icon_app: app.logoUrl,
+        })) || []);
+    }, [keys?.apps]);
 
-        loadAppOptions();
-    }, []);
+    React.useEffect(() => {
+        setFilteredGames(games.filter(game => userManageGames?.includes(game.value)).map(game => ({ label: game.value + " - " + game.label, value: game.value })));
+    }, [games, userManageGames]);
 
     // Load game options from cache
     React.useEffect(() => {
         // setFilteredGameOptions(games); // Initialize filtered games with all games
         setFilteredGameOptions(filteredGames);
-    }, []);
+    }, [filteredGames]);
+
+    // Load app options from cache
+    React.useEffect(() => {
+        setFilteredApps(apps);
+    }, [apps]);
 
     // Update fullCampaignName when initialData changes or when component mounts
     React.useEffect(() => {
@@ -202,28 +206,6 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
 
     return (
         <div className="space-y-6">
-            {/* <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Badge variant="default" className="w-fit text-lg">
-                    {formData.fullCampaignName || "N/A"}
-                </Badge>
-            </div> */}
-
-            {/* <div>
-                <Label htmlFor="campaign-name" className={isFieldError("Campaign name") ? "text-red-500" : ""}>
-                    Custom Name {isFieldError("Campaign name") && <span className="text-red-500">*</span>}
-                </Label>
-                <Input
-                    id="campaign-name"
-                    placeholder="Enter custom campaign name"
-                    value={formData.name}
-                    onChange={(e) => handleChange("name", e.target.value)}
-                    className={isFieldError("Campaign name") ? "border-red-500 focus-visible:ring-red-500" : ""}
-                />
-                {isFieldError("Campaign name") && (
-                    <p className="text-sm text-red-500 mt-1">Campaign name is required</p>
-                )}
-            </div> */}
-
             <div>
                 <div className="flex items-center justify-between mb-2">
                     <Label className={isFieldError("Criteria") ? "text-red-500" : ""}>
@@ -329,25 +311,67 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
                     <Label htmlFor="game" className={isFieldError("Game") ? "text-red-500" : ""}>
                         Game {isFieldError("Game") && <span className="text-red-500">*</span>}
                     </Label>
-                    <Select value={formData.game} onValueChange={(value) => handleChange("game", value)}>
+                    <Select
+                        value={formData.game}
+                        onValueChange={(value) => handleChange("game", value)}
+                        onOpenChange={(open) => {
+                            if (open) {
+                                // Reset search and filter when opening
+                                setGameSearchValue("");
+                                setFilteredGameOptions(filteredGames);
+                                // Clear input value
+                                if (gameSearchInputRef.current) {
+                                    gameSearchInputRef.current.value = "";
+                                }
+                            }
+                        }}
+                    >
                         <SelectTrigger className={isFieldError("Game") ? "border-red-500 focus-visible:ring-red-500" : ""}>
                             <SelectValue placeholder="Select game" />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent
+                            onKeyDown={(e) => {
+                                // If input is focused, prevent Radix Select keyboard navigation
+                                if (gameSearchInputRef.current === document.activeElement) {
+                                    e.stopPropagation();
+                                    // Allow Escape to close
+                                    if (e.key === 'Escape') {
+                                        return;
+                                    }
+                                    // Prevent all other keys from triggering Select navigation
+                                    e.preventDefault();
+                                }
+                            }}
+                        >
                             <div className="p-2 border-b">
                                 <Input
+                                    ref={gameSearchInputRef}
                                     placeholder="Search games..."
                                     className="h-8 text-sm"
+                                    value={gameSearchValue}
                                     onChange={(e) => {
-                                        const searchTerm = e.target.value.toLowerCase();
+                                        const value = e.target.value;
+                                        setGameSearchValue(value);
+                                        const searchTerm = value.toLowerCase();
                                         if (searchTerm === '') {
                                             setFilteredGameOptions(filteredGames);
                                         } else {
                                             const filtereds = filteredGames.filter(game =>
-                                                game.label.toLowerCase().startsWith(searchTerm)
+                                                game.label.toLowerCase().includes(searchTerm)
                                             );
                                             setFilteredGameOptions(filtereds);
                                         }
+                                    }}
+                                    onKeyDown={(e) => {
+                                        // Stop propagation to prevent Radix Select from handling the key
+                                        e.stopPropagation();
+                                        // Prevent Enter from selecting first item
+                                        if (e.key === 'Enter') {
+                                            e.preventDefault();
+                                        }
+                                    }}
+                                    onFocus={(e) => {
+                                        e.stopPropagation();
                                     }}
                                 />
                             </div>
@@ -389,14 +413,74 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
                         </span>
                         <span>{' - '}</span> App {isFieldError("App") && <span className="text-red-500">*</span>}
                     </Label>
-                    <Select value={formData.app} onValueChange={(value) => handleChange("app", value)}>
+                    <Select
+                        value={formData.app}
+                        onValueChange={(value) => handleChange("app", value)}
+                        onOpenChange={(open) => {
+                            if (open) {
+                                // Reset search and filter when opening
+                                setAppSearchValue("");
+                                setFilteredApps(apps);
+                                // Clear input value
+                                if (appSearchInputRef.current) {
+                                    appSearchInputRef.current.value = "";
+                                }
+                            }
+                        }}
+                    >
                         <SelectTrigger className={isFieldError("App") ? "border-red-500 focus-visible:ring-red-500" : ""}>
                             <SelectValue placeholder="Select app" />
                         </SelectTrigger>
-                        <SelectContent>
-                            {apps.length > 0 ? (
+                        <SelectContent
+                            onKeyDown={(e) => {
+                                // If input is focused, prevent Radix Select keyboard navigation
+                                if (appSearchInputRef.current === document.activeElement) {
+                                    e.stopPropagation();
+                                    // Allow Escape to close
+                                    if (e.key === 'Escape') {
+                                        return;
+                                    }
+                                    // Prevent all other keys from triggering Select navigation
+                                    e.preventDefault();
+                                }
+                            }}
+                        >
+                            <div className="p-2 border-b">
+                                <Input
+                                    ref={appSearchInputRef}
+                                    placeholder="Search apps..."
+                                    className="h-8 text-sm"
+                                    value={appSearchValue}
+                                    onChange={(e) => {
+                                        const value = e.target.value;
+                                        setAppSearchValue(value);
+                                        const searchTerm = value.toLowerCase();
+                                        if (searchTerm === '') {
+                                            setFilteredApps(apps);
+                                        } else {
+                                            const filtereds = apps.filter(app =>
+                                                app.label.toLowerCase().includes(searchTerm) ||
+                                                app.platform.toLowerCase().includes(searchTerm)
+                                            );
+                                            setFilteredApps(filtereds);
+                                        }
+                                    }}
+                                    onKeyDown={(e) => {
+                                        // Stop propagation to prevent Radix Select from handling the key
+                                        e.stopPropagation();
+                                        // Prevent Enter from selecting first item
+                                        if (e.key === 'Enter') {
+                                            e.preventDefault();
+                                        }
+                                    }}
+                                    onFocus={(e) => {
+                                        e.stopPropagation();
+                                    }}
+                                />
+                            </div>
+                            {filteredApps.length > 0 ? (
                                 // console.log(appOptions),
-                                apps.map((app) => (
+                                filteredApps.map((app) => (
                                     <SelectItem key={app.value} value={app.value}>
                                         <div className="flex items-center gap-2">
                                             {/* {app.icon_app && (
@@ -419,9 +503,9 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
                                     </SelectItem>
                                 ))
                             ) : (
-                                    <div className="p-4 text-center text-muted-foreground">
-                                        No app found
-                                    </div>
+                                <div className="p-4 text-center text-muted-foreground">
+                                    No app found
+                                </div>
                             )}
                         </SelectContent>
                     </Select>
@@ -442,12 +526,12 @@ export const CampaignInformation: React.FC<{ onDataChange: (data: any) => void; 
                         </SelectTrigger>
                         <SelectContent>
                             {productOptions.map((product) => (
-                                    <SelectItem key={product.value} value={product.value}>
-                                        <div className="flex items-center gap-2">
-                                            <span className="flex-1">{product.label}</span>
-                                        </div>
-                                    </SelectItem>
-                                ))}
+                                <SelectItem key={product.value} value={product.value}>
+                                    <div className="flex items-center gap-2">
+                                        <span className="flex-1">{product.label}</span>
+                                    </div>
+                                </SelectItem>
+                            ))}
                         </SelectContent>
                     </Select>
                     {isFieldError("Product") && (

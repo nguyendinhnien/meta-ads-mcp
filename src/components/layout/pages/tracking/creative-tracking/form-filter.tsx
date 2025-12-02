@@ -17,6 +17,7 @@ import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { useFilterTrackingCreative, type Platform } from "./FilterContextTracking";
 import { subDays } from "date-fns";
+import { MultipleStringInput } from "@/components/custom/campaign-rules/filter-selector";
 
 export type FilterApplyPayload = {
     date?: DateRange;
@@ -169,40 +170,31 @@ export default function CreativeTrackingFilter({
 
                     {/* Campaign tags */}
                     <div className="flex flex-col min-w-[120px] md:max-w-[300px]">
-                        <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
-                            Search Campaigns
-                        </label>
-                        <TagInput
-                            value={campaignNamesContains}
-                            onChange={setCampaignNamesContains}
-                            placeholder="Campaign name contains..."
-                            className="w-full"
+                        <MultipleStringInput
+                            filterLabel={'Search Campaigns'}
+                            placeholder={'Campaign name contains...'}
+                            value={campaignNamesContains as string[]}
+                            onChange={(value) => setCampaignNamesContains(value as string[])}
                         />
                     </div>
 
                     {/* Adset tags */}
                     <div className="flex flex-col min-w-[120px] md:max-w-[300px]">
-                        <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
-                            Search Adsets
-                        </label>
-                        <TagInput
-                            value={adsetNamesContains}
-                            onChange={setAdsetNamesContains}
-                            placeholder="Adsets name contains..."
-                            className="w-full"
+                        <MultipleStringInput
+                            filterLabel={'Search Adsets'}
+                            placeholder={'Adsets name contains...'}
+                            value={adsetNamesContains as string[]}
+                            onChange={(value) => setAdsetNamesContains(value as string[])}
                         />
                     </div>
 
                     {/* Ad tags */}
                     <div className="flex flex-col min-w-[120px] md:max-w-[300px]">
-                        <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
-                            Search Ads
-                        </label>
-                        <TagInput
-                            value={adNamesContains}
-                            onChange={setAdNamesContains}
-                            placeholder="Ads name contains..."
-                            className="w-full"
+                        <MultipleStringInput
+                            filterLabel={'Search Ads'}
+                            placeholder={'Ads name contains...'}
+                            value={adNamesContains as string[]}
+                            onChange={(value) => setAdNamesContains(value as string[])}
                         />
                     </div>
 

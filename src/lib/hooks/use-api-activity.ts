@@ -9,6 +9,7 @@ export const useApiActivity = () => {
 
   const getListActivities = async ({
     workspaceCode,
+    adAccountId,
     page,
     search,
     member,
@@ -24,6 +25,7 @@ export const useApiActivity = () => {
     showType,
   }: {
     workspaceCode: string;
+    adAccountId: string;
     page?: number;
     appId?: string;
     search?: string;
@@ -43,6 +45,7 @@ export const useApiActivity = () => {
     try {
       const response = await getListActivitiesByIdApi({
         workspaceCode,
+        adAccountId,
         page,
         search,
         member,

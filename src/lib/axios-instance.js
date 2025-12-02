@@ -3,7 +3,9 @@ import axios from "axios";
 
 const axiosInstance = axios.create({
   // baseURL: process.env.NEXT_PUBLIC_BASE_API_URL,
-  timeout: 60000 * 15,
+  timeout: 0,
+  maxContentLength: Infinity,
+  maxBodyLength: Infinity,
 });
 
 axiosInstance.interceptors.request.use(

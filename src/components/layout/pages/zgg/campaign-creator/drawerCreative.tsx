@@ -408,7 +408,7 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
         setErrors([]);
 
         onOpenChange(false);
-        toast.success(mode === 'edit' ? "Creative updated successfully!" : "Creative created successfully!");
+        // toast.success(mode === 'edit' ? "Creative updated successfully!" : "Creative created successfully!");
     };
 
     const handleClose = () => {
@@ -859,10 +859,10 @@ export const DrawerCreative: React.FC<DrawerCreativeProps> = ({
                                             value={formData.adGroupName}
                                             onChange={e => handleFieldChange("adGroupName", e.target.value)}
                                             className={errors.includes("adGroupName") || errors.includes("adGroupNameDuplicate") ? "border-red-500 focus-visible:ring-red-500" : ""}
-                                            maxLength={255}
+                                            maxLength={254}
                                         />
                                         <div className="absolute inset-y-0 right-0 flex items-end pr-3 pointer-events-none text-xs text-muted-foreground">
-                                            {formData.adGroupName.length}/{255}
+                                            {formData.adGroupName.length}/{254}
                                         </div>
                                         {errors.includes("adGroupName") && (
                                             <p className="text-sm text-red-500 mt-1">Ad Group Name is required</p>

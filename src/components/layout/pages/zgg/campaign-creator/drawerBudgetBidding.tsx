@@ -8,6 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
+import { GoogleCurrencyConstant } from "@/lib/types-gg";
+import { formatNumberToBillableUnit } from "@/lib/utils";
 
 interface BudgetBiddingData {
     id: string;
@@ -29,11 +31,15 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
     onOpenChange,
     onSubmit
 }) => {
-    const adAccount = useSearchParams().get("adAccount");
+    const adAccount = useSearchParams().get("adAccountId");
     const { keys, setKeys } = useKeys();
     const googleAdAccounts = keys?.googleAdAccounts || [];
     const googleAdAccount = googleAdAccounts.find((account: any) => account.id === adAccount);
     const currencyCode = googleAdAccount?.currency_code || "USD";
+    const googleCurrencies = keys?.googleCurrencies || [];
+    const currencyConstant = googleCurrencies.find((currency: GoogleCurrencyConstant) => currency.currencyCode === currencyCode);
+    const billableUnitMicros = currencyConstant?.billableUnitMicros || 1000000; // if not found, use 1000000 as default
+    // console.log(currencyConstant);
 
     const [formData, setFormData] = useState({
         budget: "",
@@ -51,6 +57,16 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
         if (errors.includes(field)) {
             setErrors(prev => prev.filter(e => e !== field));
         }
+    };
+
+    const handleChangeBudget = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const formattedValue = formatNumberToBillableUnit(e.target.value, billableUnitMicros);
+        handleChange("budget", formattedValue);
+    };
+
+    const handleChangeBidding = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const formattedValue = formatNumberToBillableUnit(e.target.value, billableUnitMicros);
+        handleChange("bidding", formattedValue);
     };
 
     const validateForm = () => {
@@ -159,8 +175,9 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
                                 type="number"
                                 placeholder="Enter budget amount"
                                 value={formData.budget}
-                                onChange={(e) => handleChange("budget", e.target.value)}
+                                onChange={handleChangeBudget}
                                 className={`pr-12 ${errors.includes("budget") ? "border-red-500 focus-visible:ring-red-500" : ""}`}
+                                min="0"
                             />
                             <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-sm text-muted-foreground">
                                 {currencyCode}
@@ -183,8 +200,9 @@ export const DrawerBudgetBidding: React.FC<DrawerBudgetBiddingProps> = ({
                                 type="number"
                                 placeholder="Enter bidding amount"
                                 value={formData.bidding}
-                                onChange={(e) => handleChange("bidding", e.target.value)}
+                                onChange={handleChangeBidding}
                                 className={`pr-12 ${errors.includes("bidding") ? "border-red-500 focus-visible:ring-red-500" : ""}`}
+                                min="0"
                             />
                             <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-sm text-muted-foreground">
                                 {currencyCode}

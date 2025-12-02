@@ -898,6 +898,7 @@ export async function getFbListAdsetsApi({
 export async function getFbListAdsApi({
   workspaceCode,
   adAccountId,
+  getAsset,
   campaignId,
   getAsset,
   adId,
@@ -1468,6 +1469,10 @@ export async function uploadFileApi({
     const response = await axiosInstance.post(url, formData, {
       onUploadProgress,
       cancelToken,
+      // Ensure the request is allowed to run long for big uploads
+      timeout: 0, // 0 = no timeout
+      maxContentLength: Infinity,
+      maxBodyLength: Infinity,
     });
     return response;
   } catch (error) {
@@ -1785,6 +1790,7 @@ export async function getListAdAccountsByIdApi({
 
 export async function getListActivitiesByIdApi({
   workspaceCode,
+  adAccountId,
   page,
   appId,
   search,
@@ -1800,6 +1806,7 @@ export async function getListActivitiesByIdApi({
   showType = "",
 }: {
   workspaceCode: string;
+  adAccountId: string;
   page?: number;
   search?: string;
   member?: string;
@@ -1818,6 +1825,7 @@ export async function getListActivitiesByIdApi({
 
   const fields = {
     workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
     page,
     search,
     member,
@@ -2135,6 +2143,7 @@ export type CreativeHeaderItem = {
   campaign_count: number;
   preview_url?: string | null;
   meta_data?: string | null;
+  project_id?: string | null;
   type?: "video" | "image" | null;
 };
 
@@ -2396,6 +2405,42 @@ export async function getCreativeMetricsApi(params: GetCreativeMetricsParams) {
   return res.data;
 }
 
+type CpiAverageResponse = { cpi: number };
+
+export async function getCreativeCpiAverageApi(params: ListAdsetsParams) {
+  const {
+    startDate,
+    endDate,
+    app,
+    platform,
+    campaignNameContains,
+    adsetNameContains,
+    adNameContains,
+  } = params;
+
+  const url = generateBaseApiTrackingUrl() + `/tracking/creative-tracking/cpi-average`;
+
+  const query = qs.stringify(
+    {
+      start_date: startDate,
+      end_date: endDate,
+      app,
+      platform,
+      campaign_name_contains: campaignNameContains,
+      adset_name_contains: adsetNameContains,
+      ad_name_contains: adNameContains,
+    },
+    {
+      arrayFormat: "repeat",
+      skipNulls: true,
+      filter: (_prefix, value) => (value === "" ? undefined : value),
+    },
+  );
+
+  const res = await axiosInstance.get<CpiAverageResponse>(`${url}?${query}`);
+  return res.data.cpi;
+}
+
 export async function getDetailCampaign({ campaignId }: { campaignId?: string }) {
   const url = generateBaseOptimizerUrl() + `/campaigns/${campaignId}`;
 
@@ -2625,6 +2670,249 @@ export async function getCheckAppPageApi({
     return data;
   } catch (error) {
     console.error("getCheckAppPageApi Error:", error);
+    throw error;
+  }
+}
+
+export async function doAIMachineGenerateApi({
+  action,
+  workspaceCode,
+  adAccountId,
+  images,
+  imagesIdentity,
+  instruction,
+  customPrompt,
+  options,
+  ratio,
+}: {
+  action: string;
+  workspaceCode: string;
+  adAccountId: string;
+  instruction: string;
+  images?: string[];
+  imagesIdentity?: string[];
+  customPrompt?: string;
+  ratio?: string;
+  options?: any;
+}) {
+  const url = generateBaseApiUrl() + "/v1/machine/generate";
+  const fields = {
+    action,
+    ad_id: adAccountId,
+    workspace_code: workspaceCode,
+    images,
+    images_identity: imagesIdentity,
+    instruction,
+    custom_prompt: customPrompt,
+    options,
+    ratio,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("doSyncCampaignApi Error:", error);
+    throw error;
+  }
+}
+
+export async function doAIMachineGenerateIdeaTreeApi({
+  workspaceCode,
+  adAccountId,
+  treeDepth,
+  introduction,
+  interest,
+  location,
+  customPrompt,
+  images,
+  options,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+  treeDepth: number;
+  introduction: string;
+  interest: string;
+  location: string;
+  customPrompt: string;
+  images: string[];
+  options: any;
+}) {
+  const url = generateBaseApiUrl() + "/v1/machine/generate-idea-tree";
+  const fields = {
+    ad_id: adAccountId,
+    workspace_code: workspaceCode,
+    tree_depth: treeDepth,
+    introduction,
+    interest,
+    location,
+    custom_prompt: customPrompt,
+    options,
+    images,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("doSyncCampaignApi Error:", error);
+    throw error;
+  }
+}
+
+// Session
+
+export async function createSessionApi({ payload }: { payload: any }) {
+  const url = generateBaseApiUrl() + "/v1/sessions/";
+  const fields = {
+    ...payload,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("createSessionApi Error:", error);
+    throw error;
+  }
+}
+export async function updateSessionApi({ payload }: { payload: any }) {
+  const url = generateBaseApiUrl() + `/v1/sessions/${payload.session_code}`;
+  const fields = {
+    ...payload,
+  };
+
+  try {
+    const response = await axiosInstance.put(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("updateSessionApi Error:", error);
+    throw error;
+  }
+}
+export async function copySessionApi({ session_code }: { session_code: string }) {
+  const url = generateBaseApiUrl() + `/v1/sessions/copy/${session_code}`;
+  const fields = {};
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("createSessionApi Error:", error);
+    throw error;
+  }
+}
+export async function deleteSessionApi({ payload }: { payload: any }) {
+  const url = generateBaseApiUrl() + `/v1/sessions/`;
+
+  try {
+    const response = await axiosInstance.delete(url, {
+      data: { ...payload },
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("deleteSessionApi Error:", error);
+    throw error;
+  }
+}
+export async function getListSessionsByIdApi({
+  workspaceCode,
+  page,
+  search,
+  from,
+  to,
+  limit,
+}: {
+  workspaceCode: string;
+  page?: number;
+  search?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+}) {
+  const url = generateBaseApiUrl() + `/v1/sessions/`;
+
+  const fields = {
+    workspace_code: workspaceCode,
+    page,
+    search,
+    from,
+    to,
+    limit,
+    order_by: "session_title",
+    order_type: "asc",
+  };
+
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListSessionsByIdApi Error:", error);
+    throw error;
+  }
+}
+export async function getSessionApi({ session_code }: { session_code: string }) {
+  const url = generateBaseApiUrl() + `/v1/sessions/${session_code}`;
+
+  const fields = {};
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListSessionsByIdApi Error:", error);
     throw error;
   }
 }

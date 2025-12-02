@@ -1110,6 +1110,9 @@ function MainComponent() {
     if (data?.adsetConfig?.savedAudiences?.length > 0) {
       data?.adsetConfig?.savedAudiences.forEach((audience: any, indx: number) => {
         const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
+        if (!savedAudience) {
+          return;
+        }
         const adset: any = {
           name: savedAudience.name,
           savedAudienceId: savedAudience.id,
@@ -1231,6 +1234,9 @@ function MainComponent() {
     if (data?.adsetConfig?.savedAudiences?.length > 0) {
       data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
         const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
+        if (!savedAudience) {
+          return;
+        }
         const adset: any = {
           name: savedAudience.name, // here
           savedAudienceId: savedAudience.id,
@@ -1350,6 +1356,9 @@ function MainComponent() {
     if (data?.adsetConfig?.savedAudiences?.length > 0) {
       data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
         const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
+        if (!savedAudience) {
+          return;
+        }
         const adset: any = {
           name: savedAudience.name,
           savedAudienceId: savedAudience.id,
@@ -1438,6 +1447,9 @@ function MainComponent() {
       if (data?.adsetConfig?.savedAudiences?.length > 0) {
         data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
           const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
+          if (!savedAudience) {
+            return;
+          }
           const adset: any = {
             name: savedAudience.name,
             savedAudienceId: savedAudience.id,

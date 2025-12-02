@@ -32,14 +32,25 @@ export interface GoogleCampaignCriteriaData {
   languages: string[],
 }
 
-export interface GoogleAdAssetData {
+export interface GoogleAdAssetViewData {
   id: string,
   performanceLabel: string,
   pinnedField: string,
   approvalStatus: string,
   reviewStatus: string,
+  isEnabled: boolean,
   metrics: GoogleMetricsData | null,
   lastUpdated: string | null,
+  asset: GoogleAdAssetData,
+}
+
+export interface GoogleAdAssetData {
+  resourceName: string,
+  type: string,
+  text: string,
+  youtubeVideoId: string,
+  youtubeVideoTitle: string,
+  imageUrl: string,
 }
 
 export interface GoogleAdData {
@@ -48,7 +59,11 @@ export interface GoogleAdData {
   descriptions: string[],
   images: string[],
   youtubeVideos: string[],
-  assets: GoogleAdAssetData[],
+  headlinesViews: GoogleAdAssetViewData[],
+  descriptionsViews: GoogleAdAssetViewData[],
+  imageViews: GoogleAdAssetViewData[],
+  youtubeVideosViews: GoogleAdAssetViewData[],
+  assets: GoogleAdAssetViewData[],
   metrics: GoogleMetricsData | null,
   lastUpdated: string | null,
   primaryStatus: string | null,
@@ -107,6 +122,7 @@ export type GoogleQueueData = {
   id: string;
   queue: string;
   jobClass: string;
+  author: string;
   payload: string;
   payloadVerify: string;
   status: string;
@@ -117,6 +133,7 @@ export type GoogleQueueData = {
   logs: string;
   createdAt: string;
   updatedAt: string;
+  retryId: string;
 };
 
 export type ImageAccountData = {
@@ -133,7 +150,7 @@ export type ImageLibraryData = {
   id: string;
   author: string;
   fileName: string;
-  gameId: number;
+  gameId: string;
   width: number;
   height: number;
   size: number;
@@ -146,6 +163,7 @@ export type ImageLibraryData = {
   shared: boolean;
   status: string;
   accounts: ImageAccountData[];
+  replication: ImageLibraryData | null;
 }
 
 export type YoutubeVideoAccountData = {
@@ -159,7 +177,7 @@ export type YoutubeVideoAccountData = {
 export type YoutubeVideoLibraryData = {
   id: string;
   author: string;
-  gameId: number;
+  gameId: string;
   fileName: string;
   shared: boolean;
   tags: string[];
@@ -169,4 +187,33 @@ export type YoutubeVideoLibraryData = {
   createdAt: string;
   updatedAt: string;
   accounts: YoutubeVideoAccountData[];
+  replication: YoutubeVideoLibraryData | null;
 }
+
+export type GoogleCampaignBudgetBiddingHistoryData = {
+  id: string;
+  campaignId: string;
+  fromBudget: number;
+  toBudget: number;
+  fromBidding: number;
+  toBidding: number;
+  createdAt: string;
+}
+
+export type GoogleMediaTagData = {
+  id: string;
+  tag: string;
+  slug: string;
+  totalVideos: number;
+  totalImages: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+
+export type GoogleCurrencyConstant = {
+  currencyCode: string;
+  currencyName: string;
+  symbol: string;
+  billableUnitMicros: number;
+};

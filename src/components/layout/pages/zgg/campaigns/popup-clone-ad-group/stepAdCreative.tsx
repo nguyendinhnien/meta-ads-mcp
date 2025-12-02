@@ -749,15 +749,10 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
   };
 
   return (
-    <div className="space-y-6">
-      {/* <Card> */}
-      {/* <CardHeader>
-          <CardTitle>Adjust Ad Creative</CardTitle>
-        </CardHeader>
-        <CardContent> */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+    <div className="flex flex-col h-full min-h-0">
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-4 gap-6">
         {/* Left Column - Form */}
-        <div className="space-y-6 col-span-1">
+        <div className="space-y-6 col-span-1 overflow-y-auto">
           <div>
             <Label htmlFor="ad-group-name" className={errors.includes("adGroupName") || errors.includes("adGroupNameDuplicate") ? "text-red-500" : ""}>
               Ad Group Name <span className="text-red-500">*</span>
@@ -769,10 +764,10 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
                 value={formData.adGroupName}
                 onChange={e => handleFieldChange("adGroupName", e.target.value)}
                 className={errors.includes("adGroupName") || errors.includes("adGroupNameDuplicate") ? "border-red-500 focus-visible:ring-red-500" : ""}
-                maxLength={255}
+                maxLength={254}
               />
               <div className="absolute inset-y-0 right-0 flex items-end pr-3 pointer-events-none text-xs text-muted-foreground">
-                {formData.adGroupName.length}/{255}
+                {formData.adGroupName.length}/{254}
               </div>
               {errors.includes("adGroupName") && (
                 <p className="text-sm text-red-500 mt-1">Ad Group Name is required</p>
@@ -790,9 +785,9 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
         </div>
 
         {/* Right Column - Tools */}
-        <div className="space-y-4 col-span-3">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
+        <div className="flex flex-col col-span-3 min-h-0">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col h-full min-h-0">
+            <TabsList className="grid w-full grid-cols-3 flex-shrink-0">
               <TabsTrigger value="content" className="flex items-center gap-2">
                 <FileTextIcon className="w-4 h-4" />
                 Content Generator
@@ -807,8 +802,8 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
               </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="content" className="mt-4">
-              <div className="border rounded-lg p-4 min-h-[400px]">
+            <TabsContent value="content" className="flex-1 min-h-0 mt-4 overflow-hidden">
+              <div className="border rounded-lg p-4 h-full overflow-y-auto">
                 <ContentGenerator
                   workspaceCode={workspaceCode}
                   adAccountId={adAccountId}
@@ -821,8 +816,8 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
               </div>
             </TabsContent>
 
-            <TabsContent value="images" className="mt-4">
-              <div className="border rounded-lg p-4 min-h-[400px]">
+            <TabsContent value="images" className="flex-1 min-h-0 mt-4 overflow-hidden">
+              <div className="border rounded-lg p-4 h-full overflow-y-auto">
                 <ImageLibrary
                   workspaceCode={workspaceCode}
                   adAccountId={adAccountId}
@@ -835,8 +830,8 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
               </div>
             </TabsContent>
 
-            <TabsContent value="videos" className="mt-4">
-              <div className="border rounded-lg p-4 min-h-[400px]">
+            <TabsContent value="videos" className="flex-1 min-h-0 mt-4 overflow-hidden">
+              <div className="border rounded-lg p-4 h-full overflow-y-auto">
                 <VideoLibrary
                   workspaceCode={workspaceCode}
                   adAccountId={adAccountId}
@@ -851,8 +846,6 @@ export const StepAdCreative: React.FC<StepAdCreativeProps> = ({
           </Tabs>
         </div>
       </div>
-      {/* </CardContent>
-      </Card> */}
     </div>
   );
 };

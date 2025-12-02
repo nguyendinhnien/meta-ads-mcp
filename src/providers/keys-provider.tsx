@@ -12,6 +12,7 @@ import {
 } from "@/lib/types";
 import useLocalStorage from "@/lib/hooks/use-localstorage";
 import { providerFactory } from "@/lib/provider-factory";
+import { GoogleCurrencyConstant } from "@/lib/types-gg";
 
 // Define or import the Keys type
 type Keys = {
@@ -36,6 +37,9 @@ type Keys = {
   creator_adset?: any;
   creator_ad?: any;
   googleAdAccounts?: any[];
+  googleLanguages?: any[];
+  googleLocations?: any[];
+  googleCurrencies?: GoogleCurrencyConstant[];
 };
 
 const [KeysProvider, useKeys] = providerFactory(() => {
@@ -56,6 +60,9 @@ const [KeysProvider, useKeys] = providerFactory(() => {
     creator_adset: {},
     creator_ad: {},
     googleAdAccounts: [],
+    googleLanguages: [],
+    googleLocations: [],
+    googleCurrencies: [],
   });
 
   return {

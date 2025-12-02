@@ -12,9 +12,16 @@ import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { useEffect, useState, useMemo } from "react";
 
-import { FilterIcon, CheckIcon, RefreshCcwIcon, Loader2Icon, FilterXIcon } from "lucide-react";
+import { FilterXIcon } from "lucide-react";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 import { GGAccountSelector } from "@/components/layout/pages/zgg/common/account-selector";
 import { CountrySelector } from "@/components/layout/pages/zgg/common/country-selector";
@@ -45,12 +52,13 @@ export const Header = () => {
   const campaignId = params.get("campaignId") ?? "";
   const gameId = params.get("gameId") ?? "";
   const country = (params.get("country") ?? "").toUpperCase();
+  const status = params.get("status") ?? "";
   const search = params.get("search") ?? "";
   const defaultFromDate = addDays(new Date(), -90);
   const from_date = params.get("from") ? new Date(params.get("from")!) : defaultFromDate;
   const to_date = params.get("to") ? new Date(params.get("to")!) : new Date();
 
-  const haveFilter = params.get("gameId") || params.get("country") || params.get("search") || params.get("from") != format(defaultFromDate, "yyyy-MM-dd");
+  const haveFilter = params.get("gameId") || params.get("country") || params.get("status") || params.get("search") || params.get("from") != format(defaultFromDate, "yyyy-MM-dd");
 
   const [searchVal, setSearchVal] = useState<string>(search);
 
@@ -98,6 +106,13 @@ export const Header = () => {
     url.searchParams.set("page", "1");
     window.history.pushState({}, "", url.toString());
   };
+  const handleChangeStatus = (status: string) => {
+    // change state address bar
+    const url = new URL(window.location.href);
+    url.searchParams.set("status", status);
+    url.searchParams.set("page", "1");
+    window.history.pushState({}, "", url.toString());
+  };
 
   const handleSyncCampaign = async () => {
     await doSyncCampaign({ workspaceCode, adAccountId });
@@ -109,6 +124,7 @@ export const Header = () => {
     const url = new URL(window.location.href);
     url.searchParams.delete("gameId");
     url.searchParams.delete("country");
+    url.searchParams.delete("status");
     url.searchParams.delete("search");
     url.searchParams.delete("from");
     url.searchParams.delete("to");
@@ -157,12 +173,24 @@ export const Header = () => {
 
   const userInfo = keys.userInfo;
   const workspace = keys.workspace;
-  const games = keys.games;
-  const countries = keys.countries;
+  // const games = keys.games;
+  // const countries = keys.countries;
   const adAccounts = workspace?.manageAdAccounts.filter((adAccount) => adAccount.id.length === 10); // .filter((adAccount) => adAccount.adAccountType === "google");
   const defaultAdAccountId = adAccounts?.[0]?.id ?? "";
 
   const userManageGames = userInfo?.permission?.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
+
+
+  const [games, setGames] = useState<any[]>([]);
+  useEffect(() => {
+    setGames(keys?.games ?? []);
+  }, [keys?.games]);
+
+  const [countries, setCountries] = useState<any[]>([]);
+  useEffect(() => {
+    setCountries(keys?.countries ?? []);
+  }, [keys?.countries]);
+
   const filteredGames = useMemo(() => {
     if (
       Array.isArray(games) &&
@@ -217,11 +245,11 @@ export const Header = () => {
             </Breadcrumb>
           </div>
           <div className="flex items-center gap-2">
-            <GGAccountSelector
+            {/* <GGAccountSelector
               adAccounts={adAccounts ?? []}
               handleChangeAdAccount={handleChangeAdAccount}
               defaultAdAccountId={adAccountId ?? defaultAdAccountId}
-            />
+            /> */}
             {/* <Button disabled={isLoading} variant={"outline"} onClick={handleSyncCampaign}>
               {isLoading ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <RefreshCcwIcon />}
             </Button> */}
@@ -246,6 +274,19 @@ export const Header = () => {
           defaultCountry={country}
         />
         <GameSelector games={filteredGames} handleChangeGame={handleChangeGame} defaultGameId={gameId} />
+        <Select
+          value={status}
+          onValueChange={handleChangeStatus}
+        >
+          <SelectTrigger className="min-w-[150px]">
+            <SelectValue placeholder="All Status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Status</SelectItem>
+            <SelectItem value="ENABLED">Enabled</SelectItem>
+            <SelectItem value="PAUSED">Paused</SelectItem>
+          </SelectContent>
+        </Select>
 
         {/* <Select defaultValue={adAccountId ?? defaultAdAccountId} onValueChange={handleChangeAdAccount}>
           <SelectTrigger className="w-[250px] [&>span]:truncate">

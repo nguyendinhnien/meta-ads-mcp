@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 
 import { DialogTitle, Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
@@ -33,10 +33,12 @@ export const AdGroupInfo = ({
     adAccountId,
     onImageDataUpdate,
     onVideoDataUpdate,
+    currentEditInputId,
+    onEditInputIdComplete,
 }: {
     currentAdGroupIndex: number;
     currentAdGroup: GoogleAdGroupData | undefined;
-    setAdGroupInfo: (index: number, adGroupInfo: GoogleAdGroupData) => void;
+    setAdGroupInfo: (index: number, adGroupInfo: GoogleAdGroupData | any) => void;
     isShow: boolean;
     libraryImages?: any[];
     libraryVideos?: any[];
@@ -44,6 +46,8 @@ export const AdGroupInfo = ({
     adAccountId: string;
     onImageDataUpdate: (images: any[]) => void;
     onVideoDataUpdate: (videos: any[]) => void;
+    currentEditInputId?: string | undefined;
+    onEditInputIdComplete?: () => void;
 }) => {
     const MIN_HEADLINES = 2;
     const MIN_DESCRIPTIONS = 1;
@@ -71,6 +75,9 @@ export const AdGroupInfo = ({
     const [libraryVideosMap, setLibraryVideosMap] = useState<Map<string, { videoId: string, videoTitle: string }>>(new Map());
     const [localLibraryImages, setLocalLibraryImages] = useState<any[]>([]);
     const [localLibraryVideos, setLocalLibraryVideos] = useState<YoutubeVideoLibraryData[]>([]);
+
+    // Track if we've already completed the focus action for currentEditInputId
+    const completedInputIdRef = useRef<string | undefined>(undefined);
 
     // API hook
     const { getListGGImageAssets, getListGGYoutubeVideoAssets } = useApiGGAsset();
@@ -127,6 +134,93 @@ export const AdGroupInfo = ({
         // Check for duplicates
         checkForDuplicates('descriptions', newDescriptions);
     };
+
+    useEffect(() => {
+        if (!currentEditInputId) {
+            completedInputIdRef.current = undefined;
+            return;
+        }
+
+        // If we've already completed this inputId, don't do it again
+        if (completedInputIdRef.current === currentEditInputId) {
+            return;
+        }
+
+        // Determine which tab to activate based on element ID
+        const determineActiveTab = (inputId: string): string => {
+            if (inputId.startsWith('image-')) {
+                return 'images';
+            }
+            if (inputId.startsWith('video-')) {
+                return 'videos';
+            }
+            // For headline-*, description-*, or any input/textarea
+            if (inputId.startsWith('headline-') || inputId.startsWith('description-')) {
+                return 'content';
+            }
+            // Default to content for other inputs/textareas
+            return 'content';
+        };
+
+        // Set active tab first
+        const targetTab = determineActiveTab(currentEditInputId);
+        setActiveTab(targetTab);
+
+        // Function to find and focus element
+        const findAndFocusElement = () => {
+            // If already completed for this inputId, don't do it again
+            if (completedInputIdRef.current === currentEditInputId) {
+                return true;
+            }
+
+            const element = document.getElementById(currentEditInputId);
+            if (element) {
+                // console.log("Found element:", element);
+                element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                // Only focus if it's an input, textarea, or button
+                if (element instanceof HTMLInputElement ||
+                    element instanceof HTMLTextAreaElement ||
+                    element instanceof HTMLButtonElement) {
+                    element.focus();
+                }
+                // Mark as completed and call callback to reset currentEditInputId (only once)
+                completedInputIdRef.current = currentEditInputId;
+                if (onEditInputIdComplete) {
+                    onEditInputIdComplete();
+                }
+                return true;
+            }
+            return false;
+        };
+
+        // Small delay to allow tab switch to render, then try to find element
+        let intervalId: NodeJS.Timeout | null = null;
+        const timeoutId = setTimeout(() => {
+            // Try immediately
+            if (findAndFocusElement()) {
+                return;
+            }
+
+            // If not found, try with delays (polling)
+            let attempts = 0;
+            const maxAttempts = 20; // 20 attempts = 2 seconds total
+            intervalId = setInterval(() => {
+                attempts++;
+                if (findAndFocusElement() || attempts >= maxAttempts) {
+                    if (intervalId) {
+                        clearInterval(intervalId);
+                    }
+                }
+            }, 100);
+        }, 100);
+
+        return () => {
+            clearTimeout(timeoutId);
+            if (intervalId) {
+                clearInterval(intervalId);
+            }
+        };
+    }, [currentEditInputId, isShow, images, libraryImagesMap, youtubeVideos, libraryVideosMap, onEditInputIdComplete]);
 
     const handleRemoveImage = (index: number) => {
         setImages(prev => prev.filter((_, i) => i !== index));
@@ -390,8 +484,13 @@ export const AdGroupInfo = ({
         }
     }, [youtubeVideos, workspaceCode, adAccountId, fetchMissingVideos]);
 
+    // Reset isInit when currentAdGroupIndex changes
     useEffect(() => {
-        if (isInit) {
+        setIsInit(true);
+    }, [currentAdGroupIndex]);
+
+    useEffect(() => {
+        if (isInit && currentAdGroup && isShow) {
             setId(currentAdGroup?.id ?? "0");
             setStatus(currentAdGroup?.status ?? "PAUSED");
             setAdGroupName(currentAdGroup?.adGroupName ?? "");
@@ -424,7 +523,7 @@ export const AdGroupInfo = ({
 
             setIsInit(false);
         }
-    }, [currentAdGroup, isInit, checkForDuplicates])
+    }, [currentAdGroup, currentAdGroupIndex, isInit, isShow, checkForDuplicates])
 
     const renderImagesSection = () => {
         const selectedImages = images.filter(item => item.trim().length > 0);
@@ -452,6 +551,7 @@ export const AdGroupInfo = ({
                                     <div className="aspect-square bg-gray-100 rounded border overflow-hidden">
                                         {imageUrl ? (
                                             <img
+                                                id={"image-" + index}
                                                 src={imageUrl}
                                                 alt={`Selected Image ${index + 1}`}
                                                 className="w-full h-full object-contain"
@@ -460,13 +560,22 @@ export const AdGroupInfo = ({
                                                     e.currentTarget.nextElementSibling?.classList.remove('hidden');
                                                 }}
                                             />
-                                        ) : null}
-                                        <div className={`w-full h-full flex items-center justify-center text-center text-xs text-gray-500 ${imageUrl ? 'hidden' : ''}`}>
-                                            <div>
-                                                <ImageIcon className="w-4 h-4 mx-auto mb-1" />
-                                                <p>No Preview</p>
+                                        ) : (
+                                            <div id={"image-" + index} className="w-full h-full flex items-center justify-center text-center text-xs text-gray-500">
+                                                <div>
+                                                    <ImageIcon className="w-4 h-4 mx-auto mb-1" />
+                                                    <p>No Preview</p>
+                                                </div>
                                             </div>
-                                        </div>
+                                        )}
+                                        {imageUrl && (
+                                            <div className="hidden w-full h-full flex items-center justify-center text-center text-xs text-gray-500">
+                                                <div>
+                                                    <ImageIcon className="w-4 h-4 mx-auto mb-1" />
+                                                    <p>No Preview</p>
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
 
                                     {/* Remove button overlay */}
@@ -526,6 +635,7 @@ export const AdGroupInfo = ({
                                     <div className="aspect-video bg-gray-100 rounded border overflow-hidden">
                                         {thumbnailUrl ? (
                                             <img
+                                                id={"video-" + index}
                                                 src={thumbnailUrl}
                                                 alt={videoAsset?.videoTitle || `Video ${index + 1}`}
                                                 className="w-full h-full object-cover"
@@ -534,13 +644,22 @@ export const AdGroupInfo = ({
                                                     e.currentTarget.nextElementSibling?.classList.remove('hidden');
                                                 }}
                                             />
-                                        ) : null}
-                                        <div className={`w-full h-full flex items-center justify-center text-center text-xs text-gray-500 ${thumbnailUrl ? 'hidden' : ''}`}>
-                                            <div>
-                                                <VideoIcon className="w-4 h-4 mx-auto mb-1" />
-                                                <p>No Preview</p>
+                                        ) : (
+                                            <div id={"video-" + index} className="w-full h-full flex items-center justify-center text-center text-xs text-gray-500">
+                                                <div>
+                                                    <VideoIcon className="w-4 h-4 mx-auto mb-1" />
+                                                    <p>No Preview</p>
+                                                </div>
                                             </div>
-                                        </div>
+                                        )}
+                                        {thumbnailUrl && (
+                                            <div className="hidden w-full h-full flex items-center justify-center text-center text-xs text-gray-500">
+                                                <div>
+                                                    <VideoIcon className="w-4 h-4 mx-auto mb-1" />
+                                                    <p>No Preview</p>
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
 
                                     {/* Video info overlay */}
@@ -581,7 +700,7 @@ export const AdGroupInfo = ({
     };
 
     return (
-        <div className="flex h-[600px] min-h-[600px]">
+        <div className="flex h-full min-h-0">
             {/* Main Form Content - Left Side with separate scroll */}
             <div className="w-1/3 flex flex-col h-full border-r">
                 {isShow && (
@@ -597,10 +716,10 @@ export const AdGroupInfo = ({
                                         id="name"
                                         value={adGroupName}
                                         onChange={handleChangeName}
-                                        maxLength={255}
+                                        maxLength={254}
                                     />
                                     <div className="absolute inset-y-0 right-0 flex items-end pr-3 pointer-events-none text-xs text-muted-foreground">
-                                        {adGroupName.length}/{255}
+                                        {adGroupName.length}/{254}
                                     </div>
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">
@@ -643,7 +762,7 @@ export const AdGroupInfo = ({
                                 {headlines.map((headline, index) => (
                                     <div key={index} className="w-full relative">
                                         <Input
-                                            id={"headline_" + index}
+                                            id={"headline-" + index}
                                             placeholder="Enter headline"
                                             value={headlines[index]}
                                             onChange={handleChangeHeadline}
@@ -666,7 +785,7 @@ export const AdGroupInfo = ({
                                     <div key={index} className="w-full relative">
                                         <div className="w-full relative">
                                             <Textarea
-                                                id={"description_" + index}
+                                                id={"description-" + index}
                                                 placeholder="Enter description"
                                                 value={descriptions[index]}
                                                 onChange={handleChangeDescription}

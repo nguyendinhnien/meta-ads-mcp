@@ -1,16 +1,17 @@
 // use-open-ai.ts
 import { useState } from "react";
-import { GoogleCampaignData } from "@/lib/types-gg";
+import { GoogleCampaignBudgetBiddingHistoryData, GoogleCampaignData } from "@/lib/types-gg";
 
 import {
   getListGGCampaignsApi,
   createGGCampaignApi,
   updateGGCampaignApi,
-  updateGGConstantsApi,
   validateGGCampaignNameApi,
+  getListGGCampaignBudgetBiddingHistoryApi,
 } from "@/lib/api-gg";
 import {
   formatGGCampaign,
+  formatGGCampaignBudgetBiddingHistory,
 } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 
@@ -32,6 +33,7 @@ export const useApiGGCampaign = () => {
     ids,
     budgetStrategy,
     platform,
+    status,
   }: {
     workspaceCode: string;
     adAccountId: string;
@@ -45,6 +47,7 @@ export const useApiGGCampaign = () => {
     ids?: string[];
     budgetStrategy?: string;
     platform?: string;
+    status?: string;
   }) => {
     setIsLoading(true);
     try {
@@ -61,6 +64,7 @@ export const useApiGGCampaign = () => {
         ids,
         budgetStrategy,
         platform,
+        status,
       });
       // if (response.result != "success") {
       //   throw new Error(response.errorMessage);
@@ -94,11 +98,11 @@ export const useApiGGCampaign = () => {
         console.log(response);
         throw new Error(response.errorMessage);
       }
-      return true;
+      return response;
     } catch (error) {
       setIsError(true);
       console.error("Error fetch:", error);
-      return {};
+      return null;
       // toast.error("Failed to fetch");
     } finally {
       setIsLoading(false);
@@ -116,23 +120,6 @@ export const useApiGGCampaign = () => {
       console.error("Error fetch:", error);
       return {};
       // toast.error("Failed to fetch");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const updateGGConstants = async () => {
-    setIsLoading(true);
-    try {
-      const response = await updateGGConstantsApi();
-      if (response.result != "success") {
-        throw new Error(response.errorMessage);
-      }
-      return response.data;
-    } catch (error) {
-      setIsError(true);
-      console.error("Error fetching constants:", error);
-      return {};
     } finally {
       setIsLoading(false);
     }
@@ -160,13 +147,44 @@ export const useApiGGCampaign = () => {
     }
   };
 
+  const getListGGCampaignBudgetBiddingHistory = async ({
+    workspaceCode,
+    adAccountId,
+    campaignId,
+    limit,
+  }: {
+    workspaceCode: string;
+    adAccountId: string;
+    campaignId: string;
+    limit?: number;
+  }) => {
+    setIsLoading(true);
+    try {
+      const response = await getListGGCampaignBudgetBiddingHistoryApi({ workspaceCode, adAccountId, campaignId, limit });
+      const ret: { [key: string]: GoogleCampaignBudgetBiddingHistoryData[] } = {};
+      response.data.map(formatGGCampaignBudgetBiddingHistory).forEach((item: GoogleCampaignBudgetBiddingHistoryData) => {
+        if (!ret[item.campaignId]) {
+          ret[item.campaignId] = [];
+        }
+        ret[item.campaignId].push(item);
+      });
+      return ret;
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetching campaign budget bidding history:", error);
+      return {};
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return {
     isLoading,
     isError,
     getListGGCampaigns,
     createGGCampaign,
     updateGGCampaign,
-    updateGGConstants,
     validateGGCampaignName,
+    getListGGCampaignBudgetBiddingHistory,
   };
 };

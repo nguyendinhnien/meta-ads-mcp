@@ -225,34 +225,36 @@ export const AdCreative: React.FC<{ onDataChange: (data: any) => void; initialDa
                                 <TableCell colSpan={7} className="text-center">No creative configurations added</TableCell>
                             </TableRow>
                         ) : (
-                            creativeList.map((item, index) => (
-                                <TableRow key={item.id}>
+                            creativeList.map((item, index) => {
+                                const nonEmptyHeadlines = item.headlines?.filter((headline: string) => headline.trim() !== "");
+                                const nonEmptyDescriptions = item.descriptions?.filter((description: string) => description.trim() !== "");
+                                return (<TableRow key={item.id}>
                                     <TableCell>{index + 1}</TableCell>
                                     <TableCell>{item.adGroupName}</TableCell>
                                     <TableCell>
                                         <div className="max-w-xs">
-                                            {item.headlines?.slice(0, 2).map((headline: string, i: number) => (
+                                            {nonEmptyHeadlines.slice(0, 2).map((headline: string, i: number) => (
                                                 <div key={i} className="text-sm truncate" title={headline}>
                                                     {headline}
                                                 </div>
                                             ))}
-                                            {item.headlines?.length > 2 && (
+                                            {nonEmptyHeadlines.length > 2 && (
                                                 <div className="text-xs text-muted-foreground">
-                                                    +{item.headlines.length - 2} more
+                                                    +{nonEmptyHeadlines.length - 2} more
                                                 </div>
                                             )}
                                         </div>
                                     </TableCell>
                                     <TableCell>
                                         <div className="max-w-xs">
-                                            {item.descriptions?.slice(0, 1).map((desc: string, i: number) => (
+                                            {nonEmptyDescriptions.slice(0, 1).map((desc: string, i: number) => (
                                                 <div key={i} className="text-sm truncate" title={desc}>
                                                     {desc}
                                                 </div>
                                             ))}
-                                            {item.descriptions?.length > 1 && (
+                                            {nonEmptyDescriptions.length > 1 && (
                                                 <div className="text-xs text-muted-foreground">
-                                                    +{item.descriptions.length - 1} more
+                                                    +{nonEmptyDescriptions.length - 1} more
                                                 </div>
                                             )}
                                         </div>
@@ -348,7 +350,8 @@ export const AdCreative: React.FC<{ onDataChange: (data: any) => void; initialDa
                                         </div>
                                     </TableCell>
                                 </TableRow>
-                            ))
+                                )
+                            })
                         )}
                     </TableBody>
                 </Table>

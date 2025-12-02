@@ -253,16 +253,17 @@ export const Header = () => {
             </Breadcrumb>
           </div>
           <div className="flex items-center gap-2">
-            <AccountSelector
+            {/* <AccountSelector
               adAccounts={adAccounts}
               adAccountsFull={adAccountsFull}
               handleChangeAdAccount={handleChangeAdAccount}
               defaultAdAccountId={adAccountId ?? defaultAdAccountId}
-            />
+            /> */}
             <Button disabled={isLoading} variant={"outline"} onClick={handleSyncCampaign}>
               {isLoading ? <Loader2Icon className="h-5 w-5 animate-spin" /> : <RefreshCcwIcon />}
+              <span className="ml-2">Sync Campaigns</span>
             </Button>
-            {/* <Button onClick={handleCreateCampaign}>Create Campaign</Button> */}
+            <Button onClick={handleCreateCampaign} className="hidden">Create Campaign</Button>
           </div>
         </div>
       </div>

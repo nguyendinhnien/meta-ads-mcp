@@ -1,13 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 
 import { DialogTitle } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
-import { GGCampaignConfig } from "@/lib/types";
 import { CheckIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CircleIcon } from "lucide-react";
-import { CampaignGeneralData, GoogleStatus, GoogleCampaignData } from "@/lib/types-gg";
+import { GoogleStatus, GoogleCampaignData, GoogleCurrencyConstant } from "@/lib/types-gg";
 import {
     Select,
     SelectContent,
@@ -17,7 +16,8 @@ import {
 } from "@/components/ui/select";
 import { MultiSelect, MultiSelectOption } from "@/components/ui/multi-select";
 import { useKeys } from "@/providers/keys-provider";
-import { getCountryOptions, getLanguageOptions } from "@/lib/gg-constants";
+import { useSearchParams } from "next/navigation";
+import { formatNumberToBillableUnit } from "@/lib/utils";
 
 export const GeneralInfo = ({
     // Values
@@ -43,48 +43,60 @@ export const GeneralInfo = ({
     // Other props
     currentCampaign,
 }: {
-        // Values
-        fullCampaignName: string;
-        packageName: string;
-        dailyBudget: number;
-        targetCPA: number;
-        status: GoogleStatus;
-        locationPositives: string[];
-        locationNegatives: string[];
-        languagePositives: string[];
-        languageNegatives: string[];
-        // Callbacks
-        setFullCampaignName: (value: string) => void;
-        setPackageName: (value: string) => void;
-        setDailyBudget: (value: number) => void;
-        setTargetCPA: (value: number) => void;
-        setStatus: (value: GoogleStatus) => void;
-        setLocationPositives: (value: string[]) => void;
-        setLocationNegatives: (value: string[]) => void;
-        setLanguagePositives: (value: string[]) => void;
-        setLanguageNegatives: (value: string[]) => void;
-        // Other props
-        currentCampaign: GoogleCampaignData | undefined;
+    // Values
+    fullCampaignName: string;
+    packageName: string;
+    dailyBudget: number;
+    targetCPA: number;
+    status: GoogleStatus;
+    locationPositives: string[];
+    locationNegatives: string[];
+    languagePositives: string[];
+    languageNegatives: string[];
+    // Callbacks
+    setFullCampaignName: (value: string) => void;
+    setPackageName: (value: string) => void;
+    setDailyBudget: (value: number) => void;
+    setTargetCPA: (value: number) => void;
+    setStatus: (value: GoogleStatus) => void;
+    setLocationPositives: (value: string[]) => void;
+    setLocationNegatives: (value: string[]) => void;
+    setLanguagePositives: (value: string[]) => void;
+    setLanguageNegatives: (value: string[]) => void;
+    // Other props
+    currentCampaign: GoogleCampaignData | undefined;
 }) => {
-    const LOCATIONS = [
-        { label: "Hanoi", value: "9073458" },
-        { label: "Ho Chi Minh", value: "1012821" },
-    ];
-    const LANGUAGES = [
-        { label: "English", value: "1000" },
-        { label: "Vietnamese", value: "1014" },
-        { label: "Spanish", value: "1003" },
-    ]
+    const adAccount = useSearchParams().get("adAccountId");
+    const { keys, setKeys } = useKeys();
+    const googleAdAccounts = keys?.googleAdAccounts || [];
+    const googleAdAccount = googleAdAccounts.find((account: any) => account.id === adAccount);
+    const currencyCode = googleAdAccount?.currency_code || "USD";
+    const googleCurrencies = keys?.googleCurrencies || [];
+    const currencyConstant = googleCurrencies.find((currency: GoogleCurrencyConstant) => currency.currencyCode === currencyCode);
+    const billableUnitMicros = currencyConstant?.billableUnitMicros || 1000000; // if not found, use 1000000 as default
 
-    const { keys } = useKeys();
-    const countries = keys.countries;
-    // console.log(countries);
+    const workspace = keys.workspace;
+    const workspaceCountries = workspace?.manageCountries;
+
+    const [languages, setLanguages] = useState<Array<{ label: string, value: string, languageCode: string }>>([]);
+    const [countries, setCountries] = useState<Array<{ label: string, value: string, countryCode: string }>>([]);
+
+    useEffect(() => {
+        setLanguages(keys?.googleLanguages ?? []);
+    }, [keys?.googleLanguages]);
+
+    useEffect(() => {
+        setCountries(keys?.googleLocations ?? []);
+    }, [keys?.googleLocations]);
+
     const handleChangeTargetCPA = (e: any) => {
-        setTargetCPA(e.target.value > 0 ? e.target.value : 0);
+        const formattedValue = formatNumberToBillableUnit(e.target.value, billableUnitMicros);
+        setTargetCPA(Number(formattedValue));
     };
 
     const handleChangeDailyBudget = (e: any) => {
-        setDailyBudget(e.target.value > 0 ? e.target.value : 0);
+        const formattedValue = formatNumberToBillableUnit(e.target.value, billableUnitMicros);
+        setDailyBudget(Number(formattedValue));
     };
 
     const handleChangePackageName = (e: any) => {
@@ -116,14 +128,28 @@ export const GeneralInfo = ({
     useEffect(() => {
         const loadOptions = () => {
             try {
-                const countries = getCountryOptions();
-                const languages = getLanguageOptions();
                 if (countries.length > 0) {
-                    setCountryOptions(countries);
+                    const filteredCountries = countries.filter(
+                        (country: any) =>
+                            workspaceCountries?.includes(country.countryCode)
+                    );
+                    const filteredCountriesOptions = filteredCountries.map(country => ({
+                        label: country.countryCode + " - " + country.label,
+                        value: country.value,
+                        countryCode: country.countryCode,
+                    }));
+                    filteredCountriesOptions.sort((a, b) => a.label.localeCompare(b.label));
+                    setCountryOptions(filteredCountriesOptions);
                 }
 
                 if (languages.length > 0) {
-                    setLanguageOptions(languages);
+                    const languagesOptions = languages.map(language => ({
+                        label: language.languageCode + " - " + language.label,
+                        value: language.value,
+                        languageCode: language.languageCode,
+                    }));
+                    languagesOptions.sort((a, b) => a.label.localeCompare(b.label));
+                    setLanguageOptions(languagesOptions);
                 }
             } catch (error) {
                 console.error('Failed to load options from constants:', error);
@@ -131,10 +157,53 @@ export const GeneralInfo = ({
         };
 
         loadOptions();
-    }, []);
+    }, [countries, languages, workspaceCountries]);
+
+    // Memoized sorted options for better performance - selected items first
+    const sortedCountryOptionsForPositives = useMemo(() => {
+        return [...countryOptions].sort((a, b) => {
+            const aSelected = locationPositives.includes(a.value);
+            const bSelected = locationPositives.includes(b.value);
+
+            // Selected items first
+            if (aSelected && !bSelected) return -1;
+            if (!aSelected && bSelected) return 1;
+
+            // Then sort alphabetically
+            return a.label.localeCompare(b.label);
+        });
+    }, [countryOptions, locationPositives]);
+
+    const sortedCountryOptionsForNegatives = useMemo(() => {
+        return [...countryOptions].sort((a, b) => {
+            const aSelected = locationNegatives.includes(a.value);
+            const bSelected = locationNegatives.includes(b.value);
+
+            // Selected items first
+            if (aSelected && !bSelected) return -1;
+            if (!aSelected && bSelected) return 1;
+
+            // Then sort alphabetically
+            return a.label.localeCompare(b.label);
+        });
+    }, [countryOptions, locationNegatives]);
+
+    const sortedLanguageOptions = useMemo(() => {
+        return [...languageOptions].sort((a, b) => {
+            const aSelected = languagePositives.includes(a.value);
+            const bSelected = languagePositives.includes(b.value);
+
+            // Selected items first
+            if (aSelected && !bSelected) return -1;
+            if (!aSelected && bSelected) return 1;
+
+            // Then sort alphabetically
+            return a.label.localeCompare(b.label);
+        });
+    }, [languageOptions, languagePositives]);
 
     return (
-        <div>
+        <div className="mx-6">
             <DialogTitle>General</DialogTitle>
             <div className="grid gap-4 py-4">
                 <div className="grid grid-cols-4 items-center gap-4">
@@ -171,25 +240,39 @@ export const GeneralInfo = ({
                     <Label htmlFor="daily_budget" className="text-left">
                         Daily budget
                     </Label>
-                    <Input
-                        id="daily_budget"
-                        type="number"
-                        value={dailyBudget}
-                        className="col-span-3"
-                        onChange={handleChangeDailyBudget}
-                    />
+                    <div className="col-span-3 relative">
+                        <Input
+                            id="daily_budget"
+                            type="number"
+                            value={dailyBudget}
+                            className="pr-12"
+                            onChange={handleChangeDailyBudget}
+                            // step="0.01"
+                            min="0"
+                        />
+                        <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-sm text-muted-foreground">
+                            {currencyCode}
+                        </div>
+                    </div>
                 </div>
                 <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="target_cpa" className="text-left">
                         Target CPA
                     </Label>
-                    <Input
-                        id="target_cpa"
-                        type="number"
-                        value={targetCPA}
-                        className="col-span-3"
-                        onChange={handleChangeTargetCPA}
-                    />
+                    <div className="col-span-3 relative">
+                        <Input
+                            id="target_cpa"
+                            type="number"
+                            value={targetCPA}
+                            className="pr-12"
+                            onChange={handleChangeTargetCPA}
+                            // step="0.01"
+                            min="0"
+                        />
+                        <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-sm text-muted-foreground">
+                            {currencyCode}
+                        </div>
+                    </div>
                 </div>
                 <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="status" className="text-left">
@@ -233,7 +316,7 @@ export const GeneralInfo = ({
                         Locations
                     </Label>
                     <MultiSelect
-                        options={countryOptions}
+                        options={sortedCountryOptionsForPositives}
                         values={locationPositives}
                         onChange={handleChangeLocationPositives}
                         placeholder="Select locations"
@@ -259,7 +342,7 @@ export const GeneralInfo = ({
                         Exclude locations
                     </Label>
                     <MultiSelect
-                        options={countryOptions}
+                        options={sortedCountryOptionsForNegatives}
                         values={locationNegatives}
                         onChange={handleChangeLocationNegatives}
                         placeholder="Select locations"
@@ -285,7 +368,7 @@ export const GeneralInfo = ({
                         Languages
                     </Label>
                     <MultiSelect
-                        options={languageOptions}
+                        options={sortedLanguageOptions}
                         values={languagePositives}
                         onChange={handleChangeLanguagePositives}
                         placeholder="Select languages"

@@ -9,9 +9,9 @@ import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/comp
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ImageIcon, Edit2Icon, CheckIcon, XIcon, Loader2Icon } from "lucide-react";
-import { getAppNameById } from '@/lib/gg-constants';
 import { formatCurrencyUSD } from "@/lib/utils";
 import { useApiGGCampaign } from "@/lib/hooks/use-api-gg-campaign";
+import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 
@@ -30,7 +30,152 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
 
     // Hooks
     const { validateGGCampaignName } = useApiGGCampaign();
+    const { getListGGImageAssets, getListGGYoutubeVideoAssets } = useApiGGAsset();
     const { keys } = useKeys();
+
+    // Store library data by resource_name for efficient lookup
+    const [libraryImagesMap, setLibraryImagesMap] = useState<Map<string, string>>(new Map());
+    const [libraryVideosMap, setLibraryVideosMap] = useState<Map<string, any>>(new Map());
+
+    // Function to check if URL is valid
+    const isValidUrl = (url: string | null): boolean => {
+        if (!url) return false;
+        try {
+            new URL(url);
+            return true;
+        } catch {
+            return false;
+        }
+    };
+
+    // Function to fetch missing images
+    const fetchMissingImages = React.useCallback(async (selectedImages: string[]) => {
+        if (!selectedImages.length) return;
+
+        // Find images that don't exist in libraryImagesMap
+        const missingImages = selectedImages.filter(resourceName =>
+            resourceName.trim().length > 0 && !libraryImagesMap.has(resourceName)
+        );
+
+        if (missingImages.length === 0) return;
+
+        // Extract IDs from resource names (split by '/' and get last element)
+        const missingIds = missingImages.map(resourceName => {
+            const parts = resourceName.split('/');
+            return parts[parts.length - 1];
+        }).filter(id => id && id.trim().length > 0);
+
+        if (missingIds.length === 0) return;
+
+        try {
+            const response = await getListGGImageAssets({
+                workspaceCode: keys?.workspace?.workspaceCode || "",
+                adAccountId: adAccountId,
+                page: 1,
+                search: "",
+                limit: missingIds.length,
+                inIds: missingIds,
+            });
+
+            if (response.images && response.images.length > 0) {
+                setLibraryImagesMap(prevMap => {
+                    const newImagesMap = new Map(prevMap);
+                    response.images.forEach((image: any) => {
+                        if (image.resource_name) {
+                            newImagesMap.set(image.resource_name, image.url);
+                        }
+                    });
+                    return newImagesMap;
+                });
+            }
+        } catch (error) {
+            console.error("Error fetching missing images:", error);
+        }
+    }, [libraryImagesMap, keys?.workspace?.workspaceCode, adAccountId, getListGGImageAssets]);
+
+    // Function to fetch missing videos
+    const fetchMissingVideos = React.useCallback(async (selectedVideos: string[]) => {
+        if (!selectedVideos.length) return;
+
+        // Find videos that don't exist in libraryVideosMap
+        const missingVideos = selectedVideos.filter(resourceName =>
+            resourceName.trim().length > 0 && !libraryVideosMap.has(resourceName)
+        );
+
+        if (missingVideos.length === 0) return;
+
+        // Extract IDs from resource names (split by '/' and get last element)
+        const missingIds = missingVideos.map(resourceName => {
+            const parts = resourceName.split('/');
+            return parts[parts.length - 1];
+        }).filter(id => id && id.trim().length > 0);
+
+        if (missingIds.length === 0) return;
+
+        try {
+            const response = await getListGGYoutubeVideoAssets({
+                workspaceCode: keys?.workspace?.workspaceCode || "",
+                adAccountId: adAccountId,
+                page: 1,
+                search: "",
+                limit: missingIds.length,
+                inIds: missingIds,
+            });
+
+            if (response.videos && response.videos.length > 0) {
+                setLibraryVideosMap(prevMap => {
+                    const newVideosMap = new Map(prevMap);
+                    response.videos.forEach((video: any) => {
+                        if (video.resource_name) {
+                            newVideosMap.set(video.resource_name, video);
+                        }
+                    });
+                    return newVideosMap;
+                });
+            }
+        } catch (error) {
+            console.error("Error fetching missing videos:", error);
+        }
+    }, [libraryVideosMap, keys?.workspace?.workspaceCode, adAccountId, getListGGYoutubeVideoAssets]);
+
+    // Fetch missing images and videos when campaignData changes
+    React.useEffect(() => {
+        if (!campaignData?.creative?.creativeList) return;
+
+        const allImageResourceNames: string[] = [];
+        const allVideoResourceNames: string[] = [];
+
+        campaignData.creative.creativeList.forEach((creative: any) => {
+            // Collect image resource names
+            if (creative.images && Array.isArray(creative.images)) {
+                creative.images.forEach((imageData: any) => {
+                    const resourceName = typeof imageData === 'string' ? imageData : imageData.resource_name;
+                    if (resourceName && !isValidUrl(imageData.url)) {
+                        allImageResourceNames.push(resourceName);
+                    }
+                });
+            }
+
+            // Collect video resource names
+            if (creative.videos && Array.isArray(creative.videos)) {
+                creative.videos.forEach((videoData: any) => {
+                    const resourceName = typeof videoData === 'string' ? videoData : videoData.resource_name;
+                    if (resourceName && !videoData.youtube_video_id) {
+                        allVideoResourceNames.push(resourceName);
+                    }
+                });
+            }
+        });
+
+        // Fetch missing images and videos
+        if (allImageResourceNames.length > 0) {
+            fetchMissingImages(allImageResourceNames);
+        }
+        if (allVideoResourceNames.length > 0) {
+            fetchMissingVideos(allVideoResourceNames);
+        }
+    }, [campaignData?.creative?.creativeList, fetchMissingImages, fetchMissingVideos]);
+
     // Helper function to convert values to display labels (reusing from Budget & Bidding)
     const getDisplayLabel = (value: string, type: string) => {
         switch (type) {
@@ -231,7 +376,7 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
                                                         {isValidating ? (
                                                             <Loader2Icon className="h-4 w-4 animate-spin" />
                                                         ) : (
-                                                                <CheckIcon className="h-4 w-4" />
+                                                            <CheckIcon className="h-4 w-4" />
                                                         )}
                                                     </Button>
                                                     <Button
@@ -356,7 +501,7 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
                         <div>
                             <span className="font-medium">App:</span>
                             <p>
-                                {campaignData.campaignInfo?.app ? getAppNameById(campaignData.campaignInfo.app) : "Not set"}
+                                {campaignData.campaignInfo?.app ?? "Not set"}
                             </p>
                         </div>
                         <div>
@@ -448,7 +593,7 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
                             ))}
                         </div>
                     ) : (
-                            <p>No budget & bidding configurations added</p>
+                        <p>No budget & bidding configurations added</p>
                     )}
                 </CardContent>
             </Card>
@@ -471,8 +616,8 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
                                         <div className="mt-1 space-y-1">
                                             {item.headlines?.map((headline: string, i: number) => (
                                                 headline !== "" && (
-                                                <div key={i} className="text-xs text-muted-foreground bg-background p-2 rounded">
-                                                    {headline}
+                                                    <div key={i} className="text-xs text-muted-foreground bg-background p-2 rounded">
+                                                        {headline}
                                                     </div>)
                                             ))}
                                         </div>
@@ -499,8 +644,12 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
                                                     item.images.slice(0, 5).map((imageData: any, imgIndex: number) => {
                                                         // Handle both old and new format
                                                         const resourceName = typeof imageData === 'string' ? imageData : imageData.resource_name;
-                                                        const imageUrl = typeof imageData === 'string' ? null : imageData.url;
+                                                        let imageUrl = typeof imageData === 'string' ? null : imageData.url;
 
+                                                        // If URL is not valid, try to get from library
+                                                        if (!isValidUrl(imageUrl)) {
+                                                            imageUrl = libraryImagesMap.get(resourceName) || null;
+                                                        }
                                                         return (
                                                             <TooltipProvider key={imgIndex}>
                                                                 <Tooltip>
@@ -565,8 +714,18 @@ export const ReviewAndConfirm: React.FC<{ campaignData: any; combinations: any[]
                                             <div className="mt-1 space-y-1">
                                                 {item.videos?.slice(0, 3).map((video: any, i: number) => {
                                                     // Handle both old and new format
-                                                    const videoTitle = typeof video === 'string' ? video : video.youtube_video_title;
-                                                    const videoId = typeof video === 'string' ? video : video.youtube_video_id;
+                                                    const resourceName = typeof video === 'string' ? video : video.resource_name;
+                                                    let videoTitle = typeof video === 'string' ? video : video.youtube_video_title;
+                                                    let videoId = typeof video === 'string' ? video : video.youtube_video_id;
+
+                                                    // If video data is missing, try to get from library
+                                                    if (!videoId && resourceName) {
+                                                        const libraryVideo = libraryVideosMap.get(resourceName);
+                                                        if (libraryVideo) {
+                                                            videoTitle = libraryVideo.youtube_video_title || videoTitle;
+                                                            videoId = libraryVideo.youtube_video_id || videoId;
+                                                        }
+                                                    }
 
                                                     return (
                                                         <div key={i} className="text-xs text-muted-foreground bg-background p-2 rounded truncate">

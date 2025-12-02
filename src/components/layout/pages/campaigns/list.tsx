@@ -13,7 +13,7 @@ import { useState, useEffect, useRef } from "react";
 import { Status, Budget } from "./components";
 import { SkeletonOverviewLoading } from "./SkeletonOverviewLoading";
 import getUnicodeFlagIcon from "country-flag-icons/unicode";
-import { BotIcon } from "@/components/animate-ui/icons/bot"
+import { SparklesIcon } from "@/components/animate-ui/icons/sparkles"
 import { AiModal } from "./ai-modal";
 
 import {
@@ -642,7 +642,8 @@ export const ListCampaigns = () => {
                     <div className="flex gap-1 justify-start items-start ">
                       {FeaturesConst.aiAnalysisCampaign &&
                         <Button asChild variant={"ghost"} className="size-5" size="icon" onClick={() => handleAiSelect(campaign.campaignPlatformId, campaign.campaignName)}>
-                          <BotIcon size={20} animateOnHover className={cn("cursor-pointer min-w-6 transition-transform duration-200 hover:scale-130", (campaign?.insights?.installs > 0 ? "" : "hidden"))} />
+                          {/* <BotIcon size={20} animateOnHover className={cn("cursor-pointer min-w-6 transition-transform duration-200 hover:scale-130", (campaign?.insights?.installs > 0 ? "" : "hidden"))} /> */}
+                          <SparklesIcon animateOnHover className={cn("cursor-pointer min-w-6 transition-transform duration-200 hover:scale-120 text-purple-500")} />
                         </Button>
                       }
                       {/* {campaign?.campaignNameObj?.country && getUnicodeFlagIcon(campaign.campaignNameObj.country.toUpperCase())} */}
@@ -651,7 +652,7 @@ export const ListCampaigns = () => {
                       </div>
                     </div>
                     <div className="text-xs text-muted-foreground flex gap-1 items-center">
-                      <CopyId id={campaign.campaignPlatformId} /> Start date: {formatDateTime(campaign.startTime, true)} - End date: {formatDateTime(campaign.endTime, true)}
+                      <CopyId id={campaign.campaignPlatformId} /> <div className="ml-1">Start date: {formatDateTime(campaign.startTime, true)} - End date: {formatDateTime(campaign.endTime, true)}</div>
                     </div>
                   </div>
                   <div className="w-[60px] flex justify-center">

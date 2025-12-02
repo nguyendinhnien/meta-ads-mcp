@@ -36,6 +36,7 @@ import { toast } from "sonner";
 
 export const useApiCampaign = () => {
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoading2, setIsLoading2] = useState(false);
   const [isError, setIsError] = useState(false);
   const { keys, setKeys } = useKeys();
 
@@ -350,7 +351,11 @@ export const useApiCampaign = () => {
     try {
       const response = await getCampaignByCampaignIdApi({ campaignCode, fields });
       if (response.result != "success") {
-        toast.error(response.error.description);
+        if (response.error.description) {
+          toast.error(response.error.description);
+        } else if (response.message) {
+          toast.error(response.message);
+        }
         return {};
       }
       return {
@@ -366,11 +371,15 @@ export const useApiCampaign = () => {
     }
   };
   const getCampaignAiAnalysis = async ({ id, fields }: { id: string; fields?: any }) => {
-    setIsLoading(true);
+    setIsLoading2(true);
     try {
       const response = await getCampaignEvaluationApi({ id, fields });
       if (response.result != "success") {
-        toast.error(response.error.description);
+        if (response.error.description) {
+          toast.error(response.error.description);
+        } else if (response.message) {
+          toast.error(response.message);
+        }
         return {};
       }
       return {
@@ -382,7 +391,7 @@ export const useApiCampaign = () => {
       return {};
       // toast.error("Failed to fetch");
     } finally {
-      setIsLoading(false);
+      setIsLoading2(false);
     }
   };
   const getFbCampaign = async ({
@@ -398,7 +407,11 @@ export const useApiCampaign = () => {
     try {
       const response = await getFbCampaignApi({ workspaceCode, adAccountId, campaignId });
       if (response.result != "success") {
-        toast.error(response.error.description);
+        if (response.error.description) {
+          toast.error(response.error.description);
+        } else if (response.message) {
+          toast.error(response.message);
+        }
         return {};
       }
       return {
@@ -434,7 +447,11 @@ export const useApiCampaign = () => {
         adsetId,
       });
       if (response.result != "success") {
-        toast.error(response.error.description);
+        if (response.error.description) {
+          toast.error(response.error.description);
+        } else if (response.message) {
+          toast.error(response.message);
+        }
         return {};
       }
       return {
@@ -464,7 +481,11 @@ export const useApiCampaign = () => {
     try {
       const response = await getFbListAdsetsApi({ workspaceCode, adAccountId, campaignId });
       if (response.result != "success") {
-        toast.error(response.error.description);
+        if (response.error.description) {
+          toast.error(response.error.description);
+        } else if (response.message) {
+          toast.error(response.message);
+        }
         return {};
       }
       return {
@@ -483,12 +504,14 @@ export const useApiCampaign = () => {
   const getFbListAds = async ({
     workspaceCode,
     adAccountId,
+    getAsset = false,
     campaignId,
     adId,
     getAsset,
   }: {
     workspaceCode: string;
     adAccountId: string;
+    getAsset?: boolean;
     campaignId?: string;
     adId?: string;
     getAsset?: boolean;
@@ -508,8 +531,26 @@ export const useApiCampaign = () => {
         getAsset,
       });
       if (response.result != "success") {
-        toast.error(response.error.description);
+        if (response.error.description) {
+          toast.error(response.error.description);
+        } else if (response.message) {
+          toast.error(response.message);
+        }
         return {};
+      }
+      if (response?.errors?.video_errors && response.errors.video_errors.length > 0) {
+        response.errors.video_errors.forEach((err: any) => {
+          toast.error("Video ad_id: " + err?.ad_id + " " + JSON.stringify(err.message || err), {
+            duration: 10000,
+          });
+        });
+      }
+      if (response?.errors?.image_errors && response.errors.image_errors.length > 0) {
+        response.errors.image_errors.forEach((err: any) => {
+          toast.error("Image ad_id: " + err?.ad_id + " " + JSON.stringify(err.message || err), {
+            duration: 10000,
+          });
+        });
       }
       return {
         result: response.result,
@@ -536,7 +577,11 @@ export const useApiCampaign = () => {
     try {
       const response = await getFbAudiencesApi({ workspaceCode, adAccountId });
       if (response.result != "success") {
-        toast.error(response.error.description);
+        if (response.error.description) {
+          toast.error(response.error.description);
+        } else if (response.message) {
+          toast.error(response.message);
+        }
         return {};
       }
       return {
@@ -575,7 +620,11 @@ export const useApiCampaign = () => {
 
       const response = await getFbSavedAudiencesApi({ workspaceCode, adAccountId });
       if (response.result != "success") {
-        toast.error(response.error.description);
+        if (response.error.description) {
+          toast.error(response.error.description);
+        } else if (response.message) {
+          toast.error(response.message);
+        }
         return {};
       }
       return {
@@ -607,7 +656,11 @@ export const useApiCampaign = () => {
 
       const response = await doSyncCampaignApi({ workspaceCode, adAccountId });
       if (response.result != "success") {
-        toast.error(response.error.description);
+        if (response.error.description) {
+          toast.error(response.error.description);
+        } else if (response.message) {
+          toast.error(response.message);
+        }
         return {};
       } else {
         toast.success("Sync campaign and adset successfully");
@@ -676,6 +729,7 @@ export const useApiCampaign = () => {
 
   return {
     isLoading,
+    isLoading2,
     isError,
     getListCampaigns,
     getListAdsets,

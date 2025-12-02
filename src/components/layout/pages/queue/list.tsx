@@ -127,7 +127,7 @@ export const ListQueue = () => {
     const fetchList = async () => {
       const responseData = await getListQueue({
         workspaceCode,
-        // adAccountId, // tạm thời ko filter theo adAccountId
+        adAccountId, // mở lại filter theo adAccountId
         page,
         search,
         from,
@@ -331,7 +331,7 @@ export const ListQueue = () => {
                   <div>
                     {userInfo?.permission?.admin ? <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant={"outline"} disabled={!g.haveStatusDone}>
+                        <Button variant={"outline"}>
                           <Edit2Icon /> Action <ChevronDownIcon />
                         </Button>
                       </DropdownMenuTrigger>

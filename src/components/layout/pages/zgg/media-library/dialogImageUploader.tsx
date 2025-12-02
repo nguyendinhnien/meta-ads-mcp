@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverAnchor } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { UploadIcon, XIcon, CheckIcon, RefreshCwIcon, PlusIcon, EditIcon, AlertTriangleIcon, CropIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useSearchParams } from "next/navigation";
@@ -14,6 +16,7 @@ import { useKeys } from "@/providers/keys-provider";
 import { GameConfig } from "@/lib/types";
 import { useApiGGAsset } from "@/lib/hooks/use-api-gg-asset";
 import { ImageEditor } from "./imageEditor";
+import { GoogleMediaTagData } from "@/lib/types-gg";
 
 interface DialogImageUploaderProps {
     open: boolean;
@@ -31,11 +34,13 @@ interface UploadProgress {
 }
 
 // Validation constants
-const MIN_DIMENSION = 300;
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB in bytes
+const MAX_TAG_LENGTH = 20;
+const MAX_TAGS = 8;
 const VALID_RATIOS = [
-    { width: 1.91, height: 1, name: "1.91:1" },
-    { width: 1, height: 1, name: "1:1" },
-    { width: 4, height: 5, name: "4:5" }
+    { width: 1.91, height: 1, name: "1.91:1", minWidth: 600, minHeight: 314 },
+    { width: 1, height: 1, name: "1:1", minWidth: 200, minHeight: 200 },
+    { width: 4, height: 5, name: "4:5", minWidth: 320, minHeight: 400 }
 ];
 
 export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
@@ -46,7 +51,7 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
     const searchParams = useSearchParams();
     const adAccountId = searchParams.get("adAccountId") ?? "";
     const workspaceCode = searchParams.get("workspaceCode") ?? "";
-    
+
     const [files, setFiles] = useState<File[]>([]);
     const [uploadProgress, setUploadProgress] = useState<UploadProgress[]>([]);
     const [isUploading, setIsUploading] = useState(false);
@@ -56,8 +61,13 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
     const [showImageEditor, setShowImageEditor] = useState(false);
     const [selectedFileForEdit, setSelectedFileForEdit] = useState<File | null>(null);
     const [selectedFileIndex, setSelectedFileIndex] = useState<number>(-1);
+    const [availableTags, setAvailableTags] = useState<GoogleMediaTagData[]>([]);
+    const [isLoadingTags, setIsLoadingTags] = useState(false);
+    const [tagInputOpen, setTagInputOpen] = useState(false);
+    const [tagInputWidth, setTagInputWidth] = useState<number | undefined>(undefined);
+    const tagInputRef = useRef<HTMLDivElement>(null);
 
-    const { uploadGGImage } = useApiGGAsset();
+    const { uploadGGImage, getListGGMediaTags } = useApiGGAsset();
     const { keys } = useKeys();
 
     // Filter games available in workspace
@@ -70,13 +80,102 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
         );
     }, [keys.games, keys.workspace?.manageGames]);
 
+    // Load tags when dialog opens
+    useEffect(() => {
+        if (!open || !workspaceCode.trim() || !adAccountId.trim()) {
+            return;
+        }
+
+        let isMounted = true;
+
+        const loadTags = async () => {
+            setIsLoadingTags(true);
+            try {
+                const tags = await getListGGMediaTags({
+                    workspaceCode,
+                    adAccountId,
+                    type: 'image'
+                });
+                if (isMounted) {
+                    setAvailableTags(tags);
+                }
+            } catch (error) {
+                console.error("Error loading tags:", error);
+                if (isMounted) {
+                    setAvailableTags([]);
+                }
+            } finally {
+                if (isMounted) {
+                    setIsLoadingTags(false);
+                }
+            }
+        };
+
+        loadTags();
+
+        return () => {
+            isMounted = false;
+        };
+    }, [open, workspaceCode, adAccountId]);
+
+    // Filter and sort tags based on input
+    const filteredTags = useMemo(() => {
+        let filtered = availableTags;
+
+        // Filter by input if there's a search query
+        if (tagInput.trim()) {
+            const inputLower = tagInput.toLowerCase();
+            filtered = availableTags.filter(tag =>
+                tag.tag.toLowerCase().includes(inputLower)
+            );
+        }
+
+        // Sort: selected tags first, then unselected. Within each group, sort by totalImages descending
+        return filtered.sort((a, b) => {
+            const aSelected = tags.includes(a.tag);
+            const bSelected = tags.includes(b.tag);
+
+            // First, sort by selection status: selected tags first
+            if (aSelected && !bSelected) return -1;
+            if (!aSelected && bSelected) return 1;
+
+            // Within the same selection status, sort by totalImages descending
+            return (b.totalImages || 0) - (a.totalImages || 0);
+        });
+    }, [tagInput, availableTags, tags]);
+
+    // Update input width when popover opens or input container changes
+    useEffect(() => {
+        if (tagInputOpen && tagInputRef.current) {
+            const updateWidth = () => {
+                if (tagInputRef.current) {
+                    setTagInputWidth(tagInputRef.current.offsetWidth);
+                }
+            };
+            // Update immediately
+            updateWidth();
+            // Also update after a short delay to ensure DOM is ready
+            const timeoutId = setTimeout(updateWidth, 0);
+            window.addEventListener('resize', updateWidth);
+            return () => {
+                clearTimeout(timeoutId);
+                window.removeEventListener('resize', updateWidth);
+            };
+        }
+    }, [tagInputOpen]);
+
     // Tag management functions
     const addTag = () => {
         const trimmedTag = tagInput.trim();
         if (!trimmedTag) return;
 
-        if (tags.length >= 20) {
-            toast.error("Maximum 20 tags allowed");
+        if (trimmedTag.length > MAX_TAG_LENGTH) {
+            toast.error(`Tag must be ${MAX_TAG_LENGTH} characters or less`);
+            return;
+        }
+
+        if (tags.length >= MAX_TAGS) {
+            toast.error(`Maximum ${MAX_TAGS} tags allowed`);
             return;
         }
 
@@ -96,13 +195,50 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
     const handleTagInputKeyPress = (e: React.KeyboardEvent) => {
         if (e.key === 'Enter') {
             e.preventDefault();
+            // If there's a filtered tag that matches exactly, select it
+            if (filteredTags.length > 0 && filteredTags[0].tag.toLowerCase() === tagInput.trim().toLowerCase()) {
+                const exactMatch = filteredTags[0].tag;
+                if (!tags.includes(exactMatch)) {
+                    if (tags.length >= MAX_TAGS) {
+                        toast.error(`Maximum ${MAX_TAGS} tags allowed`);
+                        return;
+                    }
+                    setTags(prev => [...prev, exactMatch]);
+                    setTagInput("");
+                    setTagInputOpen(false);
+                    return;
+                }
+            }
             addTag();
+        }
+    };
+
+    const handleTagSelect = (selectedTag: string) => {
+        if (!tags.includes(selectedTag)) {
+            if (tags.length >= MAX_TAGS) {
+                toast.error(`Maximum ${MAX_TAGS} tags allowed`);
+                return;
+            }
+            setTags(prev => [...prev, selectedTag]);
+            setTagInput("");
+            setTagInputOpen(false);
         }
     };
 
     // Validate image dimensions and aspect ratio
     const validateImage = (file: File): Promise<{ isValid: boolean; error?: string; isValidRatio?: boolean; aspectRatio?: number }> => {
         return new Promise((resolve) => {
+            // Check file size first
+            if (file.size > MAX_FILE_SIZE) {
+                resolve({
+                    isValid: false,
+                    error: `File size must be less than 5MB (current: ${(file.size / (1024 * 1024)).toFixed(2)}MB)`,
+                    isValidRatio: false,
+                    aspectRatio: 0
+                });
+                return;
+            }
+
             const img = new Image();
             const url = URL.createObjectURL(file);
 
@@ -110,42 +246,51 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
                 URL.revokeObjectURL(url);
 
                 const { width, height } = img;
+                const aspectRatio = width / height;
+                console.log('Validating image:', file.name, 'width:', width, 'height:', height, 'aspectRatio:', aspectRatio);
 
-                // Check minimum dimensions
-                if (width < MIN_DIMENSION) { // || height < MIN_DIMENSION) {
-                    console.log('Image dimensions are too small:', file.name, 'width:', width, 'height:', height);
+                // Find matching ratio and check minimum dimensions
+                let matchedRatio = null;
+                let isValidRatio = false;
+
+                for (const ratio of VALID_RATIOS) {
+                    const targetRatio = ratio.width / ratio.height;
+                    const tolerance = 0.01; // Allow small tolerance for rounding errors
+                    const difference = Math.abs(aspectRatio - targetRatio);
+                    const ratioMatches = difference <= tolerance;
+
+                    console.log(`Checking ratio ${ratio.name}: target=${targetRatio}, difference=${difference.toFixed(4)}, matches=${ratioMatches}`);
+
+                    if (ratioMatches) {
+                        matchedRatio = ratio;
+                        isValidRatio = true;
+
+                        // Check minimum dimensions for this specific ratio
+                        if (width < ratio.minWidth || height < ratio.minHeight) {
+                            console.log(`Image dimensions too small for ${ratio.name}:`, file.name, 'width:', width, 'height:', height, 'required:', ratio.minWidth, 'x', ratio.minHeight);
+                            resolve({
+                                isValid: false,
+                                error: `Image dimensions for ${ratio.name} ratio must be at least ${ratio.minWidth}x${ratio.minHeight} pixels (current: ${width}x${height})`,
+                                isValidRatio: false,
+                                aspectRatio: aspectRatio
+                            });
+                            return;
+                        }
+                        break;
+                    }
+                }
+
+                if (!isValidRatio) {
                     resolve({
                         isValid: false,
-                        error: `Image dimensions must be at least ${MIN_DIMENSION}x${MIN_DIMENSION} pixels`,
+                        error: `Image aspect ratio is invalid. Supported ratios: 1.91:1 (min 600x314), 1:1 (min 200x200), 4:5 (min 320x400)`,
                         isValidRatio: false,
-                        aspectRatio: width / height
+                        aspectRatio: aspectRatio
                     });
                     return;
                 }
 
-                // Check aspect ratio
-                const aspectRatio = width / height;
-                console.log('Validating image:', file.name, 'width:', width, 'height:', height, 'aspectRatio:', aspectRatio);
-
-                const isValidRatio = VALID_RATIOS.some(ratio => {
-                    const targetRatio = ratio.width / ratio.height;
-                    const tolerance = 0.01; // Allow small tolerance for rounding errors
-                    const difference = Math.abs(aspectRatio - targetRatio);
-                    const isValid = difference <= tolerance;
-                    console.log(`Checking ratio ${ratio.name}: target=${targetRatio}, difference=${difference.toFixed(4)}, valid=${isValid}`);
-                    return isValid;
-                });
-                console.log('Final isValidRatio:', isValidRatio);
-                if (!isValidRatio) {
-                    resolve({
-                        isValid: false,
-                        error: `Image aspect ratio is invalid`,
-                        isValidRatio: false,
-                        aspectRatio: aspectRatio
-                    });
-                }
-
-
+                console.log('Final isValidRatio:', isValidRatio, 'matchedRatio:', matchedRatio?.name);
                 resolve({
                     isValid: true,
                     isValidRatio,
@@ -239,35 +384,70 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
         setShowImageEditor(true);
     };
 
-    const handleCropComplete = async (croppedFile: File) => {
+    const handleCropComplete = async (croppedFiles: File[]) => {
+        if (croppedFiles.length === 0) return;
+
         if (selectedFileIndex >= 0) {
-            // Update the file
-            setFiles(prev => prev.map((file, index) =>
-                index === selectedFileIndex ? croppedFile : file
-            ));
+            // Remove the original file that was being edited
+            setFiles(prev => prev.filter((_, index) => index !== selectedFileIndex));
+            setUploadProgress(prev => prev.filter((_, index) => index !== selectedFileIndex));
 
-            // Re-validate the cropped file with detailed logging
-            console.log('Re-validating cropped file:', croppedFile.name);
-            const validation = await validateImage(croppedFile);
+            // Add all cropped files
+            const newFiles: File[] = [];
+            const newProgress: UploadProgress[] = [];
 
-            // Update progress with new validation
-            setUploadProgress(prev => prev.map((progress, index) =>
-                index === selectedFileIndex ? {
-                    ...progress,
+            for (const croppedFile of croppedFiles) {
+                // Re-validate each cropped file
+                console.log('Re-validating cropped file:', croppedFile.name);
+                const validation = await validateImage(croppedFile);
+
+                newFiles.push(croppedFile);
+                newProgress.push({
                     file: croppedFile,
+                    status: 'pending',
+                    progress: 0,
                     isValidRatio: validation.isValidRatio,
                     aspectRatio: validation.aspectRatio,
                     error: validation.error,
-                } : progress
-            ));
+                });
+            }
+
+            // Add new files to the list
+            setFiles(prev => [...prev, ...newFiles]);
+            setUploadProgress(prev => [...prev, ...newProgress]);
 
             // Show success message
-            if (validation.isValidRatio) {
-                toast.success("Image cropped successfully! Aspect ratio is now valid.");
+            const validCount = newProgress.filter(p => p.isValidRatio).length;
+            if (validCount === croppedFiles.length) {
+                toast.success(`Successfully cropped ${croppedFiles.length} image(s)! All aspect ratios are valid.`);
             } else {
-                toast.warning("Image cropped but aspect ratio is still invalid. Please try again.");
+                toast.warning(`Cropped ${croppedFiles.length} image(s), but ${croppedFiles.length - validCount} still have invalid aspect ratios.`);
             }
+        } else {
+            // If no file was selected for editing, just add all cropped files
+            const newFiles: File[] = [];
+            const newProgress: UploadProgress[] = [];
+
+            for (const croppedFile of croppedFiles) {
+                const validation = await validateImage(croppedFile);
+
+                newFiles.push(croppedFile);
+                newProgress.push({
+                    file: croppedFile,
+                    status: 'pending',
+                    progress: 0,
+                    isValidRatio: validation.isValidRatio,
+                    aspectRatio: validation.aspectRatio,
+                    error: validation.error,
+                });
+            }
+
+            setFiles(prev => [...prev, ...newFiles]);
+            setUploadProgress(prev => [...prev, ...newProgress]);
+
+            toast.success(`Successfully cropped ${croppedFiles.length} image(s)!`);
         }
+
         setShowImageEditor(false);
         setSelectedFileForEdit(null);
         setSelectedFileIndex(-1);
@@ -280,37 +460,37 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
 
         try {
             // Update status to uploading
-            setUploadProgress(prev => prev.map((item, i) => 
+            setUploadProgress(prev => prev.map((item, i) =>
                 i === uploadIndex ? { ...item, status: 'uploading', progress: 0 } : item
             ));
 
             // Simulate progress updates
             const progressInterval = setInterval(() => {
-                setUploadProgress(prev => prev.map((item, i) => 
+                setUploadProgress(prev => prev.map((item, i) =>
                     i === uploadIndex ? { ...item, progress: Math.min(item.progress + 10, 90) } : item
                 ));
             }, 200);
 
             const result = await uploadGGImage(workspaceCode, adAccountId, selectedGame, tags, file);
-            
+
             clearInterval(progressInterval);
 
             if (result.result === "success") {
                 // Update status to completed
-                setUploadProgress(prev => prev.map((item, i) => 
+                setUploadProgress(prev => prev.map((item, i) =>
                     i === uploadIndex ? { ...item, status: 'completed', progress: 100 } : item
                 ));
             } else {
-                throw new Error(result.message || "Upload failed");
+                throw new Error((result.message + (result.data ? (": " + JSON.stringify(result.data)) : "")) || "Upload failed");
             }
 
         } catch (error) {
             // Update status to error
-            setUploadProgress(prev => prev.map((item, i) => 
-                i === uploadIndex ? { 
-                    ...item, 
-                    status: 'error', 
-                    error: error instanceof Error ? error.message : 'Upload failed' 
+            setUploadProgress(prev => prev.map((item, i) =>
+                i === uploadIndex ? {
+                    ...item,
+                    status: 'error',
+                    error: error instanceof Error ? error.message : 'Upload failed'
                 } : item
             ));
             throw error;
@@ -334,21 +514,21 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
         );
 
         if (invalidRatioFiles.length > 0) {
-            toast.error(`${invalidRatioFiles.length} image(s) have invalid aspect ratio. Please crop them to valid ratios (1.91:1, 1:1, 4:5) before uploading.`);
+            toast.error(`${invalidRatioFiles.length} image(s) have invalid aspect ratio or dimensions. Please crop them to valid ratios with minimum dimensions: 1.91:1 (600x314), 1:1 (200x200), 4:5 (320x400).`);
             return;
         }
 
         setIsUploading(true);
-        
+
         try {
             // Upload files one by one
             for (let i = 0; i < files.length; i++) {
                 await uploadImageToAPI(files[i], i);
             }
-            
+
             toast.success("All images uploaded successfully!");
             onUpload({ files, selectedGame, tags });
-            
+
             // Reset form
             setFiles([]);
             setUploadProgress([]);
@@ -356,7 +536,7 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
             setTags([]);
             setTagInput("");
             onOpenChange(false);
-            
+
         } catch (error) {
             toast.error("Some images failed to upload");
         } finally {
@@ -373,6 +553,7 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
         setShowImageEditor(false);
         setSelectedFileForEdit(null);
         setSelectedFileIndex(-1);
+        setTagInputOpen(false);
         onOpenChange(false);
     };
 
@@ -382,7 +563,7 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
                 <DialogHeader>
                     <DialogTitle>Upload Images</DialogTitle>
                 </DialogHeader>
-                
+
                 <div className="space-y-4">
                     {/* Game Selection */}
                     <div>
@@ -403,24 +584,103 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
 
                     {/* Tags Input */}
                     <div>
-                        <Label htmlFor="tag-input">Tags ({tags.length}/20)</Label>
-                        <div className="flex gap-2">
-                            <Input
-                                id="tag-input"
-                                value={tagInput}
-                                onChange={(e) => setTagInput(e.target.value)}
-                                onKeyPress={handleTagInputKeyPress}
-                                placeholder="Enter tag and press Enter"
-                                disabled={tags.length >= 20}
-                            />
-                            <Button
-                                type="button"
-                                onClick={addTag}
-                                disabled={!tagInput.trim() || tags.length >= 20}
-                                size="sm"
-                            >
-                                <PlusIcon className="h-4 w-4" />
-                            </Button>
+                        <Label htmlFor="tag-input">Tags ({tags.length}/{MAX_TAGS})</Label>
+                        <div className="space-y-1">
+                            <div className="flex gap-2">
+                                <Popover open={tagInputOpen} onOpenChange={setTagInputOpen} modal={false}>
+                                    <PopoverAnchor asChild>
+                                        <div className="flex-1" ref={tagInputRef}>
+                                            <Input
+                                                id="tag-input"
+                                                value={tagInput}
+                                                maxLength={MAX_TAG_LENGTH}
+                                                autoComplete="off"
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (value.length <= MAX_TAG_LENGTH) {
+                                                        setTagInput(value);
+                                                        setTagInputOpen(true);
+                                                    }
+                                                }}
+                                                onKeyPress={handleTagInputKeyPress}
+                                                onFocus={() => setTagInputOpen(true)}
+                                                placeholder="Enter tag and press Enter"
+                                                disabled={tags.length >= MAX_TAGS}
+                                            />
+                                        </div>
+                                    </PopoverAnchor>
+                                    <PopoverContent
+                                        className="p-0"
+                                        style={{
+                                            width: tagInputWidth ? `${tagInputWidth}px` : undefined
+                                        }}
+                                        align="start"
+                                        onOpenAutoFocus={(e) => e.preventDefault()}
+                                        onInteractOutside={(e) => {
+                                            // Prevent closing when clicking on the input
+                                            const target = e.target as HTMLElement;
+                                            if (target.closest('#tag-input')) {
+                                                e.preventDefault();
+                                            }
+                                        }}
+                                    >
+                                        <Command>
+                                            <CommandList>
+                                                {isLoadingTags ? (
+                                                    <div className="py-6 text-center text-sm text-muted-foreground">
+                                                        Loading tags...
+                                                    </div>
+                                                ) : filteredTags.length === 0 ? (
+                                                    <CommandEmpty>
+                                                        {tagInput.trim() ? "No tags found" : "Start typing to search tags"}
+                                                    </CommandEmpty>
+                                                ) : (
+                                                    <CommandGroup>
+                                                        {filteredTags.slice(0, 10).map((tag) => {
+                                                            const isSelected = tags.includes(tag.tag);
+                                                            return (
+                                                                <CommandItem
+                                                                    key={tag.id}
+                                                                    onSelect={() => {
+                                                                        if (isSelected) {
+                                                                            removeTag(tag.tag);
+                                                                        } else {
+                                                                            handleTagSelect(tag.tag);
+                                                                        }
+                                                                    }}
+                                                                    className="cursor-pointer"
+                                                                >
+                                                                    <span className={isSelected ? "font-medium" : ""}>{tag.tag}</span>
+                                                                    {isSelected && (
+                                                                        <CheckIcon className="ml-2 h-4 w-4 text-primary" />
+                                                                    )}
+                                                                    {tag.totalImages > 0 && (
+                                                                        <span className="ml-auto text-xs text-muted-foreground">
+                                                                            {tag.totalImages} images
+                                                                        </span>
+                                                                    )}
+                                                                </CommandItem>
+                                                            );
+                                                        })}
+                                                    </CommandGroup>
+                                                )}
+                                            </CommandList>
+                                        </Command>
+                                    </PopoverContent>
+                                </Popover>
+                                <Button
+                                    type="button"
+                                    onClick={addTag}
+                                    disabled={!tagInput.trim() || tags.length >= MAX_TAGS || tagInput.trim().length > MAX_TAG_LENGTH}
+                                    size="sm"
+                                >
+                                    <PlusIcon className="h-4 w-4" />
+                                </Button>
+                            </div>
+                            <div className="flex justify-between text-xs text-muted-foreground px-1">
+                                <span>{tagInput.length}/{MAX_TAG_LENGTH} characters</span>
+                                <span>{tags.length}/{MAX_TAGS} tags</span>
+                            </div>
                         </div>
 
                         {/* Display Tags */}
@@ -465,18 +725,18 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
                                     <span className="text-sm text-gray-500"> or drag and drop</span>
                                 </Label>
                                 <p className="text-xs text-gray-500 mt-1">
-                                    Images up to 10MB (JPG, PNG, GIF)
+                                    Images up to 5MB (JPG, PNG, GIF)
                                 </p>
                                 <p className="text-xs text-gray-500">
-                                    Minimum dimensions: 300x300 pixels
+                                    Supported ratios with minimum dimensions:
                                 </p>
                                 <p className="text-xs text-gray-500">
-                                    Supported ratios: 1.91:1, 1:1, 4:5
+                                    • 1.91:1 (min 600x314) • 1:1 (min 200x200) • 4:5 (min 320x400)
                                 </p>
                             </div>
                         </div>
                     </div>
-                    
+
                     {/* File List with Progress */}
                     {files.length > 0 && (
                         <div className="space-y-3">
@@ -544,7 +804,7 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
                                                     </Button>
                                                 </div>
                                             </div>
-                                            
+
                                             {/* Status indicator row */}
                                             <div className="mb-2">
                                                 {progress.isValidRatio === false && (
@@ -590,7 +850,7 @@ export const DialogImageUploader: React.FC<DialogImageUploaderProps> = ({
                         </div>
                     )}
                 </div>
-                
+
                 <DialogFooter>
                     <Button variant="outline" onClick={handleClose} disabled={isUploading}>
                         Cancel

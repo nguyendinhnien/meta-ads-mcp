@@ -57,10 +57,24 @@ export const AdCreatorSection = () => {
 };
 
 function MainComponent() {
-  // const searchParams = useSearchParams();
-  // const params = new URLSearchParams(searchParams.toString());
-  // const workspaceCode = params.get("workspaceCode") ?? "";
-  // const router = useRouter();
+
+  const searchParams = useSearchParams();
+
+  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  // Sync state with URL on external changes (e.g., browser back button)
+  useEffect(() => {
+    setParams(new URLSearchParams(searchParams));
+  }, [searchParams]);
+
+  const workspaceCode = params.get("workspaceCode") ?? "";
+  const adAccountId = params.get("adAccountId") ?? "";
+  const idQueueGroup = parseInt(params.get("id") ?? "0");
+  const adIds = (params.get("ad_ids") ?? "").split(",").filter(id => id !== "") ?? [];
+  const adsets = (params.get("adsets") ?? "[]") ? JSON.parse(params.get("adsets") ?? "[]") : [];
+  const open = params.get("open") ?? "";
+  const gamesFilter = (params.get("games") ?? "").split(",").filter(id => id !== "") ?? [];
+
+
   const { keys, setKeys } = useKeys();
 
   const limits = keys?.limits ?? [];
@@ -95,7 +109,7 @@ function MainComponent() {
   // const [openEditCampaign, setOpenEditCampaign] = useState(false);
   const [campaignIndex, setCampaignIndex] = useState<number>(-1);
   const [adsetIndex, setAdsetIndex] = useState<number>(-1);
-  const [isAdsetModalOpen, setIsAdsetModalOpen] = useState(false);
+  const [isAdsetModalOpen, setIsAdsetModalOpen] = useState(open == "selectAdsets" ? true : false);
   const [loadingCampaignPercent, setLoadingCampaignPercent] = useState<number>(0);
 
 
@@ -155,19 +169,7 @@ function MainComponent() {
     getFbSavedAudiences,
   } = useApiCampaign();
 
-  const searchParams = useSearchParams();
 
-  const [params, setParams] = useState(new URLSearchParams(searchParams));
-  // Sync state with URL on external changes (e.g., browser back button)
-  useEffect(() => {
-    setParams(new URLSearchParams(searchParams));
-  }, [searchParams]);
-
-  const workspaceCode = params.get("workspaceCode") ?? "";
-  const adAccountId = params.get("adAccountId") ?? "";
-  const idQueueGroup = parseInt(params.get("id") ?? "0");
-  const adIds = (params.get("ad_ids") ?? "").split(",").filter(id => id !== "") ?? [];
-  const adsets = (params.get("adsets") ?? "[]") ? JSON.parse(params.get("adsets") ?? "[]") : [];
 
   const workspace = keys.workspace;
   const userInfo = keys.userInfo;
@@ -220,6 +222,10 @@ function MainComponent() {
       setFbSavedAudiences(fbSavedAudiencesData);
     }
     fetchCampaignAndGatherData();
+
+    if (adIds.length > 0 || adsets.length > 0) {
+      handleClearDrafts();
+    }
 
 
     if (adsets.length > 0) {
@@ -470,7 +476,7 @@ function MainComponent() {
             workspaceCode,
             adAccountId,
             adId,
-            getAsset: true
+            getAsset: true,
           });
           if (fbAdsResponse?.result === "success") {
             const assetsData = fbAdsResponse?.assets ?? [];
@@ -638,12 +644,15 @@ function MainComponent() {
     }));
   }
 
-  const handleAddAds = (assets: AssetConfig[], dataConfig?: any) => {
-    if (!dataConfig || assets.length == 0) return;
+  const handleAddAds = (assets: AssetConfig[], dataConfigUpdated?: any) => {
+
+    const dataConfigAll = dataConfigUpdated ?? dataConfig;
+
+    if (!dataConfigAll || assets.length == 0) return;
 
     if (selectedAdGroup > -1) {
 
-      const updatedGroups = [...(dataConfig.adGroupConfig?.groups ?? [])];
+      const updatedGroups = [...(dataConfigAll.adGroupConfig?.groups ?? [])];
       const currentGroup = updatedGroups[selectedAdGroup];
       if (currentGroup) {
         currentGroup.assets = assets.map(asset => asset.assetCode);
@@ -652,9 +661,9 @@ function MainComponent() {
         updatedGroups[selectedAdGroup] = currentGroup;
       }
       const newData = {
-        ...dataConfig,
+        ...dataConfigAll,
         adGroupConfig: {
-          ...dataConfig.adGroupConfig,
+          ...dataConfigAll.adGroupConfig,
           groups: updatedGroups,
         },
       };
@@ -669,7 +678,7 @@ function MainComponent() {
 
     } else {
 
-      const prevGroups = dataConfig.adGroupConfig?.groups ?? [];
+      const prevGroups = dataConfigAll.adGroupConfig?.groups ?? [];
       let updatedGroups: { name: string; assets: string[], dataAssets: any[], titles: string[], bodies: string[], callToAction: string }[] = [];
 
       const totalGroups = prevGroups.length;
@@ -686,9 +695,9 @@ function MainComponent() {
       updatedGroups = [...prevGroups, { name, assets: assets.map(asset => asset.assetCode), dataAssets: assets, titles: [], bodies: [], callToAction: "" }];
 
       const newData = {
-        ...dataConfig,
+        ...dataConfigAll,
         adGroupConfig: {
-          ...dataConfig.adGroupConfig,
+          ...dataConfigAll.adGroupConfig,
           groups: updatedGroups.filter((group) => group.assets.length > 0),
           // groups: updatedGroups,
         },
@@ -712,11 +721,14 @@ function MainComponent() {
     }
   }
 
-  const handleAddAd = (asset: AssetConfig, dataConfig?: any) => {
-    if (!dataConfig) return;
+  const handleAddAd = (asset: AssetConfig, dataConfigUpdated?: any) => {
+
+    const dataConfigAll = dataConfigUpdated ?? dataConfig;
+
+    if (!dataConfigAll) return;
 
 
-    const prevGroups = dataConfig.adGroupConfig?.groups ?? [];
+    const prevGroups = dataConfigAll.adGroupConfig?.groups ?? [];
     let updatedGroups: { name: string; assets: string[], dataAssets: any[], titles: string[], bodies: string[], callToAction: string }[] = [];
 
     const totalGroups = prevGroups.length;
@@ -765,9 +777,9 @@ function MainComponent() {
     }
 
     const newData = {
-      ...dataConfig,
+      ...dataConfigAll,
       adGroupConfig: {
-        ...dataConfig.adGroupConfig,
+        ...dataConfigAll.adGroupConfig,
         groups: updatedGroups.filter((group) => group.assets.length > 0),
         // groups: updatedGroups,
       },
@@ -1279,6 +1291,9 @@ function MainComponent() {
     if (data?.adsetConfig?.savedAudiences?.length > 0) {
       data?.adsetConfig?.savedAudiences.forEach((audience: any, indx: number) => {
         const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
+        if (!savedAudience) {
+          return;
+        }
         const adset: any = {
           name: savedAudience.name,
           savedAudienceId: savedAudience.id,
@@ -1400,6 +1415,9 @@ function MainComponent() {
     if (data?.adsetConfig?.savedAudiences?.length > 0) {
       data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
         const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
+        if (!savedAudience) {
+          return;
+        }
         const adset: any = {
           name: savedAudience.name, // here
           savedAudienceId: savedAudience.id,
@@ -1487,6 +1505,9 @@ function MainComponent() {
       if (1 !== 1 && data?.adsetConfig?.savedAudiences?.length > 0) {
         data?.adsetConfig?.savedAudiences.forEach((audience: any) => {
           const savedAudience = fbSavedAudiences.find((a: any) => a.id === audience.id);
+          if (!savedAudience) {
+            return;
+          }
           const adset: any = {
             name: savedAudience.name,
             savedAudienceId: savedAudience.id,
@@ -2255,6 +2276,7 @@ function MainComponent() {
         onSelect={handleUpdateSelectedCampaigns}
       /> */}
       <SelectAdsetModal
+        gamesFilter={gamesFilter}
         isOpen={isAdsetModalOpen}
         onClose={() => {
           setIsAdsetModalOpen(false);
