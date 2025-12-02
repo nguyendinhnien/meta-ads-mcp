@@ -68,7 +68,7 @@ export function RunRateDailySection({
                     game_group: item.game_group,
                     actual: item.actual,
                     last_month_actual: item.last_month_actual,
-                    vs_last_month: item.vs_last_month * 100, // Convert to percentage
+                    vs_last_month: item.vs_last_month
                 }));
 
                 setTableData(transformedTableData);

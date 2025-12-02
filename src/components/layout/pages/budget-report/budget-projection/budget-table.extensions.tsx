@@ -170,7 +170,13 @@ export const getColumnClasses = (groupColor: string | null, isHeader: boolean) =
 // Format currency for page display
 export function formatPageCurrency(value: number | string): string {
   if (isNaN(Number(value)) || value === 0) return "";
-  return formatCurrency(value as number * 100, false, "vn-VI", "vnd");
+  // *100 to divide in format
+  const number = formatCurrency(value as number * 100, true, "en-US", "VND");
+  const numberPart = number
+    .replace(/[^\d,.]/g, '')
+    .trim();
+  const vndSymbol = '₫';
+  return `${numberPart}${vndSymbol}`;
 }
 
 // Format percentage values
