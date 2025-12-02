@@ -723,6 +723,7 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
             </SidebarMenuItem>
           </Collapsible>
         ))} */}
+        
       </SidebarMenu>
     </SidebarGroup>
   );
