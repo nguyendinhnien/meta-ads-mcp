@@ -44,6 +44,24 @@ export default function CreativeTrackingFilter({
     const searchParams = useSearchParams();
     const gameIdFromUrl = searchParams.get("gameId") ?? "";
 
+    const userInfo = keys.userInfo;
+    const workspace = keys.workspace;
+    const userManageGames = userInfo?.permission?.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
+    const filteredGames = useMemo(() => {
+        if (
+            Array.isArray(games) &&
+            Array.isArray(workspace?.manageGames) &&
+            Array.isArray(userManageGames)
+        ) {
+            return games.filter(
+                (game: any) =>
+                    workspace.manageGames.includes(game.appNameID) &&
+                    userManageGames.includes(game.appNameID)
+            );
+        }
+        return [];
+    }, [games, workspace?.manageGames, userManageGames]);
+
     const { filters, updateFilters } = useFilterTrackingCreative();
 
     const toDate = (d: unknown): Date | undefined =>
@@ -163,7 +181,7 @@ export default function CreativeTrackingFilter({
                         </label>
                         <div className="flex flex-col h-11">
                             <GameSelector
-                                games={games}
+                                games={filteredGames}
                                 handleChangeGame={handleChangeGame}
                                 defaultGameId={gameIdSelected}
                             />

@@ -2,7 +2,7 @@
 
 import DatePickerWithRange from "@/components/custom/date-picker-with-range";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { DateRange } from "react-day-picker";
 import { addDays, format } from "date-fns";
 import { GameSelector } from "@/components/custom/game-selector";
@@ -209,6 +209,38 @@ export const FormFilter = () => {
         to: filters.date.to, // today
     });
     const [campaignNamesContains, setcampaignNamesContains] = useState<string[]>([])
+
+    const userInfo = keys.userInfo;
+    const workspace = keys.workspace;
+    const userManageGames = userInfo?.permission?.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
+
+    const filteredGames = useMemo(() => {
+        if (
+            Array.isArray(games) &&
+            Array.isArray(workspace?.manageGames) &&
+            Array.isArray(userManageGames)
+        ) {
+            return games.filter(
+                (game: any) =>
+                    workspace.manageGames.includes(game.appNameID) &&
+                    userManageGames.includes(game.appNameID)
+            );
+        }
+        return [];
+    }, [games, workspace?.manageGames, userManageGames]);
+
+    const filteredCountries = useMemo(() => {
+        if (
+            Array.isArray(countries) &&
+            Array.isArray(workspace?.manageCountries)
+        ) {
+            return countries.filter(
+                (country: any) =>
+                    workspace.manageCountries.includes(country.code)
+            );
+        }
+        return [];
+    }, [countries, workspace?.manageCountries]);
 
     const [metricsData, setMetricsData] = useState<MetricsData>({
         current_period: {
@@ -738,19 +770,19 @@ export const FormFilter = () => {
                 <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
                     <div className="flex flex-wrap gap-4">
                         <div className="flex flex-col min-w-[240px]">
-                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200     pb-[4px]">
                                 Time frame
                             </label>
                             <DatePickerWithRange dateDefault={date} handleDate={handleDate} className="h-full" />
                         </div>
                         <div className="flex flex-col">
-                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200     pb-[4px]">
                                 Game
                             </label>
-                            <GameSelector games={games} handleChangeGame={handleChangeGame} defaultGameId={gameId} />
+                            <GameSelector games={filteredGames} handleChangeGame={handleChangeGame} defaultGameId={gameId} />
                         </div>
                         <div className="flex flex-col min-w-[100px] md:max-w-[150px] lg:max-w-[300px]">
-                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200     pb-[4px]">
                                 Platform
                             </label>
                             <Select value={platform} onValueChange={setPlatform}>
@@ -765,7 +797,7 @@ export const FormFilter = () => {
                             </Select>
                         </div>
                         <div className="flex flex-col min-w-[100px] md:max-w-[150px]">
-                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200     pb-[4px]">
                                 Delivery Status
                             </label>
                             <Select value={status} onValueChange={setStatus}>
@@ -780,11 +812,11 @@ export const FormFilter = () => {
                             </Select>
                         </div>
                         <div className="flex flex-col">
-                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200     pb-[4px]">
                                 Country
                             </label>
                             <CountrySelector
-                                countries={countries}
+                                countries={filteredCountries}
                                 handleChangeCountry={handleChangeCountry}
                                 defaultCountry={country}
                             />
