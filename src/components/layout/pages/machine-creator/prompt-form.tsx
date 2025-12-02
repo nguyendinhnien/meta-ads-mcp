@@ -12,6 +12,7 @@ interface PromptFormProps {
   availableTags: string[];
   handleTagToggle: (tag: string) => void;
   handleClearAllTags: () => void;
+  setHasUnsavedChanges: (value: boolean) => void;
 }
 
 export function PromptForm({
@@ -21,6 +22,7 @@ export function PromptForm({
   availableTags,
   handleTagToggle,
   handleClearAllTags,
+  setHasUnsavedChanges,
 }: PromptFormProps) {
   return (
     <div className="w-full border rounded-lg bg-white dark:bg-white/10 shadow-sm">
@@ -32,7 +34,10 @@ export function PromptForm({
             <Textarea
               id="instruction-prompt"
               value={promptInstruction}
-              onChange={(e) => setPromptInstruction(e.target.value)}
+              onChange={(e) => {
+                setPromptInstruction(e.target.value);
+                setHasUnsavedChanges(true);
+              }}
               placeholder="Enter your detailed instructions here..."
               className="h-[90px]"
             />
@@ -67,7 +72,10 @@ export function PromptForm({
                         ? "bg-blue-500 text-white hover:bg-blue-600 dark:bg-blue-500/20"
                         : "hover:bg-gray-100"
                     )}
-                    onClick={() => handleTagToggle(tag)}
+                    onClick={() => {
+                      handleTagToggle(tag);
+                      setHasUnsavedChanges(true);
+                    }}
                   >
                     {tag}
                   </Badge>

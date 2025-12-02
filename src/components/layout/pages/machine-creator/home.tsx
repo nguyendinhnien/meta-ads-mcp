@@ -1447,6 +1447,7 @@ function MainComponent() {
       : e.target.value;
 
     setGameInfo({ ...gameInfo, [e.target.name]: value });
+    setHasUnsavedChanges(true);
   };
 
   // Helper to find waiting nodes (Up to limit)
@@ -2220,6 +2221,7 @@ function MainComponent() {
                     availableTags={availableTags}
                     handleTagToggle={handleTagToggle}
                     handleClearAllTags={handleClearAllTags}
+                    setHasUnsavedChanges={setHasUnsavedChanges}
                   />
                 </TabsContent>
                 <TabsContent value="creative">
