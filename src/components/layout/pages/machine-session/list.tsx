@@ -52,11 +52,12 @@ import { toast } from "sonner";
 import { FeaturesConst } from "@/constants/build-config";
 import { generateCategoricalChart } from "recharts/types/chart/generateCategoricalChart";
 import { SkeletonLoading } from "./SkeletonLoading";
+import Link from "next/link";
 export const ListQueue = () => {
   const { keys } = useKeys();
 
   // const { isLoading, isError, getListQueue, doCreateQueueBulkFacebook, doGroupQueueRetryFacebook } = useApiQueue();
-  const { isLoading, isError, getListSessions } = useApiSession();
+  const { isLoading, isError, getListSessions, deleteSession } = useApiSession();
 
   const searchParams = useSearchParams();
   const [params, setParams] = useState(new URLSearchParams(searchParams));
@@ -79,6 +80,7 @@ export const ListQueue = () => {
   const [infoMessage, setInfoMessage] = useState<string>("");
   const [showConfirmTurn, setShowConfirmTurn] = useState<string>("");
   const [selectedSessionCodes, setSelectedSessionCodes] = useState<string[]>([]);
+  const [selectedSessions, setSelectedSessions] = useState<SessionConfig[]>([]);
 
 
   useEffect(() => {
@@ -146,24 +148,50 @@ export const ListQueue = () => {
   };
   const handleOpenLink = (s: SessionConfig) => (e: any) => {
     e.preventDefault();
-    let url = "";
-    url = `/machine/creator?sessionCode=${s.sessionCode}&workspaceCode=${workspaceCode}`;
-    // go page
-    window.open(url, "_current");
+    const url = `/machine/creator?sessionCode=${s.sessionCode}&workspaceCode=${workspaceCode}`;
+    window.location.href = url;
   };
 
-  const handleSelect = (action: string, sessionCode: string) => {
+  const handleSelect = (e: any, action: string, session: SessionConfig) => {
+    e.preventDefault();
     setShowConfirmTurn(action);
-    setSelectedSessionCodes([sessionCode]);
+    setSelectedSessions([session]);
   }
 
   const handleCloseAction = () => {
     setShowConfirmTurn("");
     setSelectedSessionCodes([]);
+    setSelectedSessions([]);
   }
-  const handleConfirmAction = () => {
+  const handleConfirmAction = async () => {
     setShowConfirmTurn("");
     setSelectedSessionCodes([]);
+    setSelectedSessions([]);
+
+    // Delete sessions in selectedSessions using Promise.all
+    const deletePromises = selectedSessions.map((session) => deleteSession(session));
+    const responses = await Promise.all(deletePromises);
+
+    // Check if all deletions were successful
+    const hasFailures = responses.some((response) => response.result !== "success");
+
+    if (hasFailures) {
+      toast.error("Failed to delete some sessions");
+    } else {
+      toast.success(`Deleted ${selectedSessions.length} session(s) successfully`);
+      // Refresh the list after successful deletion
+      const responseData = await getListSessions({
+        workspaceCode,
+        page,
+        search,
+        from,
+        to,
+      });
+      if (!responseData?.error) {
+        setListSession(responseData?.sessions ?? []);
+        setTotalPages(responseData?.totalPages ?? 0);
+      }
+    }
   }
 
   return (
@@ -180,55 +208,57 @@ export const ListQueue = () => {
         </div>
       </div>
 
-      {isLoading && <SkeletonLoading />}
+      {isLoading && listSession.length == 0 && <SkeletonLoading />}
 
       {!isLoading && listSession.length == 0 && <div className="p-10">No data found</div>}
       {listSession.map((g, index) => (
         <div key={g.sessionCode} className="bg-muted/50 flex flex-col gap-2 rounded-xl p-4  shadow-sm">
-          <div className="flex cursor-pointer flex-row items-center gap-4" onClick={handleOpenLink(g)}>
-            <div className="w-[180px] text-right">{formatDateTime(g.createdTime)}</div>
-            {/* <Separator orientation="vertical" />
+          <Link href={`/machine/creator?sessionCode=${g.sessionCode}&workspaceCode=${workspaceCode}`}>
+            <div className="flex cursor-pointer flex-row items-center gap-4">
+              <div className="w-[180px] text-right">{formatDateTime(g.createdTime)}</div>
+              {/* <Separator orientation="vertical" />
             <div className="w-[110px] text-left">
               {g.username}
             </div> */}
-            {/* <Separator orientation="vertical" />
+              {/* <Separator orientation="vertical" />
             <div className="w-[110px] text-center">
               <Badge className={cn(g.status == "done" ? "bg-blue-500" : "bg-red-500")}>
                     {g.status}
                   </Badge>
             </div> */}
-            <Separator orientation="vertical" />
-            {/* <div className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap"> */}
-            <div className=" flex justify-between items-center gap-2 grow">
-              <div>
-                {g.sessionTitle}
-                <div className="text-sm text-muted-foreground">
-                  {g.username}
+              <Separator orientation="vertical" />
+              {/* <div className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap"> */}
+              <div className=" flex justify-between items-center gap-2 grow">
+                <div>
+                  {g.sessionTitle}
+                  <div className="text-sm text-muted-foreground">
+                    {g.username}
+                  </div>
+                </div>
+                <div>
+                  {userInfo?.permission?.admin ? <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant={"outline"}>
+                        <Edit2Icon /> Action <ChevronDownIcon />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="w-56">
+                      <DropdownMenuLabel>Action</DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuGroup>
+
+                        <DropdownMenuItem onClick={(e) => handleSelect(e, "remove", g)}>
+                          <Trash2Icon />
+                          <span>Remove</span>
+                        </DropdownMenuItem>
+
+                      </DropdownMenuGroup>
+                    </DropdownMenuContent>
+                  </DropdownMenu> : <div />}
                 </div>
               </div>
-              <div>
-                {userInfo?.permission?.admin ? <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant={"outline"}>
-                      <Edit2Icon /> Action <ChevronDownIcon />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent className="w-56">
-                    <DropdownMenuLabel>Action</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuGroup>
-
-                      <DropdownMenuItem onClick={() => handleSelect("remove", g.sessionCode)}>
-                        <Trash2Icon />
-                        <span>Remove</span>
-                      </DropdownMenuItem>
-
-                    </DropdownMenuGroup>
-                  </DropdownMenuContent>
-                </DropdownMenu> : <div />}
-              </div>
             </div>
-          </div>
+          </Link>
         </div>
       ))}
 

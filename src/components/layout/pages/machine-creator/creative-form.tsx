@@ -10,7 +10,7 @@ interface GameInfo {
 
 interface CreativeFormProps {
   gameInfo: GameInfo;
-  handleChange: (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
+  handleChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
 }
 
 export function CreativeForm({ gameInfo, handleChange }: CreativeFormProps) {
@@ -36,8 +36,8 @@ export function CreativeForm({ gameInfo, handleChange }: CreativeFormProps) {
             <Textarea
               id="creative-introduction"
               name="introduction"
-              defaultValue={gameInfo.introduction}
-              onKeyUp={handleChange}
+              value={gameInfo.introduction}
+              onChange={handleChange}
               placeholder="Enter your detailed instructions here..."
               className="h-[100px]"
             />
@@ -50,8 +50,8 @@ export function CreativeForm({ gameInfo, handleChange }: CreativeFormProps) {
             <Input
               id="creative-interest"
               name="interest"
-              defaultValue={gameInfo.interest}
-              onKeyUp={handleChange}
+              value={gameInfo.interest}
+              onChange={handleChange}
               placeholder="Casino, Poker, Football..."
               className="mt-1"
             />
@@ -61,8 +61,8 @@ export function CreativeForm({ gameInfo, handleChange }: CreativeFormProps) {
             <Input
               id="creative-location"
               name="location"
-              defaultValue={gameInfo.location}
-              onKeyUp={handleChange}
+              value={gameInfo.location}
+              onChange={handleChange}
               placeholder="Vietnam, Thailand, Global..."
               className="mt-1"
             />
