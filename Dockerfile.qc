@@ -1,4 +1,4 @@
-FROM zcr.zingplay.com/d/node:18-alpine AS builder
+FROM zcr.zingplay.com/d/node:20-alpine AS builder
 
 WORKDIR /app
 COPY ./ /app

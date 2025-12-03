@@ -1,0 +1,138 @@
+"use client";
+import { useState, useEffect } from "react";
+import { Fancybox } from "@fancyapps/ui";
+import "@fancyapps/ui/dist/fancybox/fancybox.css";
+
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
+import { GalleryImage } from "./types";
+import { cn } from "@/lib/utils";
+import { EyeIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+
+export const PreviewModal = ({
+  open,
+  setOpen,
+  selectedImages,
+}: {
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  selectedImages: GalleryImage[];
+}) => {
+
+  const [selectedTemplateImage, setSelectedTemplateImage] = useState<GalleryImage | null>(null);
+
+  // Initialize Fancybox when modal opens
+  useEffect(() => {
+    if (open && selectedImages.length > 0) {
+      // Destroy any existing Fancybox instance
+      Fancybox.destroy();
+
+      setTimeout(() => {
+        Fancybox.bind('[data-fancybox="preview-gallery"]', {
+          Toolbar: {
+            display: {
+              left: ["infobar"],
+              middle: [],
+              right: ["slideshow", "zoom", "close"]
+            }
+          },
+          Hash: false,
+          Images: {
+            zoom: true,
+          },
+          l10n: {
+            CLOSE: "Close",
+            NEXT: "Next",
+            PREV: "Previous",
+            MODAL: "You can close this modal by pressing the Escape key"
+          }
+        });
+      }, 100);
+    }
+
+    /* return () => {
+      Fancybox.destroy();
+    }; */
+  }, [open, selectedImages]);
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent
+        className="items-between flex h-full flex-col justify-between sm:h-[98%] sm:max-w-[98%] overflow-auto"
+        onInteractOutside={(e) => {
+          e.preventDefault();
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle>Preview selection</DialogTitle>
+        </DialogHeader>
+        <div className="grow">
+          <div className="grid grid-cols-1 gap-6 h-full">
+            {/* Column one - Selected Images */}
+            <div className="flex flex-col space-y-4">
+              {/* <h3 className="text-lg font-semibold text-gray-900">Selected Images</h3> */}
+              <div className="flex flex-wrap gap-3 justify-start">
+                {selectedImages.map((image) => (
+                  <div
+                    key={image.id}
+                    className={cn(
+                      "relative group cursor-pointer border-2 rounded-lg overflow-hidden transition-all",
+                      "border-gray-200 hover:border-gray-300"
+                    )}
+                  >
+                    <a
+                      href={image.filePathFull || image.url}
+                      data-fancybox="preview-gallery"
+                      data-caption={image.name || 'Image preview'}
+                    >
+                      <div className="relative w-[320px] h-[320px]">
+                        {selectedTemplateImage && (<img
+                          src={selectedTemplateImage.url}
+                          alt={selectedTemplateImage.name}
+                          className="w-full h-full object-cover absolute"
+                        />)}
+                        <img
+                          src={image.url}
+                          alt={image.name}
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            console.warn(`Failed to load gallery image: ${image.url}`);
+                            // Fallback styling for failed images
+                            e.currentTarget.style.backgroundColor = '#f3f4f6';
+                            e.currentTarget.style.border = '2px dashed #d1d5db';
+                          }}
+                        />
+
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-200 flex items-center justify-center">
+                          <EyeIcon className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
+                        </div>
+                      </div>
+                    </a>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button
+            disabled
+            className="px-4 py-2 transition"
+          >
+            Generate final ads
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+
+    </Dialog>
+  );
+};
