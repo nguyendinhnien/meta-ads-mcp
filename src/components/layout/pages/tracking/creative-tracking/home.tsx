@@ -55,6 +55,7 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 type Metric = { id: string; name: string };
 type CreativeIdMap = Record<string, string[]>;
@@ -218,6 +219,19 @@ export const CreativeTrackingSection = () => {
             return;
         }
 
+        let adAccountIds: string[] | undefined = undefined;
+        if (typeof window !== 'undefined') {
+            const params = new URLSearchParams(window.location.search);
+            const rawAdAccountId = params.get('adAccountId');
+            if (rawAdAccountId) {
+                adAccountIds = rawAdAccountId
+                    .split(',')
+                    .map((id) => id.trim())
+                    .filter(Boolean);
+            }
+        }
+
+        const loadingToast = toast.loading("Refreshing matrix creative tracking data...");
         const res = await getCreativeMatrixApi({
             startDate,
             endDate,
@@ -227,7 +241,10 @@ export const CreativeTrackingSection = () => {
             adsetNameContains: payload.adsetNamesContains,
             adNameContains: payload.adNamesContains,
             adNames,
+            adAccountIds,
         });
+        toast.dismiss(loadingToast);
+        toast.success("Matrix creative tracking data updated successfully");
 
         setMatrixCells(res?.cells ?? []);
     };
@@ -257,7 +274,7 @@ export const CreativeTrackingSection = () => {
         startDate: string,
         endDate: string,
         payload: FilterApplyPayload,
-        adNames: string[],
+        adAccountIds?: string[]
     ) {
         try {
             // prefer a dedicated API for clarity
@@ -270,6 +287,7 @@ export const CreativeTrackingSection = () => {
                 campaignNameContains: payload.campaignNamesContains,
                 adsetNameContains: payload.adsetNamesContains,
                 adNameContains: payload.adNamesContains,
+                adAccountIds,
             });
             setAverageCpi(cpi ?? 0);
         } catch (e) {
@@ -285,8 +303,21 @@ export const CreativeTrackingSection = () => {
         const startDate = format(from, "yyyy-MM-dd");
         const endDate = format(to, "yyyy-MM-dd");
 
+        let adAccountIds: string[] | undefined = undefined;
+        if (typeof window !== 'undefined') {
+            const params = new URLSearchParams(window.location.search);
+            const rawAdAccountId = params.get('adAccountId');
+            if (rawAdAccountId) {
+                adAccountIds = rawAdAccountId
+                    .split(',')
+                    .map((id) => id.trim())
+                    .filter(Boolean);
+            }
+        }
+
         const effectiveSize = pageSize ?? creativePageSize;
 
+        const loadingToast = toast.loading("Getting list creative...");
         const creativeRes = await getCreativeHeadersApi({
             startDate,
             endDate,
@@ -297,7 +328,10 @@ export const CreativeTrackingSection = () => {
             campaignNameContains: payload.campaignNamesContains,
             adsetNameContains: payload.adsetNamesContains,
             adNameContains: payload.adNamesContains,
+            adAccountIds,
         });
+        toast.dismiss(loadingToast);
+        toast.success("List creative updated successfully");
 
         // Get workspace and account from URL
         const url = new URL(window.location.href);
@@ -326,7 +360,7 @@ export const CreativeTrackingSection = () => {
                         const creative = adsResponse.ads[0].creative;
 
                         // Check if it's a video creative
-                        if (creative.object_story_spec?.video_data) {
+                        if (creative.thumbnail_url) {
                             return {
                                 ...header,
                                 preview_url: creative.thumbnail_url,
@@ -371,9 +405,10 @@ export const CreativeTrackingSection = () => {
         );
 
         // NEW: fetch CPI average before matrix
-        await fetchCPIAverage(startDate, endDate, payload, adNames);
+        await fetchCPIAverage(startDate, endDate, payload, adAccountIds);
 
         if (adNames.length) {
+            const loadingToast = toast.loading("Getting metric creative...");
             try {
                 const totals = await getCreativeMetricsApi({
                     startDate,
@@ -384,8 +419,11 @@ export const CreativeTrackingSection = () => {
                     campaignNameContains: payload.campaignNamesContains,
                     adsetNameContains: payload.adsetNamesContains,
                     adNameContains: payload.adNamesContains,
+                    adAccountIds,
                 });
                 setCreativeTotals(totals); // { [ad_name]: { spend, ctr, ... } }
+                toast.dismiss(loadingToast);
+                toast.success("Metric creative updated successfully");
             } catch (err) {
                 console.error("Failed to load creative totals", err);
                 setCreativeTotals({});
@@ -412,7 +450,21 @@ export const CreativeTrackingSection = () => {
             const startDate = format(from, "yyyy-MM-dd");
             const endDate = format(to, "yyyy-MM-dd");
 
+            let adAccountIds: string[] | undefined = undefined;
+            if (typeof window !== 'undefined') {
+                const params = new URLSearchParams(window.location.search);
+                const rawAdAccountId = params.get('adAccountId');
+                if (rawAdAccountId) {
+                    adAccountIds = rawAdAccountId
+                        .split(',')
+                        .map((id) => id.trim())
+                        .filter(Boolean);
+                }
+            }
+            console.log("Fetching adset headers with filters:", payload);
+
             // row headers (adset list)
+            const loadingToastAdset = toast.loading("Getting list adset...");
             const res: AdsetListResponse = await getAdsetHeadersApi({
                 startDate,
                 endDate,
@@ -421,7 +473,10 @@ export const CreativeTrackingSection = () => {
                 campaignNameContains: payload.campaignNamesContains,
                 adsetNameContains: payload.adsetNamesContains,
                 adNameContains: payload.adNamesContains,
+                adAccountIds,
             });
+            toast.dismiss(loadingToastAdset);
+            toast.success("List adset updated successfully");
             setRowHeaders(res.items ?? []);
             setDate({ from, to });
 
@@ -431,6 +486,7 @@ export const CreativeTrackingSection = () => {
                 new Set(rows.map(r => String(r.adset_id)).filter(Boolean))
             );
             if (adsetIds.length) {
+                const loadingToast = toast.loading("Getting adset metric...");
                 try {
                     const totals = await getAdsetMetricsApi({
                         startDate,
@@ -439,9 +495,13 @@ export const CreativeTrackingSection = () => {
                     });
                     // totals is expected to be: { [adset_id]: CreativeMetricValues }
                     setAdsetTotals(totals);
+                    toast.dismiss(loadingToast);
+                    toast.success("Adset metric updated successfully");
                 } catch (err) {
                     console.error("Failed to load adset totals", err);
                     setAdsetTotals({});
+                    toast.dismiss(loadingToast);
+                    toast.warning("Failed to get adset metric");
                 }
             } else {
                 setAdsetTotals({});
@@ -592,6 +652,7 @@ export const CreativeTrackingSection = () => {
 
             const workspaceCode = url.searchParams.get("workspaceCode") ?? "";
             const adAccountId = url.searchParams.get("adAccountId") ?? "";
+            const gameId = url.searchParams.get("gameId") ?? "";
 
             // Format adsets with campaign IDs for ad creation
             const formattedAdsets = selectedAdsetRows.map(row => {
@@ -612,6 +673,11 @@ export const CreativeTrackingSection = () => {
                 if (adAccountId) {
                     qp.push(`adAccountId=${encodeURIComponent(adAccountId)}`);
                 }
+
+                if (gameId) {
+                    qp.push(`games=${encodeURIComponent(gameId)}`);
+                }
+                qp.push(`status=active`);
 
                 // Handle different formats based on action type
                 if (action === "ad") {
