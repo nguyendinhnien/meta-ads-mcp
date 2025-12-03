@@ -636,11 +636,12 @@ export const ListAdGroups = ({
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <div className="text-xs text-muted-foreground cursor-help">
-                              {formatGoogleStatus(adGroup.primaryStatus)}
+                              {adGroup.ad.reviewStatus == "REVIEWED" && formatGoogleStatus(adGroup.ad.approvalStatus)}
+                              {adGroup.ad.reviewStatus != "REVIEWED" && formatGoogleStatus(adGroup.ad.reviewStatus)}
                             </div>
                           </TooltipTrigger>
                           <TooltipContent>
-                            <p>{formatGoogleStatus(adGroup.primaryStatusReasons)}</p>
+                            <p>{adGroup.ad.reviewStatus == "REVIEWED" ? formatGoogleStatus(adGroup.ad.policyTopicEntries) : formatGoogleStatus(adGroup.ad.reviewStatus)}</p>
                           </TooltipContent>
                         </Tooltip>
                       </TableCell>

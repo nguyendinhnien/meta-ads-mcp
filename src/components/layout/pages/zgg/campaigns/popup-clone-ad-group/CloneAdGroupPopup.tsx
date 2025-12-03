@@ -193,7 +193,7 @@ export const CloneAdGroupPopup: React.FC<CloneAdGroupPopupProps> = ({
 
       // Call API to update campaigns
       if (Object.keys(campaignUpdates).length > 0) {
-        const responseData = await updateGGCampaign(workspaceCode, campaignUpdates);
+        const responseData = await updateGGCampaign(workspaceCode, adAccountId, campaignUpdates);
 
         // Start monitoring the job
         if (responseData?.job_id) {

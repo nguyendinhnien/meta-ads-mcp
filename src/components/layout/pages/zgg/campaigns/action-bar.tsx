@@ -125,7 +125,7 @@ export const ActionBar = ({
         }));
 
         // Call update API
-        const responseData = await updateGGCampaign(workspaceCode, {
+        const responseData = await updateGGCampaign(workspaceCode, adAccountId, {
           [adAccountId]: updatedCampaigns
         });
 
@@ -188,7 +188,7 @@ export const ActionBar = ({
         }
 
         // Call update API
-        const responseData = await updateGGCampaign(workspaceCode, {
+        const responseData = await updateGGCampaign(workspaceCode, adAccountId, {
           [adAccountId]: updatedCampaigns
         });
 
