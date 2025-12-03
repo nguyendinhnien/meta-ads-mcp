@@ -177,6 +177,7 @@ export function formatRuleAction(action: RuleAction): string {
           } else if (method === "percentage") {
             valueText = `${value}%`;
           } else {
+            console.log("value", value);
             valueText = formatCurrencyDollar(value);
           }
         }
