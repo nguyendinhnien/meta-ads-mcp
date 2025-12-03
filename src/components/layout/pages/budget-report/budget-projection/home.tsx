@@ -8,6 +8,8 @@ import { CheckIcon, CopyIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon, XIcon 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { BUDGET_REPORT_MANAGER_WORKSPACE_CODE, BUDGET_REPORT_PROJECTION_ROLE } from "../budget-report-constants";
+import ConfirmAlert from "@/components/custom/confirm-alert";
+import InputDialog from "@/components/custom/input-dialog";
 import { BudgetFilterGroup, BudgetFilterOptions, BudgetFilterState, BudgetFilterType, createDefaultFilters } from "../components/budget-filter";
 import { useApiBudgetReport, type BudgetReportFilter } from "../hooks/use-api-budget-report";
 import { BudgetApprovedDialog } from "./budget-history-table";
@@ -81,6 +83,7 @@ export function BudgetProjectionSection() {
     approveReports,
     declineReports,
     updateMktField,
+    deleteReport,
   } = useApiBudgetReport();
 
   // Permission check: Only approverL2 can access this page
@@ -106,6 +109,18 @@ export function BudgetProjectionSection() {
   const [historyDialogOpen, setHistoryDialogOpen] = useState(false);
   const [selectedHistoryReport, setSelectedHistoryReport] = useState<ReportIdentifier | null>(null);
 
+  // State for delete confirmation dialog
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [reportToDelete, setReportToDelete] = useState<ReportIdentifier | null>(null);
+
+  // State for mkt field dialogs
+  const [mktFieldKeyDialogOpen, setMktFieldKeyDialogOpen] = useState(false);
+  const [mktFieldNameDialogOpen, setMktFieldNameDialogOpen] = useState(false);
+  const [deleteMktFieldDialogOpen, setDeleteMktFieldDialogOpen] = useState(false);
+  const [mktFieldDeleteConfirmOpen, setMktFieldDeleteConfirmOpen] = useState(false);
+  const [pendingMktFieldKey, setPendingMktFieldKey] = useState("");
+  const [mktFieldToDelete, setMktFieldToDelete] = useState("");
+
   const [showFilters, setShowFilters] = useState(true);
 
   // State for new reusable filter component
@@ -129,6 +144,9 @@ export function BudgetProjectionSection() {
       // Sort by portal then platform
       const sortedResponse = response.sort((a, b) => {
         if (a.portal !== b.portal) {
+          // Ensure "other" portal always comes last
+          if (a.portal === "other") return 1;
+          if (b.portal === "other") return -1;
           return a.portal.localeCompare(b.portal);
         }
         return a.platform.localeCompare(b.platform);
@@ -457,6 +475,7 @@ export function BudgetProjectionSection() {
     try {
       setLoading(true);
       await cloneLastMonthReport(filters.month);
+      fetchData();
       toast.success("Last month cloned successfully!");
     } catch (error) {
       console.error("Failed to clone last month:", error);
@@ -464,75 +483,120 @@ export function BudgetProjectionSection() {
     } finally {
       setLoading(false);
     }
-  }, [cloneLastMonthReport, filters.month]);
+  }, [cloneLastMonthReport, fetchData, filters.month]);
 
-  // Handler for creating a new MKT field
-  const handleCreateMktField = useCallback(async () => {
-    const fieldKey = prompt("Enter the key for the new Marketing Field (e.g., 'paid_cost'):");
-    const fieldName = prompt("Enter the name for the new Marketing Field (e.g., 'Paid cost'):");
-    if (!fieldName || !fieldKey) return;
+  // Handler for creating a new MKT field - step 1: get key
+  const handleCreateMktField = useCallback(() => {
+    setMktFieldKeyDialogOpen(true);
+  }, []);
 
+  // Handle mkt field key confirmation
+  const handleMktFieldKeyConfirm = useCallback((key: string) => {
+    setPendingMktFieldKey(key);
+    setMktFieldKeyDialogOpen(false);
+    setMktFieldNameDialogOpen(true);
+  }, []);
+
+  // Handle mkt field name confirmation and create
+  const handleMktFieldNameConfirm = useCallback(async (name: string) => {
+    setMktFieldNameDialogOpen(false);
     setLoading(true);
     try {
-      console.log(`[API STUB] Creating MKT field: ${fieldName}`);
-      // Simulate API call success
-      // Replace with actual API call: await createMktField(fieldName);
-      await updateMktField(fieldKey, fieldName, "create");
-
-      // After successful creation, refresh metadata
+      await updateMktField(pendingMktFieldKey, name, "create");
       await fetchMetadata();
-      toast.success(`Marketing Field '${fieldName}' created successfully!`);
+      toast.success(`Marketing Field '${name}' created successfully!`);
+      setPendingMktFieldKey("");
     } catch (error) {
       console.error("Failed to create MKT field:", error);
       toast.error("Failed to create Marketing Field. Please try again.");
     } finally {
       setLoading(false);
     }
-  }, [fetchMetadata, updateMktField]);
+  }, [fetchMetadata, updateMktField, pendingMktFieldKey]);
 
-  // Placeholder handler for deleting an MKT field
-  const handleDeleteMktField = useCallback(async () => {
+  // Handler for deleting an MKT field - step 1: prompt for field name
+  const handleDeleteMktField = useCallback(() => {
     const currentFields = Object.keys(metadata.mkt_fields);
     if (currentFields.length === 0) {
       toast.warning("No marketing fields to delete.");
       return;
     }
+    setDeleteMktFieldDialogOpen(true);
+  }, [metadata.mkt_fields]);
 
-    const fieldToDelete = prompt(`Enter the name of the Marketing Field to delete:\nAvailable fields: ${currentFields.join(', ')}`);
-    if (!fieldToDelete) return;
-
-    if (!currentFields.includes(fieldToDelete)) {
-      toast.warning(`Field '${fieldToDelete}' not found.`);
+  // Handle mkt field delete input confirmation
+  const handleMktFieldDeleteInput = useCallback((fieldName: string) => {
+    const currentFields = Object.keys(metadata.mkt_fields);
+    if (!currentFields.includes(fieldName)) {
+      toast.warning(`Field '${fieldName}' not found.`);
       return;
     }
+    setMktFieldToDelete(fieldName);
+    setDeleteMktFieldDialogOpen(false);
+    setMktFieldDeleteConfirmOpen(true);
+  }, [metadata.mkt_fields]);
 
-    if (!confirm(`Are you sure you want to delete the Marketing Field: ${fieldToDelete}? This cannot be undone.`)) {
-      return;
-    }
-
+  // Handle mkt field delete confirmation
+  const handleMktFieldDeleteConfirm = useCallback(async () => {
     setLoading(true);
     try {
-      console.log(`[API STUB] Deleting MKT field: ${fieldToDelete}`);
-      // Simulate API call success
-      // Replace with actual API call: await deleteMktField(fieldToDelete);
-      await updateMktField(fieldToDelete, "", "delete");
-
-      // After successful deletion, refresh metadata
+      await updateMktField(mktFieldToDelete, "", "delete");
       await fetchMetadata();
-      toast.success(`Marketing Field '${fieldToDelete}' deleted successfully!`);
+      toast.success(`Marketing Field '${mktFieldToDelete}' deleted successfully!`);
+      setMktFieldToDelete("");
     } catch (error) {
       console.error("Failed to delete MKT field:", error);
       toast.error("Failed to delete Marketing Field. Please try again.");
     } finally {
       setLoading(false);
     }
-  }, [updateMktField, fetchMetadata, metadata.mkt_fields]);
+  }, [updateMktField, fetchMetadata, mktFieldToDelete]);
 
   // Handle show history
   const handleShowHistory = useCallback((identifier: ReportIdentifier) => {
     setSelectedHistoryReport(identifier);
     setHistoryDialogOpen(true);
   }, []);
+
+  // Handle delete report - opens confirmation dialog
+  const handleDeleteReport = useCallback(async (identifier: ReportIdentifier) => {
+    setReportToDelete(identifier);
+    setDeleteDialogOpen(true);
+  }, []);
+
+  // Confirm and execute delete
+  const handleConfirmDelete = useCallback(async () => {
+    if (!reportToDelete) return;
+
+    try {
+      setLoading(true);
+
+      // Call API without version field
+      await deleteReport({
+        portal: reportToDelete.portal,
+        platform: reportToDelete.platform,
+        report_month: reportToDelete.report_month,
+      });
+
+      // Remove deleted report from state
+      setData(prevData =>
+        prevData.filter(report =>
+          !(report.portal === reportToDelete.portal &&
+            report.platform === reportToDelete.platform &&
+            report.report_month === reportToDelete.report_month &&
+            report.version === reportToDelete.version)
+        )
+      );
+
+      toast.success("Report deleted successfully!");
+    } catch (error: any) {
+      console.error("Failed to delete report:", error);
+      toast.error(`Failed to delete report: ${error?.response?.data?.detail || error?.message || "Please try again"}`);
+    } finally {
+      setLoading(false);
+      setReportToDelete(null);
+    }
+  }, [reportToDelete, deleteReport]);
 
   if (!hasPermission) {
     return (
@@ -641,6 +705,7 @@ export function BudgetProjectionSection() {
           onCreateReport={handleCreateReport}
           onShowHistory={handleShowHistory}
           isApproveL2={isApproveL2}
+          onDeleteReport={handleDeleteReport}
         />
       )
       }
@@ -650,6 +715,59 @@ export function BudgetProjectionSection() {
         onOpenChange={setHistoryDialogOpen}
         reportIdentifier={selectedHistoryReport}
         metadata={metadata}
+      />
+
+      <ConfirmAlert
+        open={deleteDialogOpen}
+        setOpen={setDeleteDialogOpen}
+        title="Delete Budget Report"
+        description={`Are you sure you want to delete the report for ${reportToDelete?.portal} - ${reportToDelete?.platform}? This action cannot be undone.`}
+        onConfirm={handleConfirmDelete}
+        isLoading={loading}
+      />
+
+      {/* MKT Field Creation Dialogs */}
+      <InputDialog
+        open={mktFieldKeyDialogOpen}
+        setOpen={setMktFieldKeyDialogOpen}
+        title="Create Marketing Field"
+        description="Enter the key for the new Marketing Field (e.g., 'paid_cost')."
+        label="Field Key"
+        placeholder="paid_cost"
+        confirmText="Next"
+        onConfirm={handleMktFieldKeyConfirm}
+      />
+
+      <InputDialog
+        open={mktFieldNameDialogOpen}
+        setOpen={setMktFieldNameDialogOpen}
+        title="Create Marketing Field"
+        description="Enter the display name for the new Marketing Field (e.g., 'Paid Cost')."
+        label="Field Name"
+        placeholder="Paid Cost"
+        confirmText="Create"
+        onConfirm={handleMktFieldNameConfirm}
+      />
+
+      {/* MKT Field Deletion Dialogs */}
+      <InputDialog
+        open={deleteMktFieldDialogOpen}
+        setOpen={setDeleteMktFieldDialogOpen}
+        title="Delete Marketing Field"
+        description={`Available fields: ${Object.keys(metadata.mkt_fields).join(', ')}`}
+        label="Field Key to Delete"
+        placeholder="Enter field key"
+        confirmText="Next"
+        onConfirm={handleMktFieldDeleteInput}
+      />
+
+      <ConfirmAlert
+        open={mktFieldDeleteConfirmOpen}
+        setOpen={setMktFieldDeleteConfirmOpen}
+        title="Confirm Delete Marketing Field"
+        description={`Are you sure you want to delete the Marketing Field: ${mktFieldToDelete}? This action cannot be undone.`}
+        onConfirm={handleMktFieldDeleteConfirm}
+        isLoading={loading}
       />
     </div >
   );

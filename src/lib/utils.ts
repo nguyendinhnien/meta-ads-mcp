@@ -396,6 +396,9 @@ export const formatGGAd = (data: any) => {
     lastUpdated: data.last_updated,
     primaryStatus: data.primary_status,
     primaryStatusReasons: data.primary_status_reasons,
+    reviewStatus: data.review_status,
+    approvalStatus: data.approval_status,
+    policyTopicEntries: data.policy_topic_entries,
   };
   return obj as GoogleAdData;
 };
@@ -409,6 +412,7 @@ export const formatGGAdAssetView = (data: any) => {
     pinnedField: data.pinned_field,
     approvalStatus: data.approval_status,
     reviewStatus: data.review_status,
+    policyTopicEntries: data.policy_topic_entries,
     isEnabled: data.is_enable,
     metrics: formatGGMetrics(data.metrics),
     lastUpdated: data.last_updated,
@@ -1715,4 +1719,3 @@ export function debounce<T extends (...args: any[]) => any>(
     }, delay);
   };
 }
-
