@@ -311,8 +311,9 @@ export function BudgetProjectionSection() {
           report.version === identifier.version;
         return matchesReport ? updatedReport : report;
       }));
-    } catch (error: any) {
-      toast.error("Edit report failed for: " + error?.detail);
+    } catch (error) {
+      console.error("Failed to update report:", error);
+      throw error; // Re-throw to keep row in edit mode
     }
   }, [data, metadata, createOrUpdateReport]);
 
