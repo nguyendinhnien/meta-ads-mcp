@@ -13,8 +13,10 @@ export interface UploadedElement {
 export interface GalleryImage {
   id: string;
   url: string;
-  file_path_full?: string;
-  thumb_path_full?: string;
+  // file_path_full?: string;
+  filePathFull?: string;
+  // thumb_path_full?: string;
+  thumbPathFull?: string;
   fileCode?: string;
   name?: string;
   selected?: boolean;
@@ -57,6 +59,7 @@ export interface CreativeNode {
   recommendedText?: string;
   // generatedImages?: string[];
   generatedImage?: string;
+  generatedImageFull?: string;
   fileCode?: string;
   status?: "waiting" | "pending" | "loading" | "success" | "failed" | "cooldown";
   retryCount?: number; // Track number of retries for rate limiting

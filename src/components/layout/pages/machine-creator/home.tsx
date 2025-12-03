@@ -166,6 +166,8 @@ function MainComponent() {
   // const [typeStyles, setTypeStyles] = useState<'random' | 'combo'>('combo');
   const typeStyles = 'combo';
 
+  // console.log(promptGallery);
+
   // User text input state
   const [sessionTitle, setSessionTitle] = useState<string>('');
   // User text input state
@@ -987,9 +989,6 @@ function MainComponent() {
     );
   };
 
-
-
-
   // Get selected images
   const selectedImages = promptGallery.filter(img => img.selected);
   const selectedImagesCreative: GalleryImage[] = creativeTrees.flatMap(tree => {
@@ -1000,6 +999,7 @@ function MainComponent() {
           selected.push({
             id: node.id,
             url: node.generatedImage,
+            filePathFull: node.generatedImageFull || node.generatedImage,
             fileCode: node.fileCode,
             name: node.title || 'Generated Image',
             selected: true
@@ -1371,11 +1371,13 @@ function MainComponent() {
 
             // const imagesGenerated = images?.files?.map((f: any) => f.thumb_path_full) || [];
             const imageGenerated = images?.files?.map((f: any) => f.thumb_path_full)[0] || '';
+            const generatedImageFull = images?.files?.map((f: any) => f.file_path_full)[0] || '';
             const fileCode = images?.files?.map((f: any) => f.file_code)[0] || '';
 
             if (isMountedRef.current) {
               updateNodeData(node.id, {
                 generatedImage: imageGenerated,
+                generatedImageFull: generatedImageFull,
                 fileCode,
                 status: 'success',
                 selected: false,
@@ -2368,6 +2370,7 @@ function MainComponent() {
                       }
                       handleGalleryImageSelect(image.id, isSelectionMode);
                     }}
+
                   >
                     <div
                       // draggable
@@ -2392,7 +2395,7 @@ function MainComponent() {
                           className="w-full h-full object-cover"
                           {...(!isSelectionMode && {
                             'data-fancybox': 'gallery',
-                            'data-src': image.url || image.url,
+                            'data-src': image.filePathFull || image.url,
                             'data-caption': image.name || 'Image preview'
                           })}
                           draggable={false}
@@ -2404,13 +2407,11 @@ function MainComponent() {
                             e.currentTarget.style.border = '2px dashed #d1d5db';
                           }}
                         />)}
-
                       {!isSelectionMode && !image.isLoading && (
                         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-200 flex items-center justify-center pointer-events-none">
                           <EyeIcon className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
                         </div>
                       )}
-
                       {isSelectionMode && image.selected && (
                         <div className="absolute inset-0 bg-blue-500/20 flex items-center justify-center">
                           <CheckCircle2Icon className="w-6 h-6 text-blue-600" />
