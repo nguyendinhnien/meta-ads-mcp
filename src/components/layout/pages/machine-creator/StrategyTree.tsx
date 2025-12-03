@@ -251,7 +251,7 @@ const ResultCard = memo<{
                 <img src={node.generatedImage} alt="Generated" className="w-full h-full object-cover"
                   {...(!isSelectionMode && {
                     'data-fancybox': 'gallery',
-                    'data-src': node.generatedImage,
+                    'data-src': node.generatedImageFull || node.generatedImage,
                     'data-caption': 'Image preview'
                   })}
                 />
