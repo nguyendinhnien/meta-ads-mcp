@@ -19,7 +19,6 @@ import { getEnabledOptions } from "@/lib/campaign-rules";
 import { ExecutionFilter } from "@/lib/types-rule";
 import { addDays, format } from "date-fns";
 import { SlidersHorizontalIcon } from "lucide-react";
-import { AccountSelector } from "../../campaigns/account-selector";
 import { useKeysProvider } from "../hooks/use-keys-provider";
 
 const ITEMS_PER_PAGE = 20;
@@ -81,9 +80,8 @@ const ExecutionResultViewer = ({ result }: { result: ExecutionResult | null }) =
 
 export function ActionExecutionsSection() {
     const {
-        adAccountId, adAccounts, defaultAdAccountId,
-        handleChangeAdAccount
-    } = useKeysProvider();
+        adAccountId
+     } = useKeysProvider();
 
     const { getActionExecutions } = useApiRule();
     const [currentPage, setCurrentPage] = useState(1);
@@ -261,11 +259,6 @@ export function ActionExecutionsSection() {
             <div className="mb-6 flex justify-between items-center">
                 <h1 className="text-2xl font-bold">Action Executions</h1>
                 <div className="flex items-center gap-2">
-                    <AccountSelector
-                        adAccounts={adAccounts}
-                        handleChangeAdAccount={handleChangeAdAccount}
-                        defaultAdAccountId={adAccountId ?? defaultAdAccountId}
-                    />
                     <Button variant="outline" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>
                         <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
                         Filters
