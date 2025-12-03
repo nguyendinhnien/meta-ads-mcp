@@ -176,25 +176,6 @@ export const useApiBudgetReport = () => {
     [],
   );
 
-  /**
-   * Delete a budget report
-   * @param params - Report identifier (portal, platform, report_month - NO version)
-   */
-  const deleteReport = useCallback(
-    async (params: Omit<ReportIdentifier, 'version'>): Promise<void> => {
-      const queryParams = {
-        portal: params.portal,
-        platform: params.platform,
-        report_month: params.report_month,
-      };
-
-      await axiosInstance.delete(`${generateBaseOptimizerUrl()}/budget_report`, {
-        params: queryParams,
-      });
-    },
-    [],
-  );
-
   return {
     getBudgetReports,
     getApprovedHistory,
@@ -204,6 +185,5 @@ export const useApiBudgetReport = () => {
     approveReports,
     declineReports,
     updateMktField,
-    deleteReport,
   };
 };

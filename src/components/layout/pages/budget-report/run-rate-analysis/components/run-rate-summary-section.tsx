@@ -75,8 +75,8 @@ export function RunRateSummarySection({
                         projection: item.projection,
                         actual: item.actual,
                         last_month_actual: item.last_month_actual,
-                        run_rate: item.run_rate,
-                        vs_last_month: item.vs_last_month,
+                        run_rate: item.run_rate * 100, // Convert to percentage
+                        vs_last_month: item.vs_last_month * 100, // Convert to percentage
                     };
                 });
 

@@ -17,7 +17,6 @@ import {
     YAxis
 } from "recharts";
 import { RunRateDayItemStats } from "../run-rate-types";
-import { formatPageCurrency } from "../../budget-projection/budget-table.extensions";
 
 interface RunRateChartProps {
     data: RunRateDayItemStats[];
@@ -74,8 +73,8 @@ export function RunRateSummaryChart({ data, dateRange }: RunRateChartProps) {
                                 contentStyle={{ backgroundColor: 'white', borderRadius: '8px', border: '1px solid #e2e8f0' }}
                                 cursor={{ fill: 'transparent' }}
                                 formatter={(value: number, name: string) => {
-                                    if (name === 'last_month_actual') return [formatPageCurrency(value), 'Last Month'];
-                                    if (name === 'actual') return [formatPageCurrency(value), 'Actual'];
+                                    if (name === 'last_month_actual') return [new Intl.NumberFormat('vi-VN').format(value), 'Last Month'];
+                                    if (name === 'actual') return [new Intl.NumberFormat('vi-VN').format(value), 'Actual'];
                                     return [value, name];
                                 }}
                                 labelFormatter={(label) => {
