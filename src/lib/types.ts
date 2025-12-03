@@ -321,6 +321,7 @@ export type AssetConfig = {
   assetCode: string;
   assetName: string;
   assetType: string;
+  fileCode: string;
   filePath: string;
   filePathFull: string;
   thumbPath: string;

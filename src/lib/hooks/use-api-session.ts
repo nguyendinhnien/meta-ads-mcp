@@ -88,7 +88,7 @@ export const useApiSession = () => {
       }
       return {
         result: response.result,
-        session: formatSession(response.data.session),
+        // session: formatSession(response.data.session),
       };
     } catch (error) {
       setIsError(true);
