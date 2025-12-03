@@ -12,6 +12,7 @@ import {
   PlacementConfig,
   WorkspaceConfig,
   PageConfig,
+  SessionConfig,
   ActivityConfig,
   TagConfig,
   QueueGroupConfig,
@@ -21,17 +22,13 @@ import {
   AdConfig,
   CreativeConfig,
 } from "@/lib/types";
-import axiosInstance from "@/lib/axios-instance";
-import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
-import confetti from "canvas-confetti";
 import {
-  GoogleAdData, 
-  GoogleAdGroupData, 
-  GoogleCampaignData, 
-  GoogleCampaignPlatform, 
-  GoogleQueueData, 
-  ImageAccountData, 
+  GoogleAdData,
+  GoogleAdGroupData,
+  GoogleCampaignData,
+  GoogleCampaignPlatform,
+  GoogleQueueData,
+  ImageAccountData,
   ImageLibraryData,
   YoutubeVideoAccountData,
   YoutubeVideoLibraryData,
@@ -42,6 +39,10 @@ import {
   GoogleMediaTagData,
   GoogleCurrencyConstant,
 } from "./types-gg";
+import axiosInstance from "@/lib/axios-instance";
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
+import confetti from "canvas-confetti";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -137,6 +138,29 @@ export const formatPage = (data: any) => {
   };
 
   return obj as PageConfig;
+};
+export const formatSession = (data: any) => {
+  const obj = {
+    sessionCode: data.session_code,
+    appId: data.app_id,
+    sessionTitle: data.session_title,
+    sessionMode: data.session_mode,
+    creativeIntroduction: data.creative_introduction,
+    creativeInterest: data.creative_interest,
+    creativeLocation: data.creative_location,
+    promptInstruction: data.prompt_instruction,
+    latestTaskPrompt: data.latest_task_prompt,
+    promptTags: data.prompt_tags,
+    refImages: data.ref_images.map((img: any) => formatFileAsset(img)),
+    refIdentityImages: data.ref_identity_images.map((img: any) => formatFileAsset(img)),
+    options: data.options,
+    promptGallery: data.prompt_gallery.map((img: any) => formatFileAsset(img)),
+    creativeTrees: data.creative_trees,
+    createdTime: data.created_time,
+    username: data.username,
+  };
+
+  return obj as SessionConfig;
 };
 export const formatActivity = (data: any) => {
   const obj = {
@@ -357,10 +381,18 @@ export const formatGGAd = (data: any) => {
     youtubeVideos: data.youtube_videos,
     assets: data.asset_views.map(formatGGAdAssetView),
     metrics: formatGGMetrics(data.metrics),
-    imageViews: data.asset_views.filter((asset: any) => asset.type === "IMAGE").map(formatGGAdAssetView),
-    youtubeVideosViews: data.asset_views.filter((asset: any) => asset.type === "YOUTUBE_VIDEO").map(formatGGAdAssetView),
-    headlinesViews: data.asset_views.filter((asset: any) => asset.type === "HEADLINE").map(formatGGAdAssetView),
-    descriptionsViews: data.asset_views.filter((asset: any) => asset.type === "DESCRIPTION").map(formatGGAdAssetView),
+    imageViews: data.asset_views
+      .filter((asset: any) => asset.type === "IMAGE")
+      .map(formatGGAdAssetView),
+    youtubeVideosViews: data.asset_views
+      .filter((asset: any) => asset.type === "YOUTUBE_VIDEO")
+      .map(formatGGAdAssetView),
+    headlinesViews: data.asset_views
+      .filter((asset: any) => asset.type === "HEADLINE")
+      .map(formatGGAdAssetView),
+    descriptionsViews: data.asset_views
+      .filter((asset: any) => asset.type === "DESCRIPTION")
+      .map(formatGGAdAssetView),
     lastUpdated: data.last_updated,
     primaryStatus: data.primary_status,
     primaryStatusReasons: data.primary_status_reasons,
@@ -420,11 +452,14 @@ export const formatGGCampaign = (data: any) => {
     appStore: data.app_store as GoogleCampaignPlatform,
     targetCpaMicros: data.target_cpa_micros,
     criteria: {
-      locations: data.criteria.filter((criterion: any) => criterion.type == "LOCATION" && !criterion.negative)
+      locations: data.criteria
+        .filter((criterion: any) => criterion.type == "LOCATION" && !criterion.negative)
         .map((criterion: any) => criterion.criterion_id),
-      locationExcepts: data.criteria.filter((criterion: any) => criterion.type == "LOCATION" && criterion.negative)
+      locationExcepts: data.criteria
+        .filter((criterion: any) => criterion.type == "LOCATION" && criterion.negative)
         .map((criterion: any) => criterion.criterion_id),
-      languages: data.criteria.filter((criterion: any) => criterion.type == "LANGUAGE" && !criterion.negative)
+      languages: data.criteria
+        .filter((criterion: any) => criterion.type == "LANGUAGE" && !criterion.negative)
         .map((criterion: any) => criterion.criterion_id),
     },
     adGroups: data.ad_groups.map(formatGGAdGroup),
@@ -659,11 +694,15 @@ export const formatAdAccount = (data: any) => {
 };
 export const formatFileAsset = (data: any) => {
   const obj = {
+    id: data.file_code,
     fileCode: data.file_code,
     originalName: data.origin_name,
     fileName: data.file_name,
     filePath: data.file_path,
     filePathFull: data.file_path_full,
+    thumbPath: data.thumb_path,
+    thumbPathFull: data.thumb_path_full,
+    url: data.thumb_path_full,
     fileType: data.file_type,
     fbImageHash: data.fb_image_hash,
     fbVideoId: data.fb_video_id,
@@ -674,6 +713,27 @@ export const formatFileAsset = (data: any) => {
   };
   return obj as FileAssetConfig;
 };
+export const reFormatFileAsset = (data: any) => {
+  const obj = {
+    id: data.id,
+    file_code: data.fileCode,
+    original_name: data.originalName,
+    file_name: data.fileName,
+    file_path: data.filePath,
+    file_path_full: data.filePathFull,
+    thumb_path: data.thumbPath,
+    thumb_path_full: data.thumbPathFull,
+    file_type: data.fileType,
+    fb_image_hash: data.fbImageHash,
+    fb_video_id: data.fbVideoId,
+    video_thumbnail_path: data.videoThumbnailPath,
+    video_thumbnail_path_full: data.videoThumbnailPathFull,
+    image_size: data.imageSize,
+    created_at: data.createdAt,
+  };
+  return obj;
+};
+
 export const formatAsset = (data: any) => {
   const obj = {
     assetCode: data.asset_code,
@@ -1590,9 +1650,8 @@ export function isArrayEqual(a: string[], b: string[]): boolean {
   return sortedA.every((val, index) => val === sortedB[index]);
 }
 
-
 export function toSnakeCase(str: string): string {
-  return str.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
+  return str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 
 export function convertKeysToSnakeCase<T>(input: T): any {
@@ -1603,7 +1662,7 @@ export function convertKeysToSnakeCase<T>(input: T): any {
       Object.entries(input).map(([key, value]) => [
         toSnakeCase(key),
         convertKeysToSnakeCase(value),
-      ])
+      ]),
     );
   }
   return input;
@@ -1613,17 +1672,20 @@ export function formatGoogleStatus(status: string | null): string {
   if (!status) return "";
   status = status.toLowerCase();
   status = status.charAt(0).toUpperCase() + status.slice(1);
-  status = status.replaceAll("_", " ").replaceAll(',', ', ');
+  status = status.replaceAll("_", " ").replaceAll(",", ", ");
   return status;
 }
 
-export function formatNumberToBillableUnit(value: string | number, billableUnitMicros: number): string {
-  if (value === '' || value === null || value === undefined) {
-    return '';
+export function formatNumberToBillableUnit(
+  value: string | number,
+  billableUnitMicros: number,
+): string {
+  if (value === "" || value === null || value === undefined) {
+    return "";
   }
-  const numValue = typeof value === 'string' ? parseFloat(value) : value;
+  const numValue = typeof value === "string" ? parseFloat(value) : value;
   if (isNaN(numValue) || billableUnitMicros <= 0) {
-    return '';
+    return "";
   }
   const valueInMicros = Math.round(numValue * 1000000);
   const roundedMicros = Math.floor(valueInMicros / billableUnitMicros) * billableUnitMicros;
@@ -1638,4 +1700,22 @@ export function formatNumberToBillableUnit(value: string | number, billableUnitM
 
 export function capitalizeFirstLetter(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+export function debounce<T extends (...args: any[]) => any>(
+  func: T,
+  delay: number,
+): (...args: Parameters<T>) => void {
+  let timeoutId: NodeJS.Timeout | null = null;
+
+  return function (...args: Parameters<T>) {
+    if (timeoutId) {
+      clearTimeout(timeoutId);
+    }
+
+    timeoutId = setTimeout(() => {
+      func(...args);
+      timeoutId = null;
+    }, delay);
+  };
 }

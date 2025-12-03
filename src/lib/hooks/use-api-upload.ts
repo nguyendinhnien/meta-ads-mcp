@@ -20,17 +20,22 @@ export const useApiUpload = () => {
     return uploadFileApi({ formData, onUploadProgress, cancelToken: cancelSource.token });
   };
 
-  const doUploadFile = async ({ files }: { files: File[] }) => {
+  const doUploadFile = async ({ files }: { files: any[] }) => {
     setIsLoading(true);
 
     const fileUploadBatch = files.map((file) => {
       const formData = new FormData();
-      formData.append("file", file);
+      // check file have base64 string
+      if (typeof file === "string" && file.startsWith("data:")) {
+        formData.append("bytes", file);
+      } else {
+        formData.append("file", file);
+      }
 
       const cancelSource = axios.CancelToken.source();
       return uploadFile(
         formData,
-        (progressEvent) => onUploadProgress(progressEvent, file, cancelSource),
+        (progressEvent) => onUploadProgress(progressEvent, cancelSource),
         cancelSource,
       );
     });
@@ -73,18 +78,18 @@ export const useApiUpload = () => {
 
   const onUploadProgress = (
     progressEvent: AxiosProgressEvent,
-    file: File,
+    // file: File,
     cancelSource: CancelTokenSource,
   ) => {
     const progress = Math.round((progressEvent.loaded / (progressEvent.total ?? 0)) * 100);
 
     if (progress === 100) {
-      console.log("Upload complete");
+      // console.log("Upload complete");
       return;
     }
-    console.log(file);
-    console.log(cancelSource);
-    console.log(progress);
+    // console.log(file);
+    // console.log(cancelSource);
+    // console.log(progress);
   };
 
   return {

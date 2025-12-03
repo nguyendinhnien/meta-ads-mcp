@@ -331,7 +331,7 @@ export const ListQueue = () => {
                   <div>
                     {userInfo?.permission?.admin ? <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant={"outline"} disabled={!g.haveStatusDone}>
+                        <Button variant={"outline"}>
                           <Edit2Icon /> Action <ChevronDownIcon />
                         </Button>
                       </DropdownMenuTrigger>

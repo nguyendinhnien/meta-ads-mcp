@@ -184,6 +184,25 @@ export type PageConfig = {
   logoUrl: string;
   manageWorkspaces: string[];
 };
+export type SessionConfig = {
+  sessionCode: string;
+  appId: string;
+  sessionTitle: string;
+  sessionMode: string;
+  creativeIntroduction: string;
+  creativeInterest: string;
+  creativeLocation: string;
+  promptInstruction: string;
+  latestTaskPrompt: string;
+  promptTags: string[];
+  refImages: any[];
+  refIdentityImages: any[];
+  options: any;
+  promptGallery: any[];
+  creativeTrees: any[];
+  createdTime: string;
+  username: string;
+};
 export type ActivityConfig = {
   platform: string;
   idActivity: number;
@@ -268,11 +287,15 @@ export type QueueConfig = {
 };
 
 export type FileAssetConfig = {
+  id: string;
   fileCode: string;
   originalName: string;
   fileName: string;
   filePath: string;
   filePathFull: string;
+  thumbPath: string;
+  thumbPathFull: string;
+  url: string;
   fbImageHash: string;
   fbVideoId: string;
   videoThumbnailPath: string;
@@ -280,14 +303,19 @@ export type FileAssetConfig = {
   fileType: string;
   imageSize: string;
   createdAt: number;
+  metaData: any;
 };
 /* export type FileConfig = {
-  name: string;
-  size: number;
-  tmp_name: string;
-  type: string;
-  uploaded_file: string;
-  uploaded_file_thumb: string;
+  fileCode: string;
+  fileType: string;
+  fileName: string;
+  filePath: string;
+  filePathFull?: string;
+  thumbPath: string;
+  thumbPathFull?: string;
+  imageSize: string;
+  createdAt: number;
+  metaData: any;
 }; */
 export type AssetConfig = {
   assetCode: string;
