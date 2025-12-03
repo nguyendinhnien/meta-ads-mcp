@@ -89,7 +89,7 @@ export const PreviewModal = ({
                     )}
                   >
                     <a
-                      href={image.url}
+                      href={image.filePathFull || image.url}
                       data-fancybox="preview-gallery"
                       data-caption={image.name || 'Image preview'}
                     >
