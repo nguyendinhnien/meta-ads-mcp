@@ -353,10 +353,11 @@ export async function syncGGVideoApi({ workspaceCode, adAccountId, videoId }: { 
   }
 }
 
-export async function updateGGCampaignApi(workspaceCode: string, data: { [key: string]: GoogleCampaignData[] | any[] }) {
+export async function updateGGCampaignApi(workspaceCode: string, adAccountId: string, data: { [key: string]: GoogleCampaignData[] | any[] }) {
   const url = generateBaseApiUrl() + `/v1/gg/campaigns`;
   const fields: any = {};
   fields.workspace_code = workspaceCode;
+  fields.ad_account_id = adAccountId;
   fields.payload = convertKeysToSnakeCase(data);
   console.log(fields);
   try {
@@ -373,10 +374,11 @@ export async function updateGGCampaignApi(workspaceCode: string, data: { [key: s
   }
 }
 
-export async function createGGCampaignApi(workspaceCode: string, data: { [key: string]: GoogleCampaignData[] }) {
+export async function createGGCampaignApi(workspaceCode: string, adAccountId: string, data: { [key: string]: GoogleCampaignData[] }) {
   const url = generateBaseApiUrl() + `/v1/gg/campaigns`;
   const fields: any = {};
   fields.workspace_code = workspaceCode;
+  fields.ad_account_id = adAccountId;
   fields.payload = convertKeysToSnakeCase(data);
   console.log(fields);
   try {

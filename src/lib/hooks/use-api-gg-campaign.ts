@@ -89,11 +89,11 @@ export const useApiGGCampaign = () => {
     }
   };
 
-  const updateGGCampaign = async(workspaceCode: string, data: { [key: string]: GoogleCampaignData[] | any[] }) => {
+  const updateGGCampaign = async(workspaceCode: string, adAccountId: string, data: { [key: string]: GoogleCampaignData[] | any[] }) => {
 
     setIsLoading(true);
     try {
-      const response = await updateGGCampaignApi(workspaceCode, data);
+      const response = await updateGGCampaignApi(workspaceCode, adAccountId, data);
       if (response.result != "success") {
         console.log(response);
         throw new Error(response.errorMessage);
@@ -110,10 +110,10 @@ export const useApiGGCampaign = () => {
   };
 
 
-  const createGGCampaign = async (workspaceCode: string, data: { [key: string]: GoogleCampaignData[] }) => {
+  const createGGCampaign = async (workspaceCode: string, adAccountId: string, data: { [key: string]: GoogleCampaignData[] }) => {
     setIsLoading(true);
     try {
-      const response = await createGGCampaignApi(workspaceCode, data);
+      const response = await createGGCampaignApi(workspaceCode, adAccountId, data);
       return response;
     } catch (error) {
       setIsError(true);
