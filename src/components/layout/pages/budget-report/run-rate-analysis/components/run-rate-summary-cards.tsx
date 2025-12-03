@@ -1,7 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { RunRateMonthSummaryStats } from "../run-rate-types";
-import { formatPageCurrency, formatPagePercentage } from "../../budget-projection/budget-table.extensions";
 
 interface RunRateSummaryCardsProps {
     data: RunRateMonthSummaryStats & { forecast: number };
@@ -10,11 +9,11 @@ interface RunRateSummaryCardsProps {
 
 export function RunRateSummaryCards({ data, month }: RunRateSummaryCardsProps) {
     const formatCurrency = (value: number) => {
-        return formatPageCurrency(value);
+        return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
     };
 
     const formatPercent = (value: number) => {
-        return formatPagePercentage(value);
+        return `${value > 0 ? '+' : ''}${value.toFixed(1)}%`;
     };
 
     // Calculate conditional coloring

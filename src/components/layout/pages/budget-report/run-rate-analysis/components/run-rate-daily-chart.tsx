@@ -17,7 +17,6 @@ import {
     YAxis
 } from "recharts";
 import { RunRateDayItemStats } from "../run-rate-types";
-import { formatPageCurrency } from "../../budget-projection/budget-table.extensions";
 
 interface RunRateChartProps {
     data: RunRateDayItemStats[];
@@ -74,13 +73,13 @@ export function RunRateDailyChart({ data, dateRange }: RunRateChartProps) {
                                 contentStyle={{ backgroundColor: 'white', borderRadius: '8px', border: '1px solid #e2e8f0' }}
                                 cursor={{ fill: 'transparent' }}
                                 formatter={(value: number, name: string, props: any) => {
-                                    if (name === 'last_month_actual') return [formatPageCurrency(value), 'Last Month'];
+                                    if (name === 'last_month_actual') return [new Intl.NumberFormat('vi-VN').format(value), 'Last Month'];
                                     if (name === 'actual') {
                                         const vsLastMonth = props.payload.vs_last_month;
                                         const vsLastMonthFormatted = `${vsLastMonth > 0 ? '+' : ''}${(vsLastMonth * 100).toFixed(1)}%`;
                                         return [
                                             <div key="actual" className="flex flex-col gap-1">
-                                                <span>{formatPageCurrency(value)}</span>
+                                                <span>{new Intl.NumberFormat('vi-VN').format(value)}</span>
                                                 <span className={vsLastMonth >= 0 ? "text-green-500" : "text-red-500"}>
                                                     ({vsLastMonthFormatted} vs LM)
                                                 </span>
