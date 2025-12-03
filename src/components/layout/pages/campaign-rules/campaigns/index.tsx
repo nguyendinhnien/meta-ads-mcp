@@ -37,7 +37,6 @@ import { Adset, Campaign, PaginatedResponse } from "@/lib/types-rule";
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon, RefreshCwIcon, SlidersHorizontalIcon, XCircleIcon } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { AccountSelector } from "../../campaigns/account-selector";
 import { useKeysProvider } from "../hooks/use-keys-provider";
 
 const ITEMS_PER_PAGE = 20;
@@ -91,8 +90,7 @@ const initialFilters: CampaignFiltersState = {
 export default function ManageCampaigns() {
     const {
         filteredCountries,
-        adAccountId, adAccounts, defaultAdAccountId,
-        handleChangeAdAccount
+        adAccountId,
     } = useKeysProvider();
 
     const [country, setCountry] = useState<string>("all");
@@ -305,11 +303,6 @@ export default function ManageCampaigns() {
             <div className="mb-6 flex justify-between items-center">
                 <h1 className="text-2xl font-bold">Campaigns</h1>
                 <div className="flex items-center gap-2">
-                    <AccountSelector
-                        adAccounts={adAccounts}
-                        handleChangeAdAccount={handleChangeAdAccount}
-                        defaultAdAccountId={adAccountId ?? defaultAdAccountId}
-                    />
                     <Button variant="outline" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>
                         <SlidersHorizontalIcon className="mr-2 h-4 w-4" />
                         Filters

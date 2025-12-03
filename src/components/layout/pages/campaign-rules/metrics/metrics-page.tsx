@@ -23,9 +23,9 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
 import { AggregatedMetricsResponse } from "@/lib/types-rule";
-import { useKeys } from "@/providers/keys-provider";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useKeysProvider } from "../hooks/use-keys-provider";
 
 const TIMEFRAMES = [
     { value: null, label: "All Timeframes" },
@@ -50,18 +50,10 @@ const METRIC_TYPES = [
 ];
 
 export default function MetricsPageComponent() {
-    const { keys } = useKeys();
-    const games = keys.games;
-    const countries = keys.countries;
-    const workspace = keys.workspace;
-    const filteredCountries =
-        Array.isArray(countries) &&
-            Array.isArray(workspace?.manageCountries)
-            ? countries.filter(
-                (country: any) =>
-                    workspace.manageCountries.includes(country.code)
-            ).sort((a: any, b: any) => a.code.localeCompare(b.code))
-            : [];
+    const {
+        filteredGames,
+        filteredCountries,
+    } = useKeysProvider();
 
     const { getAggregatedMetrics, getAggregatedGameMetrics } = useApiRule();
     const [metricType, setMetricType] = useState("regular");
@@ -423,7 +415,7 @@ export default function MetricsPageComponent() {
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                                 <div className="space-y-2">
                                     <Label htmlFor="app-name" className="block w-full">App Name *</Label>
-                                    <GameSelector games={games}
+                                    <GameSelector games={filteredGames}
                                         handleChangeGame={handleChangeGame}
                                         handleChangeGameName={handleChangeGameName}
                                         defaultGameId={appName} />

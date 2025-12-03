@@ -37,10 +37,9 @@ import { formatRuleAction } from "@/lib/rule-util";
 import { truncateText } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { CopyIcon, NotepadTextIcon, PencilIcon, PlayIcon, SlidersHorizontalIcon, Trash2Icon } from "lucide-react";
-import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { AccountSelector } from "../../campaigns/account-selector";
+import { useKeysProvider } from "../hooks/use-keys-provider";
 import CreateEditRuleModal from "./create-edit-rule-modal";
 import SelectAdsetModal from "./select-adset-modal";
 import SelectCampaignModal from "./select-campaign-modal";
@@ -51,19 +50,13 @@ const ITEMS_PER_PAGE = 50;
 export default function ManageRules() {
 
   const { keys } = useKeys();
-  const games = keys.games || [];
   const user = keys.userInfo || { username: "unknown" };
   const members = keys.workspace?.members || [];
-  const adAccounts = keys.workspace?.manageAdAccounts || [];
-  const defaultAdAccountId = adAccounts?.[0].id ?? "";
 
-  const searchParams = useSearchParams();
-  const [params, setParams] = useState(new URLSearchParams(searchParams));
-  // Sync state with URL on external changes (e.g., browser back button)
-  useEffect(() => {
-    setParams(new URLSearchParams(searchParams));
-  }, [searchParams]);
-  const adAccountId = params.get("adAccountId") ?? "";
+  const {
+    filteredGames,
+    adAccountId,
+  } = useKeysProvider();
 
   const { getRules, updateRuleStatus, deleteRule, updateRuleMappings, updateRuleMappingsByFilter, triggerRule, triggerAllRule } = useApiRule();
   const [data, setData] = useState<PaginatedResponse<Rule>>({ items: [], metadata: { page: 1, page_size: 20, total: 0, pages: 0, has_next: false, has_prev: false } });
@@ -210,7 +203,7 @@ export default function ManageRules() {
   }
 
   const filterOptions: OptimizerFilterOptions = {
-    gameOptions: games.map(game => ({
+    gameOptions: filteredGames.map(game => ({
       value: game.appNameID,
       label: `${game.appNameID} (${game.appName})`
     })),
@@ -373,13 +366,6 @@ export default function ManageRules() {
     }
   };
 
-  const handleChangeAdAccount = (adAccountId: string) => {
-    // change state address bar
-    const url = new URL(window.location.href);
-    url.searchParams.set("adAccountId", adAccountId);
-    window.history.pushState({}, "", url.toString());
-  };
-
   return (
     <TooltipProvider>
       <div className="py-6 px-6 ">
@@ -387,11 +373,6 @@ export default function ManageRules() {
         <div className="mb-6 flex justify-between items-center">
           <h1 className="text-2xl font-bold">Campaign Rules</h1>
           <div className="flex items-center gap-2">
-            <AccountSelector
-              adAccounts={adAccounts}
-              handleChangeAdAccount={handleChangeAdAccount}
-              defaultAdAccountId={adAccountId ?? defaultAdAccountId}
-            />
             <Button
               variant="outline"
               onClick={() => setShowFilters(!showFilters)}
