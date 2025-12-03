@@ -103,12 +103,9 @@ export function BudgetTable({
       totalValues.net_rev += row.net_rev || 0;
     });
 
-    // Sum all mkt fields dynamically (exclude "other" portal rows)
+    // Sum all mkt fields dynamically
     const mktTotals: Record<string, number> = {};
     data.forEach(row => {
-      // Skip mkt fields for "other" portal
-      if (row.portal === "other") return;
-
       if (row.mkt) {
         Object.entries(row.mkt).forEach(([key, value]) => {
           mktTotals[key] = (mktTotals[key] || 0) + (value || 0);
@@ -158,29 +155,12 @@ export function BudgetTable({
 
     if (!updatedData) return;
 
-    // Validate: net_rev cannot be bigger than gross_rev
-    const grossRev = updatedData.gross_rev ?? row.gross_rev ?? 0;
-    const netRev = updatedData.net_rev ?? row.net_rev ?? 0;
-
-    if (netRev > grossRev) {
-      toast.error("Net Revenue cannot be greater than Gross Revenue");
-      return;
-    }
-
     setSavingRowIds(prev => new Set(prev).add(rowId));
 
     try {
-      // For "other" portal, don't send mkt fields
-      const dataToSend = row.portal === "other"
-        ? {
-            gross_rev: updatedData.gross_rev,
-            net_rev: updatedData.net_rev,
-          }
-        : updatedData;
-
       await onCreateReportChange(
         getReportIdentifier(row),
-        dataToSend
+        updatedData
       );
 
       // Clear edit state on success
@@ -270,8 +250,7 @@ export function BudgetTable({
         report_month: currentMonth,
         gross_rev: Math.max(0, Number(createFormData.gross_rev)),
         net_rev: Math.max(0, Number(createFormData.net_rev)),
-        // Don't include mkt fields for "other" portal
-        mkt: createFormData.portal === "other" ? {} : createFormData.mkt,
+        mkt: createFormData.mkt,
       };
 
       await onCreateReport(requestData);
@@ -443,23 +422,16 @@ export function BudgetTable({
                     fieldValue = editFormData[rowId]?.[column.key as keyof ReportResponse];
                   }
 
-                  // Disable mkt field inputs for "other" portal
-                  const isDisabled = row.portal === "other" && column.key.startsWith('mkt.');
-
                   return (
                     <TableCell key={column.key} className={cellClasses}>
                       {isEditing ? (
-                        isDisabled ? (
-                          <div className="text-muted-foreground">-</div>
-                        ) : (
-                          <Input
-                            type="number"
-                            step="1"
-                            value={fieldValue || 0}
-                            onChange={(e) => handleFieldChange(rowId, column.key, e.target.value)}
-                            className="h-auto py-1 px-2"
-                          />
-                        )
+                        <Input
+                          type="number"
+                          step="1"
+                          value={fieldValue || 0}
+                          onChange={(e) => handleFieldChange(rowId, column.key, e.target.value)}
+                          className="h-auto py-1 px-2"
+                        />
                       ) : (
                         formatCellValue(row, column)
                       )}
@@ -674,9 +646,6 @@ export function BudgetTable({
                 inputValue = createFormData[column.key as keyof typeof createFormData] || 0;
               }
 
-              // Disable mkt field inputs for "other" portal
-              const isDisabled = createFormData.portal === "other" && column.key.startsWith('mkt.');
-
               return (
                 <TableCell
                   key={column.key}
@@ -685,19 +654,15 @@ export function BudgetTable({
                     getColumnClasses(dynamicColumnGroups.data.color, false)
                   )}
                 >
-                  {isDisabled ? (
-                    <div className="h-8 flex items-center text-muted-foreground">-</div>
-                  ) : (
-                    <Input
-                      type="number"
-                      step="1"
-                      min="0"
-                      value={inputValue}
-                      onChange={(e) => handleCreateFieldChange(column.key, e.target.value)}
-                      className="h-8 py-1 px-2"
-                      placeholder="0"
-                    />
-                  )}
+                  <Input
+                    type="number"
+                    step="1"
+                    min="0"
+                    value={inputValue}
+                    onChange={(e) => handleCreateFieldChange(column.key, e.target.value)}
+                    className="h-8 py-1 px-2"
+                    placeholder="0"
+                  />
                 </TableCell>
               );
             })}
