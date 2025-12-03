@@ -67,6 +67,7 @@ export const ListQueue = () => {
   }, [searchParams]);
 
   const workspaceCode = params.get("workspaceCode") ?? "";
+  const adAccountId = params.get("adAccountId") ?? "";
   const page = parseInt(params.get("page") ?? "1");
   const search = params.get("search") ?? "";
   const from = params.get("from") ?? "";
@@ -148,7 +149,7 @@ export const ListQueue = () => {
   };
   const handleOpenLink = (s: SessionConfig) => (e: any) => {
     e.preventDefault();
-    const url = `/machine/creator?sessionCode=${s.sessionCode}&workspaceCode=${workspaceCode}`;
+    const url = `/machine/creator?sessionCode=${s.sessionCode}&workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`;
     window.location.href = url;
   };
 
@@ -213,7 +214,7 @@ export const ListQueue = () => {
       {!isLoading && listSession.length == 0 && <div className="p-10">No data found</div>}
       {listSession.map((g, index) => (
         <div key={g.sessionCode} className="bg-muted/50 flex flex-col gap-2 rounded-xl p-4  shadow-sm">
-          <Link href={`/machine/creator?sessionCode=${g.sessionCode}&workspaceCode=${workspaceCode}`}>
+          <Link href={`/machine/creator?sessionCode=${g.sessionCode}&workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}>
             <div className="flex cursor-pointer flex-row items-center gap-4">
               <div className="w-[180px] text-right">{formatDateTime(g.createdTime)}</div>
               {/* <Separator orientation="vertical" />

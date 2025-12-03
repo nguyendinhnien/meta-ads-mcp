@@ -35,6 +35,7 @@ export const useApiAsset = () => {
       }
       return {
         result: response.result,
+        asset: formatAsset(response.data),
       };
     } catch (error) {
       setIsError(true);
