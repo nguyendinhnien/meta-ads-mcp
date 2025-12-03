@@ -221,8 +221,8 @@ function MainComponent() {
 
         try {
             // Send to API
-            const response = await createGGCampaign(workspaceCode, {
-                [adAccountId]: googleCampaigns // Using the same ad account ID as in the example
+            const response = await createGGCampaign(workspaceCode, adAccountId, {
+                [adAccountId]: googleCampaigns
             });
 
             console.log("API Response:", response);

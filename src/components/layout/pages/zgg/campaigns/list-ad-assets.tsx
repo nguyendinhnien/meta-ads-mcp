@@ -708,6 +708,7 @@ export const ListAdAssets = ({
                         adGroup: parentAdGroup,
                         isEnabled: asset.isEnabled,
                         inputId: `headline-${itemIndex}`,
+                        assetView: asset,
                       })),
                       ...(adAsset.assets || []).filter((asset: any) => asset.type === "DESCRIPTION").map((asset: any, itemIndex: number) => ({
                         content: asset.asset?.text || asset.asset,
@@ -720,6 +721,7 @@ export const ListAdAssets = ({
                         adGroup: parentAdGroup,
                         isEnabled: asset.isEnabled,
                         inputId: `description-${itemIndex}`,
+                        assetView: asset,
                       })),
                       ...(adAsset.assets || []).filter((asset: any) => asset.type === "IMAGE").map((asset: any, itemIndex: number) => ({
                         content: asset.asset,
@@ -731,6 +733,7 @@ export const ListAdAssets = ({
                         adGroup: parentAdGroup,
                         isEnabled: asset.isEnabled,
                         inputId: `image-${itemIndex}`,
+                        assetView: asset,
                       })),
                       ...(adAsset.assets || []).filter((asset: any) => asset.type === "YOUTUBE_VIDEO").map((asset: any, itemIndex: number) => ({
                         content: asset.asset,
@@ -742,6 +745,7 @@ export const ListAdAssets = ({
                         adGroup: parentAdGroup,
                         isEnabled: asset.isEnabled,
                         inputId: `video-${itemIndex}`,
+                        assetView: asset,
                       }))
                     ].forEach(item => allContentItems.push(item));
                   });
@@ -994,11 +998,12 @@ export const ListAdAssets = ({
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <div className="text-xs text-muted-foreground cursor-help">
-                                {formatGoogleStatus(row.adAsset.primaryStatus)}
+                                {row.assetView.reviewStatus == "REVIEWED" && formatGoogleStatus(row.assetView.approvalStatus)}
+                                {row.assetView.reviewStatus != "REVIEWED" && formatGoogleStatus(row.assetView.reviewStatus)}
                               </div>
                             </TooltipTrigger>
                             <TooltipContent>
-                              <p>{formatGoogleStatus(row.adAsset.primaryStatusReasons)}</p>
+                              <p>{row.assetView.reviewStatus == "REVIEWED" ? formatGoogleStatus(row.assetView.policyTopicEntries) : formatGoogleStatus(row.assetView.reviewStatus)}</p>
                             </TooltipContent>
                           </Tooltip>
                         </TableCell>
