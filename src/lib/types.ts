@@ -304,6 +304,7 @@ export type FileAssetConfig = {
   imageSize: string;
   createdAt: number;
   metaData: any;
+  assetCode: any;
 };
 /* export type FileConfig = {
   fileCode: string;

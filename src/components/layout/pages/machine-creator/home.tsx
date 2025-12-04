@@ -65,7 +65,7 @@ function MainComponent() {
 
   const { isLoadingIdeaTree, isLoadingGenerate, doAIMachineGenerate, doAIMachineGenerateIdeaTree } = useApiAI();
 
-  const { isLoading, isError, createSession, updateSession, deleteSession, viewSession, copySession } = useApiSession();
+  const { isLoading, isError, createSession, updateSession, deleteSessionGallery, viewSession, copySession } = useApiSession();
   const { isError: isErrorUpload, isLoading: isLoadingUpload, doUploadFile } = useApiUpload();
 
   // Upload state - Reference style images
@@ -983,10 +983,25 @@ function MainComponent() {
     showConfirmDialog(
       'Delete Selected Images',
       `Are you sure you want to delete ${selectedCount} selected image${selectedCount > 1 ? 's' : ''}? This action cannot be undone.`,
-      () => {
+      async () => {
         // Remove selected images from gallery
         setPromptGallery(prev => prev.filter(img => !img.selected));
-        toast.success(`${selectedCount} image${selectedCount > 1 ? 's' : ''} deleted successfully`);
+
+
+        // Delete images in promptGallery selected using Promise.all
+        const deletePromises = promptGallery.filter(img => img.selected).map((img) => deleteSessionGallery({
+          sessionCode: sessionCode,
+          fileCode: img.fileCode
+        }));
+        const responses = await Promise.all(deletePromises);
+
+        // Check if all deletions were successful
+        const hasFailures = responses.some((response) => response.result !== "success");
+        if (hasFailures) {
+        } else {
+          toast.success(`${selectedCount} image${selectedCount > 1 ? 's' : ''} deleted successfully`);
+        }
+
       }
     );
   };
@@ -2462,12 +2477,14 @@ function MainComponent() {
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
+              disabled={isLoading}
               onClick={() => {
                 alertDialog.onConfirm();
                 closeAlertDialog();
               }}
               className="bg-red-600 hover:bg-red-700 focus:ring-red-600"
             >
+              {isLoading ? <Loader2Icon className="w-4 h-4 mr-2 animate-spin" /> : null}
               Confirm
             </AlertDialogAction>
           </AlertDialogFooter>
