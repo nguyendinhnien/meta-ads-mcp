@@ -41,7 +41,6 @@ export const PreviewModal = ({
 }) => {
 
   const { isLoading, createAsset } = useApiAsset();
-
   const [selectedTemplateImage, setSelectedTemplateImage] = useState<GalleryImage | null>(null);
 
   // Initialize Fancybox when modal opens
