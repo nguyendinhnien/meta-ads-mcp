@@ -73,6 +73,7 @@ function MainComponent() {
   const adsets = (params.get("adsets") ?? "[]") ? JSON.parse(params.get("adsets") ?? "[]") : [];
   const open = params.get("open") ?? "";
   const gamesFilter = (params.get("games") ?? "").split(",").filter(id => id !== "") ?? [];
+  const statusFilter = params.get("status") ?? "";
 
 
   const { keys, setKeys } = useKeys();
@@ -2277,6 +2278,7 @@ function MainComponent() {
       /> */}
       <SelectAdsetModal
         gamesFilter={gamesFilter}
+        statusFilter={statusFilter}
         isOpen={isAdsetModalOpen}
         onClose={() => {
           setIsAdsetModalOpen(false);

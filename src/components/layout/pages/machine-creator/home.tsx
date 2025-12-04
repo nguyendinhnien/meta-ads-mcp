@@ -756,7 +756,7 @@ function MainComponent() {
 
   // Save/Load handlers
   const handleSaveProject = async (galleryOverride?: GalleryImage[], creativeTreesOverride?: CreativeNode[][]) => {
-    if (isSaving || savingRef.current || isLoading) return;
+    if (isSaving || savingRef.current || isLoading || !sessionTitle) return;
 
     // Use provided gallery or fall back to current state
     const galleryToSave = galleryOverride ?? promptGallery;
@@ -842,6 +842,15 @@ function MainComponent() {
         response = await createSession({
           ...payload,
         });
+
+        // Update URL with sessionCode
+        if (response.result === "success" && response.session) {
+          const url = new URL(window.location.href);
+          url.searchParams.set("sessionCode", response.session.sessionCode);
+          window.history.replaceState({}, "", url);
+          // Update params state to reflect new session code
+          setParams(new URLSearchParams(url.searchParams));
+        }
       }
       if (response.result !== "success") {
         if (response.error) {
@@ -857,14 +866,7 @@ function MainComponent() {
         }
 
 
-        // Update URL with sessionCode
-        if (response.session) {
-          const url = new URL(window.location.href);
-          url.searchParams.set("sessionCode", response.session.sessionCode);
-          window.history.replaceState({}, "", url);
-          // Update params state to reflect new session code
-          setParams(new URLSearchParams(url.searchParams));
-        }
+
       }
 
       setHasUnsavedChanges(false);
@@ -2122,6 +2124,7 @@ function MainComponent() {
                         alt={element.name}
                         className="w-full h-full object-contain"
                       />
+
                       {element.isUploading && (
                         <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
                           <Loader2Icon className="w-6 h-6 text-white animate-spin" />
@@ -2268,7 +2271,7 @@ function MainComponent() {
                       title={`Delete ${totalSelectedImages} selected image${totalSelectedImages > 1 ? 's' : ''}`}
                     >
                       <Trash2Icon className="w-3 h-3 mr-1" />
-                      {totalSelectedImages > 0 ? `${totalSelectedImages} image(s)` : ''}
+                      {/* {totalSelectedImages > 0 ? `(${totalSelectedImages})` : ''} */}
                     </Button>
                   )}
                   {isSelectionMode && totalSelectedImages > 0 && (
@@ -2284,17 +2287,18 @@ function MainComponent() {
                     </Button>
                   )}
 
+                  <span className="text-sm text-muted-foreground">
+                    {isSelectionMode ? 'Selection' : 'Preview'}
+                  </span>
                   <Switch
                     checked={isSelectionMode}
                     onCheckedChange={handleSelectionMode}
                     className="scale-75"
                   />
-                  <span className="text-sm text-muted-foreground">
-                    {isSelectionMode ? 'Selection' : 'Preview'}
-                  </span>
-                  <Badge variant="secondary">
+
+                  {/* <Badge variant="secondary">
                     {totalSelectedImages} selected
-                  </Badge>
+                  </Badge> */}
                 </div>
               </div>
               <p className="text-sm text-muted-foreground mt-1">
@@ -2377,6 +2381,7 @@ function MainComponent() {
                       // onDragStart={(e) => handleGalleryImageDragStart(e, image.url)}
                       className="relative w-full h-full"
                     >
+                      {image.assetCode && <div className="absolute top-2 right-2 text-white bg-black bg-opacity-50 px-2 py-1 rounded">Media</div>}
                       {image.isLoading ? (
                         <div className="absolute inset-0 flex items-center justify-center bg-gray-100 overflow-hidden">
                           <div className="absolute inset-0 rounded-lg animate-rainbow-border" style={{
@@ -2468,7 +2473,10 @@ function MainComponent() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <PreviewModal open={openPreviewModal} setOpen={setOpenPreviewModal} selectedImages={allSelectedImages} />
+      <PreviewModal open={openPreviewModal} setOpen={setOpenPreviewModal} selectedImages={allSelectedImages}
+        setPromptGallery={setPromptGallery}
+
+        workspaceCode={workspaceCode} adAccountId={adAccountId} />
     </>
   );
 }
