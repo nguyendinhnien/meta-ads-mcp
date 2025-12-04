@@ -207,7 +207,7 @@ function MainComponent() {
 
           <Link
             className="bg-foreground text-background flex h-10 items-center justify-center gap-2 rounded-full border border-solid border-transparent px-4 text-sm transition-colors hover:bg-[#383838] sm:h-12 sm:px-5 sm:text-base dark:hover:bg-[#ccc]"
-            href={`/machine/creator/?workspaceCode=${workspaceCode}`}
+            href={`/machine/creator/?workspaceCode=${workspaceCode}&adAccountId=${primaryFacebookAdAccount}`}
           >
             Machine Creator
           </Link>

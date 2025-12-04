@@ -1868,6 +1868,7 @@ export async function getTrackingSummaryApi({
   country,
   deliveryStatus,
   campaignNamesContains,
+  adAccountIds,
 }: {
   startDate: string;
   endDate: string;
@@ -1878,6 +1879,7 @@ export async function getTrackingSummaryApi({
   country?: string;
   deliveryStatus?: string;
   campaignNamesContains?: string[];
+  adAccountIds?: string[];
 }) {
   const url = generateBaseApiTrackingUrl() + `/tracking/fb-tracking/summary`;
 
@@ -1891,6 +1893,7 @@ export async function getTrackingSummaryApi({
     country,
     delivery_status: deliveryStatus,
     campaign_name_contains: campaignNamesContains?.join(","),
+    ad_account_ids: adAccountIds?.join(","),
   };
 
   const query = qs.stringify(fields);
@@ -1925,6 +1928,7 @@ export async function getTrackingCampaignsApi({
   sortBy = "campaign_name",
   sortOrder = "asc",
   entityTypes = [],
+  adAccountIds,
 }: {
   startDate: string;
   endDate: string;
@@ -1939,6 +1943,7 @@ export async function getTrackingCampaignsApi({
   sortBy?: string;
   sortOrder?: "asc" | "desc";
   entityTypes?: string[];
+  adAccountIds?: string[];
 }) {
   const url = generateBaseApiTrackingUrl() + `/tracking/fb-tracking/campaigns`;
 
@@ -1956,6 +1961,7 @@ export async function getTrackingCampaignsApi({
     sort_by: sortBy,
     sort_order: sortOrder,
     entity_types: entityTypes.join(","),
+    ad_account_ids: adAccountIds?.join(","),
   };
 
   const query = qs.stringify(fields);
@@ -1989,6 +1995,7 @@ export async function getTrackingChartApi({
   deliveryStatus,
   entityTypes,
   campaignNamesContains,
+  adAccountIds,
 }: {
   startDate: string;
   endDate: string;
@@ -2001,6 +2008,7 @@ export async function getTrackingChartApi({
   deliveryStatus?: string;
   entityTypes?: string[];
   campaignNamesContains?: string[];
+  adAccountIds?: string[];
 }) {
   const url = generateBaseApiTrackingUrl() + `/tracking/fb-tracking/chart`;
 
@@ -2018,6 +2026,7 @@ export async function getTrackingChartApi({
     delivery_status: deliveryStatus,
     entity_types: Array.isArray(entityTypes) ? entityTypes.join(",") : "",
     campaign_name_contains: campaignNamesContains?.join(","),
+    ad_account_ids: adAccountIds?.join(","),
   };
 
   const query = qs.stringify(fields);
@@ -2092,6 +2101,7 @@ type ListAdsetsParams = {
   campaignNameContains?: string[]; // backend accepts list or string
   adsetNameContains?: string[];
   adNameContains?: string[];
+  adAccountIds?: string[];
 };
 
 // Fetch row headers (Campaign / Adset pairs)
@@ -2104,6 +2114,7 @@ export async function getAdsetHeadersApi(params: ListAdsetsParams) {
     campaignNameContains,
     adsetNameContains,
     adNameContains,
+    adAccountIds,
   } = params;
 
   const url = generateBaseApiTrackingUrl() + `/tracking/creative-tracking/list-adsets`;
@@ -2117,6 +2128,7 @@ export async function getAdsetHeadersApi(params: ListAdsetsParams) {
     campaign_name_contains: campaignNameContains?.join(","),
     adset_name_contains: adsetNameContains?.join(","),
     ad_name_contains: adNameContains?.join(","),
+    ad_account_ids: adAccountIds?.join(","),
   };
 
   const query = qs.stringify(queryObj);
@@ -2163,6 +2175,7 @@ type ListCreativesParams = {
   campaignNameContains?: string[]; // optional
   adsetNameContains?: string[]; // optional
   adNameContains?: string[]; // optional
+  adAccountIds?: string[];
 };
 
 export async function getCreativeHeadersApi(params: ListCreativesParams) {
@@ -2176,6 +2189,7 @@ export async function getCreativeHeadersApi(params: ListCreativesParams) {
     campaignNameContains,
     adsetNameContains,
     adNameContains,
+    adAccountIds,
   } = params;
 
   const url = generateBaseApiTrackingUrl() + `/tracking/creative-tracking/list-creatives`;
@@ -2190,6 +2204,7 @@ export async function getCreativeHeadersApi(params: ListCreativesParams) {
     campaign_name_contains: campaignNameContains?.join(","),
     adset_name_contains: adsetNameContains?.join(","),
     ad_name_contains: adNameContains?.join(","),
+    ad_account_ids: adAccountIds?.join(","),
   });
 
   const res = await axiosInstance.get<CreativeHeaderResponse>(`${url}?${query}`, {
@@ -2226,6 +2241,7 @@ type GetCreativeMatrixParams = {
   adsetNameContains?: string[];
   adNameContains?: string[];
   adNames: string[];
+  adAccountIds?: string[];
 };
 
 function cleanStrArray(arr?: string[] | null): string[] | undefined {
@@ -2243,6 +2259,7 @@ export async function getCreativeMatrixApi({
   adsetNameContains,
   adNameContains,
   adNames,
+  adAccountIds,
 }: GetCreativeMatrixParams): Promise<CreativeMatrixResponse> {
   const url = generateBaseApiTrackingUrl() + `/tracking/creative-tracking/matrix`;
 
@@ -2256,6 +2273,7 @@ export async function getCreativeMatrixApi({
     adset_name_contains: adsetNameContains?.join(","),
     ad_name_contains: adNameContains?.join(","),
     ad_names: adNames?.join(","),
+    ad_account_ids: adAccountIds?.join(","),
   };
 
   const query = qs.stringify(queryObj);
@@ -2364,6 +2382,7 @@ export type GetCreativeMetricsParams = {
   campaignNameContains?: string[];
   adsetNameContains?: string[];
   adNameContains?: string[];
+  adAccountIds?: string[];
 };
 
 export async function getCreativeMetricsApi(params: GetCreativeMetricsParams) {
@@ -2376,6 +2395,7 @@ export async function getCreativeMetricsApi(params: GetCreativeMetricsParams) {
     campaignNameContains,
     adsetNameContains,
     adNameContains,
+    adAccountIds
   } = params;
   if (!adNames?.length) {
     throw new Error("adNames must contain at least one name");
@@ -2393,6 +2413,7 @@ export async function getCreativeMetricsApi(params: GetCreativeMetricsParams) {
       campaign_name_contains: campaignNameContains,
       adset_name_contains: adsetNameContains,
       ad_name_contains: adNameContains,
+      ad_account_ids: adAccountIds,
     },
     { arrayFormat: "repeat" }, // -> ?ad_names=1&ad_names=2
   );
@@ -2415,6 +2436,7 @@ export async function getCreativeCpiAverageApi(params: ListAdsetsParams) {
     campaignNameContains,
     adsetNameContains,
     adNameContains,
+    adAccountIds
   } = params;
 
   const url = generateBaseApiTrackingUrl() + `/tracking/creative-tracking/cpi-average`;
@@ -2428,6 +2450,7 @@ export async function getCreativeCpiAverageApi(params: ListAdsetsParams) {
       campaign_name_contains: campaignNameContains,
       adset_name_contains: adsetNameContains,
       ad_name_contains: adNameContains,
+      ad_account_ids: adAccountIds,
     },
     {
       arrayFormat: "repeat",

@@ -14,6 +14,7 @@ export interface GalleryImage {
   id: string;
   url: string;
   // file_path_full?: string;
+
   filePathFull?: string;
   // thumb_path_full?: string;
   thumbPathFull?: string;
@@ -22,6 +23,9 @@ export interface GalleryImage {
   selected?: boolean;
   isLoading?: boolean;
   prompt?: string;
+  // Asset
+  assetCode?: string;
+  status?: string;
 }
 
 // Options interface for project configuration
