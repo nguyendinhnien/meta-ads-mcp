@@ -3,7 +3,13 @@ import { FileAssetConfig, AssetConfig } from "@/lib/types";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { createAssetApi, updateAssetApi, removeAssetApi, getListAssetsApi } from "@/lib/api";
+import {
+  createAssetApi,
+  updateAssetApi,
+  removeAssetApi,
+  getListAssetsApi,
+  getAssetApi,
+} from "@/lib/api";
 import { formatAsset, convertCamelToSnake } from "@/lib/utils";
 import { FeaturesConst } from "@/constants/build-config";
 
@@ -107,6 +113,29 @@ export const useApiAsset = () => {
     }
   };
 
+  const viewAsset = async ({ assetCode }: { assetCode: string }) => {
+    setIsLoading(true);
+    try {
+      const response = await getAssetApi({
+        asset_code: assetCode,
+      });
+      if (response.result != "success") {
+        throw new Error(response.errorMessage);
+      }
+      return {
+        result: response.result,
+        asset: formatAsset(response.data),
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {};
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const getListAssets = async ({
     workspaceCode,
     page,
@@ -180,5 +209,6 @@ export const useApiAsset = () => {
     updateAsset,
     removeAsset,
     getListAssets,
+    viewAsset,
   };
 };
