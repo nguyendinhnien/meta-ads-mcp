@@ -710,6 +710,7 @@ export const formatFileAsset = (data: any) => {
     videoThumbnailPathFull: data.video_thumbnail_path_full,
     imageSize: data.image_size,
     createdAt: data.created_at,
+    assetCode: data.asset_code,
   };
   return obj as FileAssetConfig;
 };

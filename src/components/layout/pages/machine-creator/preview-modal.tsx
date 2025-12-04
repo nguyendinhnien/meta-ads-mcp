@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, Dispatch, SetStateAction } from "react";
 import { Fancybox } from "@fancyapps/ui";
 import "@fancyapps/ui/dist/fancybox/fancybox.css";
 
@@ -13,7 +13,7 @@ import {
 
 import { GalleryImage } from "./types";
 import { cn } from "@/lib/utils";
-import { EyeIcon, Loader2Icon, SaveIcon } from "lucide-react";
+import { EyeIcon, Loader2Icon, SaveIcon, SendIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FileAssetConfig } from "@/lib/types";
 import { useApiAsset } from "@/lib/hooks/use-api-asset";
@@ -31,7 +31,7 @@ export const PreviewModal = ({
   selectedImages: GalleryImage[];
   workspaceCode: string;
   adAccountId: string;
-  setPromptGallery: (images: GalleryImage[]) => void;
+  setPromptGallery: Dispatch<SetStateAction<GalleryImage[]>>;
 }) => {
 
   const { isLoading, createAsset } = useApiAsset();
@@ -101,13 +101,18 @@ export const PreviewModal = ({
       }
       return image;
     });
-    setPromptGallery(
-      selectedImages.map((image) => {
+    setPromptGallery((prev) =>
+      prev.map((image) => {
         const updatedImage = selectedImagesAssets.find((img) => img.fileCode === image.fileCode);
         return updatedImage || image;
       })
     );
   };
+
+  const handleDeployAsset = async () => {
+    const url = `/fb/ad-creator/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}&assets=${selectedImages.map(img => img.assetCode).join(',')}&open=selectAdsets`;
+    window.open(url, '_blank');
+  }
 
   const totalImagesNoAsset = selectedImages.filter(image => !image.assetCode);
 
@@ -185,6 +190,18 @@ export const PreviewModal = ({
             )}
             Create Media
           </Button>
+          {totalImagesNoAsset.length === 0 && (<Button
+            disabled={isLoading || totalImagesNoAsset.length > 0}
+            onClick={handleDeployAsset}
+            className="px-4 py-2 transition"
+          >
+            {isLoading ? (
+              <Loader2Icon className="w-3 h-3 animate-spin" />
+            ) : (
+              <SendIcon className="w-3 h-3" />
+            )}
+            Ad Creator
+          </Button>)}
         </DialogFooter>
       </DialogContent>
 

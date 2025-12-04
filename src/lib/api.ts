@@ -1152,6 +1152,29 @@ export async function createAssetApi({
     throw error;
   }
 }
+
+export async function getAssetApi({ asset_code }: { asset_code: string }) {
+  const url = generateBaseApiUrl() + `/v1/assets/${asset_code}`;
+
+  const fields = {};
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListSessionsByIdApi Error:", error);
+    throw error;
+  }
+}
+
 export async function linkTagApi(payload: any) {
   const url = generateBaseApiUrl() + "/v1/tag/link";
 
@@ -2857,6 +2880,24 @@ export async function copySessionApi({ session_code }: { session_code: string })
 }
 export async function deleteSessionApi({ payload }: { payload: any }) {
   const url = generateBaseApiUrl() + `/v1/sessions/`;
+
+  try {
+    const response = await axiosInstance.delete(url, {
+      data: { ...payload },
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("deleteSessionApi Error:", error);
+    throw error;
+  }
+}
+export async function deleteSessionGalleryApi({ payload }: { payload: any }) {
+  const url = generateBaseApiUrl() + `/v1/sessions/gallery`;
 
   try {
     const response = await axiosInstance.delete(url, {
