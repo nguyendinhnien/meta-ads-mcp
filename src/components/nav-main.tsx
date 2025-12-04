@@ -542,7 +542,7 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
           </SidebarMenuItem>
         </Collapsible>
 
-        <Collapsible
+        {FeaturesConst.creatorMachine && <Collapsible
           asChild
           open={openTabs.includes(TABS.MACHINE)}
           onOpenChange={() => handleOpenTab(TABS.MACHINE)}
@@ -586,7 +586,7 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
               </SidebarMenuSub>
             </CollapsibleContent>
           </SidebarMenuItem>
-        </Collapsible>
+        </Collapsible>}
         {/* <Collapsible asChild
           open={openTabs.includes(TABS.SETTINGS)}
           onOpenChange={open => handleOpenTab(TABS.SETTINGS)}

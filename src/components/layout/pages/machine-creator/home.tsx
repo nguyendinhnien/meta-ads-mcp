@@ -756,7 +756,7 @@ function MainComponent() {
 
   // Save/Load handlers
   const handleSaveProject = async (galleryOverride?: GalleryImage[], creativeTreesOverride?: CreativeNode[][]) => {
-    if (isSaving || savingRef.current || isLoading) return;
+    if (isSaving || savingRef.current || isLoading || !sessionTitle) return;
 
     // Use provided gallery or fall back to current state
     const galleryToSave = galleryOverride ?? promptGallery;
