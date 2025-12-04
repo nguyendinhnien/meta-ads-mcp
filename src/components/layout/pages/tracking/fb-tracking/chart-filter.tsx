@@ -108,8 +108,8 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
         ctr: {
             label: "CTR (%)",
             key: "ctr",
-            formatter: (value) => `${value.toFixed(2)}%`,
-            yAxisFormatter: (value) => `${value.toFixed(2)}%`,
+            formatter: (value) => `${(value * 100).toFixed(2)}%`,
+            yAxisFormatter: (value) => `${(value * 100).toFixed(2)}%`,
             color: "#ff7300",
             domain: [0, 100],
         },
@@ -164,10 +164,10 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
             domain: [0, 'auto'],
         },
         cti: {
-            label: "CTI",
+            label: "CTI (%)",
             key: "cti",
-            formatter: (value) => `$${value.toFixed(2)}`,
-            yAxisFormatter: (value) => `$${value.toFixed(2)}`,
+            formatter: (value) => `${(value * 100).toFixed(2)}%`,
+            yAxisFormatter: (value) => `${(value * 100).toFixed(2)}%`,
             color: "#FF6B6B",
             domain: [0, 'auto'],
         },
@@ -876,14 +876,14 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
                 case "create_campaign":
                     let updateTextCampaign = `Create campaign: ${activityDetails.name}`;
                     if (activityDetails.daily_budget) {
-                        updateTextCampaign += `\nBudget: $${activityDetails.daily_budget / 100}`;
+                        updateTextCampaign += `\nBudget: $${activityDetails.daily_budget}`;
                     }
                     return updateTextCampaign;
 
                 case "create_adset":
                     let updateTextAdset = `Create adset: ${activityDetails.name}`;
                     if (activityDetails.daily_budget) {
-                        updateTextAdset += `\nBudget: $${activityDetails.daily_budget / 100}`;
+                        updateTextAdset += `\nBudget: $${activityDetails.daily_budget}`;
                     }
                     return updateTextAdset;
 
@@ -901,7 +901,7 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
                         if (activityDetails.old_data.status && activityDetails.status) {
                             updateText += `\nUpdate status: ${activityDetails.old_data.status} → ${activityDetails.status}`;
                         } else if (activityDetails.old_data.daily_budget && activityDetails.daily_budget) {
-                            updateText += `\nUpdate budget: $${activityDetails.old_data.daily_budget / 100} → $${activityDetails.daily_budget / 100}`;
+                            updateText += `\nUpdate budget: $${activityDetails.old_data.daily_budget} → $${activityDetails.daily_budget}`;
                         }
                     } else if (activityDetails.status) {
                         updateText += `\nSet status: ${activityDetails.status}`;
@@ -922,7 +922,7 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
                         parts.push(`Status: ${activityDetails.status}`);
                     }
                     if (activityDetails.daily_budget) {
-                        parts.push(`Budget: $${activityDetails.daily_budget / 100}`);
+                        parts.push(`Budget: $${activityDetails.daily_budget}`);
                     }
 
                     return parts.length > 0 ? parts.join('\n') : JSON.stringify(activityDetails);
