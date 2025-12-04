@@ -43,7 +43,6 @@ import { toast } from "sonner";
 import { CampaignDetailModal } from "./CampaignDetailModal";
 import { MultiSelect, MultiSelectOption } from "@/components/ui/multi-select";
 
-import { TagInput } from "@/components/ui/tag-input"
 import { MultipleStringInput } from "@/components/custom/campaign-rules/filter-selector";
 
 // MetricCard component - moved to top to fix declaration order
@@ -202,7 +201,6 @@ export const FormFilter = () => {
     const gameId = params.get("gameId") ?? "";
     const from_date = params.get("from") ? new Date(params.get("from")!) : defaultFromDate;
     const to_date = params.get("to") ? new Date(params.get("to")!) : new Date();
-
 
     // region useState
     const [date, setDate] = useState<DateRange | undefined>({
