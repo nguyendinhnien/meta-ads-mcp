@@ -9,7 +9,7 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
-import { CaseSensitiveIcon, ImageIcon, WandSparklesIcon } from "lucide-react";
+import { CaseSensitiveIcon, ImageIcon, Loader2Icon, SparkleIcon, WandSparklesIcon } from "lucide-react";
 import { useApiUpload } from "@/lib/hooks/use-api-upload";
 import { Card, CardContent } from "@/components/ui/card";
 import { PlusCircleIcon, XIcon, InfoIcon, ReplaceIcon } from "lucide-react";
@@ -22,6 +22,8 @@ import { callToActionTypes } from "@/lib/data";
 import { Textarea } from "@/components/ui/textarea";
 import { FeaturesConst } from "@/constants/build-config";
 import { Switch } from "@/components/ui/switch";
+import { useApiAI } from "@/lib/hooks/use-api-ai";
+import { toast } from "sonner";
 // import { EnhancesConst } from "@/constants/booster-constants";
 
 interface EditCreativeProps {
@@ -30,6 +32,8 @@ interface EditCreativeProps {
   assetsEdit: AssetConfig[];
   handleSave: (assets: AssetConfig[]) => void;
   advantageCreatives?: AdvantageCreativeConfig[];
+  workspaceCode: string;
+  adAccountId: string;
 }
 
 export const EditCreative = ({
@@ -37,9 +41,12 @@ export const EditCreative = ({
   setOpenEditCreative,
   assetsEdit,
   handleSave,
-  advantageCreatives
+  advantageCreatives,
+  workspaceCode,
+  adAccountId,
 }: EditCreativeProps) => {
   const { isError, isLoading, doUploadFile } = useApiUpload();
+  const { isLoadingGenerate, doAIMachineGenerate } = useApiAI();
 
   // get creativeTitles from first asset
   const defaultArray = [""];
@@ -231,6 +238,47 @@ export const EditCreative = ({
     } else {
       inputRefImage.current?.click();
     }
+  };
+  const handleResize = async (
+    e: React.MouseEvent<HTMLButtonElement, MouseEvent>,
+    asset: AssetConfig,
+    placement: string,
+  ) => {
+    e.preventDefault();
+
+    const responseData = await doAIMachineGenerate({
+      action: 'generate',
+      workspaceCode,
+      adAccountId,
+      imagesIdentity: [asset.fileCode],
+      instruction: 'I need resize this image to fit the placement ' + placement,
+      options: [],
+      ratio: placement || '9:16',
+      expanded: true,
+    });
+    if (responseData?.error) {
+      console.warn(`Generation failed:`, responseData.error);
+      return { success: false };
+    }
+
+    const chartRandom = Math.random();
+    const files = responseData?.files ?? [];
+    const generatedFiles = files.map((f: any) => ({
+      id: `${chartRandom}`,
+      url: f.thumb_path_full,
+      filePath: f.file_path,
+      filePathFull: f.file_path_full,
+      thumbPath: f.thumb_path,
+      thumbPathFull: f.thumb_path_full,
+      fileCode: f.file_code,
+      selected: false
+    }));
+
+    console.log(generatedFiles);
+
+    // setAssetEditing(asset);
+    // setPlacement(placement);
+
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -506,7 +554,6 @@ export const EditCreative = ({
 
                     {assets.map((asset) => {
                       const { creativePlacements } = asset;
-                      console.log(asset.creativePlacements);
                       const square = creativePlacements.find(
                         (placement) => placement.placement === "1:1",
                       );
@@ -579,16 +626,28 @@ export const EditCreative = ({
                                 <h3 className="text-md font-semibold">
                                   Vertical<span className="ml-2 text-sm text-gray-500">9:16</span>
                                 </h3>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  className="flex items-center gap-1"
-                                  onClick={(e) => handleUpload(e, asset, "9:16")}
-                                  disabled={isLoading}
-                                >
-                                  <ReplaceIcon className="h-4 w-4" />
-                                  <span>Replace</span>
-                                </Button>
+                                <div className="flex gap-2">
+                                  {asset.assetType == "image" && <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="flex items-center gap-1"
+                                    onClick={(e) => handleResize(e, asset, "9:16")}
+                                    disabled={isLoading || isLoadingGenerate}
+                                  >
+                                    {isLoadingGenerate ? <Loader2Icon className="h-4 w-4 animate-spin" /> : <SparkleIcon className="h-4 w-4" />}
+                                    <span>AI</span>
+                                  </Button>}
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="flex items-center gap-1"
+                                    onClick={(e) => handleUpload(e, asset, "9:16")}
+                                    disabled={isLoading}
+                                  >
+                                    <ReplaceIcon className="h-4 w-4" />
+                                    <span>Replace</span>
+                                  </Button>
+                                </div>
                               </div>
                               <div className="relative aspect-[9/16] overflow-hidden rounded bg-gray-200">
                                 {vertical?.fileType === "video" ? (
