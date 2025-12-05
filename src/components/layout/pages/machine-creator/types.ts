@@ -68,6 +68,7 @@ export interface CreativeNode {
   status?: "waiting" | "pending" | "loading" | "success" | "failed" | "cooldown";
   retryCount?: number; // Track number of retries for rate limiting
   selected: boolean;
+  assetCode?: string;
 }
 export interface GameInfo {
   introduction: string;

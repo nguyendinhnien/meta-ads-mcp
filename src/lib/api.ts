@@ -2730,6 +2730,7 @@ export async function doAIMachineGenerateApi({
   customPrompt,
   options,
   ratio,
+  expanded = false,
 }: {
   action: string;
   workspaceCode: string;
@@ -2740,6 +2741,7 @@ export async function doAIMachineGenerateApi({
   customPrompt?: string;
   ratio?: string;
   options?: any;
+  expanded?: boolean;
 }) {
   const url = generateBaseApiUrl() + "/v1/machine/generate";
   const fields = {
@@ -2752,6 +2754,7 @@ export async function doAIMachineGenerateApi({
     custom_prompt: customPrompt,
     options,
     ratio,
+    expanded,
   };
 
   try {
