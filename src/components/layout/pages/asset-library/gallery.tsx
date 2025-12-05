@@ -192,7 +192,7 @@ export const GalleryAsset = ({
     return () => clearInterval(interval);
 
 
-  }, [workspaceCode, page, search, from, to, tag, includeStatus, adAccountId, view, rand]);
+  }, [workspaceCode, page, search, from, to, tag, includeStatus, adAccountId, view, assetCodes, rand]);
 
   const handlePage = (e: any, type: string) => {
     e.preventDefault();
