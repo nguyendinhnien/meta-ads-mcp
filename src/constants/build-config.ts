@@ -60,6 +60,10 @@ export const FeaturesBuildConst: Record<BuildVersion, FeatureFlags> = {
   "1.6": {
     ...defaultFeatures,
     aiAnalysisCampaign: true,
+  },
+  "1.7": {
+    ...defaultFeatures,
+    aiAnalysisCampaign: true,
     creatorMachine: true,
   },
 };

@@ -398,6 +398,9 @@ function QueueActionDetailTable({
                                 <TableRow key={rule.rule_id}>
                                     <TableCell>
                                         <NameIdCell name={rule.rule_name} id="" />
+                                        <div className="text-xs text-muted-foreground font-normal whitespace-nowrap mt-1">
+                                            Creator: {rule.rule_created_by}
+                                        </div>
                                     </TableCell>
                                     <TableCell>
                                         {renderActionDetails(rule)}

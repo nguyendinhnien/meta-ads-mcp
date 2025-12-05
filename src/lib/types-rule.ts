@@ -300,6 +300,8 @@ export interface TargetPending {
   ad_name: string | null;
   pending_action_expires_at: string;
   pending_actions_count: number;
+  // counting action that user can approve
+  user_action_count: number;
   date: string;
 }
 

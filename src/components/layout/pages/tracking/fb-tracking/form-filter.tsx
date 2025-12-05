@@ -43,7 +43,6 @@ import { toast } from "sonner";
 import { CampaignDetailModal } from "./CampaignDetailModal";
 import { MultiSelect, MultiSelectOption } from "@/components/ui/multi-select";
 
-import { TagInput } from "@/components/ui/tag-input"
 import { MultipleStringInput } from "@/components/custom/campaign-rules/filter-selector";
 
 // MetricCard component - moved to top to fix declaration order
