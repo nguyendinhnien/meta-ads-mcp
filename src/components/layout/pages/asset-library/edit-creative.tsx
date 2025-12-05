@@ -246,6 +246,8 @@ export const EditCreative = ({
   ) => {
     e.preventDefault();
 
+    setPlacement(placement);
+
     const responseData = await doAIMachineGenerate({
       action: 'generate',
       workspaceCode,
@@ -271,10 +273,37 @@ export const EditCreative = ({
       thumbPath: f.thumb_path,
       thumbPathFull: f.thumb_path_full,
       fileCode: f.file_code,
+      imageSize: f.image_size || '',
       selected: false
     }));
 
-    console.log(generatedFiles);
+    const file = generatedFiles[0];
+
+    const newAssets = assets.map((a) => {
+      if (a.assetCode === asset?.assetCode) {
+        const creativePlacements = a.creativePlacements.map((placementEditing) => {
+          if (placementEditing.placement === placement) {
+            return {
+              ...placementEditing,
+              ...file,
+            };
+          }
+          return placementEditing;
+        });
+
+        return {
+          ...a,
+          creativePlacements,
+          status: "pending",
+        };
+      }
+      return a;
+    });
+
+    console.log(file);
+    console.log(newAssets);
+
+    setAssets(newAssets);
 
     // setAssetEditing(asset);
     // setPlacement(placement);
@@ -649,32 +678,42 @@ export const EditCreative = ({
                                   </Button>
                                 </div>
                               </div>
-                              <div className="relative aspect-[9/16] overflow-hidden rounded bg-gray-200">
-                                {vertical?.fileType === "video" ? (
-                                  <div className="flex h-full w-full items-center justify-center bg-gray-200">
-                                    <video
-                                      controls
+                              <div className={cn(
+                                "relative aspect-[9/16] overflow-hidden rounded",
+                                isLoadingGenerate && placement === "9:16"
+                                  ? "p-[3px] bg-gradient-to-r from-pink-500 via-red-500 to-yellow-500 bg-[length:200%_200%] animate-rainbow-border"
+                                  : "bg-gray-200"
+                              )}>
+                                <div className={cn(
+                                  "h-full w-full overflow-hidden rounded",
+                                  isLoadingGenerate && placement === "9:16" && "bg-gray-200"
+                                )}>
+                                  {vertical?.fileType === "video" ? (
+                                    <div className="flex h-full w-full items-center justify-center bg-gray-200">
+                                      <video
+                                        controls
+                                        className="h-full w-full object-contain"
+                                        src={vertical?.filePathFull}
+                                      ></video>
+                                    </div>
+                                  ) : (
+                                    <img
+                                      src={vertical?.filePathFull || "/assets/images/placeholder.png"}
+                                      alt="Vertical format preview"
                                       className="h-full w-full object-contain"
-                                      src={vertical?.filePathFull}
-                                    ></video>
-                                  </div>
-                                ) : (
-                                  <img
-                                    src={vertical?.filePathFull || "/assets/images/placeholder.png"}
-                                    alt="Vertical format preview"
-                                    className="h-full w-full object-contain"
-                                  />
-                                )}
+                                    />
+                                  )}
+                                </div>
                               </div>
                               <div className="text-s2 mt-1 text-center">{vertical?.imageSize}</div>
                               {/* // if imageSize (example: 1536x2024, split x) not ratio 9:16 then show warning */}
-                              {vertical?.imageSize &&
+                              {/* {vertical?.imageSize &&
                                 parseInt(vertical.imageSize.split("x")[0]) / 9 !==
                                 parseInt(vertical.imageSize.split("x")[1]) / 16 && (
                                   <div className="text-center text-xs text-red-500">
-                                    Image ratio is not 9:16
+                                    Image ratio is not 9:16 /
                                   </div>
-                                )}
+                                )} */}
                             </CardContent>
                           </Card>
 

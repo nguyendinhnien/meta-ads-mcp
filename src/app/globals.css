@@ -154,5 +154,17 @@
 }
 
 .animate-rainbow-border {
+  background: linear-gradient(
+    90deg,
+    #ffb3ba,
+    #ffdfba,
+    #ffffba,
+    #baffc9,
+    #bae1ff,
+    #e0b3ff,
+    #ffb3e6,
+    #ffb3ba
+  );
+  background-size: 400% 400%;
   animation: rainbow-move 3s linear infinite;
 }
