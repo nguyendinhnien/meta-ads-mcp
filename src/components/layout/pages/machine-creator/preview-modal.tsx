@@ -135,8 +135,12 @@ export const PreviewModal = ({
     });
   };
 
-  const handleDeployAsset = async () => {
+  const handleDeployAdCreator = async () => {
     const url = `/fb/ad-creator/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}&assets=${selectedImages.map(img => img.assetCode).join(',')}&open=selectAdsets`;
+    window.open(url, '_blank');
+  }
+  const handleDeployAdsetCreator = async () => {
+    const url = `/fb/adset-creator/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}&assets=${selectedImages.map(img => img.assetCode).join(',')}&open=selectCampaigns`;
     window.open(url, '_blank');
   }
 
@@ -216,18 +220,32 @@ export const PreviewModal = ({
             )}
             Create Media
           </Button>
-          {totalImagesNoAsset.length === 0 && (<Button
-            disabled={isLoading || totalImagesNoAsset.length > 0}
-            onClick={handleDeployAsset}
-            className="px-4 py-2 transition"
-          >
-            {isLoading ? (
-              <Loader2Icon className="w-3 h-3 animate-spin" />
-            ) : (
-              <SendIcon className="w-3 h-3" />
-            )}
-            Ad Creator
-          </Button>)}
+          {totalImagesNoAsset.length === 0 && (<>
+            <Button
+              disabled={isLoading || totalImagesNoAsset.length > 0}
+              onClick={handleDeployAdCreator}
+              className="px-4 py-2 transition"
+            >
+              {isLoading ? (
+                <Loader2Icon className="w-3 h-3 animate-spin" />
+              ) : (
+                <SendIcon className="w-3 h-3" />
+              )}
+              Ad Creator
+            </Button>
+            <Button
+              disabled={isLoading || totalImagesNoAsset.length > 0}
+              onClick={handleDeployAdsetCreator}
+              className="px-4 py-2 transition"
+            >
+              {isLoading ? (
+                <Loader2Icon className="w-3 h-3 animate-spin" />
+              ) : (
+                <SendIcon className="w-3 h-3" />
+              )}
+              Adset Creator
+            </Button>
+          </>)}
         </DialogFooter>
       </DialogContent>
 

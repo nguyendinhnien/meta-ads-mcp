@@ -38,6 +38,7 @@ import { AssetConfig, CampaignConfig, DataConfigCreatorAdset, QueueGroupConfig }
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { EditAdset } from "./edit-adset";
 import { createHash } from 'crypto';
+import { useApiAsset } from "@/lib/hooks/use-api-asset";
 
 export const AdsetCreatorSection = () => {
   return (
@@ -49,6 +50,8 @@ export const AdsetCreatorSection = () => {
 
 function MainComponent() {
 
+
+  const { isLoading: isLoadingAsset, viewAsset } = useApiAsset();
 
   const searchParams = useSearchParams();
 
@@ -64,6 +67,7 @@ function MainComponent() {
   const adIds = (params.get("ad_ids") ?? "").split(",").filter(id => id !== "") ?? [];
   // const adsetIds = (params.get("adset_ids") ?? "").split(",").filter(id => id !== "") ?? [];
   const campaignIds = (params.get("campaign_ids") ?? "").split(",").filter(id => id !== "") ?? [];
+  const assetCodes = (params.get("assets") ?? "").split(",").filter(id => id !== "") ?? [];
   const gamesFilter = (params.get("games") ?? "").split(",").filter(id => id !== "") ?? [];
   const statusFilter = params.get("status") ?? "";
   const open = params.get("open") ?? "";
@@ -220,7 +224,7 @@ function MainComponent() {
     if (!adAccountId) return;
 
     const fetchCampaignAndGatherData = async () => {
-      if (adIds.length > 0 || campaignIds.length > 0) {
+      if (adIds.length > 0 || campaignIds.length > 0 || assetCodes.length > 0) {
         console.log("Clear drafts because adIds or campaignIds exist");
         await handleClearDrafts();
       }
@@ -237,6 +241,10 @@ function MainComponent() {
       setFbSavedAudiences(fbSavedAudiencesData);
     }
     fetchCampaignAndGatherData();
+
+    if (adIds.length > 0 || campaignIds.length > 0 || assetCodes.length > 0) {
+      handleClearDrafts();
+    }
 
 
     if (campaignIds.length > 0) {
@@ -349,10 +357,28 @@ function MainComponent() {
         })
       );
       handleAddAds(newAssets, newData);
-      // remove parameter adIds in url
-      /* const url = new URL(window.location.href);
-      url.searchParams.delete("ad_ids");
-      window.history.replaceState({}, "", url); */
+
+    } else if (assetCodes.length > 0) {
+      // Clear Ad Groups
+      newData.adGroupConfig = {};
+      newData.adsetConfig = {};
+      const newAssets: AssetConfig[] = [];
+
+      await Promise.all(
+        assetCodes.map(async (assetCode) => {
+          // Get Ads if exist
+          const response = await viewAsset({
+            assetCode
+          });
+          if (response?.result === "success") {
+            const assetsData = response?.asset;
+            if (assetsData) {
+              newAssets.push(assetsData);
+            }
+          }
+        })
+      );
+      handleAddAds(newAssets, newData);
     } else {
 
       // save to local storage
@@ -1671,7 +1697,7 @@ function MainComponent() {
 
 
                       <Button
-                        disabled={isLoadingCampaign || isLoadingCampaignCreator}
+                        disabled={isLoadingCampaign || isLoadingCampaignCreator || isLoadingAsset}
                         variant="outline"
                         size="sm"
                         className={cn("flex items-center gap-2", "relative group")}

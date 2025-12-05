@@ -1681,7 +1681,7 @@ function MainComponent() {
 
 
                       <Button
-                        disabled={isLoadingCampaign || isLoadingCampaignCreator}
+                        disabled={isLoadingCampaign || isLoadingCampaignCreator || isLoadingAsset}
                         variant="outline"
                         size="sm"
                         className={cn("flex items-center gap-2", "relative group")}
