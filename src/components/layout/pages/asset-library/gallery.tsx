@@ -566,6 +566,8 @@ export const GalleryAsset = ({
           assetsEdit={assetsEdit}
           handleSave={handleSaveAsset}
           advantageCreatives={keys?.advantageCreatives}
+          workspaceCode={workspaceCode}
+          adAccountId={adAccountId}
         />
       )}
       <CreateTag

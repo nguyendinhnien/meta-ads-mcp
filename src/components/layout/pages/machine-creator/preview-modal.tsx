@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-import { GalleryImage } from "./types";
+import { CreativeNode, GalleryImage } from "./types";
 import { cn } from "@/lib/utils";
 import { EyeIcon, Loader2Icon, SaveIcon, SendIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,8 @@ export const PreviewModal = ({
   workspaceCode,
   adAccountId,
   setPromptGallery,
+  creativeTrees,
+  onNodeUpdate,
 }: {
   open: boolean;
   setOpen: (open: boolean) => void;
@@ -32,6 +34,8 @@ export const PreviewModal = ({
   workspaceCode: string;
   adAccountId: string;
   setPromptGallery: Dispatch<SetStateAction<GalleryImage[]>>;
+  creativeTrees: CreativeNode[][];
+  onNodeUpdate: (nodeId: string, newData: Partial<CreativeNode>) => void;
 }) => {
 
   const { isLoading, createAsset } = useApiAsset();
@@ -101,12 +105,34 @@ export const PreviewModal = ({
       }
       return image;
     });
+    // Prompt Gallery mode
     setPromptGallery((prev) =>
       prev.map((image) => {
         const updatedImage = selectedImagesAssets.find((img) => img.fileCode === image.fileCode);
         return updatedImage || image;
       })
     );
+    // Creative mode
+    const updateLeafNodes = (nodes: CreativeNode[]) => {
+      nodes.forEach((node) => {
+        console.log(node);
+
+        if (node.type === "leaf" && node.fileCode) {
+          const updatedImage = selectedImagesAssets.find((img) => img.fileCode === node.fileCode);
+          if (updatedImage?.assetCode) {
+            onNodeUpdate(node.id, {
+              assetCode: updatedImage.assetCode,
+            });
+          }
+        }
+        if (node.children) {
+          updateLeafNodes(node.children);
+        }
+      });
+    };
+    creativeTrees.forEach((tree) => {
+      updateLeafNodes(tree);
+    });
   };
 
   const handleDeployAsset = async () => {
