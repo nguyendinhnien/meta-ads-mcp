@@ -50,7 +50,8 @@ export const GalleryAsset = ({
   isBrowser,
   selectAdset,
   handleClose,
-  defaultAssetsSelected
+  defaultAssetsSelected,
+  assetCodes = [],
 }: {
   tags: TagConfig[];
   setTags: React.Dispatch<React.SetStateAction<TagConfig[]>>;
@@ -61,6 +62,7 @@ export const GalleryAsset = ({
   selectAdset?: any;
   handleClose?: (open: boolean) => void;
   defaultAssetsSelected?: AssetConfig[];
+  assetCodes?: string[];
 }) => {
   const { keys } = useKeys();
 
@@ -90,6 +92,8 @@ export const GalleryAsset = ({
   const rand = params.get("rand") ?? "";
   const includeStatus = isBrowser ? "done,new" : "";
   const view = searchParams.get("view") ?? "personal";
+  // const assetCodes = (params.get("assetCodes") ?? "").split(",").filter(code => code !== "");
+
   const userInfo = keys.userInfo;
 
   // const [tags, setTags] = useState<TagConfig[]>([]);
@@ -108,6 +112,11 @@ export const GalleryAsset = ({
   const [infoMessage] = useState<string>("");
 
   const fetchList = useCallback(async () => {
+
+
+    console.log("Fetching assets with assetCodes:", assetCodes);
+
+
     const responseData = await getListAssets({
       workspaceCode,
       page,
@@ -117,6 +126,7 @@ export const GalleryAsset = ({
       tag,
       includeStatus,
       adAccountId,
+      assetCodes,
       view: FeaturesConst.libraryShared ? view : "shared",
       limit: 21, // Default limit
     });
@@ -125,6 +135,8 @@ export const GalleryAsset = ({
       document.location.href = "/login";
       return;
     }
+
+
     const listAsset = responseData?.assets ?? [];
     const totalPages = responseData?.totalPages ?? 0;
     //setListAssetSelected([]);
@@ -156,6 +168,7 @@ export const GalleryAsset = ({
     getListAssets,
     getListTags,
     view,
+    assetCodes,
   ]);
 
   useEffect(() => {
@@ -181,7 +194,7 @@ export const GalleryAsset = ({
     return () => clearInterval(interval);
 
 
-  }, [workspaceCode, page, search, from, to, tag, includeStatus, adAccountId, view, rand]);
+  }, [workspaceCode, page, search, from, to, tag, includeStatus, adAccountId, view, assetCodes, rand]);
 
   const handlePage = (e: any, type: string) => {
     e.preventDefault();
@@ -508,6 +521,7 @@ export const GalleryAsset = ({
                     view={view}
                     assetsSelected={assetsSelected}
                     handleSelectAd={handleSelectAd}
+                    assetCodes={assetCodes}
 
                   />
                 ))}
