@@ -41,6 +41,7 @@ const TABS = {
   TRACKING: "tracking",
   SETTINGS: "settings",
   GOOGLE: "google",
+  BUDGET_REPORT: "budget-report",
   MACHINE: "machine",
 };
 const SUB_TABS = {
@@ -72,6 +73,7 @@ function getActiveTab(path: string) {
   if (path.includes("/fb/configuration") || path.includes("/fb/apps") || path.includes("/fb/pages")) return TABS.SETTINGS;
   if (path.startsWith("/machine")) return TABS.MACHINE;
   if (path.startsWith("/tracking") || path.includes("/tracking/fb-tracking") || path.includes("/tracking/creative-tracking")) return TABS.TRACKING;
+  if (path.startsWith("/budget-report") || path.includes("/budget-report")) return TABS.BUDGET_REPORT;
   return "";
 }
 
