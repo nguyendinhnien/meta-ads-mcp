@@ -96,49 +96,7 @@ const ResultCard = memo<{
   const handleDownload = useCallback(async (e: React.MouseEvent<HTMLButtonElement>, imageUrl: string) => {
     e.stopPropagation();
     e.preventDefault();
-    try {
-      // Create canvas for composite
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      // Load Generated Image
-      const bgImg = new Image();
-      bgImg.crossOrigin = "anonymous";
-      bgImg.src = imageUrl;
-      await new Promise(r => bgImg.onload = r);
-
-      // Set canvas to image size
-      canvas.width = bgImg.width;
-      canvas.height = bgImg.height;
-
-      // Draw base
-      ctx.drawImage(bgImg, 0, 0);
-
-      // Draw Overlay if exists (Top Left, No Scale)
-      if (overlayFrame) {
-        const overlay = new Image();
-        overlay.crossOrigin = "anonymous";
-        overlay.src = overlayFrame;
-        await new Promise(r => overlay.onload = r);
-
-        // Draw at 0,0 natural size
-        ctx.drawImage(overlay, 0, 0);
-      }
-
-      // Download as JPG
-      const link = document.createElement('a');
-      link.download = `image-${node.id}.jpg`;
-      link.href = canvas.toDataURL('image/jpeg', 0.80);
-      link.click();
-    } catch (e) {
-      console.error("Download error", e);
-      // Fallback to direct download
-      const link = document.createElement('a');
-      link.download = `image-${node.id}.jpg`;
-      link.href = imageUrl;
-      link.click();
-    }
+    window.open(imageUrl, '_blank');
   }, [node.id, overlayFrame]);
 
   // Initialize and manage Fancybox

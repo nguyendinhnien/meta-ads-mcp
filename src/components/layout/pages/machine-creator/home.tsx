@@ -1933,38 +1933,8 @@ function MainComponent() {
     e.preventDefault();
     if (!fileCode || !imageUrl) return;
 
-    try {
-      // Create canvas for composite
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      // Load Generated Image
-      const bgImg = new Image();
-      bgImg.crossOrigin = "anonymous";
-      bgImg.src = imageUrl;
-      await new Promise(r => bgImg.onload = r);
-
-      // Set canvas to image size
-      canvas.width = bgImg.width;
-      canvas.height = bgImg.height;
-
-      // Draw base
-      ctx.drawImage(bgImg, 0, 0);
-
-      // Download as JPG
-      const link = document.createElement('a');
-      link.download = `image-${fileCode}.jpg`;
-      link.href = canvas.toDataURL('image/jpeg', 0.80);
-      link.click();
-    } catch (e) {
-      console.error("Download error", e);
-      // Fallback to direct download
-      const link = document.createElement('a');
-      link.download = `image-${fileCode}.jpg`;
-      link.href = imageUrl;
-      link.click();
-    }
+    // open new tab to download
+    window.open(imageUrl, '_blank');
   }, []);
 
   // Load auto-save on component mount
