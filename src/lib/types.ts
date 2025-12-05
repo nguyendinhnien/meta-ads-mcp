@@ -304,6 +304,7 @@ export type FileAssetConfig = {
   imageSize: string;
   createdAt: number;
   metaData: any;
+  assetCode: any;
 };
 /* export type FileConfig = {
   fileCode: string;
@@ -321,6 +322,7 @@ export type AssetConfig = {
   assetCode: string;
   assetName: string;
   assetType: string;
+  fileCode: string;
   filePath: string;
   filePathFull: string;
   thumbPath: string;

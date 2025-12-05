@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, Dispatch, SetStateAction } from "react";
 import { Fancybox } from "@fancyapps/ui";
 import "@fancyapps/ui/dist/fancybox/fancybox.css";
 
@@ -11,21 +11,34 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-import { GalleryImage } from "./types";
+import { CreativeNode, GalleryImage } from "./types";
 import { cn } from "@/lib/utils";
-import { EyeIcon } from "lucide-react";
+import { EyeIcon, Loader2Icon, SaveIcon, SendIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
+import { FileAssetConfig } from "@/lib/types";
+import { useApiAsset } from "@/lib/hooks/use-api-asset";
 
 export const PreviewModal = ({
   open,
   setOpen,
   selectedImages,
+  workspaceCode,
+  adAccountId,
+  setPromptGallery,
+  creativeTrees,
+  onNodeUpdate,
 }: {
   open: boolean;
   setOpen: (open: boolean) => void;
   selectedImages: GalleryImage[];
+  workspaceCode: string;
+  adAccountId: string;
+  setPromptGallery: Dispatch<SetStateAction<GalleryImage[]>>;
+  creativeTrees: CreativeNode[][];
+  onNodeUpdate: (nodeId: string, newData: Partial<CreativeNode>) => void;
 }) => {
+
+  const { isLoading, createAsset } = useApiAsset();
 
   const [selectedTemplateImage, setSelectedTemplateImage] = useState<GalleryImage | null>(null);
 
@@ -63,6 +76,72 @@ export const PreviewModal = ({
     }; */
   }, [open, selectedImages]);
 
+  const handleCreateAsset = async () => {
+    // FileAssetConfig
+    const files = selectedImages.filter(image => !image.assetCode).map((image) => ({
+      fileCode: image.fileCode,
+      fileType: "image",
+      originalName: image.fileCode,
+    })) as FileAssetConfig[];
+
+    if (files.length === 0) {
+      return;
+    }
+
+    const responses = await Promise.all(
+      files.map(async (file) => {
+        return await createAsset(workspaceCode, file, adAccountId);
+      })
+    );
+    const assets = responses.filter((res) => res.result === "success").map((res) => res.asset);
+    const selectedImagesAssets = selectedImages.map((image) => {
+      const asset = assets.find((a) => a && a.fileCode === image.fileCode);
+      if (asset && asset) {
+        return {
+          ...image,
+          assetCode: asset.assetCode,
+          status: asset.status,
+        };
+      }
+      return image;
+    });
+    // Prompt Gallery mode
+    setPromptGallery((prev) =>
+      prev.map((image) => {
+        const updatedImage = selectedImagesAssets.find((img) => img.fileCode === image.fileCode);
+        return updatedImage || image;
+      })
+    );
+    // Creative mode
+    const updateLeafNodes = (nodes: CreativeNode[]) => {
+      nodes.forEach((node) => {
+        console.log(node);
+
+        if (node.type === "leaf" && node.fileCode) {
+          const updatedImage = selectedImagesAssets.find((img) => img.fileCode === node.fileCode);
+          if (updatedImage?.assetCode) {
+            onNodeUpdate(node.id, {
+              assetCode: updatedImage.assetCode,
+            });
+          }
+        }
+        if (node.children) {
+          updateLeafNodes(node.children);
+        }
+      });
+    };
+    creativeTrees.forEach((tree) => {
+      updateLeafNodes(tree);
+    });
+  };
+
+  const handleDeployAsset = async () => {
+    const url = `/fb/ad-creator/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}&assets=${selectedImages.map(img => img.assetCode).join(',')}&open=selectAdsets`;
+    window.open(url, '_blank');
+  }
+
+  const totalImagesNoAsset = selectedImages.filter(image => !image.assetCode);
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
@@ -99,6 +178,7 @@ export const PreviewModal = ({
                           alt={selectedTemplateImage.name}
                           className="w-full h-full object-cover absolute"
                         />)}
+                        {image.assetCode && <div className="absolute top-2 right-2 text-white bg-black bg-opacity-50 px-2 py-1 rounded">Media</div>}
                         <img
                           src={image.url}
                           alt={image.name}
@@ -125,11 +205,29 @@ export const PreviewModal = ({
 
         <DialogFooter>
           <Button
-            disabled
+            disabled={isLoading || totalImagesNoAsset.length === 0}
+            onClick={handleCreateAsset}
             className="px-4 py-2 transition"
           >
-            Generate final ads
+            {isLoading ? (
+              <Loader2Icon className="w-3 h-3 animate-spin" />
+            ) : (
+              <SaveIcon className="w-3 h-3" />
+            )}
+            Create Media
           </Button>
+          {totalImagesNoAsset.length === 0 && (<Button
+            disabled={isLoading || totalImagesNoAsset.length > 0}
+            onClick={handleDeployAsset}
+            className="px-4 py-2 transition"
+          >
+            {isLoading ? (
+              <Loader2Icon className="w-3 h-3 animate-spin" />
+            ) : (
+              <SendIcon className="w-3 h-3" />
+            )}
+            Ad Creator
+          </Button>)}
         </DialogFooter>
       </DialogContent>
 

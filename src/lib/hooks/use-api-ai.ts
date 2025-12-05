@@ -33,6 +33,7 @@ export const useApiAI = () => {
     imagesIdentity,
     options,
     ratio,
+    expanded,
   }: {
     action: string;
     workspaceCode: string;
@@ -43,6 +44,7 @@ export const useApiAI = () => {
     imagesIdentity?: string[];
     options?: any;
     ratio?: string;
+    expanded?: boolean;
   }) => {
     setIsLoadingGenerate(true);
     try {
@@ -58,6 +60,7 @@ export const useApiAI = () => {
         imagesIdentity,
         options,
         ratio,
+        expanded,
       });
       if (response.result != "success") {
         if (response.error?.description) {

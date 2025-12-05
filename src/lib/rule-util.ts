@@ -10,7 +10,7 @@ import {
 import { formatCurrency } from "./utils";
 
 export const calculateDerivedMetrics = (metrics: TargetMetrics) => {
-  const { spend, clicks, installs, impressions, reach, frequency } = metrics;
+  const { spend, clicks, installs, impressions } = metrics;
 
   // Calculate CPC (Cost per Click)
   const cpc = clicks > 0 ? Number((spend / clicks).toFixed(2)) : 0;

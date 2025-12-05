@@ -1,3 +1,4 @@
+import axiosInstance from "@/lib/axios-instance";
 import {
   ActionRequestStatusResponse,
   Ad,
@@ -33,10 +34,9 @@ import {
   RuleTrigger,
   TargetHasActionPendingData,
 } from "@/lib/types-rule";
-import { getEnabledOptionsKey } from "../campaign-rules";
 import { generateBaseOptimizerUrl } from "@/lib/utils";
-import axiosInstance from "@/lib/axios-instance";
 import { useCallback, useMemo } from "react";
+import { getEnabledOptionsKey } from "../campaign-rules";
 
 export const useApiRule = () => {
   const getRulesV2 = useCallback(
@@ -123,7 +123,6 @@ export const useApiRule = () => {
         unique_users_today: fakeDashboardData.history.unique_users_today,
       };
     } catch (error) {
-      console.error("Failed to fetch rule stats:", error);
       throw error;
     }
   }, []);
@@ -263,14 +262,6 @@ export const useApiRule = () => {
           add_targets: add_campaigns,
           remove_targets: remove_campaigns,
         },
-      );
-      console.log(
-        "updateRuleMappings input: add_targets = ",
-        add_campaigns,
-        " remove_targets=",
-        remove_campaigns,
-        " response=",
-        response.data,
       );
       return response.data;
     },
@@ -616,7 +607,6 @@ export const useApiRule = () => {
     try {
       await axiosInstance.post(`${generateBaseOptimizerUrl()}/campaigns/sync`);
     } catch (error) {
-      console.error("Error triggering optimizer sync:", error);
       throw error;
     }
   }, []);

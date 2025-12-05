@@ -6,49 +6,37 @@ import {
   OptimizerFilterType,
 } from "@/components/custom/campaign-rules/rule-filter";
 import { getEnabledOptions } from "@/lib/campaign-rules";
-import { useKeys } from "@/providers/keys-provider";
 import { addDays } from "date-fns";
-import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useKeysProvider } from "../../hooks/use-keys-provider";
+
+const ENABLED_FILTERS: OptimizerFilterType[] = [
+  "target",
+  "campaignName",
+  "adsetName",
+  "ruleName",
+  "game",
+  "platform",
+  "countryCode",
+  "dateRange",
+];
 
 export function useQueueActionsFilters() {
-  const { keys } = useKeys();
   // Memoize values from keys
-  const games = useMemo(() => keys.games || [], [keys.games]);
-  const workspace = useMemo(() => keys.workspace, [keys.workspace]);
-  const countries = useMemo(() => keys.countries || [], [keys.countries]);
-  const filteredCountries = useMemo(() => {
-    if (!Array.isArray(countries) || !Array.isArray(workspace?.manageCountries)) {
-      return [];
-    }
-    return countries
-      .filter((country: any) => workspace.manageCountries.includes(country.code))
-      .sort((a: any, b: any) => a.code.localeCompare(b.code));
-  }, [countries, workspace]);
-
-  const adAccounts = keys.workspace?.manageAdAccounts || [];
-  const defaultAdAccountId = adAccounts?.[0].id ?? "";
-
-  const searchParams = useSearchParams();
-  const [params, setParams] = useState(new URLSearchParams(searchParams));
-  // Sync state with URL on external changes (e.g., browser back button)
-  useEffect(() => {
-    setParams(new URLSearchParams(searchParams));
-  }, [searchParams]);
-  const adAccountId = params.get("adAccountId") ?? "";
-
-  const handleChangeAdAccount = (adAccountId: string) => {
-    // change state address bar
-    const url = new URL(window.location.href);
-    url.searchParams.set("adAccountId", adAccountId);
-    window.history.pushState({}, "", url.toString());
-  };
+  const {
+    filteredGames,
+    filteredCountries,
+    adAccountId,
+    adAccounts,
+    defaultAdAccountId,
+    handleChangeAdAccount,
+  } = useKeysProvider();
 
   // Memoize filter options
   const filterOptions: OptimizerFilterOptions = useMemo(
     () => ({
       targetOptions: getEnabledOptions("typeTarget"),
-      gameOptions: games.map((game) => ({
+      gameOptions: filteredGames.map((game) => ({
         value: game.appNameID,
         label: `${game.appNameID} (${game.appName})`,
       })),
@@ -58,22 +46,7 @@ export function useQueueActionsFilters() {
         label: `${country.code.toUpperCase()} - ${country.name}`,
       })),
     }),
-    [games, filteredCountries],
-  );
-
-  // Memoize enabled filters array
-  const enabledFilters: OptimizerFilterType[] = useMemo(
-    () => [
-      "target",
-      "campaignName",
-      "adsetName",
-      "ruleName",
-      "game",
-      "platform",
-      "countryCode",
-      "dateRange",
-    ],
-    [],
+    [filteredGames, filteredCountries],
   );
 
   // Memoize initial filters
@@ -100,7 +73,7 @@ export function useQueueActionsFilters() {
   return {
     ruleFilters,
     filterOptions,
-    enabledFilters,
+    enabledFilters: ENABLED_FILTERS,
     isFiltersOpen,
     setIsFiltersOpen,
     handleFiltersChange,

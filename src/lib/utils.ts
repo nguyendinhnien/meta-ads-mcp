@@ -710,12 +710,14 @@ export const formatFileAsset = (data: any) => {
     videoThumbnailPathFull: data.video_thumbnail_path_full,
     imageSize: data.image_size,
     createdAt: data.created_at,
+    assetCode: data.asset_code,
   };
   return obj as FileAssetConfig;
 };
 export const reFormatFileAsset = (data: any) => {
   const obj = {
     id: data.id,
+    asset_code: data.assetCode,
     file_code: data.fileCode,
     original_name: data.originalName,
     file_name: data.fileName,
@@ -739,6 +741,7 @@ export const formatAsset = (data: any) => {
     assetCode: data.asset_code,
     assetName: data.asset_name,
     assetType: data.asset_type,
+    fileCode: data.file_code,
     filePath: data.file_path,
     filePathFull: data.file_path_full,
     thumbPath: data.thumb_path,

@@ -8,6 +8,7 @@ import {
   deleteSessionApi,
   getSessionApi,
   copySessionApi,
+  deleteSessionGalleryApi,
 } from "@/lib/api";
 
 export const useApiSession = () => {
@@ -88,7 +89,7 @@ export const useApiSession = () => {
       }
       return {
         result: response.result,
-        session: formatSession(response.data.session),
+        // session: formatSession(response.data.session),
       };
     } catch (error) {
       setIsError(true);
@@ -110,6 +111,38 @@ export const useApiSession = () => {
     };
     try {
       const response = await deleteSessionApi({ payload: formatted });
+      if (response.result != "success") {
+        if (response.error) {
+          return {
+            error: response.error.description,
+          };
+        }
+        throw new Error(response.errorMessage);
+      }
+      return {
+        result: response.result,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      // toast.error("Failed to create session");
+      return {
+        result: "error",
+        message: error,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  const deleteSessionGallery = async (payload: any) => {
+    setIsLoading(true);
+    const formatted = {
+      workspace_code: payload.workspaceCode,
+      session_code: payload.sessionCode,
+      file_code: payload.fileCode,
+    };
+    try {
+      const response = await deleteSessionGalleryApi({ payload: formatted });
       if (response.result != "success") {
         if (response.error) {
           return {
@@ -237,6 +270,7 @@ export const useApiSession = () => {
     createSession,
     updateSession,
     deleteSession,
+    deleteSessionGallery,
     viewSession,
     copySession,
   };

@@ -25,6 +25,7 @@ import { Campaign, CampaignFilter, PaginatedResponse, RuleTarget } from "@/lib/t
 import { getGameNameByCode } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { useCallback, useEffect, useState } from "react";
+import { useKeysProvider } from "../hooks/use-keys-provider";
 
 interface SelectCampaignModalProps {
   isOpen: boolean;
@@ -58,18 +59,11 @@ export default function SelectCampaignModal({
   } = useApiRule();
 
   const { keys } = useKeys();
-  const countries = keys.countries;
-  const games = keys.games || [];
   const user = keys.userInfo || { username: "unknown" };
-  const workspace = keys.workspace;
-  const filteredCountries =
-    Array.isArray(countries) &&
-      Array.isArray(workspace?.manageCountries)
-      ? countries.filter(
-        (country: any) =>
-          workspace.manageCountries.includes(country.code)
-      ).sort((a: any, b: any) => a.code.localeCompare(b.code))
-      : [];
+  const {
+    filteredGames,
+    filteredCountries,
+  } = useKeysProvider();
 
   const [selectedCampaigns, setSelectedCampaigns] = useState<Campaign[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -100,7 +94,7 @@ export default function SelectCampaignModal({
   // Filter options for RuleFilter component
   const filterOptions: FilterOptions = {
     platformOptions: getEnabledOptions("platformsDevice"),
-    gameOptions: games.map(game => ({
+    gameOptions: filteredGames.map(game => ({
       value: game.appNameID,
       label: `${game.appNameID} (${game.appName})`
     })),
@@ -382,7 +376,7 @@ export default function SelectCampaignModal({
                             handleToggleSelection(campaign);
                           }}
                         >
-                          <TableCell>{getGameNameByCode(games, campaign.app_code)}</TableCell>
+                          <TableCell>{getGameNameByCode(filteredGames, campaign.app_code)}</TableCell>
                           <TableCell>
                             <NameIdCell name={campaign.campaign_name} id={campaign.campaign_id} />
                           </TableCell>

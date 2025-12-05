@@ -16,8 +16,9 @@ import { toast } from "sonner";
 // Import the extracted components
 import { MultiSelect } from "@/components/ui/multi-select";
 import { getEnabledOptions } from "@/lib/campaign-rules";
-import { useKeys } from "@/providers/keys-provider";
+import { CountryConfig, GameConfig } from "@/lib/types";
 import { CheckIcon } from "lucide-react";
+import { useKeysProvider } from "../hooks/use-keys-provider";
 import RuleActionsSection from "./RuleActionsSection";
 import { RuleConditionsSection, RuleConditionsSectionSwitchBudget } from "./RuleConditionsSection";
 import ScheduleGridSection from "./ScheduleGridSection";
@@ -37,11 +38,13 @@ export default function CreateEditRuleModal({
   initialData,
   mode,
 }: CreateEditRuleModalProps) {
-  const { keys } = useKeys();
-  const countries = keys.countries || [];
 
-  const { createRule, updateRule, getListAppName } = useApiRule();
-  const [apps, setApps] = useState<any[]>([]);
+  const {
+    filteredGames,
+    filteredCountries,
+  } = useKeysProvider();
+
+  const { createRule, updateRule } = useApiRule();
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
 
   const defaultValues: RuleCreateInput = useMemo(() => ({
@@ -104,23 +107,6 @@ export default function CreateEditRuleModal({
     showRuleSettings: true,
     showFilterSettings: true,
   }), [ruleFormat]);
-
-  // Fetch apps on mount
-  useEffect(() => {
-    let isMounted = true;
-    const fetchApps = async () => {
-      try {
-        const appList = await getListAppName();
-        if (isMounted) setApps(appList);
-      } catch (err) {
-        setApps([]);
-      }
-    };
-    fetchApps();
-    return () => {
-      isMounted = false;
-    };
-  }, [getListAppName]);
 
   // Reset form on open/close or mode/initialData change
   useEffect(() => {
@@ -810,7 +796,7 @@ export default function CreateEditRuleModal({
           {
             renderSections.showStandardConditions && (
               <RuleConditionsSection
-                appList={apps.map((app: any) => app.app_name)}
+                appList={filteredGames.map((app: GameConfig) => app.appName)}
                 formData={formData}
                 handleAddCondition={handleAddCondition}
                 handleRemoveCondition={handleRemoveCondition}
@@ -823,7 +809,7 @@ export default function CreateEditRuleModal({
           {
             renderSections.showSwitchBudgetConditions && (
               <RuleConditionsSectionSwitchBudget
-                appList={apps.map((app: any) => app.app_name)}
+                appList={filteredGames.map((app: GameConfig) => app.appName)}
                 formData={formData}
                 handleAddCondition={handleAddCondition}
                 handleRemoveCondition={handleRemoveCondition}
@@ -833,7 +819,7 @@ export default function CreateEditRuleModal({
           }
 
           <RuleActionsSection
-            appList={apps.map((app: any) => app.app_name)}
+            appList={filteredGames.map((app: GameConfig) => app.appName)}
             formData={formData}
             handleAddAction={handleAddAction}
             handleRemoveAction={handleRemoveAction}
@@ -1104,14 +1090,16 @@ export default function CreateEditRuleModal({
                               Games
                             </Label>
                             <MultiSelect
-                              options={apps.map(
-                                (app: { app_name: string; app_name_id: string }) => ({
-                                  label: `${app.app_name_id} (${app.app_name})`,
-                                  value: app.app_name_id,
+                              options={filteredGames.map(
+                                (app: GameConfig) => ({
+                                  label: `${app.appNameID} (${app.appName})`,
+                                  value: app.appNameID,
                                 })
                               )}
                               values={formData.filter_config?.app_code || []}
-                              onChange={(selected: string[]) =>
+                              onChange={(selected: string[]) => {
+                                console.log(selected);
+
                                 setFormData((prev) => ({
                                   ...prev,
                                   filter_config: {
@@ -1120,16 +1108,18 @@ export default function CreateEditRuleModal({
                                   },
                                 }))
                               }
+
+                              }
                               placeholder="Select games" className={Boolean(mode === 'clone' && formData.clone_target_from) ? "disabled w-full" : "w-full"}
                               renderValue={(selected: string[]) =>
                                 selected.length
-                                  ? apps
-                                    .filter((app: { app_name_id: string }) =>
-                                      selected.includes(app.app_name_id)
+                                  ? filteredGames
+                                    .filter((app: GameConfig) =>
+                                      selected.includes(app.appNameID)
                                     )
                                     .map(
-                                      (app: { app_name: string; app_name_id: string }) =>
-                                        `${app.app_name}`
+                                      (app: GameConfig) =>
+                                        `${app.appName}`
                                     )
                                     .join(", ")
                                   : "Select games"
@@ -1157,8 +1147,8 @@ export default function CreateEditRuleModal({
                               Countries
                             </Label>
                             <MultiSelect
-                              options={countries.map(
-                                (country: { name: string; code: string }) => ({
+                              options={filteredCountries.map(
+                                (country: CountryConfig) => ({
                                   label: `${country.code.toUpperCase()} - ${country.name}`,
                                   value: country.code,
                                 })
@@ -1177,11 +1167,11 @@ export default function CreateEditRuleModal({
                               className={Boolean(mode === 'clone' && formData.clone_target_from) ? "disabled w-full" : "w-full"}
                               renderValue={(selected: string[]) =>
                                 selected.length
-                                  ? countries
-                                    .filter((country: { code: string }) =>
+                                  ? filteredCountries
+                                    .filter((country: CountryConfig) =>
                                       selected.includes(country.code)
                                     )
-                                    .map((country: { name: string }) => country.name)
+                                    .map((country: CountryConfig) => country.name)
                                     .join(", ")
                                   : "Select countries"
                               }
