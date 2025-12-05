@@ -18,7 +18,7 @@ import { UploadedElement, GalleryImage, ProjectOptions, CreativeNode, GameInfo, 
 import { PreviewModal } from "./preview-modal";
 import { useApiSession } from "@/lib/hooks/use-api-session";
 import { useApiUpload } from "@/lib/hooks/use-api-upload";
-
+import { AssetBrowser } from "./../campaign-manage/asset-browser";
 
 import {
   AlertDialog,
@@ -62,6 +62,9 @@ function MainComponent() {
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
   const sessionCode = params.get("sessionCode") ?? "";
+
+  const [openAssetBrowser, setOpenAssetBrowser] = useState(false);
+  const [assetCodes, setAssetCodes] = useState([] as string[]);
 
   const { isLoadingIdeaTree, isLoadingGenerate, doAIMachineGenerate, doAIMachineGenerateIdeaTree } = useApiAI();
 
@@ -1039,11 +1042,19 @@ function MainComponent() {
 
   const handleTemplateSelectedImages = () => {
 
+    // Remove assetCodes from URL
+    /* const url = new URL(window.location.href);
+    url.searchParams.delete("assetCodes");
+    window.history.replaceState({}, "", url);
+    setParams(new URLSearchParams(url.searchParams)); */
+    setAssetCodes([]);
+
     if (totalSelectedImages === 0) {
       toast.error('No images selected');
       return;
     }
     setOpenPreviewModal(true);
+
 
   };
 
@@ -1785,6 +1796,20 @@ function MainComponent() {
     clearAllSelections();
   };
 
+  const handleShowBrowser = (show: boolean) => {
+    setOpenAssetBrowser(show);
+  }
+  const handleShowBrowserMedia = (assetCodes: string[]) => {
+    setOpenAssetBrowser(true);
+    setOpenPreviewModal(false);
+    setAssetCodes(assetCodes);
+    // set url string to assetCodes joined by comma
+    /* const url = new URL(window.location.href);
+    url.searchParams.set("assetCodes", assetCodes.join(','));
+    window.history.replaceState({}, "", url);
+    setParams(new URLSearchParams(url.searchParams)); */
+  }
+
   // Keyboard shortcuts for save/load
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -2308,6 +2333,7 @@ function MainComponent() {
                   )}
                   {isSelectionMode && totalSelectedImages > 0 && (
                     <Button
+                      disabled={isLoadingGenerate || isLoadingGenerateAll}
                       variant="outline"
                       size="sm"
                       onClick={handleTemplateSelectedImages}
@@ -2318,6 +2344,15 @@ function MainComponent() {
                       Apply ({totalSelectedImages})
                     </Button>
                   )}
+
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setOpenAssetBrowser(true)}
+                    className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 border-blue-200 dark:text-primary"
+                  >
+                    Test
+                  </Button>
 
                   <span className="text-sm text-muted-foreground">
                     {isSelectionMode ? 'Selection' : 'Preview'}
@@ -2542,6 +2577,13 @@ function MainComponent() {
         adAccountId={adAccountId}
         creativeTrees={creativeTrees}
         onNodeUpdate={updateNodeData}
+        handleShowBrowserMedia={handleShowBrowserMedia}
+      />
+      <AssetBrowser
+        open={openAssetBrowser}
+        setOpen={handleShowBrowser}
+        assetCodes={assetCodes}
+      // defaultAssetsSelected={defaultAssetsSelected}
       />
     </>
   );

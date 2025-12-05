@@ -27,6 +27,7 @@ export const PreviewModal = ({
   setPromptGallery,
   creativeTrees,
   onNodeUpdate,
+  handleShowBrowserMedia,
 }: {
   open: boolean;
   setOpen: (open: boolean) => void;
@@ -36,6 +37,7 @@ export const PreviewModal = ({
   setPromptGallery: Dispatch<SetStateAction<GalleryImage[]>>;
   creativeTrees: CreativeNode[][];
   onNodeUpdate: (nodeId: string, newData: Partial<CreativeNode>) => void;
+  handleShowBrowserMedia: (assetCodes: string[]) => void;
 }) => {
 
   const { isLoading, createAsset } = useApiAsset();
@@ -71,6 +73,14 @@ export const PreviewModal = ({
       }, 100);
     }
 
+    const totalImagesNoAsset = selectedImages.filter(image => !image.assetCode);
+
+
+
+    if (open && selectedImages.length > 0 && totalImagesNoAsset.length === 0) {
+      handleShowBrowserMedia(selectedImages.filter(img => img.assetCode).map(img => img.assetCode!));
+    }
+
     /* return () => {
       Fancybox.destroy();
     }; */
@@ -94,6 +104,9 @@ export const PreviewModal = ({
       })
     );
     const assets = responses.filter((res) => res.result === "success").map((res) => res.asset);
+
+
+
     const selectedImagesAssets = selectedImages.map((image) => {
       const asset = assets.find((a) => a && a.fileCode === image.fileCode);
       if (asset && asset) {
@@ -105,6 +118,10 @@ export const PreviewModal = ({
       }
       return image;
     });
+
+    // handleShowBrowserMedia(selectedImagesAssets.filter(img => img.assetCode).map(img => img.assetCode!));
+
+
     // Prompt Gallery mode
     setPromptGallery((prev) =>
       prev.map((image) => {

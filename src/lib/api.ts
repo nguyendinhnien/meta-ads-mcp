@@ -748,6 +748,7 @@ export async function getListAssetsApi({
   tag,
   includeStatus,
   view,
+  assetCodes = [],
   force,
   limit = 30, // Default limit
 }: {
@@ -760,6 +761,7 @@ export async function getListAssetsApi({
   tag?: string;
   includeStatus?: string;
   view?: string;
+  assetCodes?: string[];
   force?: number; // Force refresh
   limit?: number;
 }) {
@@ -776,6 +778,7 @@ export async function getListAssetsApi({
     tag,
     include_status: includeStatus,
     view,
+    asset_codes: assetCodes ? assetCodes.join(",") : "",
     force,
   };
   const query = qs.stringify(fields);
