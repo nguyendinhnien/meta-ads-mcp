@@ -116,7 +116,7 @@ export const AdGroupInfo = ({
     };
 
     const handleChangeHeadline = (e: any) => {
-        const index = e.target.id.split("_")[1];
+        const index = parseInt(e.target.id.split("-")[1], 10);
         const newHeadlines = [...headlines];
         newHeadlines[index] = e.target.value;
         setHeadlines(newHeadlines);
@@ -126,7 +126,7 @@ export const AdGroupInfo = ({
     };
 
     const handleChangeDescription = (e: any) => {
-        const index = e.target.id.split("_")[1];
+        const index = parseInt(e.target.id.split("-")[1], 10);
         const newDescriptions = [...descriptions];
         newDescriptions[index] = e.target.value;
         setDescriptions(newDescriptions);
