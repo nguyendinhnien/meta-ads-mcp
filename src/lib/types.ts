@@ -343,6 +343,7 @@ export type AssetConfig = {
   status: string;
   tags: string[];
   isShared: boolean;
+  metaData: any;
 };
 export type PlacementConfig = {
   fileCode: string;

@@ -102,7 +102,7 @@ export const AssetBrowser = ({
         }}
       >
         <DialogHeader>
-          <DialogTitle>Asset Browser</DialogTitle>
+          <DialogTitle>Media Browser</DialogTitle>
           <DialogDescription>
             {/* Make changes to your campaign here. Click save when you're done. */}
           </DialogDescription>
