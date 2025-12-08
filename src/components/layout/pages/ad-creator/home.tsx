@@ -115,6 +115,7 @@ function MainComponent() {
   const [adsetIndex, setAdsetIndex] = useState<number>(-1);
   const [isAdsetModalOpen, setIsAdsetModalOpen] = useState(open == "selectAdsets" ? true : false);
   const [loadingCampaignPercent, setLoadingCampaignPercent] = useState<number>(0);
+  // const [assetsSelected, setAssetsSelected] = useState<AssetConfig[]>([]);
 
 
   const [openEditGroupAd, setOpenEditGroupAd] = useState(false);
@@ -489,6 +490,7 @@ function MainComponent() {
         })
       );
       handleAddAds(newAssets, newData);
+      setDefaultAssetsSelected(newAssets);
     } else if (assetCodes.length > 0) {
       // Clear Ad Groups
       newData.adGroupConfig = {};
@@ -509,6 +511,8 @@ function MainComponent() {
         })
       );
       handleAddAds(newAssets, newData);
+      setDefaultAssetsSelected(newAssets);
+
     } else {
 
       // save to local storage
@@ -2271,6 +2275,8 @@ function MainComponent() {
           groupAd={groupAd}
           handleEditGroupAd={handleEditGroupAd}
           advantageCreatives={keys?.advantageCreatives}
+          defaultAssetsSelected={defaultAssetsSelected}
+          workspaceCode={workspaceCode}
         />
       )}
       {/* {campaignIndex > -1 && (

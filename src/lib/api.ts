@@ -2774,6 +2774,42 @@ export async function doAIMachineGenerateApi({
     throw error;
   }
 }
+export async function doAIMachineGenerateTextApi({
+  action,
+  workspaceCode,
+  assetCode,
+  customPrompt,
+  options,
+}: {
+  action: string;
+  workspaceCode: string;
+  assetCode: string;
+  customPrompt?: string;
+  options?: any;
+}) {
+  const url = generateBaseApiUrl() + "/v1/machine/generate-text";
+  const fields = {
+    action,
+    workspace_code: workspaceCode,
+    asset_code: assetCode,
+    custom_prompt: customPrompt,
+    options,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("doSyncCampaignApi Error:", error);
+    throw error;
+  }
+}
 
 export async function doAIMachineGenerateIdeaTreeApi({
   workspaceCode,

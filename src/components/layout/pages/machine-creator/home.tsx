@@ -2345,15 +2345,6 @@ function MainComponent() {
                     </Button>
                   )}
 
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setOpenAssetBrowser(true)}
-                    className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 border-blue-200 dark:text-primary"
-                  >
-                    Test
-                  </Button>
-
                   <span className="text-sm text-muted-foreground">
                     {isSelectionMode ? 'Selection' : 'Preview'}
                   </span>

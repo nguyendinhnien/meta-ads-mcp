@@ -113,9 +113,7 @@ export const GalleryAsset = ({
 
   const fetchList = useCallback(async () => {
 
-
     console.log("Fetching assets with assetCodes:", assetCodes);
-
 
     const responseData = await getListAssets({
       workspaceCode,
@@ -194,7 +192,7 @@ export const GalleryAsset = ({
     return () => clearInterval(interval);
 
 
-  }, [workspaceCode, page, search, from, to, tag, includeStatus, adAccountId, view, assetCodes, rand]);
+  }, [workspaceCode, page, search, from, to, tag, includeStatus, adAccountId, view, rand]);
 
   const handlePage = (e: any, type: string) => {
     e.preventDefault();
