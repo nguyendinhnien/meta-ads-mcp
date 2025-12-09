@@ -145,6 +145,7 @@ export const EditGroupAd = ({
     setCheckedAll(newAdvantageCreative.length === advantageCreatives?.length);
   };
 
+  // Generate AI Text
   const [openConfirm, setOpenConfirm] = useState(false);
   const [customPrompt, setCustomPrompt] = useState("");
 
@@ -187,14 +188,6 @@ export const EditGroupAd = ({
     const headlines = responseData.headlines; */
   }
 
-  if (!advantageCreatives || advantageCreatives.length === 0) {
-    return (
-      <div className="p-4">
-        <p className="text-gray-500">No advantage creatives available.</p>
-      </div>
-    );
-  }
-
   // Get Prompt from defaultAssetsSelected
   const getPromptFromAssets = () => {
     if (!defaultAssetsSelected || defaultAssetsSelected.length === 0) {
@@ -207,6 +200,16 @@ export const EditGroupAd = ({
     return [];
   };
   const prompts = getPromptFromAssets();
+
+  if (!advantageCreatives || advantageCreatives.length === 0) {
+    return (
+      <div className="p-4">
+        <p className="text-gray-500">No advantage creatives available.</p>
+      </div>
+    );
+  }
+
+
 
   return (
     <div className="relative h-full w-full">
@@ -251,9 +254,6 @@ export const EditGroupAd = ({
                     <div className="min-w-[450px]">
                       {/* Primary Text Section */}
                       <div className="mb-6 ">
-
-
-
                         <div className="mb-2 flex items-center justify-between">
                           <div className="flex items-center">
                             <span className="font-medium">Name Ad Group</span>
