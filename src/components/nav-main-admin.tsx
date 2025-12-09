@@ -162,6 +162,15 @@ export function NavMainAdmin() {
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/admin/export-data")}>
+                    <Link
+                      href={`/admin/export-data`}
+                    >
+                      <span>Export</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
               </SidebarMenuSub>
             </CollapsibleContent>
           </SidebarMenuItem>

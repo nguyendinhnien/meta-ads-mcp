@@ -1721,3 +1721,14 @@ export function debounce<T extends (...args: any[]) => any>(
     }, delay);
   };
 }
+
+export function getAuthToken(): string {
+  const access_token_name = "the_creator_access_token_" + process.env.NEXT_PUBLIC_ENVIRONMENT;
+  const accessToken = document.cookie.replace(
+    new RegExp(`(?:^|.*;\\s*)${access_token_name}\\s*=\\s*([^;]*).*$|^.*$`),
+    "$1",
+  );
+
+  // If not found, return empty string
+  return accessToken || "";
+}
