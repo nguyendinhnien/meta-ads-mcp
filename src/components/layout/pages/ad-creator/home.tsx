@@ -510,6 +510,7 @@ function MainComponent() {
           }
         })
       );
+
       handleAddAds(newAssets, newData);
       setDefaultAssetsSelected(newAssets);
 
@@ -798,6 +799,9 @@ function MainComponent() {
       toast.success("Add asset successfully");
     }
 
+    // defaultAssetsSelected={defaultAssetsSelected}
+    // setDefaultAssetsSelected(updatedGroups[updatedGroups.length - 1].dataAssets);
+
     // check last group empty or not
     if (updatedGroups.length > 0 && updatedGroups[updatedGroups.length - 1].assets.length == 0) {
       setIsNewGroup(true);
@@ -865,6 +869,8 @@ function MainComponent() {
     setOpenEditGroupAd(true);
     setGroupAdIndex(index);
     setGroupAd(dataConfig?.adGroupConfig?.groups[index]);
+
+    setDefaultAssetsSelected(dataConfig?.adGroupConfig?.groups[index]?.dataAssets ?? []);
 
   }
   const handleEditGroupAd = (updatedGroupAd: any) => {
