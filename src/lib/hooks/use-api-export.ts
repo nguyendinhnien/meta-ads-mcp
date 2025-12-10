@@ -7,10 +7,10 @@ export const useApiExport = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
 
-  const exportQueue = async ({}: {}) => {
+  const exportQueue = async () => {
     setIsLoading(true);
     try {
-      const response = await exportQueueApi({});
+      const response = await exportQueueApi();
 
       return {
         result: "success",
