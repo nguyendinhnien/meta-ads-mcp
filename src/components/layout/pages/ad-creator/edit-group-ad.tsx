@@ -375,6 +375,40 @@ export const EditGroupAd = ({
                           </Button>
                         )}
                       </div>
+
+
+                      {/* Call to Action Section */}
+                      <div>
+                        <div className="mb-2 flex items-center">
+                          <span className="font-medium">Call to action</span>
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger>
+                                <InfoIcon className="ml-1 h-4 w-4 text-gray-400" />
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p className="w-64">Select a call to action for your ad</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        </div>
+
+                        <Select
+                          defaultValue={callToAction}
+                          onValueChange={handleChangeCallToAction}
+                        >
+                          <SelectTrigger className="w-full md:w-64">
+                            <SelectValue placeholder="Select a call to action" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {callToActionTypes.map((cta) => (
+                              <SelectItem key={cta.value} value={cta.value}>
+                                {cta.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </div>
                     {prompts.length > 0 && <div className="w-full">
                       <Card>
@@ -432,38 +466,6 @@ export const EditGroupAd = ({
                     }
                   </div>
 
-                  {/* Call to Action Section */}
-                  <div>
-                    <div className="mb-2 flex items-center">
-                      <span className="font-medium">Call to action</span>
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger>
-                            <InfoIcon className="ml-1 h-4 w-4 text-gray-400" />
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p className="w-64">Select a call to action for your ad</p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </div>
-
-                    <Select
-                      defaultValue={callToAction}
-                      onValueChange={handleChangeCallToAction}
-                    >
-                      <SelectTrigger className="w-full md:w-64">
-                        <SelectValue placeholder="Select a call to action" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {callToActionTypes.map((cta) => (
-                          <SelectItem key={cta.value} value={cta.value}>
-                            {cta.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
                 </div>
                 <div className="flex justify-end gap-2 pr-4">
                   <Button onClick={() => setOpenEditGroupAd(false)} variant="outline">
