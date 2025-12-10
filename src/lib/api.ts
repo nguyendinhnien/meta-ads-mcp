@@ -2102,6 +2102,8 @@ type ListAdsetsParams = {
   adsetNameContains?: string[];
   adNameContains?: string[];
   adAccountIds?: string[];
+  page?: number; // pagination support
+  pageSize?: number; // pagination support
 };
 
 // Fetch row headers (Campaign / Adset pairs)
@@ -2115,6 +2117,8 @@ export async function getAdsetHeadersApi(params: ListAdsetsParams) {
     adsetNameContains,
     adNameContains,
     adAccountIds,
+    page,
+    pageSize,
   } = params;
 
   const url = generateBaseApiTrackingUrl() + `/tracking/creative-tracking/list-adsets`;
@@ -2129,6 +2133,8 @@ export async function getAdsetHeadersApi(params: ListAdsetsParams) {
     adset_name_contains: adsetNameContains?.join(","),
     ad_name_contains: adNameContains?.join(","),
     ad_account_ids: adAccountIds?.join(","),
+    page: page || undefined,
+    page_size: pageSize || undefined,
   };
 
   const query = qs.stringify(queryObj);
@@ -2237,9 +2243,7 @@ type GetCreativeMatrixParams = {
   endDate: string; // YYYY-MM-DD
   app?: string | null;
   platform?: string | null;
-  campaignNameContains?: string[];
-  adsetNameContains?: string[];
-  adNameContains?: string[];
+  adsetIds: string[];
   adNames: string[];
   adAccountIds?: string[];
 };
@@ -2255,9 +2259,7 @@ export async function getCreativeMatrixApi({
   endDate,
   app,
   platform,
-  campaignNameContains,
-  adsetNameContains,
-  adNameContains,
+  adsetIds,
   adNames,
   adAccountIds,
 }: GetCreativeMatrixParams): Promise<CreativeMatrixResponse> {
@@ -2269,9 +2271,7 @@ export async function getCreativeMatrixApi({
     end_date: endDate,
     app: app || undefined,
     platform: platform || undefined,
-    campaign_name_contains: campaignNameContains?.join(","),
-    adset_name_contains: adsetNameContains?.join(","),
-    ad_name_contains: adNameContains?.join(","),
+    adset_ids: adsetIds?.join(","),
     ad_names: adNames?.join(","),
     ad_account_ids: adAccountIds?.join(","),
   };
