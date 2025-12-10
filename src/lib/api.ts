@@ -2,6 +2,7 @@ import {
   generateBaseApiTrackingUrl,
   generateBaseApiUrl,
   generateBaseOptimizerUrl,
+  getAuthToken,
 } from "@/lib/utils";
 import axiosInstance from "@/lib/axios-instance";
 import axios from "axios";
@@ -2102,6 +2103,8 @@ type ListAdsetsParams = {
   adsetNameContains?: string[];
   adNameContains?: string[];
   adAccountIds?: string[];
+  page?: number; // pagination support
+  pageSize?: number; // pagination support
 };
 
 // Fetch row headers (Campaign / Adset pairs)
@@ -2115,6 +2118,8 @@ export async function getAdsetHeadersApi(params: ListAdsetsParams) {
     adsetNameContains,
     adNameContains,
     adAccountIds,
+    page,
+    pageSize,
   } = params;
 
   const url = generateBaseApiTrackingUrl() + `/tracking/creative-tracking/list-adsets`;
@@ -2129,6 +2134,8 @@ export async function getAdsetHeadersApi(params: ListAdsetsParams) {
     adset_name_contains: adsetNameContains?.join(","),
     ad_name_contains: adNameContains?.join(","),
     ad_account_ids: adAccountIds?.join(","),
+    page: page || undefined,
+    page_size: pageSize || undefined,
   };
 
   const query = qs.stringify(queryObj);
@@ -2237,9 +2244,7 @@ type GetCreativeMatrixParams = {
   endDate: string; // YYYY-MM-DD
   app?: string | null;
   platform?: string | null;
-  campaignNameContains?: string[];
-  adsetNameContains?: string[];
-  adNameContains?: string[];
+  adsetIds: string[];
   adNames: string[];
   adAccountIds?: string[];
 };
@@ -2255,9 +2260,7 @@ export async function getCreativeMatrixApi({
   endDate,
   app,
   platform,
-  campaignNameContains,
-  adsetNameContains,
-  adNameContains,
+  adsetIds,
   adNames,
   adAccountIds,
 }: GetCreativeMatrixParams): Promise<CreativeMatrixResponse> {
@@ -2269,9 +2272,7 @@ export async function getCreativeMatrixApi({
     end_date: endDate,
     app: app || undefined,
     platform: platform || undefined,
-    campaign_name_contains: campaignNameContains?.join(","),
-    adset_name_contains: adsetNameContains?.join(","),
-    ad_name_contains: adNameContains?.join(","),
+    adset_ids: adsetIds?.join(","),
     ad_names: adNames?.join(","),
     ad_account_ids: adAccountIds?.join(","),
   };
@@ -2395,7 +2396,7 @@ export async function getCreativeMetricsApi(params: GetCreativeMetricsParams) {
     campaignNameContains,
     adsetNameContains,
     adNameContains,
-    adAccountIds
+    adAccountIds,
   } = params;
   if (!adNames?.length) {
     throw new Error("adNames must contain at least one name");
@@ -2436,7 +2437,7 @@ export async function getCreativeCpiAverageApi(params: ListAdsetsParams) {
     campaignNameContains,
     adsetNameContains,
     adNameContains,
-    adAccountIds
+    adAccountIds,
   } = params;
 
   const url = generateBaseApiTrackingUrl() + `/tracking/creative-tracking/cpi-average`;
@@ -2935,6 +2936,29 @@ export async function getSessionApi({ session_code }: { session_code: string }) 
     return data;
   } catch (error) {
     console.error("getListSessionsByIdApi Error:", error);
+    throw error;
+  }
+}
+export async function exportQueueApi({}: {}) {
+  const url = generateBaseApiUrl() + `/v1/export/queue?access_token=${getAuthToken()}`;
+
+  const fields = {};
+  const query = qs.stringify(fields);
+
+  try {
+    const downloadUrl = `${url}?${query}`;
+    const newWindow = window.open(downloadUrl, "_blank");
+
+    // Close the window after a short delay to allow download to start
+    if (newWindow) {
+      setTimeout(() => {
+        newWindow.close();
+      }, 2000);
+    }
+
+    return { result: "success" };
+  } catch (error) {
+    console.error("exportQueueApi Error:", error);
     throw error;
   }
 }
