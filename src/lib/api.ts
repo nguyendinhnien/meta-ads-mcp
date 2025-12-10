@@ -2,6 +2,7 @@ import {
   generateBaseApiTrackingUrl,
   generateBaseApiUrl,
   generateBaseOptimizerUrl,
+  getAuthToken,
 } from "@/lib/utils";
 import axiosInstance from "@/lib/axios-instance";
 import axios from "axios";
@@ -2395,7 +2396,7 @@ export async function getCreativeMetricsApi(params: GetCreativeMetricsParams) {
     campaignNameContains,
     adsetNameContains,
     adNameContains,
-    adAccountIds
+    adAccountIds,
   } = params;
   if (!adNames?.length) {
     throw new Error("adNames must contain at least one name");
@@ -2436,7 +2437,7 @@ export async function getCreativeCpiAverageApi(params: ListAdsetsParams) {
     campaignNameContains,
     adsetNameContains,
     adNameContains,
-    adAccountIds
+    adAccountIds,
   } = params;
 
   const url = generateBaseApiTrackingUrl() + `/tracking/creative-tracking/cpi-average`;
@@ -2935,6 +2936,29 @@ export async function getSessionApi({ session_code }: { session_code: string }) 
     return data;
   } catch (error) {
     console.error("getListSessionsByIdApi Error:", error);
+    throw error;
+  }
+}
+export async function exportQueueApi({}: {}) {
+  const url = generateBaseApiUrl() + `/v1/export/queue?access_token=${getAuthToken()}`;
+
+  const fields = {};
+  const query = qs.stringify(fields);
+
+  try {
+    const downloadUrl = `${url}?${query}`;
+    const newWindow = window.open(downloadUrl, "_blank");
+
+    // Close the window after a short delay to allow download to start
+    if (newWindow) {
+      setTimeout(() => {
+        newWindow.close();
+      }, 2000);
+    }
+
+    return { result: "success" };
+  } catch (error) {
+    console.error("exportQueueApi Error:", error);
     throw error;
   }
 }
