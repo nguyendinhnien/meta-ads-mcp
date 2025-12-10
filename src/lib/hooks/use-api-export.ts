@@ -7,6 +7,7 @@ export const useApiExport = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
 
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
   const exportQueue = async ({}: {}) => {
     setIsLoading(true);
     try {
