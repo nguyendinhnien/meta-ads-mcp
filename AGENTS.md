@@ -16,7 +16,8 @@ This comprehensive guide outlines best practices, conventions, and standards for
 
 - **Frontend Framework**: Next.js 15+ with App Router
 - **UI Library**: React 19+ with TypeScript
-- **Styling**: Tailwind CSS + Shadcn UI + Radix UI
+- **Styling**: Tailwind CSS with utility-first approach + Shadcn UI + Radix UI
+- **Colors**: Should use Tailwind CSS utility-first classes for colors
 - **Form Handling**: React Hook Form + Zod validation
 - **Data Sanitization**: DOMPurify
 - **Testing**: Jest + React Testing Library

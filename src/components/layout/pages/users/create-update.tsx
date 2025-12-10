@@ -338,6 +338,8 @@ export const CreateUpdateUser = ({
       }),
   ];
 
+  const role = form.watch("role");
+
   return (
     <Dialog open={openCreateUser} onOpenChange={(v) => handleClose(v)}>
       <DialogContent
@@ -477,7 +479,7 @@ export const CreateUpdateUser = ({
                 </small>
               </div>
 
-              <div className="grid grid-cols-4 items-center gap-4">
+              <div className={`grid grid-cols-4 items-center gap-4 ${role == "admin" ? "hidden" : ""}`}>
                 <Label
                   className="text-right"
                 >
@@ -543,7 +545,7 @@ export const CreateUpdateUser = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-4 items-center gap-4">
+              <div className={`grid grid-cols-4 items-center gap-4 ${role == "admin" ? "hidden" : ""}`}>
                 <Label
                   className="text-right"
                 >
@@ -620,7 +622,7 @@ export const CreateUpdateUser = ({
               </div>
 
 
-              <div className="grid grid-cols-4 items-center gap-4">
+              <div className={`grid grid-cols-4 items-center gap-4 ${role == "admin" ? "hidden" : ""}`}>
                 <Label
                   className="text-right"
                 >

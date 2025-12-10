@@ -1,5 +1,5 @@
 "use client";
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -17,6 +17,21 @@ interface ScheduleGridSectionProps {
   validationErrors?: Record<string, string>;
 }
 
+const typeSchedule = [
+  { value: "DEFAULT", label: "Default" },
+  { value: "CUSTOM", label: "Custom" },
+];
+
+const daysOfWeek = [
+  { value: "0", label: "Monday" },
+  { value: "1", label: "Tuesday" },
+  { value: "2", label: "Wednesday" },
+  { value: "3", label: "Thursday" },
+  { value: "4", label: "Friday" },
+  { value: "5", label: "Saturday" },
+  { value: "6", label: "Sunday" },
+];
+
 export default function ScheduleGridSection({
   formData,
   typeScheduleGrid,
@@ -25,20 +40,8 @@ export default function ScheduleGridSection({
   setFormData,
   validationErrors,
 }: ScheduleGridSectionProps) {
-  const typeSchedule = [
-    { value: "DEFAULT", label: "Default" },
-    { value: "CUSTOM", label: "Custom" },
-  ];
-
-  const daysOfWeek = [
-    { value: "0", label: "Monday" },
-    { value: "1", label: "Tuesday" },
-    { value: "2", label: "Wednesday" },
-    { value: "3", label: "Thursday" },
-    { value: "4", label: "Friday" },
-    { value: "5", label: "Saturday" },
-    { value: "6", label: "Sunday" },
-  ];
+  const [hoveredDay, setHoveredDay] = useState<string | null>(null);
+  const [hoveredHour, setHoveredHour] = useState<number | null>(null);
 
   const ScheduleGridMemo = useMemo(() => {
     if (typeScheduleGrid === typeSchedule[0].value) return null;
@@ -49,7 +52,10 @@ export default function ScheduleGridSection({
         {[...Array(24)].map((_, hour) => (
           <div
             key={hour}
-            className="flex items-center justify-center font-semibold text-sm"
+            className={cn(
+              "flex items-center justify-center font-semibold text-sm transition-colors",
+              hoveredHour === hour && "bg-primary"
+            )}
             style={{ writingMode: 'vertical-rl', textOrientation: 'mixed', height: '60px' }}
           >
             {hour.toString().padStart(2, '0')}:00
@@ -58,12 +64,29 @@ export default function ScheduleGridSection({
 
         {daysOfWeek.map(day => (
           <React.Fragment key={day.value}>
-            <div className="flex items-center justify-end pr-2 font-semibold text-sm min-w-[100px]">
+            <div className={cn(
+              "flex items-center justify-end pr-2 font-semibold text-sm min-w-[100px] transition-colors",
+              hoveredDay === day.value && "bg-primary"
+            )}>
               {day.label}
             </div>
 
             {[...Array(24)].map((_, hour) => (
-              <div key={`${day.value}-${hour}`} className="flex items-center justify-center">
+              <div
+                key={`${day.value}-${hour}`}
+                className={cn(
+                  "flex items-center justify-center transition-colors",
+                  (hoveredDay === day.value || hoveredHour === hour) && "bg-primary/10"
+                )}
+                onMouseEnter={() => {
+                  setHoveredDay(day.value);
+                  setHoveredHour(hour);
+                }}
+                onMouseLeave={() => {
+                  setHoveredDay(null);
+                  setHoveredHour(null);
+                }}
+              >
                 <Checkbox
                   id={`${day.value}-${hour}`}
                   checked={formData.schedule_config?.[day.value]?.includes(hour) || false}
@@ -81,7 +104,7 @@ export default function ScheduleGridSection({
         ))}
       </div>
     );
-  }, [formData.schedule_config, typeScheduleGrid, daysOfWeek, handleCheckedChange]);
+  }, [formData.schedule_config, typeScheduleGrid, handleCheckedChange, hoveredDay, hoveredHour]);
 
   return (
     <div>

@@ -6,6 +6,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -14,6 +15,8 @@ import { useSearchParams } from "next/navigation";
 
 import { GalleryAsset } from "../asset-library/gallery";
 import { Header } from "../asset-library/header";
+import { Button } from "@/components/ui/button";
+import { SendIcon } from "lucide-react";
 
 export const AssetBrowser = ({
   open,
@@ -22,13 +25,15 @@ export const AssetBrowser = ({
   selectAdset,
   handleAddAds,
   defaultAssetsSelected = [],
+  assetCodes = [],
 }: {
   open: boolean;
   setOpen: (open: boolean) => void;
-  handleAddAd: (asset: AssetConfig) => void;
-  handleAddAds: (assets: AssetConfig[]) => void;
+  handleAddAd?: (asset: AssetConfig) => void;
+  handleAddAds?: (assets: AssetConfig[]) => void;
   selectAdset?: any;
   defaultAssetsSelected?: AssetConfig[];
+  assetCodes?: string[];
 }) => {
   const [tags, setTags] = useState<TagConfig[]>([]);
   const [listAssetSelected, setListAssetSelected] = useState<AssetConfig[]>([]);
@@ -41,6 +46,9 @@ export const AssetBrowser = ({
   }, [searchParams]);
 
   const workspaceCode = params.get("workspaceCode") ?? "";
+  const adAccountId = params.get("adAccountId") ?? "";
+  // const assetCodes = (params.get("assetCodes") ?? "").split(",").filter(code => code !== "");
+
 
   const { isLoading: isLoadingTag, isError: isErrorTag, getListTags } = useApiTag();
 
@@ -70,6 +78,15 @@ export const AssetBrowser = ({
     []
   );
 
+  const handleDeployAdCreator = async () => {
+    const url = `/fb/ad-creator/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}&assets=${assetCodes.join(',')}&open=selectAdsets`;
+    window.open(url, '_blank');
+  }
+  const handleDeployAdsetCreator = async () => {
+    const url = `/fb/adset-creator/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}&assets=${assetCodes.join(',')}&open=selectCampaigns`;
+    window.open(url, '_blank');
+  }
+
   useEffect(() => {
     fetchList();
   }, []);
@@ -85,13 +102,13 @@ export const AssetBrowser = ({
         }}
       >
         <DialogHeader>
-          <DialogTitle>Asset Browser</DialogTitle>
+          <DialogTitle>Media Browser</DialogTitle>
           <DialogDescription>
             {/* Make changes to your campaign here. Click save when you're done. */}
           </DialogDescription>
         </DialogHeader>
         <div className="grow">
-          <Header tags={tags} isBrowser selectAdset={selectAdset} handleClose={setOpen} />
+          {!assetCodes.length && <Header tags={tags} isBrowser selectAdset={selectAdset} handleClose={setOpen} />}
           <GalleryAsset
             selectAdset={selectAdset}
             tags={tags}
@@ -102,11 +119,25 @@ export const AssetBrowser = ({
             defaultAssetsSelected={defaultAssetsSelected}
             isBrowser
             handleClose={setOpen}
+            assetCodes={assetCodes}
           />
         </div>
-        {/* <DialogFooter>
-          <Button>Save changes</Button>
-        </DialogFooter> */}
+        {assetCodes.length > 0 && <DialogFooter>
+          <Button
+            onClick={handleDeployAdCreator}
+            className="px-4 py-2 transition"
+          >
+            <SendIcon className="w-3 h-3" />
+            Ad Creator
+          </Button>
+          <Button
+            onClick={handleDeployAdsetCreator}
+            className="px-4 py-2 transition"
+          >
+            <SendIcon className="w-3 h-3" />
+            Adset Creator
+          </Button>
+        </DialogFooter>}
       </DialogContent>
     </Dialog>
   );

@@ -65,6 +65,7 @@ function MainComponent() {
   const adAccountId = params.get("adAccountId") ?? "";
   const idQueueGroup = parseInt(params.get("id") ?? "0");
   const adIds = (params.get("ad_ids") ?? "").split(",").filter(id => id !== "") ?? [];
+
   // const adsetIds = (params.get("adset_ids") ?? "").split(",").filter(id => id !== "") ?? [];
   const campaignIds = (params.get("campaign_ids") ?? "").split(",").filter(id => id !== "") ?? [];
   const assetCodes = (params.get("assets") ?? "").split(",").filter(id => id !== "") ?? [];
@@ -877,6 +878,8 @@ function MainComponent() {
     setOpenEditGroupAd(true);
     setGroupAdIndex(index);
     setGroupAd(dataConfig?.adGroupConfig?.groups[index]);
+
+    setDefaultAssetsSelected(dataConfig?.adGroupConfig?.groups[index]?.dataAssets ?? []);
 
   }
   const handleEditGroupAd = (updatedGroupAd: any) => {
@@ -2332,6 +2335,7 @@ function MainComponent() {
         handleAddAds={handleAddAds}
         selectAdset={selectAdset}
         defaultAssetsSelected={defaultAssetsSelected}
+
       />
       {openEditGroupAd && (
         <EditGroupAd
@@ -2340,6 +2344,8 @@ function MainComponent() {
           groupAd={groupAd}
           handleEditGroupAd={handleEditGroupAd}
           advantageCreatives={keys?.advantageCreatives}
+          defaultAssetsSelected={defaultAssetsSelected}
+          workspaceCode={workspaceCode}
         />
       )}
       {/* {campaignIndex > -1 && (

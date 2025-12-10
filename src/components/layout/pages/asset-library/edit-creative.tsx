@@ -24,6 +24,7 @@ import { FeaturesConst } from "@/constants/build-config";
 import { Switch } from "@/components/ui/switch";
 import { useApiAI } from "@/lib/hooks/use-api-ai";
 import { toast } from "sonner";
+import ConfirmAlert from "@/components/custom/confirm-alert";
 // import { EnhancesConst } from "@/constants/booster-constants";
 
 interface EditCreativeProps {
@@ -46,7 +47,7 @@ export const EditCreative = ({
   adAccountId,
 }: EditCreativeProps) => {
   const { isError, isLoading, doUploadFile } = useApiUpload();
-  const { isLoadingGenerate, doAIMachineGenerate } = useApiAI();
+  const { isLoadingGenerate, doAIMachineGenerate, doAIMachineGenerateText } = useApiAI();
 
   // get creativeTitles from first asset
   const defaultArray = [""];
@@ -195,6 +196,28 @@ export const EditCreative = ({
       assetName,
     });
   };
+  const handleSaveAsset = (): void => {
+
+    const newAssets = assets.map((asset) => {
+      return {
+        ...asset,
+        creativeTitles: headlines,
+        creativeBodies: primaryTexts,
+        creativeAction,
+        assetName,
+      };
+    }) as AssetConfig[];
+
+    saveAssets({
+      creativeTitles: headlines,
+      creativeBodies: primaryTexts,
+      creativeAction,
+      assetName,
+    });
+
+    handleSave(newAssets);
+
+  };
 
   const saveAssets = ({
     creativeTitles,
@@ -222,6 +245,7 @@ export const EditCreative = ({
 
   const inputRefImage = useRef<HTMLInputElement | null>(null);
   const inputRefVideo = useRef<HTMLInputElement | null>(null);
+  const customPromptRef = useRef<HTMLInputElement | null>(null);
 
   const handleUpload = (
     e: React.MouseEvent<HTMLButtonElement, MouseEvent>,
@@ -349,6 +373,70 @@ export const EditCreative = ({
   };
 
 
+  // Generate AI Text
+  const [openConfirm, setOpenConfirm] = useState(false);
+  const [customPrompt, setCustomPrompt] = useState("");
+
+  const handleAiGenerateText = () => {
+
+    if (prompts.length === 0 && customPrompt.trim() === "") {
+      toast.error("Please enter a custom prompt to guide AI.");
+      customPromptRef.current?.focus();
+      return;
+    }
+
+
+    if (primaryTexts.length > 0 || headlines.length > 0) {
+      if (primaryTexts[0] !== "" || headlines[0] !== "") {
+        setOpenConfirm(true);
+        return;
+      }
+    }
+    processGenerateText();
+  }
+
+  const processGenerateText = async () => {
+
+    const assetCode = defaultAssetsSelected && defaultAssetsSelected.length > 0 ? defaultAssetsSelected[0].assetCode : "";
+    if (!assetCode) {
+      return;
+    }
+
+    const options = {};
+    // Call API to create prompts based on creative inputs
+    const responseData = await doAIMachineGenerateText({
+      action: "generate_ad_text",
+      customPrompt,
+      workspaceCode,
+      assetCode,
+      options,
+    });
+    if (responseData?.error) {
+      return;
+    }
+
+    setAssetName(responseData.name || "");
+    setPrimaryTexts(responseData.primaryTexts || []);
+    setHeadlines(responseData.headlines || []);
+    /* const name = responseData.name;
+    const primaryTexts = responseData.primaryTexts;
+    const headlines = responseData.headlines; */
+  }
+
+  const defaultAssetsSelected = assetsEdit;
+  // Get Prompt from defaultAssetsSelected
+  const getPromptFromAssets = () => {
+    if (!defaultAssetsSelected || defaultAssetsSelected.length === 0) {
+      return [];
+    }
+    const imageAsset = defaultAssetsSelected[0];
+    if (imageAsset && imageAsset.metaData && imageAsset.metaData.prompt) {
+      return imageAsset.metaData.prompt;
+    }
+    return [];
+  };
+  const prompts = getPromptFromAssets();
+
   if (!advantageCreatives) {
     return <div className="p-4 text-red-500">Advantage Creatives data is not available.</div>;
   }
@@ -399,162 +487,223 @@ export const EditCreative = ({
                     Add multiple text options and we&apos;ll show the one we predict will perform
                     best when your ad is delivered.
                   </DialogDescription>
-                  <div className="max-h-[65vh] overflow-auto p-4">
-                    {/* Asset Name Section */}
-                    <div className="mb-6 max-w-[400px]">
-                      <div className="mb-2 flex items-center justify-between">
-                        <div className="flex items-center">
-                          <span className="font-medium">Asset Name</span>
+                  <div className="flex gap-4 justify-between">
+                    <div className="max-h-[65vh] overflow-auto p-4 min-w-[450px]">
+                      {/* Asset Name Section */}
+                      <div className="mb-6 max-w-[400px]">
+                        <div className="mb-2 flex items-center justify-between">
+                          <div className="flex items-center">
+                            <span className="font-medium">Asset Name</span>
+                          </div>
+                        </div>
+
+                        <div className="mb-2 flex items-center">
+                          <Input
+                            value={assetName}
+                            onChange={(e) => updateName(e.target.value)}
+                            placeholder={"Asset Name"}
+                            className="flex-1"
+                          />
                         </div>
                       </div>
-
-                      <div className="mb-2 flex items-center">
-                        <Input
-                          defaultValue={assetsEdit[0].assetName}
-                          onChange={(e) => updateName(e.target.value)}
-                          placeholder={"Asset Name"}
-                          className="flex-1"
-                        />
-                      </div>
-                    </div>
-                    {/* Primary Text Section */}
-                    <div className="mb-6 max-w-[400px]">
-                      <div className="mb-2 flex items-center justify-between">
-                        <div className="flex items-center">
-                          <span className="font-medium">Primary text</span>
-                          <TooltipProvider>
-                            <Tooltip>
-                              <TooltipTrigger>
-                                <InfoIcon className="ml-1 h-4 w-4 text-gray-400" />
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p className="w-64">Add up to 5 primary text options for your ad</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
+                      {/* Primary Text Section */}
+                      <div className="mb-6 max-w-[400px]">
+                        <div className="mb-2 flex items-center justify-between">
+                          <div className="flex items-center">
+                            <span className="font-medium">Primary text</span>
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger>
+                                  <InfoIcon className="ml-1 h-4 w-4 text-gray-400" />
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <p className="w-64">Add up to 5 primary text options for your ad</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
+                          </div>
+                          <span className="text-xs text-gray-500">{primaryTexts.length} of 5</span>
                         </div>
-                        <span className="text-xs text-gray-500">{primaryTexts.length} of 5</span>
-                      </div>
 
-                      {primaryTexts.map((text, index) => (
-                        <div key={`primary-${index}`} className="mb-2 flex items-center">
-                          <Textarea rows={1} value={text} onChange={(e) => updatePrimaryText({ index, value: e.target.value })}
-                            placeholder={"Enter another option for primary text"}
-                            className="flex-1" />
-                          {/* <Input
+                        {primaryTexts.map((text, index) => (
+                          <div key={`primary-${index}`} className="mb-2 flex items-center">
+                            <Textarea rows={1} value={text} onChange={(e) => updatePrimaryText({ index, value: e.target.value })}
+                              placeholder={"Enter another option for primary text"}
+                              className="flex-1" />
+                            {/* <Input
                             value={text}
                             onChange={(e) => updatePrimaryText({ index, value: e.target.value })}
                             placeholder={"Enter another option for primary text"}
                             className="flex-1"
                           /> */}
-                          {index >= 1 && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => removePrimaryText(index)}
-                              className="ml-2"
-                            >
-                              <XIcon className="h-4 w-4" />
-                            </Button>
-                          )}
+                            {index >= 1 && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => removePrimaryText(index)}
+                                className="ml-2"
+                              >
+                                <XIcon className="h-4 w-4" />
+                              </Button>
+                            )}
+                          </div>
+                        ))}
+
+                        {primaryTexts.length < 5 && (
+                          <Button variant="outline" className="mt-2" onClick={addPrimaryText}>
+                            <PlusCircleIcon className="mr-2 h-4 w-4" />
+                            Add text option
+                          </Button>
+                        )}
+                      </div>
+
+                      {/* Headline Section */}
+                      <div className="mb-6 max-w-[400px]">
+                        <div className="mb-2 flex items-center justify-between">
+                          <div className="flex items-center">
+                            <span className="font-medium">Headline</span>
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger>
+                                  <InfoIcon className="ml-1 h-4 w-4 text-gray-400" />
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <p className="w-64">Add up to 5 headline options for your ad</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
+                          </div>
+                          <span className="text-xs text-gray-500">{headlines.length} of 5</span>
                         </div>
-                      ))}
 
-                      {primaryTexts.length < 5 && (
-                        <Button variant="outline" className="mt-2" onClick={addPrimaryText}>
-                          <PlusCircleIcon className="mr-2 h-4 w-4" />
-                          Add text option
-                        </Button>
-                      )}
-                    </div>
+                        {headlines.map((headline, index) => (
+                          <div key={`headline-${index}`} className="mb-2 flex items-center">
+                            <Input
+                              value={headline}
+                              onChange={(e) => updateHeadline({ index, value: e.target.value })}
+                              placeholder="Enter another option for headline"
+                              className="flex-1"
+                            />
+                            {index >= 1 && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => removeHeadline(index)}
+                                className="ml-2"
+                              >
+                                <XIcon className="h-4 w-4" />
+                              </Button>
+                            )}
+                          </div>
+                        ))}
 
-                    {/* Headline Section */}
-                    <div className="mb-6 max-w-[400px]">
-                      <div className="mb-2 flex items-center justify-between">
-                        <div className="flex items-center">
-                          <span className="font-medium">Headline</span>
+                        {headlines.length < 5 && (
+                          <Button variant="outline" className="mt-2" onClick={addHeadline}>
+                            <PlusCircleIcon className="mr-2 h-4 w-4" />
+                            Add headline option
+                          </Button>
+                        )}
+                      </div>
+
+                      {/* Call to Action Section */}
+                      <div>
+                        <div className="mb-2 flex items-center">
+                          <span className="font-medium">Call to action</span>
                           <TooltipProvider>
                             <Tooltip>
                               <TooltipTrigger>
                                 <InfoIcon className="ml-1 h-4 w-4 text-gray-400" />
                               </TooltipTrigger>
                               <TooltipContent>
-                                <p className="w-64">Add up to 5 headline options for your ad</p>
+                                <p className="w-64">Select a call to action for your ad</p>
                               </TooltipContent>
                             </Tooltip>
                           </TooltipProvider>
                         </div>
-                        <span className="text-xs text-gray-500">{headlines.length} of 5</span>
+
+                        <Select
+                          defaultValue={creativeAction}
+                          onValueChange={handleChangeCallToAction}
+                        >
+                          <SelectTrigger className="w-full md:w-64">
+                            <SelectValue placeholder="Select a call to action" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {callToActionTypes.map((cta) => (
+                              <SelectItem key={cta.value} value={cta.value}>
+                                {cta.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </div>
+                    </div>
+                    <div className="w-full pr-4">
+                      <Card>
+                        <CardContent className="p-4">
+                          <div className=" mt-3 flex items-start justify-between">
+                            <h4 className="text-lg font-semibold">AI generated</h4>
+                          </div>
 
-                      {headlines.map((headline, index) => (
-                        <div key={`headline-${index}`} className="mb-2 flex items-center">
-                          <Input
-                            value={headline}
-                            onChange={(e) => updateHeadline({ index, value: e.target.value })}
-                            placeholder="Enter another option for headline"
-                            className="flex-1"
-                          />
-                          {index >= 1 && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => removeHeadline(index)}
-                              className="ml-2"
-                            >
-                              <XIcon className="h-4 w-4" />
-                            </Button>
-                          )}
-                        </div>
-                      ))}
+                          {prompts.length > 0 && <div className="rounded-md bg-gray-50 p-2 overflow-auto max-h-64 mt-4">
+                            {prompts.map((para: string, i: number) => (
+                              <p key={`prompt-${i}`} className="mb-2 text-sm leading-6 text-gray-700">
+                                {para}
+                              </p>
+                            ))}
+                          </div>}
+                          <div className="mt-4">
+                            <Input
+                              ref={customPromptRef}
+                              required={prompts.length > 0 ? false : true}
+                              name="customPrompt"
+                              placeholder="Enter a custom prompt to guide AI"
+                              className="w-full"
+                              value={customPrompt}
+                              onChange={(e) => setCustomPrompt(e.target.value)}
+                            />
+                          </div>
 
-                      {headlines.length < 5 && (
-                        <Button variant="outline" className="mt-2" onClick={addHeadline}>
-                          <PlusCircleIcon className="mr-2 h-4 w-4" />
-                          Add headline option
-                        </Button>
-                      )}
+                          <div className="mt-4 flex items-center justify-center">
+                            <div className="relative">
+                              {isLoadingGenerate && (
+                                <div
+                                  className="absolute inset-0 rounded-md animate-rainbow-border"
+                                  style={{
+                                    background: 'linear-gradient(90deg, #FFB3BA, #FFDFBA, #FFFFBA, #BAFFC9, #BAE1FF, #E0BBE4, #FEC8D8, #FFB3BA)',
+                                    backgroundSize: '400% 400%',
+                                    animation: 'rainbow-move 2s linear infinite',
+                                  }}
+                                />
+                              )}
+                              <Button
+                                disabled={isLoadingGenerate}
+                                className={cn("ml-2", isLoadingGenerate && "m-[2px]")}
+                                variant="outline"
+                                size="sm"
+                                onClick={handleAiGenerateText}
+                              >
+                                {isLoadingGenerate ? (
+                                  <Loader2Icon className="w-4 h-4 animate-spin mr-2" />
+                                ) : null}
+                                AI generate Primaries / Headlines
+                              </Button>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
                     </div>
 
-                    {/* Call to Action Section */}
-                    <div>
-                      <div className="mb-2 flex items-center">
-                        <span className="font-medium">Call to action</span>
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger>
-                              <InfoIcon className="ml-1 h-4 w-4 text-gray-400" />
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p className="w-64">Select a call to action for your ad</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      </div>
-
-                      <Select
-                        defaultValue={creativeAction}
-                        onValueChange={handleChangeCallToAction}
-                      >
-                        <SelectTrigger className="w-full md:w-64">
-                          <SelectValue placeholder="Select a call to action" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {callToActionTypes.map((cta) => (
-                            <SelectItem key={cta.value} value={cta.value}>
-                              {cta.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
                   </div>
                   <div className="flex justify-end gap-2 pr-4">
                     <Button onClick={() => setOpenEditCreative(false)} variant="outline">
                       Cancel
                     </Button>
-                    <Button variant="default" onClick={() => setOpenSection(2)}>
+                    {/* <Button variant="default" onClick={() => setOpenSection(2)}>
                       Next
+                    </Button> */}
+                    <Button variant="default" onClick={handleSaveAsset}>
+                      Save
                     </Button>
                   </div>
                 </div>
@@ -854,6 +1003,16 @@ export const EditCreative = ({
           )}
         </DialogContent>
       </Dialog>
+      <ConfirmAlert
+        title="Existing texts?"
+        description={`Generate AI will clear your existing texts. Are you sure ?`}
+        open={openConfirm}
+        setOpen={setOpenConfirm}
+        onConfirm={() => {
+          processGenerateText();
+        }}
+        isLoading={false}
+      />
     </div>
   );
 };

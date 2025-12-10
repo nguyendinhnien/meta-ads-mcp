@@ -19,7 +19,6 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs"
 
-import { GalleryAsset } from "../asset-library/gallery";
 import { CampaignCard } from "./ai-modal/campaign-card";
 
 export const AiModal = ({

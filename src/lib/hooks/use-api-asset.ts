@@ -146,6 +146,7 @@ export const useApiAsset = () => {
     adAccountId,
     includeStatus,
     view,
+    assetCodes,
     force,
     limit,
   }: {
@@ -158,6 +159,7 @@ export const useApiAsset = () => {
     tag?: string;
     includeStatus?: string;
     view?: string;
+    assetCodes?: string[];
     force?: number; // Force refresh
     limit?: number; // Limit for pagination
   }) => {
@@ -173,6 +175,7 @@ export const useApiAsset = () => {
         includeStatus,
         adAccountId,
         view,
+        assetCodes,
         force,
         limit,
       });

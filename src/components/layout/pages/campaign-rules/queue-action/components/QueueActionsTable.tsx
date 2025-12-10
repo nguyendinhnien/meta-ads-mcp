@@ -32,7 +32,9 @@ function QueueActionsTable({ data, onActionClick }: QueueActionsTableProps) {
                 </TableHeader>
                 <TableBody>
                     {data.map((row, index) => (
-                        <TableRow key={`${row.target_id}-${index}`}>
+                        <TableRow key={`${row.target_id}-${index}`}
+                            className={(row.user_action_count <= 0) ? "opacity-50 text-muted-foreground" : ""}
+                        >
                             <TableCell>
                                 <NameIdCell maxLength={80} name={row.campaign_name ?? ""} id={row.campaign_id ?? ""} />
                             </TableCell>

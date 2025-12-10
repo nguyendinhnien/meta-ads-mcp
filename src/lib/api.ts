@@ -2,6 +2,7 @@ import {
   generateBaseApiTrackingUrl,
   generateBaseApiUrl,
   generateBaseOptimizerUrl,
+  getAuthToken,
 } from "@/lib/utils";
 import axiosInstance from "@/lib/axios-instance";
 import axios from "axios";
@@ -747,6 +748,7 @@ export async function getListAssetsApi({
   tag,
   includeStatus,
   view,
+  assetCodes = [],
   force,
   limit = 30, // Default limit
 }: {
@@ -759,6 +761,7 @@ export async function getListAssetsApi({
   tag?: string;
   includeStatus?: string;
   view?: string;
+  assetCodes?: string[];
   force?: number; // Force refresh
   limit?: number;
 }) {
@@ -775,6 +778,7 @@ export async function getListAssetsApi({
     tag,
     include_status: includeStatus,
     view,
+    asset_codes: assetCodes ? assetCodes.join(",") : "",
     force,
   };
   const query = qs.stringify(fields);
@@ -2770,6 +2774,42 @@ export async function doAIMachineGenerateApi({
     throw error;
   }
 }
+export async function doAIMachineGenerateTextApi({
+  action,
+  workspaceCode,
+  assetCode,
+  customPrompt,
+  options,
+}: {
+  action: string;
+  workspaceCode: string;
+  assetCode: string;
+  customPrompt?: string;
+  options?: any;
+}) {
+  const url = generateBaseApiUrl() + "/v1/machine/generate-text";
+  const fields = {
+    action,
+    workspace_code: workspaceCode,
+    asset_code: assetCode,
+    custom_prompt: customPrompt,
+    options,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("doSyncCampaignApi Error:", error);
+    throw error;
+  }
+}
 
 export async function doAIMachineGenerateIdeaTreeApi({
   workspaceCode,
@@ -2979,6 +3019,29 @@ export async function getSessionApi({ session_code }: { session_code: string }) 
     return data;
   } catch (error) {
     console.error("getListSessionsByIdApi Error:", error);
+    throw error;
+  }
+}
+export async function exportQueueApi({}: {}) {
+  const url = generateBaseApiUrl() + `/v1/export/queue?access_token=${getAuthToken()}`;
+
+  const fields = {};
+  const query = qs.stringify(fields);
+
+  try {
+    const downloadUrl = `${url}?${query}`;
+    const newWindow = window.open(downloadUrl, "_blank");
+
+    // Close the window after a short delay to allow download to start
+    if (newWindow) {
+      setTimeout(() => {
+        newWindow.close();
+      }, 2000);
+    }
+
+    return { result: "success" };
+  } catch (error) {
+    console.error("exportQueueApi Error:", error);
     throw error;
   }
 }
