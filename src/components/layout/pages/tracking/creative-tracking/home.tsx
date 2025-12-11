@@ -745,20 +745,20 @@ export const CreativeTrackingSection = () => {
     // ---- initial load (last 30 days)
     useEffect(() => {
         // fire once on mount using defaults
-        handleFilter({
-            date: defaultDate,
-            platform: filters?.platform ?? "all",
-            campaignNamesContains: Array.isArray(filters?.campaignNamesContains)
-                ? filters!.campaignNamesContains
-                : [],
-            adsetNamesContains: Array.isArray(filters?.adsetNamesContains)
-                ? filters!.adsetNamesContains
-                : [],
-            adNamesContains: Array.isArray(filters?.adNamesContains)
-                ? filters!.adNamesContains
-                : [],
-            gameId: filters?.gameId || "",
-        });
+        // handleFilter({
+        //     date: defaultDate,
+        //     platform: filters?.platform ?? "all",
+        //     campaignNamesContains: Array.isArray(filters?.campaignNamesContains)
+        //         ? filters!.campaignNamesContains
+        //         : [],
+        //     adsetNamesContains: Array.isArray(filters?.adsetNamesContains)
+        //         ? filters!.adsetNamesContains
+        //         : [],
+        //     adNamesContains: Array.isArray(filters?.adNamesContains)
+        //         ? filters!.adNamesContains
+        //         : [],
+        //     gameId: filters?.gameId || "",
+        // });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
