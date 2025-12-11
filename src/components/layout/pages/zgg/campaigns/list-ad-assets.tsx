@@ -707,7 +707,7 @@ export const ListAdAssets = ({
                         campaign: parentCampaign,
                         adGroup: parentAdGroup,
                         isEnabled: asset.isEnabled,
-                        inputId: `headline-${itemIndex}`,
+                        inputId: `headline-${asset.asset?.text || asset.asset}`,
                         assetView: asset,
                       })),
                       ...(adAsset.assets || []).filter((asset: any) => asset.type === "DESCRIPTION").map((asset: any, itemIndex: number) => ({
@@ -720,7 +720,7 @@ export const ListAdAssets = ({
                         campaign: parentCampaign,
                         adGroup: parentAdGroup,
                         isEnabled: asset.isEnabled,
-                        inputId: `description-${itemIndex}`,
+                        inputId: `description-${asset.asset?.text || asset.asset}`,
                         assetView: asset,
                       })),
                       ...(adAsset.assets || []).filter((asset: any) => asset.type === "IMAGE").map((asset: any, itemIndex: number) => ({
