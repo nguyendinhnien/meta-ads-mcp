@@ -2255,6 +2255,12 @@ function cleanStrArray(arr?: string[] | null): string[] | undefined {
   return trimmed.length ? trimmed : undefined;
 }
 
+function ensureNonEmpty(arr?: string[] | null, name = "items") {
+  if (!arr || !arr.length) {
+    throw new Error(`${name} must contain at least one item`);
+  }
+}
+
 export async function getCreativeMatrixApi({
   startDate,
   endDate,
@@ -2264,25 +2270,32 @@ export async function getCreativeMatrixApi({
   adNames,
   adAccountIds,
 }: GetCreativeMatrixParams): Promise<CreativeMatrixResponse> {
+  // validate required
+  ensureNonEmpty(adsetIds, "adsetIds");
+  // sanitize arrays
+  const adset_ids = cleanStrArray(adsetIds) as string[]; // required
+  const ad_names = cleanStrArray(adNames);
+  const ad_account_ids = cleanStrArray(adAccountIds);
+
   const url = generateBaseApiTrackingUrl() + `/tracking/creative-tracking/matrix`;
 
-  // Only include non-empty filters
-  const queryObj: Record<string, any> = {
+  const body = {
     start_date: startDate,
     end_date: endDate,
     app: app || undefined,
     platform: platform || undefined,
-    adset_ids: adsetIds?.join(","),
-    ad_names: adNames?.join(","),
-    ad_account_ids: adAccountIds?.join(","),
+    adset_ids, // send as array
+    ...(ad_names ? { ad_names } : {}),
+    ...(ad_account_ids ? { ad_account_ids } : {}),
   };
 
-  const query = qs.stringify(queryObj);
-
   try {
-    const res = await axiosInstance.get<CreativeMatrixResponse>(`${url}?${query}`);
+    const res = await axiosInstance.post<CreativeMatrixResponse>(url, body, {
+      headers: { "Content-Type": "application/json" },
+    });
     return res.data;
   } catch (error) {
+    // keep your existing logging/handling strategy here
     console.error("getCreativeMatrixApi error:", error);
     throw error;
   }
@@ -2358,16 +2371,13 @@ export async function getAdsetMetricsApi(params: GetAdsetMetricsParams) {
 
   const url = generateBaseApiTrackingUrl() + `/tracking/creative-tracking/adset-metrics`;
 
-  const query = qs.stringify(
-    {
-      start_date: startDate,
-      end_date: endDate,
-      adset_ids: adsetIds,
-    },
-    { arrayFormat: "repeat" }, // -> ?adset_ids=1&adset_ids=2
-  );
+  const body = {
+    start_date: startDate,
+    end_date: endDate,
+    adset_ids: adsetIds,
+  };
 
-  const res = await axiosInstance.get<Record<string, CreativeMetricValues>>(`${url}?${query}`, {
+  const res = await axiosInstance.post<Record<string, CreativeMetricValues>>(url, body, {
     headers: { "Content-Type": "application/json" },
   });
 

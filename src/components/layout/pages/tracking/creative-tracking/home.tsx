@@ -225,8 +225,8 @@ export const CreativeTrackingSection = () => {
         adNames: string[],
         append: boolean = false
     ) => {
-        console.log("Fetching matrix for creatives:", adNames, rowHeaders.map(r => String(r.adset_id)));
-        if (!adNames.length || !rowHeaders.length) {
+        console.log("Fetching matrix for creatives:", adNames, latestRowHeadersRef.current.map(r => String(r.adset_id)));
+        if (!adNames.length || !latestRowHeadersRef.current.length) {
             if (!append) {
                 setMatrixCells([]);
             }
@@ -253,7 +253,7 @@ export const CreativeTrackingSection = () => {
                 endDate,
                 app: payload.gameId || undefined,
                 platform: payload.platform === "all" ? undefined : payload.platform,
-                adsetIds: rowHeaders.map(r => String(r.adset_id)),
+                adsetIds: latestRowHeadersRef.current.map(r => String(r.adset_id)),
                 adNames,
                 adAccountIds,
             });
@@ -268,7 +268,7 @@ export const CreativeTrackingSection = () => {
                 endDate,
                 app: payload.gameId || undefined,
                 platform: payload.platform === "all" ? undefined : payload.platform,
-                adsetIds: rowHeaders.map(r => String(r.adset_id)),
+                adsetIds: latestRowHeadersRef.current.map(r => String(r.adset_id)),
                 adNames,
                 adAccountIds,
             });
@@ -512,6 +512,10 @@ export const CreativeTrackingSection = () => {
     };
 
     const [adsetTotals, setAdsetTotals] = useState<Record<string, CreativeMetricValues>>({});
+    const latestRowHeadersRef = useRef<AdsetListItem[]>(rowHeaders);
+    useEffect(() => {
+        latestRowHeadersRef.current = rowHeaders;
+    }, [rowHeaders]);
 
     // ---- helper to fetch adsets (with pagination support)
     const fetchAdsets = async (
@@ -561,10 +565,17 @@ export const CreativeTrackingSection = () => {
                     const newItems = (res.items ?? []).filter(
                         (item) => !existingKeys.has(rowKey(item.campaign_id, item.adset_id))
                     );
-                    return [...prev, ...newItems];
+
+                    const next = [...prev, ...newItems];
+
+                    latestRowHeadersRef.current = next;
+
+                    return next;
                 });
             } else {
-                setRowHeaders(res.items ?? []);
+                const next = res.items ?? [];
+                latestRowHeadersRef.current = next;
+                setRowHeaders(next);
             }
 
             setAdsetTotal(res.total_items ?? 0);
@@ -613,6 +624,10 @@ export const CreativeTrackingSection = () => {
 
     // ---- API call when Apply pressed (receives live values from filter)
     const handleFilter = async (payload: FilterApplyPayload) => {
+        if (payload.gameId?.trim() === "") {
+            toast.error("Please select a game before applying filters.");
+            return;
+        }
         setLoadError(null);
         setLoading(true);
         try {
