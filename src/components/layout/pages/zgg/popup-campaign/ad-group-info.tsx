@@ -172,8 +172,14 @@ export const AdGroupInfo = ({
             if (completedInputIdRef.current === currentEditInputId) {
                 return true;
             }
-
-            const element = document.getElementById(currentEditInputId);
+            let element: HTMLElement | null = null;
+            if (currentEditInputId.startsWith('headline-') || currentEditInputId.startsWith('description-')) {
+                const value = currentEditInputId.split('-')[1];
+                const type = currentEditInputId.split('-')[0];
+                element = [...document.querySelectorAll('input, textarea')].filter(e => (e as HTMLInputElement).value === value && (e as HTMLInputElement).id.startsWith(type + '-'))[0] as HTMLElement;
+            } else {
+                element = document.getElementById(currentEditInputId);
+            }
             if (element) {
                 // console.log("Found element:", element);
                 element.scrollIntoView({ behavior: 'smooth', block: 'center' });
