@@ -2949,6 +2949,7 @@ export async function getSessionApi({ session_code }: { session_code: string }) 
     throw error;
   }
 }
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export async function exportQueueApi({}: {}) {
   const url = generateBaseApiUrl() + `/v1/export/queue?access_token=${getAuthToken()}`;
 
