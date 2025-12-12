@@ -179,6 +179,18 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
             const fromDate = filters.date?.from ? format(filters.date.from, "yyyy-MM-dd") : format(defaultFromDate, "yyyy-MM-dd");
             const toDate = filters.date?.to ? format(filters.date.to, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
 
+            let adAccountIds: string[] | undefined = undefined;
+            if (typeof window !== 'undefined') {
+                const params = new URLSearchParams(window.location.search);
+                const rawAdAccountId = params.get('adAccountId');
+                if (rawAdAccountId) {
+                    adAccountIds = rawAdAccountId
+                        .split(',')
+                        .map((id) => id.trim())
+                        .filter(Boolean);
+                }
+            }
+
             const response = await getTrackingChartApi({
                 startDate: fromDate,
                 endDate: toDate,
@@ -191,6 +203,7 @@ export const ChartFilter = ({ defaultMetric = "cpm", chartId = "default" }: { de
                 deliveryStatus: filters.status === "all" ? undefined : filters.status,
                 entityTypes: filters.selectedEntityTypes,
                 campaignNamesContains: filters.campaignNamesContains || undefined,
+                adAccountIds: filters.adAccountIds ? filters.adAccountIds : adAccountIds,
             });
 
             return response;

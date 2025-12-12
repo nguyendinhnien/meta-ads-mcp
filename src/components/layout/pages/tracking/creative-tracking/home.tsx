@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Fragment, useEffect, useMemo, useState, useRef } from "react";
+import React, { Fragment, useEffect, useMemo, useState, useRef, useCallback } from "react";
 import { format, subDays } from "date-fns";
 import { DateRange } from "react-day-picker";
 import CreativeTrackingFilter, { type FilterApplyPayload } from "./form-filter";
@@ -55,6 +55,7 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 type Metric = { id: string; name: string };
 type CreativeIdMap = Record<string, string[]>;
@@ -108,6 +109,13 @@ export const CreativeTrackingSection = () => {
     const [creativeTotal, setCreativeTotal] = useState(0);
     const totalCreativePages = Math.max(1, Math.ceil((creativeTotal || 0) / creativePageSize));
 
+    // --- pagination for adsets (infinite scroll)
+    const [adsetPage, setAdsetPage] = useState(1);
+    const [adsetPageSize] = useState(20);
+    const [adsetTotal, setAdsetTotal] = useState(0);
+    const [loadingMoreAdsets, setLoadingMoreAdsets] = useState(false);
+    const [hasMoreAdsets, setHasMoreAdsets] = useState(true);
+
     // keep the last applied filter payload so pagination can re-call API
     const [lastApplied, setLastApplied] = useState<FilterApplyPayload | null>(null);
 
@@ -126,6 +134,7 @@ export const CreativeTrackingSection = () => {
 
     // container width hook — MUST be called at top level (fixes your error)
     const { containerRef, containerWidth } = useContainerWidth();
+    const scrollContainerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         setSelectedCampaignRows([]);
@@ -136,6 +145,8 @@ export const CreativeTrackingSection = () => {
     const [adIds, setAdIds] = useState<string[]>([]);
     const [creativeIdMap, setCreativeIdMap] = useState<CreativeIdMap>({});
     const [metricQuery, setMetricQuery] = useState("");
+    const [hoveredRowKey, setHoveredRowKey] = useState<string | null>(null);
+    const [hoveredCreativeName, setHoveredCreativeName] = useState<string | null>(null);
 
     // Modify the toggleCreative function to fetch ad IDs when creatives are selected
     const toggleCreative = (
@@ -211,25 +222,68 @@ export const CreativeTrackingSection = () => {
         startDate: string,
         endDate: string,
         payload: FilterApplyPayload,
-        adNames: string[]
+        adNames: string[],
+        append: boolean = false
     ) => {
-        if (!adNames.length) {
-            setMatrixCells([]);
+        console.log("Fetching matrix for creatives:", adNames, latestRowHeadersRef.current.map(r => String(r.adset_id)));
+        if (!adNames.length || !latestRowHeadersRef.current.length) {
+            if (!append) {
+                setMatrixCells([]);
+            }
             return;
         }
 
-        const res = await getCreativeMatrixApi({
-            startDate,
-            endDate,
-            app: payload.gameId || undefined,
-            platform: payload.platform === "all" ? undefined : payload.platform,
-            campaignNameContains: payload.campaignNamesContains,
-            adsetNameContains: payload.adsetNamesContains,
-            adNameContains: payload.adNamesContains,
-            adNames,
-        });
+        let adAccountIds: string[] | undefined = undefined;
+        if (typeof window !== 'undefined') {
+            const params = new URLSearchParams(window.location.search);
+            const rawAdAccountId = params.get('adAccountId');
+            if (rawAdAccountId) {
+                adAccountIds = rawAdAccountId
+                    .split(',')
+                    .map((id) => id.trim())
+                    .filter(Boolean);
+            }
+        }
+        console.log("Starting matrix fetch API call");
 
-        setMatrixCells(res?.cells ?? []);
+        if (!append) {
+            const loadingToast = toast.loading("Refreshing matrix creative tracking data...");
+            const res = await getCreativeMatrixApi({
+                startDate,
+                endDate,
+                app: payload.gameId || undefined,
+                platform: payload.platform === "all" ? undefined : payload.platform,
+                adsetIds: latestRowHeadersRef.current.map(r => String(r.adset_id)),
+                adNames,
+                adAccountIds,
+            });
+            toast.dismiss(loadingToast);
+            toast.success("Matrix creative tracking data updated successfully");
+
+            setMatrixCells(res?.cells ?? []);
+        } else {
+            // When appending, fetch matrix for all current adsets with new creatives
+            const res = await getCreativeMatrixApi({
+                startDate,
+                endDate,
+                app: payload.gameId || undefined,
+                platform: payload.platform === "all" ? undefined : payload.platform,
+                adsetIds: latestRowHeadersRef.current.map(r => String(r.adset_id)),
+                adNames,
+                adAccountIds,
+            });
+
+            // Merge new cells with existing ones (avoid duplicates)
+            setMatrixCells(prev => {
+                const existingKeys = new Set(
+                    prev.map(c => `${c.campaign_id}|||${c.adset_id}::${c.ad_name.toLocaleLowerCase()}`)
+                );
+                const newCells = (res?.cells ?? []).filter(
+                    c => !existingKeys.has(`${c.campaign_id}|||${c.adset_id}::${c.ad_name.toLocaleLowerCase()}`)
+                );
+                return [...prev, ...newCells];
+            });
+        }
     };
     const [averageCpi, setAverageCpi] = useState<number | null>(null);
     const [creativeTotals, setCreativeTotals] = useState<
@@ -257,7 +311,7 @@ export const CreativeTrackingSection = () => {
         startDate: string,
         endDate: string,
         payload: FilterApplyPayload,
-        adNames: string[],
+        adAccountIds?: string[]
     ) {
         try {
             // prefer a dedicated API for clarity
@@ -270,6 +324,7 @@ export const CreativeTrackingSection = () => {
                 campaignNameContains: payload.campaignNamesContains,
                 adsetNameContains: payload.adsetNamesContains,
                 adNameContains: payload.adNamesContains,
+                adAccountIds,
             });
             setAverageCpi(cpi ?? 0);
         } catch (e) {
@@ -279,173 +334,317 @@ export const CreativeTrackingSection = () => {
     }
 
     // ---- helper to fetch creatives (respects lastApplied + page + pageSize) and matrix
-    const fetchCreatives = async (page: number, payload: FilterApplyPayload, pageSize?: number) => {
+    const fetchCreatives = async (page: number, payload: FilterApplyPayload, pageSize?: number, skipCpiAverage: boolean = false) => {
         const from = payload.date?.from ?? subDays(new Date(), 30);
         const to = payload.date?.to ?? new Date();
         const startDate = format(from, "yyyy-MM-dd");
         const endDate = format(to, "yyyy-MM-dd");
 
+        let adAccountIds: string[] | undefined = undefined;
+        if (typeof window !== 'undefined') {
+            const params = new URLSearchParams(window.location.search);
+            const rawAdAccountId = params.get('adAccountId');
+            if (rawAdAccountId) {
+                adAccountIds = rawAdAccountId
+                    .split(',')
+                    .map((id) => id.trim())
+                    .filter(Boolean);
+            }
+        }
+
         const effectiveSize = pageSize ?? creativePageSize;
 
-        const creativeRes = await getCreativeHeadersApi({
-            startDate,
-            endDate,
-            app: payload.gameId || undefined,
-            platform: payload.platform === "all" ? undefined : payload.platform,
-            page,
-            pageSize: effectiveSize,
-            campaignNameContains: payload.campaignNamesContains,
-            adsetNameContains: payload.adsetNamesContains,
-            adNameContains: payload.adNamesContains,
-        });
-
-        // Get workspace and account from URL
-        const url = new URL(window.location.href);
-        const workspaceCode = url.searchParams.get("workspaceCode") ?? "";
-        const adAccountId = url.searchParams.get("adAccountId") ?? "";
-
-        // Fetch preview URLs for each creative that has an ad_id
-        const updatedHeaders = await Promise.all(
-            creativeRes.items.map(async (header) => {
-                if (!header.ad_ids[0]) {
-                    return {
-                        ...header,
-                        type: "video" as const
-                    };
-                }
-
-                try {
-                    const adsResponse = await getFbListAdsApi({
-                        workspaceCode,
-                        adAccountId,
-                        adId: header.ad_ids[0]
-                    });
-
-                    // Check if we got a valid response
-                    if (adsResponse?.ads?.[0]?.creative && adsResponse.result === "success") {
-                        const creative = adsResponse.ads[0].creative;
-
-                        // Check if it's a video creative
-                        if (creative.object_story_spec?.video_data) {
-                            return {
-                                ...header,
-                                preview_url: creative.thumbnail_url,
-                                type: "video" as const
-                            };
-                        }
-                        // Otherwise treat as image
-                        else if (creative.image_url) {
-                            return {
-                                ...header,
-                                preview_url: creative.image_url,
-                                project_id: adsResponse.assets?.[0]?.meta_data?.project_id ?? "",
-                                type: "image" as const
-                            };
-                        }
-                    }
-                } catch (error) {
-                    console.error(`Failed to fetch preview for ad ${header.ad_ids[0]}:`, error);
-                }
-
-                return header;
-            })
-        );
-
-        // Update the response with enriched headers
-        const enrichedResponse = {
-            ...creativeRes,
-            items: updatedHeaders
-        };
-
-        // Update your state
-        setColHeaders(enrichedResponse.items);
-        setCreativeTotal(enrichedResponse.total_items ?? 0);
-        setCreativePage(page);
-
-        const items = creativeRes.items ?? [];
-        // NEW: fetch totals for these creatives
-        const adNames: string[] = Array.from(
-            new Set(
-                items.flatMap(it => it.creative_name ?? [])
-            )
-        );
-
-        // NEW: fetch CPI average before matrix
-        await fetchCPIAverage(startDate, endDate, payload, adNames);
-
-        if (adNames.length) {
-            try {
-                const totals = await getCreativeMetricsApi({
+        const loadingToast = toast.loading("Getting list creative...");
+        try {
+            const creativeRes = await withTimeout(
+                getCreativeHeadersApi({
                     startDate,
                     endDate,
-                    adNames,
+                    app: payload.gameId || undefined,
+                    platform: payload.platform === "all" ? undefined : payload.platform,
+                    page,
+                    pageSize: effectiveSize,
+                    campaignNameContains: payload.campaignNamesContains,
+                    adsetNameContains: payload.adsetNamesContains,
+                    adNameContains: payload.adNamesContains,
+                    adAccountIds,
+                }),
+                180000,
+                "Get Creative Headers"
+            );
+            toast.dismiss(loadingToast);
+            toast.success("List creative updated successfully");
+
+            // Get workspace and account from URL
+            const url = new URL(window.location.href);
+            const workspaceCode = url.searchParams.get("workspaceCode") ?? "";
+            const adAccountId = url.searchParams.get("adAccountId") ?? "";
+
+            // Fetch preview URLs for each creative that has an ad_id
+            const updatedHeaders = await Promise.all(
+                creativeRes.items.map(async (header) => {
+                    if (!header.ad_ids[0]) {
+                        return {
+                            ...header,
+                            type: "video" as const
+                        };
+                    }
+
+                    try {
+                        const adsResponse = await getFbListAdsApi({
+                            workspaceCode,
+                            adAccountId,
+                            adId: header.ad_ids[0]
+                        });
+
+                        // Check if we got a valid response
+                        if (adsResponse?.ads?.[0]?.creative && adsResponse.result === "success") {
+                            const creative = adsResponse.ads[0].creative;
+
+                            // Check if it's a video creative
+                            if (creative.thumbnail_url) {
+                                return {
+                                    ...header,
+                                    preview_url: creative.thumbnail_url,
+                                    type: "video" as const
+                                };
+                            }
+                            // Otherwise treat as image
+                            else if (creative.image_url) {
+                                return {
+                                    ...header,
+                                    preview_url: creative.image_url,
+                                    project_id: adsResponse.assets?.[0]?.meta_data?.project_id ?? "",
+                                    type: "image" as const
+                                };
+                            }
+                        }
+                    } catch (error) {
+                        console.error(`Failed to fetch preview for ad ${header.ad_ids[0]}:`, error);
+                    }
+
+                    return header;
+                })
+            );
+
+            // Update the response with enriched headers
+            const enrichedResponse = {
+                ...creativeRes,
+                items: updatedHeaders
+            };
+
+            // Update your state
+            setColHeaders(enrichedResponse.items);
+            setCreativeTotal(enrichedResponse.total_items ?? 0);
+            setCreativePage(page);
+
+            const items = creativeRes.items ?? [];
+            // NEW: fetch totals for these creatives
+            const adNames: string[] = Array.from(
+                new Set(
+                    items.flatMap(it => it.creative_name ?? [])
+                )
+            );
+
+            // NEW: fetch CPI average before matrix (only if not skipping)
+            if (!skipCpiAverage) {
+                await fetchCPIAverage(startDate, endDate, payload, adAccountIds);
+            }
+
+            if (adNames.length) {
+                const loadingToast = toast.loading("Getting metric creative...");
+                try {
+                    const totals = await getCreativeMetricsApi({
+                        startDate,
+                        endDate,
+                        adNames,
+                        app: payload.gameId || undefined,
+                        platform: payload.platform === "all" ? undefined : payload.platform,
+                        campaignNameContains: payload.campaignNamesContains,
+                        adsetNameContains: payload.adsetNamesContains,
+                        adNameContains: payload.adNamesContains,
+                        adAccountIds,
+                    });
+                    setCreativeTotals(totals); // { [ad_name]: { spend, ctr, ... } }
+                    toast.dismiss(loadingToast);
+                    toast.success("Metric creative updated successfully");
+                } catch (err) {
+                    console.error("Failed to load creative totals", err);
+                    setCreativeTotals({});
+                }
+            } else {
+                setCreativeTotals({});
+            }
+
+            await fetchMatrix(startDate, endDate, payload, adNames);
+        } catch (error: any) {
+            toast.dismiss();
+
+            if (error.message?.includes("timeout")) {
+                toast.error(`⏱️ Request timeout: ${error.message}`);
+                setLoadError(`Operation timed out: ${error.message}`);
+            } else {
+                toast.error("Failed to fetch creatives");
+                setLoadError(error?.message ?? "Failed to fetch creatives");
+            }
+
+            throw error;
+        }
+    };
+
+    const withTimeout = async <T,>(
+        promise: Promise<T>,
+        timeoutMs: number = 180000, // 180 seconds
+        operationName: string = "Request"
+    ): Promise<T> => {
+        let timeoutId: NodeJS.Timeout | null = null;
+        const timeoutPromise = new Promise<T>((_, reject) => {
+            timeoutId = setTimeout(() => {
+                reject(new Error(`${operationName} timeout: exceeded ${timeoutMs / 1000}s`));
+            }, timeoutMs);
+        });
+
+        try {
+            return await Promise.race([promise, timeoutPromise]);
+        } finally {
+            if (timeoutId) clearTimeout(timeoutId);
+        }
+    };
+
+    const [adsetTotals, setAdsetTotals] = useState<Record<string, CreativeMetricValues>>({});
+    const latestRowHeadersRef = useRef<AdsetListItem[]>(rowHeaders);
+    useEffect(() => {
+        latestRowHeadersRef.current = rowHeaders;
+    }, [rowHeaders]);
+
+    // ---- helper to fetch adsets (with pagination support)
+    const fetchAdsets = async (
+        page: number,
+        payload: FilterApplyPayload,
+        append: boolean = false
+    ) => {
+        const from = payload.date?.from ?? subDays(new Date(), 30);
+        const to = payload.date?.to ?? new Date();
+        const startDate = format(from, "yyyy-MM-dd");
+        const endDate = format(to, "yyyy-MM-dd");
+
+        let adAccountIds: string[] | undefined = undefined;
+        if (typeof window !== 'undefined') {
+            const params = new URLSearchParams(window.location.search);
+            const rawAdAccountId = params.get('adAccountId');
+            if (rawAdAccountId) {
+                adAccountIds = rawAdAccountId
+                    .split(',')
+                    .map((id) => id.trim())
+                    .filter(Boolean);
+            }
+        }
+
+        const toastId = toast.loading("Getting list adset...");
+        try {
+            const res: AdsetListResponse = await withTimeout(
+                getAdsetHeadersApi({
+                    startDate,
+                    endDate,
                     app: payload.gameId || undefined,
                     platform: payload.platform === "all" ? undefined : payload.platform,
                     campaignNameContains: payload.campaignNamesContains,
                     adsetNameContains: payload.adsetNamesContains,
                     adNameContains: payload.adNamesContains,
-                });
-                setCreativeTotals(totals); // { [ad_name]: { spend, ctr, ... } }
-            } catch (err) {
-                console.error("Failed to load creative totals", err);
-                setCreativeTotals({});
-            }
-        } else {
-            setCreativeTotals({});
-        }
+                    adAccountIds,
+                    page,
+                    pageSize: adsetPageSize,
+                }),
+                120000,
+                "Get List Adset"
+            );
 
-        await fetchMatrix(startDate, endDate, payload, adNames);
+            if (append) {
+                setRowHeaders((prev) => {
+                    const existingKeys = new Set(prev.map((r) => rowKey(r.campaign_id, r.adset_id)));
+                    const newItems = (res.items ?? []).filter(
+                        (item) => !existingKeys.has(rowKey(item.campaign_id, item.adset_id))
+                    );
+
+                    const next = [...prev, ...newItems];
+
+                    latestRowHeadersRef.current = next;
+
+                    return next;
+                });
+            } else {
+                const next = res.items ?? [];
+                latestRowHeadersRef.current = next;
+                setRowHeaders(next);
+            }
+
+            setAdsetTotal(res.total_items ?? 0);
+            setAdsetPage(page);
+            setHasMoreAdsets(
+                (res.items?.length ?? 0) === adsetPageSize &&
+                (res.total_items ?? 0) > page * adsetPageSize
+            );
+
+            const rows = res.items ?? [];
+            const adsetIds = Array.from(
+                new Set(rows.map((r) => String(r.adset_id)).filter(Boolean))
+            );
+            if (adsetIds.length) {
+                try {
+                    const totals = await withTimeout(
+                        getAdsetMetricsApi({ startDate, endDate, adsetIds }),
+                        120000,
+                        "Get Adset Metrics"
+                    );
+                    setAdsetTotals((prev) => ({ ...prev, ...totals }));
+                } catch (err) {
+                    console.error("Failed to load adset totals", err);
+                    toast.error("Failed to load adset metrics (timeout)");
+                }
+            }
+
+            toast.dismiss(toastId);
+            toast.success("List adset updated successfully");
+            return res;
+        } catch (error: any) {
+            toast.dismiss();
+
+            // Check if it's a timeout error
+            if (error.message?.includes("timeout")) {
+                toast.error(`⏱️ Request timeout: ${error.message}`);
+                setLoadError(`Operation timed out: ${error.message}`);
+            } else {
+                toast.error("Failed to fetch adsets");
+                setLoadError(error?.message ?? "Failed to fetch adsets");
+            }
+
+            throw error;
+        }
     };
 
-    const [adsetTotals, setAdsetTotals] = useState<Record<string, CreativeMetricValues>>({});
     // ---- API call when Apply pressed (receives live values from filter)
     const handleFilter = async (payload: FilterApplyPayload) => {
+        if (payload.gameId?.trim() === "") {
+            toast.error("Please select a game before applying filters.");
+            return;
+        }
         setLoadError(null);
         setLoading(true);
         try {
             setLastApplied(payload); // remember for pagination
             const initialPage = 1;
+            setAdsetPage(1);
+            setHasMoreAdsets(true);
 
             const from = payload.date?.from ?? subDays(new Date(), 30);
             const to = payload.date?.to ?? new Date();
-
-            const startDate = format(from, "yyyy-MM-dd");
-            const endDate = format(to, "yyyy-MM-dd");
-
-            // row headers (adset list)
-            const res: AdsetListResponse = await getAdsetHeadersApi({
-                startDate,
-                endDate,
-                app: payload.gameId || undefined,
-                platform: payload.platform === "all" ? undefined : payload.platform,
-                campaignNameContains: payload.campaignNamesContains,
-                adsetNameContains: payload.adsetNamesContains,
-                adNameContains: payload.adNamesContains,
-            });
-            setRowHeaders(res.items ?? []);
             setDate({ from, to });
 
-            const rows = res.items ?? [];
-            // NEW: fetch adset totals (map adset_id -> metrics)
-            const adsetIds = Array.from(
-                new Set(rows.map(r => String(r.adset_id)).filter(Boolean))
-            );
-            if (adsetIds.length) {
-                try {
-                    const totals = await getAdsetMetricsApi({
-                        startDate,
-                        endDate,
-                        adsetIds,
-                    });
-                    // totals is expected to be: { [adset_id]: CreativeMetricValues }
-                    setAdsetTotals(totals);
-                } catch (err) {
-                    console.error("Failed to load adset totals", err);
-                    setAdsetTotals({});
-                }
-            } else {
-                setAdsetTotals({});
-            }
+            // row headers (adset list) - first page
+            const loadingToastAdset = toast.loading("Getting list adset...");
+            await fetchAdsets(initialPage, payload, false);
+            toast.dismiss(loadingToastAdset);
+            toast.success("List adset updated successfully");
 
             // creatives (paginated, reset to page 1) + matrix
             await fetchCreatives(initialPage, payload);
@@ -456,10 +655,61 @@ export const CreativeTrackingSection = () => {
             setMatrixCells([]);
             setCreativeTotal(0);
             setCreativePage(1);
+            setAdsetTotal(0);
+            setAdsetPage(1);
+            setHasMoreAdsets(false);
         } finally {
             setLoading(false);
         }
     };
+
+    // ---- function to load next page of adsets (infinite scroll)
+    const loadNextAdsetPage = useCallback(async () => {
+        if (!lastApplied || loadingMoreAdsets || !hasMoreAdsets) return;
+
+        setLoadingMoreAdsets(true);
+        try {
+            const nextPage = adsetPage + 1;
+            const from = lastApplied.date?.from ?? subDays(new Date(), 30);
+            const to = lastApplied.date?.to ?? new Date();
+            const startDate = format(from, "yyyy-MM-dd");
+            const endDate = format(to, "yyyy-MM-dd");
+
+            // Fetch next page of adsets
+            await fetchAdsets(nextPage, lastApplied, true);
+
+            // Fetch matrix for new adsets with current creatives
+            const adNames: string[] = Array.from(
+                new Set(colHeaders.map(c => c.creative_name))
+            );
+            if (adNames.length) {
+                await fetchMatrix(startDate, endDate, lastApplied, adNames, true);
+            }
+        } catch (err: any) {
+            console.error("Failed to load next adset page", err);
+            toast.error("Failed to load more adsets");
+        } finally {
+            setLoadingMoreAdsets(false);
+        }
+    }, [lastApplied, loadingMoreAdsets, hasMoreAdsets, adsetPage, colHeaders, fetchAdsets, fetchMatrix]);
+
+    // ---- infinite scroll detection for adsets
+    useEffect(() => {
+        const scrollContainer = scrollContainerRef.current;
+        if (!scrollContainer || !hasMoreAdsets || loadingMoreAdsets || !lastApplied) return;
+
+        const handleScroll = () => {
+            const { scrollTop, scrollHeight, clientHeight } = scrollContainer;
+            // Trigger when user is within 200px of the bottom
+            const threshold = 200;
+            if (scrollHeight - scrollTop - clientHeight < threshold) {
+                loadNextAdsetPage();
+            }
+        };
+
+        scrollContainer.addEventListener('scroll', handleScroll);
+        return () => scrollContainer.removeEventListener('scroll', handleScroll);
+    }, [hasMoreAdsets, loadingMoreAdsets, lastApplied, loadNextAdsetPage]);
 
     // ---- pagination handlers
     const handlePage = async (e: React.MouseEvent, page: number) => {
@@ -469,7 +719,7 @@ export const CreativeTrackingSection = () => {
         setLoading(true);
         setLoadError(null);
         try {
-            await fetchCreatives(page, lastApplied);
+            await fetchCreatives(page, lastApplied, undefined, true); // skip CPI average on page change
         } catch (err: any) {
             setLoadError(err?.message ?? "Failed to fetch creatives");
         } finally {
@@ -484,7 +734,7 @@ export const CreativeTrackingSection = () => {
         setLoading(true);
         setLoadError(null);
         try {
-            await fetchCreatives(1, lastApplied, size);
+            await fetchCreatives(1, lastApplied, size, true); // skip CPI average on page size change
         } catch (err: any) {
             setLoadError(err?.message ?? "Failed to fetch creatives");
         } finally {
@@ -495,20 +745,20 @@ export const CreativeTrackingSection = () => {
     // ---- initial load (last 30 days)
     useEffect(() => {
         // fire once on mount using defaults
-        handleFilter({
-            date: defaultDate,
-            platform: filters?.platform ?? "all",
-            campaignNamesContains: Array.isArray(filters?.campaignNamesContains)
-                ? filters!.campaignNamesContains
-                : [],
-            adsetNamesContains: Array.isArray(filters?.adsetNamesContains)
-                ? filters!.adsetNamesContains
-                : [],
-            adNamesContains: Array.isArray(filters?.adNamesContains)
-                ? filters!.adNamesContains
-                : [],
-            gameId: filters?.gameId || "",
-        });
+        // handleFilter({
+        //     date: defaultDate,
+        //     platform: filters?.platform ?? "all",
+        //     campaignNamesContains: Array.isArray(filters?.campaignNamesContains)
+        //         ? filters!.campaignNamesContains
+        //         : [],
+        //     adsetNamesContains: Array.isArray(filters?.adsetNamesContains)
+        //         ? filters!.adsetNamesContains
+        //         : [],
+        //     adNamesContains: Array.isArray(filters?.adNamesContains)
+        //         ? filters!.adNamesContains
+        //         : [],
+        //     gameId: filters?.gameId || "",
+        // });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
@@ -592,6 +842,7 @@ export const CreativeTrackingSection = () => {
 
             const workspaceCode = url.searchParams.get("workspaceCode") ?? "";
             const adAccountId = url.searchParams.get("adAccountId") ?? "";
+            const gameId = url.searchParams.get("gameId") ?? "";
 
             // Format adsets with campaign IDs for ad creation
             const formattedAdsets = selectedAdsetRows.map(row => {
@@ -612,6 +863,11 @@ export const CreativeTrackingSection = () => {
                 if (adAccountId) {
                     qp.push(`adAccountId=${encodeURIComponent(adAccountId)}`);
                 }
+
+                if (gameId) {
+                    qp.push(`games=${encodeURIComponent(gameId)}`);
+                }
+                qp.push(`status=active`);
 
                 // Handle different formats based on action type
                 if (action === "ad") {
@@ -856,6 +1112,7 @@ export const CreativeTrackingSection = () => {
                         <div ref={containerRef} className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
                             <div className="relative">
                                 <div
+                                    ref={scrollContainerRef}
                                     className="overflow-auto rounded-md border border-gray-200 bg-white"
                                     style={{ width: scrollerWidth, maxHeight }}
                                 >
@@ -893,7 +1150,12 @@ export const CreativeTrackingSection = () => {
                                         {colHeaders.map((c) => (
                                             <div
                                                 key={`hdr-${c.creative_name}`}
-                                                className="sticky top-0 z-20 bg-[#F6F3E9] border-b border-[#2A2B36] rounded-b-none p-3 min-w-[133px]"
+                                                className={cn(
+                                                    "sticky top-0 z-20 border-b border-[#2A2B36] rounded-b-none p-3 min-w-[133px] transition-colors duration-75",
+                                                    hoveredCreativeName === c.creative_name
+                                                        ? "bg-blue-100"
+                                                        : "bg-[#F6F3E9]"
+                                                )}
                                             >
                                                 <div className="flex items-start justify-between gap-2">
                                                     <div>
@@ -997,7 +1259,12 @@ export const CreativeTrackingSection = () => {
                                         {colHeaders.map((c) => (
                                             <div
                                                 key={`total-row-${c.creative_name}`}
-                                                className="bg-[#FAF9F1] text-black border border-gray-200 rounded px-3 py-2 text-sm min-w-[168px]"
+                                                className={cn(
+                                                    "text-black border border-gray-200 rounded px-3 py-2 text-sm min-w-[168px] transition-colors duration-75",
+                                                    hoveredCreativeName === c.creative_name
+                                                        ? "bg-blue-100"
+                                                        : "bg-[#FAF9F1]"
+                                                )}
                                             >
                                                 {renderAllSelected(selectedMetrics, creativeTotals[c.creative_name.toLocaleLowerCase()] as unknown as Record<string, number | null>)}
                                             </div>
@@ -1012,7 +1279,14 @@ export const CreativeTrackingSection = () => {
                                             return (
                                                 <Fragment key={`row-${rk}`}>
                                                     {/* Row header (sticky left) */}
-                                                    <div className="sticky left-0 z-10 bg-[#FAF9F1] border-r border-[#2A2B36] px-3 py-2 text-sm space-y-1 min-w-[245px]">
+                                                    <div
+                                                        className={cn(
+                                                            "sticky left-0 z-10 border-r border-[#2A2B36] px-3 py-2 text-sm space-y-1 min-w-[245px] transition-colors duration-75",
+                                                            hoveredRowKey === rk
+                                                                ? "bg-blue-100"
+                                                                : "bg-[#FAF9F1]"
+                                                        )}
+                                                    >
                                                         {/* Campaign row */}
                                                         <div className="flex items-start gap-2 text-gray-700 overflow-hidden">
                                                             <div className="flex-grow overflow-hidden">
@@ -1084,7 +1358,14 @@ export const CreativeTrackingSection = () => {
                                                     </div>
 
                                                     {/* NEW: Total column cell for this row */}
-                                                    <div className="bg-[#FAF9F1] text-white border border-gray-200 rounded px-3 py-2 text-sm min-w-[168px]">
+                                                    <div
+                                                        className={cn(
+                                                            "text-white border border-gray-200 rounded px-3 py-2 text-sm min-w-[168px] transition-colors duration-75",
+                                                            hoveredRowKey === rk
+                                                                ? "bg-blue-100"
+                                                                : "bg-[#FAF9F1]"
+                                                        )}
+                                                    >
                                                         {renderAllSelected(selectedMetrics, adsetTotals[String(adset_id)] as unknown as Record<string, number | null>)}
                                                     </div>
 
@@ -1092,10 +1373,27 @@ export const CreativeTrackingSection = () => {
                                                     {
                                                         colHeaders.map((c) => {
                                                             const metrics = metricsMap.get(`${rk}::${c.creative_name.toLocaleLowerCase()}`);
+                                                            const isRowOrColumnHovered = hoveredRowKey === rk || hoveredCreativeName === c.creative_name;
+                                                            const isDirectlyHovered = hoveredRowKey === rk && hoveredCreativeName === c.creative_name;
                                                             return (
                                                                 <div
                                                                     key={`cell-${rk}-${c.creative_name.toLocaleLowerCase()}`}
-                                                                    className="bg-white border border-gray-200 rounded px-3 py-2 text-sm min-w-[168px]"
+                                                                    className={cn(
+                                                                        "rounded px-3 py-2 text-sm min-w-[168px] cursor-pointer",
+                                                                        isDirectlyHovered
+                                                                            ? "bg-blue-50 border-2 border-blue-400 transition-all duration-75"
+                                                                            : isRowOrColumnHovered
+                                                                                ? "bg-blue-50 border border-gray-200 transition-colors duration-75"
+                                                                                : "bg-white border border-gray-200 transition-colors duration-75"
+                                                                    )}
+                                                                    onMouseEnter={() => {
+                                                                        setHoveredRowKey(rk);
+                                                                        setHoveredCreativeName(c.creative_name);
+                                                                    }}
+                                                                    onMouseLeave={() => {
+                                                                        setHoveredRowKey(null);
+                                                                        setHoveredCreativeName(null);
+                                                                    }}
                                                                 >
                                                                     {renderAllSelected(selectedMetrics, metrics)}
                                                                 </div>
@@ -1105,87 +1403,137 @@ export const CreativeTrackingSection = () => {
                                                 </Fragment>
                                             );
                                         })}
+
+                                        {/* Loading indicator for infinite scroll */}
+                                        {loadingMoreAdsets && (
+                                            <Fragment>
+                                                <div className="sticky left-0 bg-[#FAF9F1] border-r border-[#2A2B36] px-3 py-4 text-sm min-w-[245px]">
+                                                    <div className="flex items-center justify-center text-gray-500">
+                                                        <span>Loading more adsets...</span>
+                                                    </div>
+                                                </div>
+                                                <div className="bg-[#FAF9F1] text-white border border-gray-200 rounded px-3 py-4 text-sm min-w-[168px]">
+                                                    <div className="flex items-center justify-center text-gray-500">
+                                                        <span>Loading...</span>
+                                                    </div>
+                                                </div>
+                                                {colHeaders.map((c) => (
+                                                    <div
+                                                        key={`loading-${c.creative_name}`}
+                                                        className="bg-white border border-gray-200 rounded px-3 py-4 text-sm min-w-[168px]"
+                                                    >
+                                                        <div className="flex items-center justify-center text-gray-400">
+                                                            <span>–</span>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </Fragment>
+                                        )}
+
+                                        {/* End of data indicator */}
+                                        {!hasMoreAdsets && rowHeaders.length > 0 && (
+                                            <Fragment>
+                                                <div className="sticky left-0 bg-[#FAF9F1] border-r border-[#2A2B36] px-3 py-2 text-sm min-w-[245px]">
+                                                    <div className="flex items-center justify-center text-gray-400 text-xs">
+                                                        <span>All {adsetTotal} adsets loaded</span>
+                                                    </div>
+                                                </div>
+                                                <div className="bg-[#FAF9F1] text-white border border-gray-200 rounded px-3 py-2 text-sm min-w-[168px]"></div>
+                                                {colHeaders.map((c) => (
+                                                    <div
+                                                        key={`end-${c.creative_name}`}
+                                                        className="bg-white border border-gray-200 rounded px-3 py-2 text-sm min-w-[168px]"
+                                                    ></div>
+                                                ))}
+                                            </Fragment>
+                                        )}
                                     </div>
                                 </div>
                             </div>
 
                             {/* ===== Pagination Footer (bottom of matrix) ===== */}
                             <div className="flex justify-between items-center p-4 border-t border-gray-200">
-                                <div className="flex items-center gap-2">
-                                    <Label htmlFor="rows-per-page" className="text-sm font-medium">
-                                        Creative per page
-                                    </Label>
-                                    <Select value={creativePageSize.toString()} onValueChange={handleLimit}>
-                                        <SelectTrigger className="w-20" id="rows-per-page">
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent side="top">
-                                            {[5, 10, 15, 20, 25].map((pageSize) => (
-                                                <SelectItem key={pageSize} value={`${pageSize}`}>
-                                                    {pageSize}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
+                                <div className="text-sm text-gray-600">
+                                    Showing {rowHeaders.length} of {adsetTotal} adsets
                                 </div>
 
-                                <div className="text-sm">Page {creativePage} of {totalCreativePages}</div>
+                                <div className="flex items-center gap-4">
+                                    <div className="flex items-center gap-2">
+                                        <Label htmlFor="rows-per-page" className="text-sm font-medium">
+                                            Creative per page
+                                        </Label>
+                                        <Select value={creativePageSize.toString()} onValueChange={handleLimit}>
+                                            <SelectTrigger className="w-20" id="rows-per-page">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent side="top">
+                                                {[5, 10, 15, 20, 25].map((pageSize) => (
+                                                    <SelectItem key={pageSize} value={`${pageSize}`}>
+                                                        {pageSize}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
 
-                                <div className="flex items-center gap-2">
-                                    <Button
-                                        variant="outline"
-                                        className="h-8 w-8 p-0"
-                                        onClick={(e) => handlePage(e, 1)}
-                                        disabled={creativePage === 1 || loading || !lastApplied}
-                                    >
-                                        <span className="sr-only">Go to first page</span>
-                                        <ChevronsLeftIcon className="h-4 w-4" />
-                                    </Button>
-                                    <Button
-                                        variant="outline"
-                                        className="h-8 w-8 p-0"
-                                        onClick={(e) => handlePage(e, creativePage - 1)}
-                                        disabled={creativePage === 1 || loading || !lastApplied}
-                                    >
-                                        <span className="sr-only">Go to previous page</span>
-                                        <ChevronLeftIcon className="h-4 w-4" />
-                                    </Button>
-                                    <Button
-                                        variant="outline"
-                                        className="h-8 w-8 p-0"
-                                        onClick={(e) => handlePage(e, creativePage + 1)}
-                                        disabled={creativePage >= totalCreativePages || loading || !lastApplied}
-                                    >
-                                        <span className="sr-only">Go to next page</span>
-                                        <ChevronRightIcon className="h-4 w-4" />
-                                    </Button>
-                                    <Button
-                                        variant="outline"
-                                        className="h-8 w-8 p-0"
-                                        onClick={(e) => handlePage(e, totalCreativePages)}
-                                        disabled={creativePage >= totalCreativePages || loading || !lastApplied}
-                                    >
-                                        <span className="sr-only">Go to last page</span>
-                                        <ChevronsRightIcon className="h-4 w-4" />
-                                    </Button>
+                                    <div className="text-sm">Page {creativePage} of {totalCreativePages}</div>
+
+                                    <div className="flex items-center gap-2">
+                                        <Button
+                                            variant="outline"
+                                            className="h-8 w-8 p-0"
+                                            onClick={(e) => handlePage(e, 1)}
+                                            disabled={creativePage === 1 || loading || !lastApplied}
+                                        >
+                                            <span className="sr-only">Go to first page</span>
+                                            <ChevronsLeftIcon className="h-4 w-4" />
+                                        </Button>
+                                        <Button
+                                            variant="outline"
+                                            className="h-8 w-8 p-0"
+                                            onClick={(e) => handlePage(e, creativePage - 1)}
+                                            disabled={creativePage === 1 || loading || !lastApplied}
+                                        >
+                                            <span className="sr-only">Go to previous page</span>
+                                            <ChevronLeftIcon className="h-4 w-4" />
+                                        </Button>
+                                        <Button
+                                            variant="outline"
+                                            className="h-8 w-8 p-0"
+                                            onClick={(e) => handlePage(e, creativePage + 1)}
+                                            disabled={creativePage >= totalCreativePages || loading || !lastApplied}
+                                        >
+                                            <span className="sr-only">Go to next page</span>
+                                            <ChevronRightIcon className="h-4 w-4" />
+                                        </Button>
+                                        <Button
+                                            variant="outline"
+                                            className="h-8 w-8 p-0"
+                                            onClick={(e) => handlePage(e, totalCreativePages)}
+                                            disabled={creativePage >= totalCreativePages || loading || !lastApplied}
+                                        >
+                                            <span className="sr-only">Go to last page</span>
+                                            <ChevronsRightIcon className="h-4 w-4" />
+                                        </Button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
 
-                    {canCreate && (
-                        <div className="fixed bottom-6 right-6 z-50">
-                            <Button
-                                className="bg-[#2E9D63] hover:bg-[#238C52] text-white shadow-lg px-6 py-5 text-base"
-                                onClick={goToCreationPage}
-                            >
-                                Create
-                            </Button>
-                        </div>
-                    )}
+                        {canCreate && (
+                            <div className="fixed bottom-6 right-6 z-50">
+                                <Button
+                                    className="bg-[#2E9D63] hover:bg-[#238C52] text-white shadow-lg px-6 py-5 text-base"
+                                    onClick={goToCreationPage}
+                                >
+                                    Create
+                                </Button>
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
-        </div >
+        </div>
     );
 };
 

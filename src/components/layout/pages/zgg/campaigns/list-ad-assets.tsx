@@ -62,7 +62,7 @@ interface ListAdAssetsProps {
   isError: boolean;
   onCheckboxChange: (adAssetId: string, checked: boolean) => void;
   onRefresh: () => void;
-  onEditAdAsset: (adAsset: GoogleAdData) => void;
+  onEditAdAsset: (adAsset: GoogleAdData, inputId: string) => void;
 }
 
 export const ListAdAssets = ({
@@ -326,8 +326,8 @@ export const ListAdAssets = ({
   const handleClone = (campaignCode: string) => {
     console.log("handleClone");
   };
-  const handleEdit = (adAsset: GoogleAdData) => {
-    onEditAdAsset(adAsset);
+  const handleEdit = (adAsset: GoogleAdData, inputId: string) => {
+    onEditAdAsset(adAsset, inputId);
   };
 
   // Helper function to find parent ad group for an ad asset
@@ -707,16 +707,21 @@ export const ListAdAssets = ({
                         campaign: parentCampaign,
                         adGroup: parentAdGroup,
                         isEnabled: asset.isEnabled,
+                        inputId: `headline-${asset.asset?.text || asset.asset}`,
+                        assetView: asset,
                       })),
                       ...(adAsset.assets || []).filter((asset: any) => asset.type === "DESCRIPTION").map((asset: any, itemIndex: number) => ({
                         content: asset.asset?.text || asset.asset,
                         type: 'Description',
                         key: `description-${index}-${itemIndex}`,
-                        adAsset: adAsset,
+                        adAsset: adAsset
+                        ,
                         metrics: asset.metrics,
                         campaign: parentCampaign,
                         adGroup: parentAdGroup,
                         isEnabled: asset.isEnabled,
+                        inputId: `description-${asset.asset?.text || asset.asset}`,
+                        assetView: asset,
                       })),
                       ...(adAsset.assets || []).filter((asset: any) => asset.type === "IMAGE").map((asset: any, itemIndex: number) => ({
                         content: asset.asset,
@@ -727,6 +732,8 @@ export const ListAdAssets = ({
                         campaign: parentCampaign,
                         adGroup: parentAdGroup,
                         isEnabled: asset.isEnabled,
+                        inputId: `image-${itemIndex}`,
+                        assetView: asset,
                       })),
                       ...(adAsset.assets || []).filter((asset: any) => asset.type === "YOUTUBE_VIDEO").map((asset: any, itemIndex: number) => ({
                         content: asset.asset,
@@ -737,6 +744,8 @@ export const ListAdAssets = ({
                         campaign: parentCampaign,
                         adGroup: parentAdGroup,
                         isEnabled: asset.isEnabled,
+                        inputId: `video-${itemIndex}`,
+                        assetView: asset,
                       }))
                     ].forEach(item => allContentItems.push(item));
                   });
@@ -840,7 +849,7 @@ export const ListAdAssets = ({
                       return bValue - aValue;
                     }
                   });
-                  console.log("sortedItems", sortedItems);
+                  // console.log("sortedItems", sortedItems);
 
                   return sortedItems.map((row) => {
                     return (
@@ -967,7 +976,7 @@ export const ListAdAssets = ({
                             </DropdownMenuTrigger>
                             <DropdownMenuContent className="w-56">
                               <DropdownMenuGroup>
-                                <DropdownMenuItem onClick={() => handleEdit(row.adAsset)}>
+                                <DropdownMenuItem onClick={() => handleEdit(row.adAsset, row.inputId)}>
                                   <EditIcon />
                                   <span>Edit</span>
                                 </DropdownMenuItem>
@@ -989,11 +998,12 @@ export const ListAdAssets = ({
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <div className="text-xs text-muted-foreground cursor-help">
-                                {formatGoogleStatus(row.adAsset.primaryStatus)}
+                                {row.assetView.reviewStatus == "REVIEWED" && formatGoogleStatus(row.assetView.approvalStatus)}
+                                {row.assetView.reviewStatus != "REVIEWED" && formatGoogleStatus(row.assetView.reviewStatus)}
                               </div>
                             </TooltipTrigger>
                             <TooltipContent>
-                              <p>{formatGoogleStatus(row.adAsset.primaryStatusReasons)}</p>
+                              <p>{row.assetView.reviewStatus == "REVIEWED" ? formatGoogleStatus(row.assetView.policyTopicEntries) : formatGoogleStatus(row.assetView.reviewStatus)}</p>
                             </TooltipContent>
                           </Tooltip>
                         </TableCell>

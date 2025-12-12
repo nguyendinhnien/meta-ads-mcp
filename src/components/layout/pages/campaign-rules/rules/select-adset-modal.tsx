@@ -25,6 +25,7 @@ import { Adset, AdsetFilter, PaginatedResponse, RuleTarget } from "@/lib/types-r
 import { getGameNameByCode } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { useCallback, useEffect, useState } from "react";
+import { useKeysProvider } from "../hooks/use-keys-provider";
 
 interface SelectAdsetModalProps {
     isOpen: boolean;
@@ -58,8 +59,10 @@ export default function SelectAdsetModal({
     } = useApiRule();
 
     const { keys } = useKeys();
-    const games = keys.games || [];
     const user = keys.userInfo || { username: "unknown" };
+    const {
+        filteredGames,
+    } = useKeysProvider();
 
     const [selectedAdsets, setSelectedAdsets] = useState<Adset[]>([]);
     const [currentPage, setCurrentPage] = useState(1);
@@ -90,7 +93,7 @@ export default function SelectAdsetModal({
     const filterOptions: FilterOptions = {
         statusOptions: getEnabledOptions("statusAds"),
         platformOptions: getEnabledOptions("platformsDevice"),
-        gameOptions: games?.map(game => ({
+        gameOptions: filteredGames?.map(game => ({
             value: game.appNameID,
             label: `${game.appNameID} (${game.appName})`
         })) || [],
@@ -357,7 +360,7 @@ export default function SelectAdsetModal({
                                                     }}
                                                 >
                                                     <TableCell>
-                                                        <div className="font-medium">{getGameNameByCode(games, adSet.campaign_app_code)}</div>
+                                                        <div className="font-medium">{getGameNameByCode(filteredGames, adSet.campaign_app_code)}</div>
                                                     </TableCell>
                                                     <TableCell>
                                                         <NameIdCell maxLength={50} name={adSet.campaign_name || ""} id={adSet.campaign_id} />

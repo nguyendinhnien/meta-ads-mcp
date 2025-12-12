@@ -38,6 +38,7 @@ export interface GoogleAdAssetViewData {
   pinnedField: string,
   approvalStatus: string,
   reviewStatus: string,
+  policyTopicEntries: string,
   isEnabled: boolean,
   metrics: GoogleMetricsData | null,
   lastUpdated: string | null,
@@ -68,6 +69,9 @@ export interface GoogleAdData {
   lastUpdated: string | null,
   primaryStatus: string | null,
   primaryStatusReasons: string | null,
+  reviewStatus: string | null,
+  approvalStatus: string | null,
+  policyTopicEntries: string | null,
 }
 
 export interface GoogleAdGroupData {
@@ -209,3 +213,11 @@ export type GoogleMediaTagData = {
   createdAt: string;
   updatedAt: string;
 }
+
+
+export type GoogleCurrencyConstant = {
+  currencyCode: string;
+  currencyName: string;
+  symbol: string;
+  billableUnitMicros: number;
+};

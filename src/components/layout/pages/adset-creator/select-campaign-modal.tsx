@@ -40,6 +40,7 @@ interface SelectCampaignModalProps {
   onClose: () => void;
   initialSelectedIds?: string[];
   gamesFilter?: string[];
+  statusFilter?: string;
 }
 
 export default function SelectCampaignModal({
@@ -48,6 +49,7 @@ export default function SelectCampaignModal({
   onClose,
   initialSelectedIds,
   gamesFilter,
+  statusFilter,
 }: SelectCampaignModalProps) {
   const {
     getTargets,
@@ -99,7 +101,7 @@ export default function SelectCampaignModal({
 
   const initialFilters: Partial<TargetFilters> = {
     game: gamesFilter,
-    status: [""],
+    status: [statusFilter || ""],
     platform: ["AND"],
     hasCbo: false,
   };

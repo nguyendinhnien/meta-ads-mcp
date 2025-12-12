@@ -2,7 +2,7 @@
 
 import DatePickerWithRange from "@/components/custom/date-picker-with-range";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { DateRange } from "react-day-picker";
 import { addDays, format } from "date-fns";
 import { GameSelector } from "@/components/custom/game-selector";
@@ -43,7 +43,6 @@ import { toast } from "sonner";
 import { CampaignDetailModal } from "./CampaignDetailModal";
 import { MultiSelect, MultiSelectOption } from "@/components/ui/multi-select";
 
-import { TagInput } from "@/components/ui/tag-input"
 import { MultipleStringInput } from "@/components/custom/campaign-rules/filter-selector";
 
 // MetricCard component - moved to top to fix declaration order
@@ -203,13 +202,44 @@ export const FormFilter = () => {
     const from_date = params.get("from") ? new Date(params.get("from")!) : defaultFromDate;
     const to_date = params.get("to") ? new Date(params.get("to")!) : new Date();
 
-
     // region useState
     const [date, setDate] = useState<DateRange | undefined>({
         from: filters.date.from, // 90 days ago
         to: filters.date.to, // today
     });
     const [campaignNamesContains, setcampaignNamesContains] = useState<string[]>([])
+
+    const userInfo = keys.userInfo;
+    const workspace = keys.workspace;
+    const userManageGames = userInfo?.permission?.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
+
+    const filteredGames = useMemo(() => {
+        if (
+            Array.isArray(games) &&
+            Array.isArray(workspace?.manageGames) &&
+            Array.isArray(userManageGames)
+        ) {
+            return games.filter(
+                (game: any) =>
+                    workspace.manageGames.includes(game.appNameID) &&
+                    userManageGames.includes(game.appNameID)
+            );
+        }
+        return [];
+    }, [games, workspace?.manageGames, userManageGames]);
+
+    const filteredCountries = useMemo(() => {
+        if (
+            Array.isArray(countries) &&
+            Array.isArray(workspace?.manageCountries)
+        ) {
+            return countries.filter(
+                (country: any) =>
+                    workspace.manageCountries.includes(country.code)
+            );
+        }
+        return [];
+    }, [countries, workspace?.manageCountries]);
 
     const [metricsData, setMetricsData] = useState<MetricsData>({
         current_period: {
@@ -355,6 +385,18 @@ export const FormFilter = () => {
             const fromDate = date?.from ? format(date.from, "yyyy-MM-dd") : format(defaultFromDate, "yyyy-MM-dd");
             const toDate = date?.to ? format(date.to, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
 
+            let adAccountIds: string[] | undefined = undefined;
+            if (typeof window !== 'undefined') {
+                const params = new URLSearchParams(window.location.search);
+                const rawAdAccountId = params.get('adAccountId');
+                if (rawAdAccountId) {
+                    adAccountIds = rawAdAccountId
+                        .split(',')
+                        .map((id) => id.trim())
+                        .filter(Boolean);
+                }
+            }
+
             const response = await getTrackingSummaryApi({
                 startDate: fromDate,
                 endDate: toDate,
@@ -365,6 +407,7 @@ export const FormFilter = () => {
                 country: country === "all" ? undefined : country,
                 deliveryStatus: status === "all" ? undefined : status,
                 campaignNamesContains: campaignNamesContains.length > 0 ? campaignNamesContains : undefined,
+                adAccountIds: adAccountIds,
             });
 
             return response;
@@ -380,6 +423,18 @@ export const FormFilter = () => {
             const fromDate = date?.from ? format(date.from, "yyyy-MM-dd") : format(defaultFromDate, "yyyy-MM-dd");
             const toDate = date?.to ? format(date.to, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
 
+            let adAccountIds: string[] | undefined = undefined;
+            if (typeof window !== 'undefined') {
+                const params = new URLSearchParams(window.location.search);
+                const rawAdAccountId = params.get('adAccountId');
+                if (rawAdAccountId) {
+                    adAccountIds = rawAdAccountId
+                        .split(',')
+                        .map((id) => id.trim())
+                        .filter(Boolean);
+                }
+            }
+
             const response = await getTrackingCampaignsApi({
                 startDate: fromDate,
                 endDate: toDate,
@@ -392,7 +447,8 @@ export const FormFilter = () => {
                 pageSize: limit,
                 sortBy: sortField,
                 sortOrder: sortDirection,
-                entityTypes: selectedEntityTypes
+                entityTypes: selectedEntityTypes,
+                adAccountIds: adAccountIds,
             });
             console.log("Campaigns Response:", response);
 
@@ -542,6 +598,18 @@ export const FormFilter = () => {
                     const fromDate = date?.from ? format(date.from, "yyyy-MM-dd") : format(defaultFromDate, "yyyy-MM-dd");
                     const toDate = date?.to ? format(date.to, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
 
+                    let adAccountIds: string[] | undefined = undefined;
+                    if (typeof window !== 'undefined') {
+                        const params = new URLSearchParams(window.location.search);
+                        const rawAdAccountId = params.get('adAccountId');
+                        if (rawAdAccountId) {
+                            adAccountIds = rawAdAccountId
+                                .split(',')
+                                .map((id) => id.trim())
+                                .filter(Boolean);
+                        }
+                    }
+
                     return await getTrackingCampaignsApi({
                         startDate: fromDate,
                         endDate: toDate,
@@ -554,7 +622,8 @@ export const FormFilter = () => {
                         pageSize: limit,
                         sortBy: sortField,
                         sortOrder: sortDirection,
-                        entityTypes: selectedEntityTypes
+                        entityTypes: selectedEntityTypes,
+                        adAccountIds: adAccountIds,
                     });
                 };
 
@@ -598,6 +667,18 @@ export const FormFilter = () => {
                     const fromDate = date?.from ? format(date.from, "yyyy-MM-dd") : format(defaultFromDate, "yyyy-MM-dd");
                     const toDate = date?.to ? format(date.to, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
 
+                    let adAccountIds: string[] | undefined = undefined;
+                    if (typeof window !== 'undefined') {
+                        const params = new URLSearchParams(window.location.search);
+                        const rawAdAccountId = params.get('adAccountId');
+                        if (rawAdAccountId) {
+                            adAccountIds = rawAdAccountId
+                                .split(',')
+                                .map((id) => id.trim())
+                                .filter(Boolean);
+                        }
+                    }
+
                     return await getTrackingCampaignsApi({
                         startDate: fromDate,
                         endDate: toDate,
@@ -610,7 +691,8 @@ export const FormFilter = () => {
                         pageSize: newLimit,
                         sortBy: sortField,
                         sortOrder: sortDirection,
-                        entityTypes: selectedEntityTypes
+                        entityTypes: selectedEntityTypes,
+                        adAccountIds: adAccountIds,
                     });
                 };
 
@@ -687,23 +769,23 @@ export const FormFilter = () => {
                 <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
                     <div className="flex flex-wrap gap-4">
                         <div className="flex flex-col min-w-[240px]">
-                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200     pb-[4px]">
                                 Time frame
                             </label>
-                            <DatePickerWithRange dateDefault={date} handleDate={handleDate} />
+                            <DatePickerWithRange dateDefault={date} handleDate={handleDate} className="h-full" />
                         </div>
                         <div className="flex flex-col">
-                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200     pb-[4px]">
                                 Game
                             </label>
-                            <GameSelector games={games} handleChangeGame={handleChangeGame} defaultGameId={gameId} />
+                            <GameSelector games={filteredGames} handleChangeGame={handleChangeGame} defaultGameId={gameId} />
                         </div>
                         <div className="flex flex-col min-w-[100px] md:max-w-[150px] lg:max-w-[300px]">
-                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200     pb-[4px]">
                                 Platform
                             </label>
                             <Select value={platform} onValueChange={setPlatform}>
-                                <SelectTrigger className="dark:bg-input/40 dark:border-input">
+                                <SelectTrigger className="dark:bg-input/40 dark:border-input h-full">
                                     <SelectValue placeholder="Select platform" />
                                 </SelectTrigger>
                                 <SelectContent className="dark:bg-background dark:border-input">
@@ -714,11 +796,11 @@ export const FormFilter = () => {
                             </Select>
                         </div>
                         <div className="flex flex-col min-w-[100px] md:max-w-[150px]">
-                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200     pb-[4px]">
                                 Delivery Status
                             </label>
                             <Select value={status} onValueChange={setStatus}>
-                                <SelectTrigger className="dark:bg-input/40 dark:border-input">
+                                <SelectTrigger className="dark:bg-input/40 dark:border-input h-full">
                                     <SelectValue placeholder="Select status" />
                                 </SelectTrigger>
                                 <SelectContent className="dark:bg-background dark:border-input">
@@ -729,11 +811,11 @@ export const FormFilter = () => {
                             </Select>
                         </div>
                         <div className="flex flex-col">
-                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200     pb-[4px]">
                                 Country
                             </label>
                             <CountrySelector
-                                countries={countries}
+                                countries={filteredCountries}
                                 handleChangeCountry={handleChangeCountry}
                                 defaultCountry={country}
                             />
@@ -746,8 +828,8 @@ export const FormFilter = () => {
                                 onChange={(value) => setcampaignNamesContains(value as string[])}
                             />
                         </div>
-                        <div className="flex flex-col min-w-[180px] md:max-w-[320px]">
-                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                        <div className="flex flex-col min-w-[180px] md:max-w-[320px] h-full">
+                            <label className="text-sm font-medium text-gray-700 dark:text-gray-200 pb-[5px]">
                                 Group by
                             </label>
                             <MultiSelect
@@ -756,11 +838,11 @@ export const FormFilter = () => {
                                 onChange={setSelectedEntityTypes}
                                 placeholder="Select entity types..."
                                 searchPlaceholder="Search entity types..."
-                                className="w-full"
+                                className="w-full h-full"
                             />
                         </div>
                         <div className="flex flex-col min-w-[120px] items-center justify-end">
-                            <Button onClick={handleFilter} className="mt-auto h-10 font-bold">Apply</Button>
+                            <Button onClick={handleFilter} className="h-10 font-bold">Apply</Button>
                         </div>
                     </div>
                 </div>
@@ -769,8 +851,8 @@ export const FormFilter = () => {
                 <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
                     <div className="flex flex-col lg:flex-row gap-4">
                         {/* Metrics Cards - Full width on small screens, half width on large screens */}
-                        <div className="w-full lg:w-1/2">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div className="w-full lg:w-1/3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4">
                                 <MetricCard
                                     title="Total Spend"
                                     value={metricsData.metrics.spend.value}
@@ -845,7 +927,7 @@ export const FormFilter = () => {
                         </div>
 
                         {/* Campaign Performance Table Section - Full width on small screens, half width on large screens */}
-                        <div className="w-full lg:w-1/2">
+                        <div className="w-full lg:w-2/3">
                             <div className="light:bg-white relative w-full rounded-xl shadow-md border dark:border-input border-gray-100">
                                 <div className="flex justify-between items-center p-4 border-b rounded-t-md">
                                     <h3 className="text-lg font-semibold text-gray-700 dark:text-gray-200">Campaign Performance</h3>

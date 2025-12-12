@@ -353,10 +353,11 @@ export async function syncGGVideoApi({ workspaceCode, adAccountId, videoId }: { 
   }
 }
 
-export async function updateGGCampaignApi(workspaceCode: string, data: { [key: string]: GoogleCampaignData[] | any[] }) {
+export async function updateGGCampaignApi(workspaceCode: string, adAccountId: string, data: { [key: string]: GoogleCampaignData[] | any[] }) {
   const url = generateBaseApiUrl() + `/v1/gg/campaigns`;
   const fields: any = {};
   fields.workspace_code = workspaceCode;
+  fields.ad_account_id = adAccountId;
   fields.payload = convertKeysToSnakeCase(data);
   console.log(fields);
   try {
@@ -373,10 +374,11 @@ export async function updateGGCampaignApi(workspaceCode: string, data: { [key: s
   }
 }
 
-export async function createGGCampaignApi(workspaceCode: string, data: { [key: string]: GoogleCampaignData[] }) {
+export async function createGGCampaignApi(workspaceCode: string, adAccountId: string, data: { [key: string]: GoogleCampaignData[] }) {
   const url = generateBaseApiUrl() + `/v1/gg/campaigns`;
   const fields: any = {};
   fields.workspace_code = workspaceCode;
+  fields.ad_account_id = adAccountId;
   fields.payload = convertKeysToSnakeCase(data);
   console.log(fields);
   try {
@@ -597,6 +599,37 @@ export async function generateContentApi({
     return data;
   } catch (error) {
     console.error("generateContentApi Error:", error);
+    throw error;
+  }
+}
+
+export async function translateContentApi({
+  workspaceCode,
+  adAccountId,
+  content,
+  language,
+}: {
+  workspaceCode: string;
+  adAccountId?: string;
+  content: string;
+  language: string;
+}) {
+  const url = generateBaseApiUrl() + `/v1/gg/assets/text-translation`;
+  const fields = {
+    workspace_code: workspaceCode,
+    ad_account_id: adAccountId,
+    content,
+    language,
+  };
+  const query = qs.stringify(fields);
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: { "Content-Type": "application/json" },
+    });
+    const data = response.data;
+    return data;
+  } catch (error) {
+    console.error("translateContentApi Error:", error);
     throw error;
   }
 }

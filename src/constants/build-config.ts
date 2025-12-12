@@ -1,4 +1,4 @@
-export const BuildVersionConst = "1.5";
+export const BuildVersionConst = "1.6";
 
 type FeatureFlags = {
   approvalWorkflowDetail: boolean;
@@ -12,6 +12,7 @@ type FeatureFlags = {
   onOffAdset: boolean;
   advantageCreative: boolean;
   aiAnalysisCampaign: boolean;
+  creatorMachine: boolean;
 };
 
 type BuildVersion = string;
@@ -28,6 +29,7 @@ const defaultFeatures: FeatureFlags = {
   onOffAdset: true,
   advantageCreative: true,
   aiAnalysisCampaign: false,
+  creatorMachine: false,
 };
 
 export const FeaturesBuildConst: Record<BuildVersion, FeatureFlags> = {
@@ -54,6 +56,15 @@ export const FeaturesBuildConst: Record<BuildVersion, FeatureFlags> = {
   "1.5": {
     ...defaultFeatures,
     aiAnalysisCampaign: true,
+  },
+  "1.6": {
+    ...defaultFeatures,
+    aiAnalysisCampaign: true,
+  },
+  "1.7": {
+    ...defaultFeatures,
+    aiAnalysisCampaign: true,
+    creatorMachine: true,
   },
 };
 

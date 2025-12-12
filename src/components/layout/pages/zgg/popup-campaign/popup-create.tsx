@@ -50,12 +50,16 @@ export const PopupCampaign = ({
   refreshCampaignList,
   currentCampaign,
   currentEditAdGroup,
+  currentEditInputId,
+  onEditInputIdComplete,
 }: {
   open: boolean,
   setOpen: (open: boolean) => void;
   refreshCampaignList: () => void;
   currentCampaign: GoogleCampaignData | undefined;
   currentEditAdGroup?: GoogleAdGroupData | undefined;
+  currentEditInputId?: string | undefined;
+  onEditInputIdComplete?: () => void;
 }) => {
 
   const router = useRouter();
@@ -102,7 +106,7 @@ export const PopupCampaign = ({
   const [languagePositives, setLanguagePositives] = useState<string[]>([]);
   const [languageNegatives, setLanguageNegatives] = useState<string[]>([]);
   const [listAdGroupsInfo, setListAdGroupsInfo] = useState<GoogleAdGroupData[]>([]);
-
+  const [editInputId, setEditInputId] = useState<string | undefined>(undefined);
   // State for ListAdGroupsInfo component
   const [newGroupId, setNewGroupId] = useState(-1);
   const [adGroupIndex, setAdGroupIndex] = useState("0");
@@ -282,7 +286,7 @@ export const PopupCampaign = ({
       }
     }));
 
-    const responseData = await updateGGCampaign(workspaceCode, {
+    const responseData = await updateGGCampaign(workspaceCode, adAccountId, {
       [adAccountId]: [{
         id: currentCampaign.id,
         name: generalInfo.fullCampaignName,
@@ -568,6 +572,8 @@ export const PopupCampaign = ({
                     adAccountId={adAccountId}
                     onImageDataUpdate={setLibraryImages}
                     onVideoDataUpdate={setLibraryVideos}
+                    currentEditInputId={currentEditInputId}
+                    onEditInputIdComplete={onEditInputIdComplete}
                   />
                 </TabsContent>
               </div>
