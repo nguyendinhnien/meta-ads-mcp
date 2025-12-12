@@ -497,6 +497,45 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
           </SidebarMenuItem>
         </Collapsible>}
 
+        <Collapsible asChild
+          open={openTabs.includes(TABS.BUDGET_REPORT)}
+          onOpenChange={() => handleOpenTab(TABS.BUDGET_REPORT)}
+          className="group/collapsible">
+          <SidebarMenuItem>
+            <CollapsibleTrigger asChild>
+              <SidebarMenuButton tooltip="Budget Report">
+                <Settings2Icon />
+                <span>Budget Report</span>
+                <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+              </SidebarMenuButton>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <SidebarMenuSub>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/budget-report/budget-projection")}>
+                    <Link
+                      href={`/budget-report/budget-projection?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Budget Projection</span>
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/budget-report/run-rate-analysis")}>
+                    <Link
+                      href={`/budget-report/run-rate-analysis?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Run Rate Analysis</span>
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              </SidebarMenuSub>
+            </CollapsibleContent>
+          </SidebarMenuItem>
+        </Collapsible>
+
         {FeaturesConst.creatorMachine && <Collapsible
           asChild
           open={openTabs.includes(TABS.MACHINE)}
