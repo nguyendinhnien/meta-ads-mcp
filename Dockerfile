@@ -6,8 +6,9 @@ COPY ./ /app
 ENV NEXT_TELEMETRY_DISABLED=1
 
 RUN npm install --force \
-    && npm run build-qc
+    && npm run build-production
 
-FROM zcr.zingplay.com/d/nginx:alpine
+FROM nginx:alpine
 WORKDIR /zps/the-creator
 COPY --from=builder /app/out .
+
