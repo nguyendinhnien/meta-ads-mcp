@@ -13,7 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { CheckIcon, EditIcon, InfoIcon, PlusIcon, XIcon } from "lucide-react";
+import { CheckIcon, EditIcon, InfoIcon, PlusIcon, TrashIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -21,6 +21,7 @@ import {
   calculateStickyLeft,
   formatCellValue,
   formatPageCurrency,
+  formatPagePercentage,
   getColumnClasses,
   getColumnGroups,
   getReportIdentifier,
@@ -45,6 +46,7 @@ interface BudgetTableProps {
   onCreateReport?: (data: CreateOrUpdateReportRequest) => Promise<void>;
   onShowHistory?: (identifier: ReportIdentifier) => void;
   isApproveL2: boolean;
+  onDeleteReport?: (identifier: ReportIdentifier) => void;
 }
 
 export function BudgetTable({
@@ -61,6 +63,7 @@ export function BudgetTable({
   onCreateReport,
   onShowHistory,
   isApproveL2,
+  onDeleteReport,
 }: BudgetTableProps) {
 
   // Calculate dynamic column groups once based on metadata
@@ -95,12 +98,16 @@ export function BudgetTable({
     const totalValues: Record<string, number> = {
       gross_rev: 0,
       net_rev: 0,
+      total_mkt: 0,
+      profit: 0,
     };
 
-    // Sum gross_rev and net_rev
+    // Sum gross_rev, net_rev, total_mkt, and profit
     data.forEach(row => {
       totalValues.gross_rev += row.gross_rev || 0;
       totalValues.net_rev += row.net_rev || 0;
+      totalValues.total_mkt += row.total_mkt || 0;
+      totalValues.profit += row.profit || 0;
     });
 
     // Sum all mkt fields dynamically (exclude "other" portal rows)
@@ -116,11 +123,20 @@ export function BudgetTable({
       }
     });
 
+    // Calculate mkt_net_rev_ratio for totals
+    const mkt_net_rev_ratio = totalValues.net_rev > 0
+      ? totalValues.total_mkt / totalValues.net_rev
+      : 0;
+
     // Merge mkt totals into main totals object
     return {
       ...totalValues,
       mkt: mktTotals,
-    } as Record<string, number | Record<string, number>> & { mkt: Record<string, number> };
+      mkt_net_rev_ratio,
+    } as Record<string, number | Record<string, number>> & {
+      mkt: Record<string, number>;
+      mkt_net_rev_ratio: number;
+    };
   }, [data]);
 
   const handleEditClick = (row: ReportResponse) => {
@@ -173,9 +189,9 @@ export function BudgetTable({
       // For "other" portal, don't send mkt fields
       const dataToSend = row.portal === "other"
         ? {
-            gross_rev: updatedData.gross_rev,
-            net_rev: updatedData.net_rev,
-          }
+          gross_rev: updatedData.gross_rev,
+          net_rev: updatedData.net_rev,
+        }
         : updatedData;
 
       await onCreateReportChange(
@@ -396,6 +412,7 @@ export function BudgetTable({
             const isEditing = editingRowIds.has(rowId);
             const isSelected = selectedRows.has(rowId);
             const isPending = row.status === "pending";
+            const isOtherRow = createFormData.portal === "other";
 
             return (
               <TableRow
@@ -551,15 +568,17 @@ export function BudgetTable({
                             )}
 
                             {/* Edit button */}
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-8 w-8 p-0"
-                              title="Edit report"
-                              onClick={() => handleEditClick(row)}
-                            >
-                              <EditIcon className="h-4 w-4 text-muted-foreground" />
-                            </Button>
+                            {(isApproveL2 || !isOtherRow) && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0"
+                                title="Edit report"
+                                onClick={() => handleEditClick(row)}
+                              >
+                                <EditIcon className="h-4 w-4 text-muted-foreground" />
+                              </Button>
+                            )}
 
                             {/* Info button (hidden in edit mode) */}
                             <Button
@@ -571,6 +590,21 @@ export function BudgetTable({
                             >
                               <InfoIcon className="h-4 w-4 text-muted-foreground" />
                             </Button>
+
+
+
+                            {/* Delete button - visible for approverL2 for ALL statuses */}
+                            {isApproveL2 && onDeleteReport && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0 hover:bg-red-100 dark:hover:bg-red-900"
+                                title="Delete report"
+                                onClick={() => onDeleteReport(getReportIdentifier(row))}
+                              >
+                                <TrashIcon className="h-4 w-4 text-red-600 dark:text-red-400" />
+                              </Button>
+                            )}
                           </>
                         )}
                       </div>
@@ -675,7 +709,7 @@ export function BudgetTable({
               }
 
               // Disable mkt field inputs for "other" portal
-              const isDisabled = createFormData.portal === "other" && column.key.startsWith('mkt.');
+              const isOtherRowDisabled = createFormData.portal === "other" && column.key.startsWith('mkt.');
 
               return (
                 <TableCell
@@ -685,7 +719,7 @@ export function BudgetTable({
                     getColumnClasses(dynamicColumnGroups.data.color, false)
                   )}
                 >
-                  {isDisabled ? (
+                  {isOtherRowDisabled ? (
                     <div className="h-8 flex items-center text-muted-foreground">-</div>
                   ) : (
                     <Input
@@ -781,12 +815,35 @@ export function BudgetTable({
               );
             })}
 
-            {/* Calculated columns: show dash */}
-            {dynamicColumnGroups.calculated.columns.map((column) => (
-              <TableCell key={column.key} className={getColumnClasses(dynamicColumnGroups.calculated.color, false)}>
-                -
-              </TableCell>
-            ))}
+            {/* Calculated columns: show calculated totals */}
+            {dynamicColumnGroups.calculated.columns.map((column) => {
+              let displayValue: string = "-";
+
+              // Calculate total values for specific columns
+              if (column.key === "total_mkt") {
+                const totalMktValue = typeof totals.total_mkt === "number" ? totals.total_mkt : 0;
+                displayValue = formatPageCurrency(totalMktValue);
+              } else if (column.key === "profit") {
+                const profitValue = typeof totals.profit === "number" ? totals.profit : 0;
+                displayValue = formatPageCurrency(profitValue);
+              } else if (column.key === "mkt_net_rev_ratio") {
+                const ratioValue = typeof totals.mkt_net_rev_ratio === "number" ? totals.mkt_net_rev_ratio : 0;
+                displayValue = ratioValue ? formatPagePercentage(ratioValue) : "-";
+              }
+              // pct_diff_last_month and status remain as dash
+
+              return (
+                <TableCell
+                  key={column.key}
+                  className={cn(
+                    getColumnClasses(dynamicColumnGroups.calculated.color, false),
+                    "font-bold"
+                  )}
+                >
+                  {displayValue}
+                </TableCell>
+              );
+            })}
 
             {/* Action column: empty cell if visible */}
             {groupBy.length === 0 && (
