@@ -32,6 +32,7 @@ import type { BudgetMetadata, CreateOrUpdateReportRequest, ReportIdentifier, Rep
 interface BudgetTableProps {
   data: ReportResponse[];
   metadata: BudgetMetadata;
+  currentMonth: string;
   groupBy?: string[];
   selectedRows?: Set<string>;
   onRowToggle?: (identifier: ReportResponse) => void;
@@ -42,7 +43,6 @@ interface BudgetTableProps {
   ) => Promise<void>;
   onApproveChanges?: (identifiers: ReportIdentifier[]) => Promise<void>;
   onDecideChanges?: (identifiers: ReportIdentifier[]) => Promise<void>;
-  currentMonth?: string;
   onCreateReport?: (data: CreateOrUpdateReportRequest) => Promise<void>;
   onShowHistory?: (identifier: ReportIdentifier) => void;
   isApproveL2: boolean;
@@ -68,8 +68,8 @@ export function BudgetTable({
 
   // Calculate dynamic column groups once based on metadata
   const dynamicColumnGroups = useMemo(
-    () => getColumnGroups(metadata),
-    [metadata]
+    () => getColumnGroups(metadata, currentMonth),
+    [currentMonth, metadata]
   );
 
   // Track inline editing state
@@ -412,7 +412,7 @@ export function BudgetTable({
             const isEditing = editingRowIds.has(rowId);
             const isSelected = selectedRows.has(rowId);
             const isPending = row.status === "pending";
-            const isOtherRow = createFormData.portal === "other";
+            const isOtherRow = row.portal === "other";
 
             return (
               <TableRow

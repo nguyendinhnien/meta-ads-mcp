@@ -161,10 +161,16 @@ export const useApiBudgetReport = () => {
    * @param action - 'create' to add the field, 'delete' to remove the field
    */
   const updateMktField = useCallback(
-    async (fieldKey: string, displayName: string, action: "create" | "delete") => {
+    async (
+      fieldKey: string,
+      displayName: string,
+      report_month: string,
+      action: "create" | "delete",
+    ) => {
       const payload = {
         field_key: fieldKey,
         display_name: displayName,
+        report_month: report_month,
         action: action,
       };
       const response = await axiosInstance.post(
@@ -181,7 +187,7 @@ export const useApiBudgetReport = () => {
    * @param params - Report identifier (portal, platform, report_month - NO version)
    */
   const deleteReport = useCallback(
-    async (params: Omit<ReportIdentifier, 'version'>): Promise<void> => {
+    async (params: Omit<ReportIdentifier, "version">): Promise<void> => {
       const queryParams = {
         portal: params.portal,
         platform: params.platform,

@@ -1,4 +1,4 @@
-import { cn, formatCurrency } from "@/lib/utils";
+import { capitalizeFirstLetter, cn, formatCurrency } from "@/lib/utils";
 import type { BudgetMetadata, ReportIdentifier, ReportResponse } from "./budget-projection-types";
 
 // Column group configuration
@@ -40,20 +40,20 @@ export function buildMktColumns(mktFields: Record<string, string>) {
 }
 
 // Build complete data columns (static + dynamic)
-export function buildDataColumns(metadata: BudgetMetadata) {
+export function buildDataColumns(metadata: BudgetMetadata, currentMonth: string) {
   return [
     ...STATIC_DATA_COLUMNS,
-    ...buildMktColumns(metadata.mkt_fields),
+    ...buildMktColumns(metadata.mkt_fields[currentMonth]),
   ];
 }
 
 // Get complete column groups with dynamic data columns
-export function getColumnGroups(metadata: BudgetMetadata): Record<string, ColumnGroup> {
+export function getColumnGroups(metadata: BudgetMetadata, currentMonth: string): Record<string, ColumnGroup> {
   return {
     ...COLUMN_GROUPS,
     data: {
       ...COLUMN_GROUPS.data,
-      columns: buildDataColumns(metadata),
+      columns: buildDataColumns(metadata, currentMonth),
     },
   };
 }
@@ -129,7 +129,7 @@ export const BG_COLOR_CLASSES = {
 export const getRowId = (row: ReportResponse): string => {
   // New identifier format: portal-platform-month-version
   // Portal format: {country}_{gamegroup} (country and game_group are encoded in portal)
-  return `${row.portal}-${row.platform}-${row.report_month}-${row.version}`;
+  return `${row.portal}-${row.platform}-${row.country}-${row.game_group}-${row.report_month}-${row.version}`;
 };
 
 // Helper to extract report identifier from report response
@@ -196,6 +196,10 @@ export const formatCellValue = (row: ReportResponse, column: any) => {
     value = row.mkt?.[mktKey];
   } else {
     value = row[column.key as keyof ReportResponse];
+  }
+
+  if (column.key === "game_group") {
+    value = capitalizeFirstLetter(value as string);
   }
 
   switch (column.format) {

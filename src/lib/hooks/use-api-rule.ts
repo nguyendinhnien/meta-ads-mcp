@@ -1,3 +1,4 @@
+import axiosInstance from "@/lib/axios-instance";
 import {
   ActionRequestStatusResponse,
   Ad,
@@ -33,10 +34,9 @@ import {
   RuleTrigger,
   TargetHasActionPendingData,
 } from "@/lib/types-rule";
-import { getEnabledOptionsKey } from "../campaign-rules";
 import { generateBaseOptimizerUrl } from "@/lib/utils";
-import axiosInstance from "@/lib/axios-instance";
 import { useCallback, useMemo } from "react";
+import { getEnabledOptionsKey } from "../campaign-rules";
 
 export const useApiRule = () => {
   const getRulesV2 = useCallback(

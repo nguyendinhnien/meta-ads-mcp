@@ -15,10 +15,11 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useApiBudgetReport } from "../hooks/use-api-budget-report";
-import { formatPageCurrency, formatPagePercentage } from "./budget-table.extensions";
 import { BudgetMetadata, ReportIdentifier, ReportResponse } from "./budget-projection-types";
+import { formatVersion, getMktFieldsForMonth } from "./budget-projection-utils";
+import { formatPageCurrency, formatPagePercentage } from "./budget-table.extensions";
 
 interface BudgetApprovedDialogProps {
     open: boolean;
@@ -36,6 +37,12 @@ export function BudgetApprovedDialog({
     const { getApprovedHistory } = useApiBudgetReport();
     const [historyData, setHistoryData] = useState<ReportResponse[]>([]);
     const [loading, setLoading] = useState(false);
+
+    // Extract month from reportIdentifier and get corresponding fields
+    const monthSpecificFields = useMemo(() => {
+        if (!reportIdentifier?.report_month) return {};
+        return getMktFieldsForMonth(metadata, reportIdentifier.report_month);
+    }, [metadata, reportIdentifier?.report_month]);
 
     useEffect(() => {
         if (open && reportIdentifier) {
@@ -98,7 +105,7 @@ export function BudgetApprovedDialog({
                                     <TableHead>Gross Rev (VND)</TableHead>
                                     <TableHead>Net Rev (VND)</TableHead>
                                     {/* Dynamic Marketing Fields */}
-                                    {Object.entries(metadata.mkt_fields).map(([key, label]) => (
+                                    {Object.entries(monthSpecificFields).map(([key, label]) => (
                                         <TableHead key={key}>{label} (VND)</TableHead>
                                     ))}
                                     <TableHead>Total MKT (VND)</TableHead>
@@ -122,7 +129,7 @@ export function BudgetApprovedDialog({
                                     return (
                                         <TableRow key={report.version}>
                                             <TableCell>
-                                                <div className="font-medium">{report.version}</div>
+                                                <div className="font-medium">{formatVersion(report.version)}</div>
                                                 {/* Date is not in ReportResponse, assuming it might be added later or we just show version */}
                                                 {/* <div className="text-xs text-muted-foreground">{format(new Date(), "MM/dd/yyyy")}</div> */}
                                             </TableCell>
@@ -134,7 +141,7 @@ export function BudgetApprovedDialog({
                                             </TableCell>
 
                                             {/* Dynamic Marketing Fields */}
-                                            {Object.keys(metadata.mkt_fields).map((key) => {
+                                            {Object.keys(monthSpecificFields).map((key) => {
                                                 const val = report.mkt?.[key] || 0;
                                                 const prevVal = prevReport?.mkt?.[key];
                                                 const changed = isChanged(val, prevVal);

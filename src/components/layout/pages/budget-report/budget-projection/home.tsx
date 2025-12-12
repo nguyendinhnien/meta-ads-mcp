@@ -1,5 +1,7 @@
 "use client";
 
+import ConfirmAlert from "@/components/custom/confirm-alert";
+import InputDialog from "@/components/custom/input-dialog";
 import { Button } from "@/components/ui/button";
 import { capitalizeFirstLetter } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
@@ -8,14 +10,13 @@ import { CheckIcon, CopyIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon, XIcon 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { BUDGET_REPORT_MANAGER_WORKSPACE_CODE, BUDGET_REPORT_PROJECTION_ROLE } from "../budget-report-constants";
-import ConfirmAlert from "@/components/custom/confirm-alert";
-import InputDialog from "@/components/custom/input-dialog";
 import { BudgetFilterGroup, BudgetFilterOptions, BudgetFilterState, BudgetFilterType, createDefaultFilters } from "../components/budget-filter";
 import { useApiBudgetReport, type BudgetReportFilter } from "../hooks/use-api-budget-report";
 import { BudgetApprovedDialog } from "./budget-history-table";
+import type { BudgetMetadata, CreateOrUpdateReportRequest, ReportIdentifier, ReportResponse } from "./budget-projection-types";
+import { canManageFieldsForMonth, formatVersion, getMktFieldsForMonth } from "./budget-projection-utils";
 import { BudgetTable } from "./budget-table";
 import { getReportIdentifier, getRowId } from "./budget-table.extensions";
-import type { BudgetMetadata, CreateOrUpdateReportRequest, ReportIdentifier, ReportResponse } from "./budget-projection-types";
 
 function convertGroupBy(filters: BudgetFilterState): string[] {
   return filters.groupBy || [];
@@ -42,6 +43,7 @@ interface FieldDiff {
 const compareSelectedFields = (
   reportA: Partial<ReportResponse>,
   reportB: Partial<ReportResponse>,
+  report_month: string,
   metadata: BudgetMetadata
 ): FieldDiff[] => {
   const diffs: FieldDiff[] = [];
@@ -59,7 +61,7 @@ const compareSelectedFields = (
   });
 
   // Compare mkt fields dynamically
-  Object.keys(metadata.mkt_fields).forEach((mktKey) => {
+  Object.keys(metadata.mkt_fields[report_month]).forEach((mktKey) => {
     const valA = reportA.mkt?.[mktKey] ?? 0;
     const valB = reportB.mkt?.[mktKey] ?? 0;
     diffs.push({
@@ -88,6 +90,7 @@ export function BudgetProjectionSection() {
 
   // Permission check: Only approverL2 can access this page
   const userInfo = keys?.userInfo;
+  // const allCountries = keys?.countries ?? [];
   const role = userInfo?.workspaces?.find((w) => w.workspaceCode === BUDGET_REPORT_MANAGER_WORKSPACE_CODE)?.role ?? "";
   const hasPermission = BUDGET_REPORT_PROJECTION_ROLE.includes(role);
   const isApproveL2 = role === "approverL2";
@@ -126,6 +129,12 @@ export function BudgetProjectionSection() {
   // State for new reusable filter component
   const [filters, setFilters] = useState<BudgetFilterState>(createDefaultFilters);
 
+  // Get mkt_fields for the applied filter month
+  const currentMktFields = useMemo(() =>
+    getMktFieldsForMonth(metadata, filters.month),
+    [metadata, filters.month]
+  );
+
   // Handle filter changes
   // Extract fetchData as a standalone callback
   const fetchData = useCallback(async () => {
@@ -143,11 +152,18 @@ export function BudgetProjectionSection() {
 
       // Sort by portal then platform
       const sortedResponse = response.sort((a, b) => {
+        // Ensure "other" portal always comes last
+        if (a.portal === "other" || a.platform === "other" || a.country === "other" || a.game_group === "other") return 1;
+        if (b.portal === "other" || b.platform === "other" || b.country === "other" || b.game_group === "other") return -1;
+
         if (a.portal !== b.portal) {
-          // Ensure "other" portal always comes last
-          if (a.portal === "other") return 1;
-          if (b.portal === "other") return -1;
           return a.portal.localeCompare(b.portal);
+        }
+        if (a.country !== b.country) {
+          return a.country.localeCompare(b.country);
+        }
+        if (a.game_group !== b.game_group) {
+          return a.game_group.localeCompare(b.game_group);
         }
         return a.platform.localeCompare(b.platform);
       });
@@ -203,6 +219,8 @@ export function BudgetProjectionSection() {
     return options.reverse(); // Most recent first
   }, []);
 
+
+
   // Compute versionOptions based on selected month
   const versionOptions = useMemo(() => {
     const currentMonth = format(new Date(), 'yyyy-MM');
@@ -214,9 +232,20 @@ export function BudgetProjectionSection() {
       const metadataVersionOptions = (metadata?.versions || [])
         .map((version: string) => ({
           value: version,
-          label: version
+          label: formatVersion(version)
         }))
-        .sort((a, b) => -a.label.localeCompare(b.label));
+        .sort((a, b) => {
+          // Parse version format: yyyymmdd.x
+          const [dateA, numA] = a.value.split('.');
+          const [dateB, numB] = b.value.split('.');
+
+          // Compare dates first
+          const dateCompare = dateB.localeCompare(dateA);
+          if (dateCompare !== 0) return dateCompare;
+
+          // If dates are equal, compare numeric suffixes as numbers
+          return (parseInt(numB) || 0) - (parseInt(numA) || 0);
+        });
 
       return [latestOption, ...metadataVersionOptions];
     } else {
@@ -236,6 +265,15 @@ export function BudgetProjectionSection() {
       value: country,
       label: country
     })),
+    // countryOptions: metadata?.countries.map((country: string) => {
+    //   const countryObj = allCountries.find((c) => c.code.toLowerCase() === country.toLowerCase());
+    //   return {
+    //     value: country,
+    //     label: (countryObj)
+    //       ? `${countryObj.code.toUpperCase()} - ${countryObj.name}`
+    //       : country
+    //   };
+    // }),
     platformOptions: [
       { value: "IOS", label: "iOS" },
       { value: "AND", label: "Android" },
@@ -299,7 +337,7 @@ export function BudgetProjectionSection() {
       }
 
       // Check if any values have actually changed
-      const comparison = compareSelectedFields(originalReport, updatedData, metadata);
+      const comparison = compareSelectedFields(originalReport, updatedData, identifier.report_month, metadata);
       const hasChanges = comparison.some(diff => diff.delta !== 0);
 
       if (!hasChanges) {
@@ -329,6 +367,13 @@ export function BudgetProjectionSection() {
           report.version === identifier.version;
         return matchesReport ? updatedReport : report;
       }));
+
+      // Add metadata versions list (ensure no duplicates)
+      setMetadata(prev => ({
+        ...prev,
+        versions: Array.from(new Set([...prev.versions, updatedReport.version]))
+      }));
+
     } catch (error: any) {
       toast.error("Edit report failed for: " + error?.detail);
     }
@@ -502,7 +547,8 @@ export function BudgetProjectionSection() {
     setMktFieldNameDialogOpen(false);
     setLoading(true);
     try {
-      await updateMktField(pendingMktFieldKey, name, "create");
+      const report_month = filters.month;
+      await updateMktField(pendingMktFieldKey, name, report_month, "create");
       await fetchMetadata();
       toast.success(`Marketing Field '${name}' created successfully!`);
       setPendingMktFieldKey("");
@@ -512,21 +558,21 @@ export function BudgetProjectionSection() {
     } finally {
       setLoading(false);
     }
-  }, [fetchMetadata, updateMktField, pendingMktFieldKey]);
+  }, [filters.month, updateMktField, pendingMktFieldKey, fetchMetadata]);
 
   // Handler for deleting an MKT field - step 1: prompt for field name
   const handleDeleteMktField = useCallback(() => {
-    const currentFields = Object.keys(metadata.mkt_fields);
+    const currentFields = Object.keys(currentMktFields);
     if (currentFields.length === 0) {
       toast.warning("No marketing fields to delete.");
       return;
     }
     setDeleteMktFieldDialogOpen(true);
-  }, [metadata.mkt_fields]);
+  }, [currentMktFields]);
 
   // Handle mkt field delete input confirmation
   const handleMktFieldDeleteInput = useCallback((fieldName: string) => {
-    const currentFields = Object.keys(metadata.mkt_fields);
+    const currentFields = Object.keys(currentMktFields);
     if (!currentFields.includes(fieldName)) {
       toast.warning(`Field '${fieldName}' not found.`);
       return;
@@ -534,13 +580,14 @@ export function BudgetProjectionSection() {
     setMktFieldToDelete(fieldName);
     setDeleteMktFieldDialogOpen(false);
     setMktFieldDeleteConfirmOpen(true);
-  }, [metadata.mkt_fields]);
+  }, [currentMktFields]);
 
   // Handle mkt field delete confirmation
   const handleMktFieldDeleteConfirm = useCallback(async () => {
     setLoading(true);
     try {
-      await updateMktField(mktFieldToDelete, "", "delete");
+      const report_month = filters.month;
+      await updateMktField(mktFieldToDelete, "", report_month, "delete");
       await fetchMetadata();
       toast.success(`Marketing Field '${mktFieldToDelete}' deleted successfully!`);
       setMktFieldToDelete("");
@@ -550,7 +597,7 @@ export function BudgetProjectionSection() {
     } finally {
       setLoading(false);
     }
-  }, [updateMktField, fetchMetadata, mktFieldToDelete]);
+  }, [filters.month, updateMktField, mktFieldToDelete, fetchMetadata]);
 
   // Handle show history
   const handleShowHistory = useCallback((identifier: ReportIdentifier) => {
@@ -651,7 +698,7 @@ export function BudgetProjectionSection() {
 
           <Button
             onClick={handleCreateMktField}
-            disabled={loading}
+            disabled={loading || !canManageFieldsForMonth(metadata, filters.month)}
             className="bg-green-600 hover:bg-green-700 text-white disabled:bg-gray-400 disabled:text-gray-200"
           >
             <PlusIcon className="mr-2 h-4 w-4" />
@@ -659,7 +706,7 @@ export function BudgetProjectionSection() {
           </Button>
           <Button
             onClick={handleDeleteMktField}
-            disabled={loading || Object.keys(metadata.mkt_fields).length === 0}
+            disabled={loading || Object.keys(currentMktFields).length === 0 || !canManageFieldsForMonth(metadata, filters.month)}
             className="bg-red-600 hover:bg-red-700 text-white disabled:bg-gray-400 disabled:text-gray-200"
           >
             <TrashIcon className="mr-2 h-4 w-4" />
@@ -694,6 +741,7 @@ export function BudgetProjectionSection() {
         <BudgetTable
           data={data}
           metadata={metadata}
+          currentMonth={filters.month}
           groupBy={filters.groupBy}
           selectedRows={selectedRows}
           onRowToggle={handleRowSelect}
@@ -701,7 +749,6 @@ export function BudgetProjectionSection() {
           onCreateReportChange={handleCreateReportChange}
           onApproveChanges={handleApproveChanges}
           onDecideChanges={handleDeclineChanges}
-          currentMonth={filters.month}
           onCreateReport={handleCreateReport}
           onShowHistory={handleShowHistory}
           isApproveL2={isApproveL2}
@@ -754,7 +801,7 @@ export function BudgetProjectionSection() {
         open={deleteMktFieldDialogOpen}
         setOpen={setDeleteMktFieldDialogOpen}
         title="Delete Marketing Field"
-        description={`Available fields: ${Object.keys(metadata.mkt_fields).join(', ')}`}
+        description={`Available fields: ${Object.keys(currentMktFields).join(', ')}`}
         label="Field Key to Delete"
         placeholder="Enter field key"
         confirmText="Next"

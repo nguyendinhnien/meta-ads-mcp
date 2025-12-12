@@ -180,6 +180,10 @@ export function BudgetFilterGroup({
             [filterType]: value
         };
         setLocalFilters(newFilters);
+
+        if (filterType === "month") {
+            applyFilter(newFilters);
+        }
     };
 
     // Clear all filters
@@ -191,8 +195,8 @@ export function BudgetFilterGroup({
     };
 
     // Apply filter
-    const applyFilter = () => {
-        onFiltersChange(localFilters);
+    const applyFilter = (filters: BudgetFilterState | null = null) => {
+        onFiltersChange(filters ?? localFilters);
         onSearch?.();
     };
 
@@ -252,7 +256,7 @@ export function BudgetFilterGroup({
                             >
                                 Clear
                             </Button>
-                            <Button onClick={applyFilter}>Apply Filters</Button>
+                            <Button onClick={() => applyFilter()}>Apply Filters</Button>
                         </div>
                     </CardContent>
                 </Card>

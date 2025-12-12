@@ -7,12 +7,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useKeys } from "@/providers/keys-provider";
 import { BudgetMetadata } from "../budget-projection/budget-projection-types";
+import { getAllUniqueMktFields } from "../budget-projection/budget-projection-utils";
+import { BUDGET_REPORT_MANAGER_WORKSPACE_CODE, BUDGET_REPORT_STATISTICS_ROLE } from "../budget-report-constants";
 import { BudgetFilterOptions } from "../components/budget-filter";
 import { useApiBudgetReport } from "../hooks/use-api-budget-report";
 import { useRunRateAnalysis } from "../hooks/use-run-rate-analysis";
 import { RunRateDailySection } from "./components/run-rate-daily-section";
 import { RunRateSummarySection } from "./components/run-rate-summary-section";
-import { BUDGET_REPORT_MANAGER_WORKSPACE_CODE, BUDGET_REPORT_STATISTICS_ROLE } from "../budget-report-constants";
 
 export function RunRateAnalysisSection() {
     const { keys } = useKeys();
@@ -21,6 +22,7 @@ export function RunRateAnalysisSection() {
 
     // Permission check: Only approverL2 can access this page
     const userInfo = keys?.userInfo;
+    //const allCountries = keys?.countries ?? [];
     const role = userInfo?.workspaces?.find((w) => w.workspaceCode === BUDGET_REPORT_MANAGER_WORKSPACE_CODE)?.role ?? "";
     const hasPermission = BUDGET_REPORT_STATISTICS_ROLE.includes(role);
 
@@ -44,7 +46,6 @@ export function RunRateAnalysisSection() {
 
     // Fetch metadata on mount
     useEffect(() => {
-        console.info("Fetching metadata...");
         fetchMetadata();
     }, [fetchMetadata]);
 
@@ -76,6 +77,15 @@ export function RunRateAnalysisSection() {
             value: country,
             label: country
         })),
+        // countryOptions: metadata?.countries.map((country: string) => {
+        //     const countryObj = allCountries.find((c) => c.code.toLowerCase() === country.toLowerCase());
+        //     return {
+        //         value: country,
+        //         label: (countryObj)
+        //             ? `${countryObj.code.toUpperCase()} - ${countryObj.name}`
+        //             : country
+        //     };
+        // }),
         gameGroupOptions: metadata?.game_groups.map((game_group: string) => ({
             value: game_group,
             label: capitalizeFirstLetter(game_group)
@@ -89,7 +99,7 @@ export function RunRateAnalysisSection() {
             { value: "AND", label: "Android" },
         ],
         monthOptions,
-        channelOptions: Object.entries(metadata.mkt_fields).map(([key, label]) => ({
+        channelOptions: Object.entries(getAllUniqueMktFields(metadata)).map(([key, label]) => ({
             value: key,
             label: label
         }))
