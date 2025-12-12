@@ -1,7 +1,7 @@
 "use client";
 
 import LoadingIndicator from "@/components/custom/loading-indicator";
-import { BotIcon, ChevronRightIcon, Settings2Icon } from "lucide-react";
+import { ChevronRightIcon, Settings2Icon, BotIcon, BarChart3Icon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -14,14 +14,16 @@ import {
   SidebarGroup,
   SidebarGroupLabel,
   SidebarMenu,
+  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSub,
   SidebarMenuSubButton,
-  SidebarMenuSubItem
+  SidebarMenuSubItem,
 } from "@/components/ui/sidebar";
-import { FeaturesConst } from "@/constants/build-config";
+import { cn } from "@/lib/utils";
 import { UserConfig } from "@/lib/types";
+import { FeaturesConst } from "@/constants/build-config";
 
 function loadTabs() {
   if (typeof window !== "undefined") {
@@ -41,6 +43,7 @@ const TABS = {
   TRACKING: "tracking",
   SETTINGS: "settings",
   GOOGLE: "google",
+  BUDGET_REPORT: "budget-report",
   MACHINE: "machine",
 };
 const SUB_TABS = {
@@ -70,6 +73,7 @@ function getActiveTab(path: string) {
   ) return TABS.GOOGLE;
   if (path.includes("/campaign-rules")) return TABS.RULES;
   if (path.includes("/fb/configuration") || path.includes("/fb/apps") || path.includes("/fb/pages")) return TABS.SETTINGS;
+  if (path.startsWith("/budget-report") || path.includes("/budget-report")) return TABS.BUDGET_REPORT;
   if (path.startsWith("/machine")) return TABS.MACHINE;
   if (path.startsWith("/tracking") || path.includes("/tracking/fb-tracking") || path.includes("/tracking/creative-tracking")) return TABS.TRACKING;
   return "";
@@ -85,14 +89,16 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
   const pathname = usePathname();
-  const [openTabs, setOpenTabs] = useState<string[]>([TABS.TRACKING]);
-  const [openSubTabs, setOpenSubTabs] = useState<string[]>([TABS.TRACKING]);
+  const [openTabs, setOpenTabs] = useState<string[]>([]);
+  const [openSubTabs, setOpenSubTabs] = useState<string[]>([]);
   const [accountType, setAccountType] = useState<string>(TABS.FACEBOOK);
+
   useEffect(() => {
     const tab = getActiveTab(pathname);
     if (tab && !openTabs.includes(tab)) {
       setOpenTabs(prev => [...prev, tab]);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
   useEffect(() => {
@@ -496,6 +502,45 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
             </CollapsibleContent>
           </SidebarMenuItem>
         </Collapsible>}
+
+        <Collapsible asChild
+          open={openTabs.includes(TABS.BUDGET_REPORT)}
+          onOpenChange={() => handleOpenTab(TABS.BUDGET_REPORT)}
+          className="group/collapsible">
+          <SidebarMenuItem>
+            <CollapsibleTrigger asChild>
+              <SidebarMenuButton tooltip="Budget Report">
+                <Settings2Icon />
+                <span>Budget Report</span>
+                <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+              </SidebarMenuButton>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <SidebarMenuSub>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/budget-report/budget-projection")}>
+                    <Link
+                      href={`/budget-report/budget-projection?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Budget Projection</span>
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/budget-report/run-rate-analysis")}>
+                    <Link
+                      href={`/budget-report/run-rate-analysis?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Run Rate Analysis</span>
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              </SidebarMenuSub>
+            </CollapsibleContent>
+          </SidebarMenuItem>
+        </Collapsible>
 
         {FeaturesConst.creatorMachine && <Collapsible
           asChild
