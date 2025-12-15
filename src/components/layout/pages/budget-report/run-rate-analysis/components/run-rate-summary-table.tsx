@@ -118,7 +118,7 @@ export function RunRateSummaryTable({ data, groupBy, month }: RunRateTableProps)
                                 {formatPercent(row.run_rate)}
                             </TableCell>
                             <TableCell className={cn("text-right", row.vs_last_month >= 0 ? "text-red-500" : "text-green-500")}>
-                                {formatDiff(row.vs_last_month)}
+                                {formatPercent(row.vs_last_month)}
                             </TableCell>
                         </TableRow>
                     ))}

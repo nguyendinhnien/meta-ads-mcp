@@ -58,20 +58,7 @@ export function RunRateDailySection({
 
                 // Use response items directly for chart data
                 setDailyData(response.items);
-
-                // Transform API response to table data
-                const transformedTableData: RunRateDayItemStats[] = response.items.map(item => ({
-                    report_day: item.report_day,
-                    portal: item.portal,
-                    platform: item.platform,
-                    country: item.country,
-                    game_group: item.game_group,
-                    actual: item.actual,
-                    last_month_actual: item.last_month_actual,
-                    vs_last_month: item.vs_last_month
-                }));
-
-                setTableData(transformedTableData);
+                setTableData(response.aggregated);
                 setGroupBy(response.group_by);
             } catch (error) {
                 console.error("Failed to fetch daily data:", error);

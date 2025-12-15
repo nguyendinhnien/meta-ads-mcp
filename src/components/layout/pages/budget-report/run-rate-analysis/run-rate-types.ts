@@ -60,4 +60,5 @@ export type RunRateDayItemStats = {
 export type DayStatsListResponse = {
   group_by: string[];
   items: RunRateDayItemStats[];
+  aggregated: RunRateDayItemStats[];
 };
