@@ -2,7 +2,16 @@
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Table,
@@ -13,9 +22,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { CheckIcon, EditIcon, InfoIcon, PlusIcon, TrashIcon, XIcon } from "lucide-react";
+import { CheckIcon, ChevronsUpDownIcon, EditIcon, InfoIcon, PlusIcon, TrashIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import type { BudgetMetadata, CreateOrUpdateReportRequest, ReportIdentifier, ReportResponse } from "./budget-projection-types";
 import {
   COLUMN_WIDTHS,
   calculateStickyLeft,
@@ -27,7 +37,6 @@ import {
   getReportIdentifier,
   getRowId,
 } from "./budget-table.extensions";
-import type { BudgetMetadata, CreateOrUpdateReportRequest, ReportIdentifier, ReportResponse } from "./budget-projection-types";
 
 interface BudgetTableProps {
   data: ReportResponse[];
@@ -92,6 +101,7 @@ export function BudgetTable({
     mkt: {},
   });
   const [isCreating, setIsCreating] = useState(false);
+  const [portalOpen, setPortalOpen] = useState(false);
 
   // Calculate totals for editable columns
   const totals = useMemo(() => {
@@ -651,7 +661,7 @@ export function BudgetTable({
               }}
             />
 
-            {/* Grouping column 3: Portal (dropdown) */}
+            {/* Grouping column 3: Portal (dropdown with search) */}
             <TableCell
               className="sticky z-10 border-r bg-blue-50 dark:bg-blue-950"
               style={{
@@ -659,19 +669,47 @@ export function BudgetTable({
                 minWidth: `${COLUMN_WIDTHS.portal}px`
               }}
             >
-              <Select
-                value={createFormData.portal}
-                onValueChange={(val) => handleCreateFieldChange('portal', val)}
-              >
-                <SelectTrigger className="h-8">
-                  <SelectValue placeholder="Portal" />
-                </SelectTrigger>
-                <SelectContent>
-                  {metadata.portals.map(p => (
-                    <SelectItem key={p} value={p}>{p}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Popover open={portalOpen} onOpenChange={setPortalOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={portalOpen}
+                    className="h-8 w-full justify-between font-normal bg-transparent"
+                  >
+                    {createFormData.portal || "Portal"}
+                    <ChevronsUpDownIcon className="h-4 w-4 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[200px] p-0" align="start">
+                  <Command>
+                    <CommandInput placeholder="Search portals..." />
+                    <CommandList>
+                      <CommandEmpty>No portal found.</CommandEmpty>
+                      <CommandGroup>
+                        {metadata.portals.map((portal) => (
+                          <CommandItem
+                            key={portal}
+                            value={portal}
+                            onSelect={() => {
+                              handleCreateFieldChange('portal', portal);
+                              setPortalOpen(false);
+                            }}
+                          >
+                            {portal}
+                            <CheckIcon
+                              className={cn(
+                                "ml-auto h-4 w-4",
+                                createFormData.portal === portal ? "opacity-100" : "opacity-0"
+                              )}
+                            />
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
             </TableCell>
 
             {/* Grouping column 4: Platform (dropdown) */}
