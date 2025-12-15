@@ -58,8 +58,8 @@ export function RunRateSummarySection({
                 const summaryWithForecast = {
                     ...summary,
                     forecast,
-                    run_rate: summary.run_rate * 100,
-                    vs_last_month: summary.vs_last_month * 100,
+                    run_rate: summary.run_rate,
+                    vs_last_month: summary.vs_last_month,
                 };
 
                 setSummaryData(summaryWithForecast);

@@ -45,7 +45,7 @@ export function RunRateSummaryCards({ data, month }: RunRateSummaryCardsProps) {
         },
         {
             title: "Run Rate",
-            value: `${data.run_rate.toFixed(1)}%`,
+            value: formatPercent(data.run_rate),
             color: isRunRateHigh ? "text-red-500" : "text-black dark:text-white"
         },
         {
