@@ -3,19 +3,28 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { capitalizeFirstLetter } from "@/lib/utils";
 import { format, subYears } from "date-fns";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 
 import { useKeys } from "@/providers/keys-provider";
 import { BudgetMetadata } from "../budget-projection/budget-projection-types";
-import { getAllUniqueMktFields } from "../budget-projection/budget-projection-utils";
 import { BUDGET_REPORT_MANAGER_WORKSPACE_CODE, BUDGET_REPORT_STATISTICS_ROLE } from "../budget-report-constants";
+import { getAllUniqueMktFields } from "../budget-report-utils";
 import { BudgetFilterOptions } from "../components/budget-filter";
 import { useApiBudgetReport } from "../hooks/use-api-budget-report";
 import { useRunRateAnalysis } from "../hooks/use-run-rate-analysis";
 import { RunRateDailySection } from "./components/run-rate-daily-section";
 import { RunRateSummarySection } from "./components/run-rate-summary-section";
 
-export function RunRateAnalysisSection() {
+
+export const RunRateAnalysisSection = () => {
+    return (
+        <Suspense>
+            <MainComponent />
+        </Suspense>
+    );
+};
+
+function MainComponent() {
     const { keys } = useKeys();
     const { getSummaryData, getDailyData } = useRunRateAnalysis();
     const { getMetadata } = useApiBudgetReport();
@@ -71,7 +80,7 @@ export function RunRateAnalysisSection() {
             { value: "game_group", label: "Game Group" },
             { value: "portal", label: "Portal" },
             { value: "platform", label: "Platform" },
-            { value: "channel", label: "Channel" },
+            //{ value: "channel", label: "Channel" },
         ],
         countryOptions: metadata?.countries.map((country: string) => ({
             value: country,

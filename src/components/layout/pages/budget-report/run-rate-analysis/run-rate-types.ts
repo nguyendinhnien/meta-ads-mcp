@@ -54,7 +54,9 @@ export type RunRateDayItemStats = {
   game_group?: string;
   actual: number | null;
   last_month_actual: number | null;
+  last_period_actual: number | null;
   vs_last_month: number;
+  vs_last_period: number;
 };
 
 export type DayStatsListResponse = {

@@ -2,19 +2,20 @@
 
 import ConfirmAlert from "@/components/custom/confirm-alert";
 import InputDialog from "@/components/custom/input-dialog";
+import SelectDialog from "@/components/custom/select-dialog";
 import { Button } from "@/components/ui/button";
 import { capitalizeFirstLetter } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { format, subYears } from "date-fns";
 import { CheckIcon, CopyIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon, XIcon } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { BUDGET_REPORT_MANAGER_WORKSPACE_CODE, BUDGET_REPORT_PROJECTION_ROLE } from "../budget-report-constants";
+import { extractErrorMessage, formatVersion, getMktFieldsForMonth, sortByBudgetDimensions } from "../budget-report-utils";
 import { BudgetFilterGroup, BudgetFilterOptions, BudgetFilterState, BudgetFilterType, createDefaultFilters } from "../components/budget-filter";
 import { useApiBudgetReport, type BudgetReportFilter } from "../hooks/use-api-budget-report";
 import { BudgetApprovedDialog } from "./budget-history-table";
 import type { BudgetMetadata, CreateOrUpdateReportRequest, ReportIdentifier, ReportResponse } from "./budget-projection-types";
-import { canManageFieldsForMonth, formatVersion, getMktFieldsForMonth } from "./budget-projection-utils";
 import { BudgetTable } from "./budget-table";
 import { getReportIdentifier, getRowId } from "./budget-table.extensions";
 
@@ -75,7 +76,25 @@ const compareSelectedFields = (
   return diffs;
 };
 
-export function BudgetProjectionSection() {
+// Generate database-safe field key from display name
+const generateFieldKey = (name: string): string => {
+  return name
+    .toLowerCase() // Convert to lowercase
+    .replace(/[^a-z0-9]+/g, '_') // Replace non-alphanumeric characters with underscore
+    .replace(/^_+|_+$/g, '') // Remove leading/trailing underscores
+    .replace(/_+/g, '_'); // Replace consecutive underscores with single underscore
+};
+
+
+export const BudgetProjectionSection = () => {
+  return (
+    <Suspense>
+      <MainComponent />
+    </Suspense>
+  );
+}
+
+function MainComponent() {
   const { keys } = useKeys();
   const {
     getBudgetReports,
@@ -117,11 +136,9 @@ export function BudgetProjectionSection() {
   const [reportToDelete, setReportToDelete] = useState<ReportIdentifier | null>(null);
 
   // State for mkt field dialogs
-  const [mktFieldKeyDialogOpen, setMktFieldKeyDialogOpen] = useState(false);
   const [mktFieldNameDialogOpen, setMktFieldNameDialogOpen] = useState(false);
   const [deleteMktFieldDialogOpen, setDeleteMktFieldDialogOpen] = useState(false);
   const [mktFieldDeleteConfirmOpen, setMktFieldDeleteConfirmOpen] = useState(false);
-  const [pendingMktFieldKey, setPendingMktFieldKey] = useState("");
   const [mktFieldToDelete, setMktFieldToDelete] = useState("");
 
   const [showFilters, setShowFilters] = useState(true);
@@ -150,23 +167,8 @@ export function BudgetProjectionSection() {
         group_by: groupBy,
       });
 
-      // Sort by portal then platform
-      const sortedResponse = response.sort((a, b) => {
-        // Ensure "other" portal always comes last
-        if (a.portal === "other" || a.platform === "other" || a.country === "other" || a.game_group === "other") return 1;
-        if (b.portal === "other" || b.platform === "other" || b.country === "other" || b.game_group === "other") return -1;
-
-        if (a.portal !== b.portal) {
-          return a.portal.localeCompare(b.portal);
-        }
-        if (a.country !== b.country) {
-          return a.country.localeCompare(b.country);
-        }
-        if (a.game_group !== b.game_group) {
-          return a.game_group.localeCompare(b.game_group);
-        }
-        return a.platform.localeCompare(b.platform);
-      });
+      // Sort by portal, country, game_group, then platform
+      const sortedResponse = sortByBudgetDimensions(response, false);
 
       setData(sortedResponse);
     } catch (error) {
@@ -374,8 +376,8 @@ export function BudgetProjectionSection() {
         versions: Array.from(new Set([...prev.versions, updatedReport.version]))
       }));
 
-    } catch (error: any) {
-      toast.error("Edit report failed for: " + error?.detail);
+    } catch (error: unknown) {
+      toast.error(extractErrorMessage(error, "Failed to edit report"));
     }
   }, [data, metadata, createOrUpdateReport]);
 
@@ -402,9 +404,8 @@ export function BudgetProjectionSection() {
       }));
 
       toast.success("Report approved successfully!");
-    } catch (error) {
-      console.error("Failed to approve report:", error);
-      toast.error("Failed to approve report. Please try again.");
+    } catch (error: any) {
+      toast.error(extractErrorMessage(error, "Failed to approve report"));
     } finally {
       setLoading(false);
     }
@@ -433,12 +434,12 @@ export function BudgetProjectionSection() {
           return !declinedKeys.has(key) && !updatedKeys.has(key);
         });
 
-        return [...filteredPrevData, ...updatedReports];
+        // Merge and sort to maintain consistent order
+        return sortByBudgetDimensions([...filteredPrevData, ...updatedReports], false);
       });
       toast.success("Report declined successfully!");
     } catch (error) {
-      console.error("Failed to decline report:", error);
-      toast.error("Failed to decline report. Please try again.");
+      toast.error(extractErrorMessage(error, "Failed to decline report"));
     } finally {
       setLoading(false);
     }
@@ -477,8 +478,7 @@ export function BudgetProjectionSection() {
       // Refresh data after approval
       setSelectedRows(new Set());
     } catch (error) {
-      console.error("Failed to approve reports:", error);
-      toast.error("Failed to approve reports. Please try again.");
+      toast.error(extractErrorMessage(error, "Failed to approve report"));
     }
   }, [data, handleApproveChanges, handleDeclineChanges, selectedRows.size]);
 
@@ -523,22 +523,14 @@ export function BudgetProjectionSection() {
       fetchData();
       toast.success("Last month cloned successfully!");
     } catch (error) {
-      console.error("Failed to clone last month:", error);
-      toast.error("Failed to clone last month. Please try again.");
+      toast.error(extractErrorMessage(error, "Failed to clone last month"));
     } finally {
       setLoading(false);
     }
   }, [cloneLastMonthReport, fetchData, filters.month]);
 
-  // Handler for creating a new MKT field - step 1: get key
+  // Handler for creating a new MKT field
   const handleCreateMktField = useCallback(() => {
-    setMktFieldKeyDialogOpen(true);
-  }, []);
-
-  // Handle mkt field key confirmation
-  const handleMktFieldKeyConfirm = useCallback((key: string) => {
-    setPendingMktFieldKey(key);
-    setMktFieldKeyDialogOpen(false);
     setMktFieldNameDialogOpen(true);
   }, []);
 
@@ -548,17 +540,25 @@ export function BudgetProjectionSection() {
     setLoading(true);
     try {
       const report_month = filters.month;
-      await updateMktField(pendingMktFieldKey, name, report_month, "create");
+      // Auto-generate key from name
+      const key = generateFieldKey(name);
+
+      // Check if key already exists and reject
+      if (currentMktFields[key]) {
+        toast.error(`A field with the key "${key}" already exists. Please use a different name.`);
+        setLoading(false);
+        return;
+      }
+
+      await updateMktField(key, name, report_month, "create");
       await fetchMetadata();
       toast.success(`Marketing Field '${name}' created successfully!`);
-      setPendingMktFieldKey("");
     } catch (error) {
-      console.error("Failed to create MKT field:", error);
-      toast.error("Failed to create Marketing Field. Please try again.");
+      toast.error(extractErrorMessage(error, "Failed to add MKT field"));
     } finally {
       setLoading(false);
     }
-  }, [filters.month, updateMktField, pendingMktFieldKey, fetchMetadata]);
+  }, [filters.month, updateMktField, currentMktFields, fetchMetadata]);
 
   // Handler for deleting an MKT field - step 1: prompt for field name
   const handleDeleteMktField = useCallback(() => {
@@ -592,8 +592,7 @@ export function BudgetProjectionSection() {
       toast.success(`Marketing Field '${mktFieldToDelete}' deleted successfully!`);
       setMktFieldToDelete("");
     } catch (error) {
-      console.error("Failed to delete MKT field:", error);
-      toast.error("Failed to delete Marketing Field. Please try again.");
+      toast.error(extractErrorMessage(error, "Failed to delete MKT field"));
     } finally {
       setLoading(false);
     }
@@ -637,8 +636,7 @@ export function BudgetProjectionSection() {
 
       toast.success("Report deleted successfully!");
     } catch (error: any) {
-      console.error("Failed to delete report:", error);
-      toast.error(`Failed to delete report: ${error?.response?.data?.detail || error?.message || "Please try again"}`);
+      toast.error(extractErrorMessage(error, "Failed to delete report"));
     } finally {
       setLoading(false);
       setReportToDelete(null);
@@ -698,7 +696,7 @@ export function BudgetProjectionSection() {
 
           <Button
             onClick={handleCreateMktField}
-            disabled={loading || !canManageFieldsForMonth(metadata, filters.month)}
+            disabled={loading}
             className="bg-green-600 hover:bg-green-700 text-white disabled:bg-gray-400 disabled:text-gray-200"
           >
             <PlusIcon className="mr-2 h-4 w-4" />
@@ -706,7 +704,7 @@ export function BudgetProjectionSection() {
           </Button>
           <Button
             onClick={handleDeleteMktField}
-            disabled={loading || Object.keys(currentMktFields).length === 0 || !canManageFieldsForMonth(metadata, filters.month)}
+            disabled={loading || Object.keys(currentMktFields).length === 0}
             className="bg-red-600 hover:bg-red-700 text-white disabled:bg-gray-400 disabled:text-gray-200"
           >
             <TrashIcon className="mr-2 h-4 w-4" />
@@ -733,28 +731,29 @@ export function BudgetProjectionSection() {
       }
 
       {/* Budget Table */}
-      {loading ? (
-        <div className="flex justify-center items-center py-12">
-          <div className="text-muted-foreground">Loading budget reports...</div>
-        </div>
-      ) : (
-        <BudgetTable
-          data={data}
-          metadata={metadata}
-          currentMonth={filters.month}
-          groupBy={filters.groupBy}
-          selectedRows={selectedRows}
-          onRowToggle={handleRowSelect}
-          onToggleAll={handleSelectAll}
-          onCreateReportChange={handleCreateReportChange}
-          onApproveChanges={handleApproveChanges}
-          onDecideChanges={handleDeclineChanges}
-          onCreateReport={handleCreateReport}
-          onShowHistory={handleShowHistory}
-          isApproveL2={isApproveL2}
-          onDeleteReport={handleDeleteReport}
-        />
-      )
+      {
+        loading ? (
+          <div className="flex justify-center items-center py-12">
+            <div className="text-muted-foreground">Loading budget reports...</div>
+          </div>
+        ) : (
+          <BudgetTable
+            data={data}
+            metadata={metadata}
+            currentMonth={filters.month}
+            groupBy={filters.groupBy}
+            selectedRows={selectedRows}
+            onRowToggle={handleRowSelect}
+            onToggleAll={handleSelectAll}
+            onCreateReportChange={handleCreateReportChange}
+            onApproveChanges={handleApproveChanges}
+            onDecideChanges={handleDeclineChanges}
+            onCreateReport={handleCreateReport}
+            onShowHistory={handleShowHistory}
+            isApproveL2={isApproveL2}
+            onDeleteReport={handleDeleteReport}
+          />
+        )
       }
 
       <BudgetApprovedDialog
@@ -773,23 +772,12 @@ export function BudgetProjectionSection() {
         isLoading={loading}
       />
 
-      {/* MKT Field Creation Dialogs */}
-      <InputDialog
-        open={mktFieldKeyDialogOpen}
-        setOpen={setMktFieldKeyDialogOpen}
-        title="Create Marketing Field"
-        description="Enter the key for the new Marketing Field (e.g., 'paid_cost')."
-        label="Field Key"
-        placeholder="paid_cost"
-        confirmText="Next"
-        onConfirm={handleMktFieldKeyConfirm}
-      />
-
+      {/* MKT Field Creation Dialog */}
       <InputDialog
         open={mktFieldNameDialogOpen}
         setOpen={setMktFieldNameDialogOpen}
         title="Create Marketing Field"
-        description="Enter the display name for the new Marketing Field (e.g., 'Paid Cost')."
+        description="Enter the display name for the new Marketing Field. The field key will be auto-generated."
         label="Field Name"
         placeholder="Paid Cost"
         confirmText="Create"
@@ -797,14 +785,18 @@ export function BudgetProjectionSection() {
       />
 
       {/* MKT Field Deletion Dialogs */}
-      <InputDialog
+      <SelectDialog
         open={deleteMktFieldDialogOpen}
         setOpen={setDeleteMktFieldDialogOpen}
         title="Delete Marketing Field"
-        description={`Available fields: ${Object.keys(currentMktFields).join(', ')}`}
-        label="Field Key to Delete"
-        placeholder="Enter field key"
-        confirmText="Next"
+        description="Select the marketing field to delete."
+        label="Field to Delete"
+        placeholder="Select a field"
+        options={Object.keys(currentMktFields).map(key => ({
+          value: key,
+          label: currentMktFields[key]
+        }))}
+        confirmText="Delete"
         onConfirm={handleMktFieldDeleteInput}
       />
 
@@ -812,7 +804,7 @@ export function BudgetProjectionSection() {
         open={mktFieldDeleteConfirmOpen}
         setOpen={setMktFieldDeleteConfirmOpen}
         title="Confirm Delete Marketing Field"
-        description={`Are you sure you want to delete the Marketing Field: ${mktFieldToDelete}? This action cannot be undone.`}
+        description={`Are you sure you want to delete the Marketing Field: ${currentMktFields[mktFieldToDelete] || mktFieldToDelete}? This action cannot be undone.`}
         onConfirm={handleMktFieldDeleteConfirm}
         isLoading={loading}
       />

@@ -8,10 +8,11 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
-import React from "react";
+import { capitalizeFirstLetter } from "@/lib/utils";
+import React, { useMemo } from "react";
 import { DateRange } from "react-day-picker";
-import { formatPageCurrency } from "../../budget-projection/budget-table.extensions";
+import { formatPageCurrency, formatPagePercentage } from "../../budget-projection/budget-table.extensions";
+import { sortByBudgetDimensions } from "../../budget-report-utils";
 import { RunRateDayItemStats } from "../run-rate-types";
 
 interface RunRateTableProps {
@@ -21,15 +22,6 @@ interface RunRateTableProps {
 }
 
 export function RunRateDailyTable({ data, dateRange, groupBy }: RunRateTableProps) {
-    const formatCurrency = (value: number | null) => {
-        if (value === null) return '-';
-        return formatPageCurrency(value);
-    };
-
-    const formatDiff = (value: number) => {
-        return `${value > 0 ? '+' : ''}${(value * 100).toFixed(1)}%`;
-    };
-
     // Determine visible columns based on group_by
     const visibleColumns = groupBy.length > 0
         ? groupBy
@@ -43,7 +35,7 @@ export function RunRateDailyTable({ data, dateRange, groupBy }: RunRateTableProp
         },
         game_group: {
             label: "Game Group",
-            render: (row) => <TableCell>{row.game_group || '-'}</TableCell>
+            render: (row) => <TableCell>{capitalizeFirstLetter(row.game_group || '-')}</TableCell>
         },
         portal: {
             label: "Portal",
@@ -55,6 +47,9 @@ export function RunRateDailyTable({ data, dateRange, groupBy }: RunRateTableProp
         }
     };
 
+    // Apply sorting to ensure "other" values appear at bottom
+    const sortedData = useMemo(() => sortByBudgetDimensions(data), [data]);
+
     return (
         <div className="rounded-md border">
             <Table>
@@ -64,20 +59,19 @@ export function RunRateDailyTable({ data, dateRange, groupBy }: RunRateTableProp
                             <TableHead key={col}>{columnConfig[col]?.label || col}</TableHead>
                         ))}
                         <TableHead className="text-right">Actual</TableHead>
-                        <TableHead className="text-right">vs Last Month</TableHead>
+                        <TableHead className="text-right">vs Last Period</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {data.map((row, index) => (
+                    {sortedData.map((row, index) => (
                         <TableRow key={index}>
                             {visibleColumns.map((col) => (
                                 <React.Fragment key={col}>
                                     {columnConfig[col]?.render(row)}
                                 </React.Fragment>
                             ))}
-                            <TableCell className="text-right">{formatCurrency(row.actual)}</TableCell>
-                            <TableCell className={cn("text-right", row.vs_last_month >= 0 ? "text-green-500" : "text-red-500")}>
-                                {formatDiff(row.vs_last_month)}
+                            <TableCell className="text-right">{formatPageCurrency(row.actual || 0)}</TableCell>
+                            <TableCell className="text-right">{formatPagePercentage(row.vs_last_period)}
                             </TableCell>
                         </TableRow>
                     ))}

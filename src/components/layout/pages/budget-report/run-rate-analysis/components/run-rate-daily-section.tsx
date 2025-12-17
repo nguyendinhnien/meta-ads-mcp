@@ -1,6 +1,6 @@
 "use client";
 
-import { format, startOfMonth } from "date-fns";
+import { format } from "date-fns";
 import { useEffect, useState } from "react";
 import { BudgetFilterGroup, BudgetFilterOptions, BudgetFilterState, BudgetFilterType, createDefaultFilters } from "../../components/budget-filter";
 import { DayStatisticParams, DayStatsListResponse, RunRateDayItemStats } from "../run-rate-types";
@@ -16,12 +16,7 @@ export function RunRateDailySection({
     getDailyData,
     filterOptions
 }: RunRateDailySectionProps) {
-    const [filters, setFilters] = useState<BudgetFilterState>(() => createDefaultFilters({
-        dateRange: {
-            from: startOfMonth(new Date()),
-            to: new Date()
-        }
-    }));
+    const [filters, setFilters] = useState<BudgetFilterState>(createDefaultFilters);
     const [showFilters, setShowFilters] = useState(true);
     const [loading, setLoading] = useState(false);
     const [dailyData, setDailyData] = useState<RunRateDayItemStats[]>([]);

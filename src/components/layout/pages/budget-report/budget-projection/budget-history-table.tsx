@@ -15,10 +15,11 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { format } from "date-fns";
 import { useEffect, useMemo, useState } from "react";
+import { formatVersion, getMktFieldsForMonth } from "../budget-report-utils";
 import { useApiBudgetReport } from "../hooks/use-api-budget-report";
 import { BudgetMetadata, ReportIdentifier, ReportResponse } from "./budget-projection-types";
-import { formatVersion, getMktFieldsForMonth } from "./budget-projection-utils";
 import { formatPageCurrency, formatPagePercentage } from "./budget-table.extensions";
 
 interface BudgetApprovedDialogProps {
@@ -76,6 +77,17 @@ export function BudgetApprovedDialog({
     // Helper to format percentage
     const formatPct = (val: number | string) => formatPagePercentage(val)
 
+    // Helper to format timestamp
+    const formatTimestamp = (timestamp: string | null) => {
+        if (!timestamp) return "-";
+        try {
+            return format(new Date(timestamp), "dd/MM/yyyy HH:mm");
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        } catch (error) {
+            return "-";
+        }
+    }
+
     // Helper to check if value changed from previous version (next in list)
     const isChanged = (currentVal: number, nextVal: number | undefined) => {
         if (nextVal === undefined) return false;
@@ -112,6 +124,8 @@ export function BudgetApprovedDialog({
                                     <TableHead>% Diff Last Month</TableHead>
                                     <TableHead>MKT / Net Rev (%)</TableHead>
                                     <TableHead>Profit (VND)</TableHead>
+                                    <TableHead>Modified</TableHead>
+                                    <TableHead>Approved</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -155,7 +169,7 @@ export function BudgetApprovedDialog({
                                             <TableCell className={cn(getHighlightClass(totalMktChanged))}>
                                                 {formatVal(report.total_mkt)}
                                             </TableCell>
-                                            <TableCell className={cn(getHighlightClass(pctDiffChanged), "text-green-600")}>
+                                            <TableCell className={cn(getHighlightClass(pctDiffChanged))}>
                                                 {report.pct_diff_last_month ? formatPct(report.pct_diff_last_month) : "-"}
                                             </TableCell>
                                             <TableCell className={cn(getHighlightClass(mktNetRevRatioChanged))}>
@@ -163,6 +177,14 @@ export function BudgetApprovedDialog({
                                             </TableCell>
                                             <TableCell className={cn(getHighlightClass(profitChanged))}>
                                                 {formatVal(report.profit)}
+                                            </TableCell>
+                                            <TableCell>
+                                                <div className="text-sm">{report.updated_by || "-"}</div>
+                                                <div className="text-xs text-muted-foreground">{formatTimestamp(report.updated_at)}</div>
+                                            </TableCell>
+                                            <TableCell>
+                                                <div className="text-sm">{report.approved_by || "-"}</div>
+                                                <div className="text-xs text-muted-foreground">{formatTimestamp(report.approved_at)}</div>
                                             </TableCell>
                                         </TableRow>
                                     );

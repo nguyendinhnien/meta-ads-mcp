@@ -19,6 +19,11 @@ export type ReportResponse = {
   profit: number;
   // Status
   status: "pending" | "approved";
+  // Person change info
+  updated_by: string | null;
+  updated_at: string | null;
+  approved_by: string | null;
+  approved_at: string | null;
 };
 
 export type ReportIdentifier = {
