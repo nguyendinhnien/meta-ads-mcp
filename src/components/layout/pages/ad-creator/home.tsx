@@ -44,9 +44,9 @@ import { ButtonClearDrafts } from "./clear-drafts";
 import { useKeys } from "@/providers/keys-provider";
 import { AdsetConfig, AssetConfig, CampaignConfig, DataConfigCreatorAd, QueueGroupConfig } from "@/lib/types";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
-import { EditCampaign } from "./edit-campaign";
 import { EditAdset } from "./edit-adset";
 import { createHash } from 'crypto';
+import { useApiAsset } from "@/lib/hooks/use-api-asset";
 
 export const AdCreatorSection = () => {
   return (
@@ -57,6 +57,8 @@ export const AdCreatorSection = () => {
 };
 
 function MainComponent() {
+
+  const { isLoading: isLoadingAsset, viewAsset } = useApiAsset();
 
   const searchParams = useSearchParams();
 
@@ -71,6 +73,7 @@ function MainComponent() {
   const idQueueGroup = parseInt(params.get("id") ?? "0");
   const adIds = (params.get("ad_ids") ?? "").split(",").filter(id => id !== "") ?? [];
   const adsets = (params.get("adsets") ?? "[]") ? JSON.parse(params.get("adsets") ?? "[]") : [];
+  const assetCodes = (params.get("assets") ?? "").split(",").filter(id => id !== "") ?? [];
   const open = params.get("open") ?? "";
   const gamesFilter = (params.get("games") ?? "").split(",").filter(id => id !== "") ?? [];
   const statusFilter = params.get("status") ?? "";
@@ -112,6 +115,7 @@ function MainComponent() {
   const [adsetIndex, setAdsetIndex] = useState<number>(-1);
   const [isAdsetModalOpen, setIsAdsetModalOpen] = useState(open == "selectAdsets" ? true : false);
   const [loadingCampaignPercent, setLoadingCampaignPercent] = useState<number>(0);
+  // const [assetsSelected, setAssetsSelected] = useState<AssetConfig[]>([]);
 
 
   const [openEditGroupAd, setOpenEditGroupAd] = useState(false);
@@ -224,7 +228,7 @@ function MainComponent() {
     }
     fetchCampaignAndGatherData();
 
-    if (adIds.length > 0 || adsets.length > 0) {
+    if (adIds.length > 0 || adsets.length > 0 || assetCodes.length > 0) {
       handleClearDrafts();
     }
 
@@ -486,6 +490,30 @@ function MainComponent() {
         })
       );
       handleAddAds(newAssets, newData);
+      setDefaultAssetsSelected(newAssets);
+    } else if (assetCodes.length > 0) {
+      // Clear Ad Groups
+      newData.adGroupConfig = {};
+      const newAssets: AssetConfig[] = [];
+
+      await Promise.all(
+        assetCodes.map(async (assetCode) => {
+          // Get Ads if exist
+          const response = await viewAsset({
+            assetCode
+          });
+          if (response?.result === "success") {
+            const assetsData = response?.asset;
+            if (assetsData) {
+              newAssets.push(assetsData);
+            }
+          }
+        })
+      );
+
+      handleAddAds(newAssets, newData);
+      setDefaultAssetsSelected(newAssets);
+
     } else {
 
       // save to local storage
@@ -496,7 +524,6 @@ function MainComponent() {
 
       handleUpdateConfig(newData);
     }
-
 
   }
   const handleUpdateAdset = (data: any) => {
@@ -772,6 +799,9 @@ function MainComponent() {
       toast.success("Add asset successfully");
     }
 
+    // defaultAssetsSelected={defaultAssetsSelected}
+    // setDefaultAssetsSelected(updatedGroups[updatedGroups.length - 1].dataAssets);
+
     // check last group empty or not
     if (updatedGroups.length > 0 && updatedGroups[updatedGroups.length - 1].assets.length == 0) {
       setIsNewGroup(true);
@@ -839,6 +869,8 @@ function MainComponent() {
     setOpenEditGroupAd(true);
     setGroupAdIndex(index);
     setGroupAd(dataConfig?.adGroupConfig?.groups[index]);
+
+    setDefaultAssetsSelected(dataConfig?.adGroupConfig?.groups[index]?.dataAssets ?? []);
 
   }
   const handleEditGroupAd = (updatedGroupAd: any) => {
@@ -1659,7 +1691,7 @@ function MainComponent() {
 
 
                       <Button
-                        disabled={isLoadingCampaign || isLoadingCampaignCreator}
+                        disabled={isLoadingCampaign || isLoadingCampaignCreator || isLoadingAsset}
                         variant="outline"
                         size="sm"
                         className={cn("flex items-center gap-2", "relative group")}
@@ -2249,6 +2281,8 @@ function MainComponent() {
           groupAd={groupAd}
           handleEditGroupAd={handleEditGroupAd}
           advantageCreatives={keys?.advantageCreatives}
+          defaultAssetsSelected={defaultAssetsSelected}
+          workspaceCode={workspaceCode}
         />
       )}
       {/* {campaignIndex > -1 && (

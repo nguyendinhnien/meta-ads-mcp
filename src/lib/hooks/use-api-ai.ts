@@ -14,7 +14,11 @@ import {
   formatAdObj,
   formatAsset,
 } from "@/lib/utils";
-import { doAIMachineGenerateApi, doAIMachineGenerateIdeaTreeApi } from "@/lib/api";
+import {
+  doAIMachineGenerateApi,
+  doAIMachineGenerateIdeaTreeApi,
+  doAIMachineGenerateTextApi,
+} from "@/lib/api";
 import { useKeys } from "@/providers/keys-provider";
 import { toast } from "sonner";
 
@@ -33,6 +37,7 @@ export const useApiAI = () => {
     imagesIdentity,
     options,
     ratio,
+    expanded,
   }: {
     action: string;
     workspaceCode: string;
@@ -43,6 +48,7 @@ export const useApiAI = () => {
     imagesIdentity?: string[];
     options?: any;
     ratio?: string;
+    expanded?: boolean;
   }) => {
     setIsLoadingGenerate(true);
     try {
@@ -58,6 +64,7 @@ export const useApiAI = () => {
         imagesIdentity,
         options,
         ratio,
+        expanded,
       });
       if (response.result != "success") {
         if (response.error?.description) {
@@ -75,6 +82,60 @@ export const useApiAI = () => {
       return {
         result: response.result,
         files: response.files,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {
+        error: "Error",
+      };
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoadingGenerate(false);
+    }
+  };
+  const doAIMachineGenerateText = async ({
+    action,
+    workspaceCode,
+    assetCode,
+    customPrompt,
+    options,
+  }: {
+    action: string;
+    workspaceCode: string;
+    assetCode: string;
+    customPrompt?: string;
+    options?: any;
+  }) => {
+    setIsLoadingGenerate(true);
+    try {
+      // toast.info("Please wait while syncing campaigns and adsets...");
+
+      const response = await doAIMachineGenerateTextApi({
+        action,
+        workspaceCode,
+        assetCode,
+        customPrompt,
+        options,
+      });
+      if (response.result != "success") {
+        if (response.error?.description) {
+          toast.error(response.error.description);
+        } else if (response.error) {
+          toast.error(response.error);
+        } else if (response.message) {
+          toast.error(response.message);
+        }
+        return { error: "Error" };
+      } else {
+        // toast.success("AI machine generated successfully");
+      }
+
+      return {
+        result: response.result,
+        name: response.name ?? "",
+        primaryTexts: response.primary_texts ?? [],
+        headlines: response.headlines ?? [],
       };
     } catch (error) {
       setIsError(true);
@@ -157,6 +218,7 @@ export const useApiAI = () => {
     isLoadingIdeaTree,
     isError,
     doAIMachineGenerate,
+    doAIMachineGenerateText,
     doAIMachineGenerateIdeaTree,
   };
 };

@@ -93,51 +93,11 @@ const ResultCard = memo<{
     setRefining(false);
   }, [node.visualPrompt]);
 
-  const handleDownload = useCallback(async (imageUrl: string, index: number) => {
-    try {
-      // Create canvas for composite
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      // Load Generated Image
-      const bgImg = new Image();
-      bgImg.crossOrigin = "anonymous";
-      bgImg.src = imageUrl;
-      await new Promise(r => bgImg.onload = r);
-
-      // Set canvas to image size
-      canvas.width = bgImg.width;
-      canvas.height = bgImg.height;
-
-      // Draw base
-      ctx.drawImage(bgImg, 0, 0);
-
-      // Draw Overlay if exists (Top Left, No Scale)
-      if (overlayFrame) {
-        const overlay = new Image();
-        overlay.crossOrigin = "anonymous";
-        overlay.src = overlayFrame;
-        await new Promise(r => overlay.onload = r);
-
-        // Draw at 0,0 natural size
-        ctx.drawImage(overlay, 0, 0);
-      }
-
-      // Download
-      const link = document.createElement('a');
-      link.download = `adcloner-${node.id}-${index}.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-    } catch (e) {
-      console.error("Download error", e);
-      // Fallback to direct download
-      const link = document.createElement('a');
-      link.download = `adcloner-${node.id}-${index}.png`;
-      link.href = imageUrl;
-      link.click();
-    }
-  }, [overlayFrame, node.id]);
+  const handleDownload = useCallback(async (e: React.MouseEvent<HTMLButtonElement>, imageUrl: string) => {
+    e.stopPropagation();
+    e.preventDefault();
+    window.open(imageUrl, '_blank');
+  }, [node.id, overlayFrame]);
 
   // Initialize and manage Fancybox
   useEffect(() => {
@@ -247,6 +207,31 @@ const ResultCard = memo<{
                   onUpdate({ selected: !node.selected })
                 }}
               >
+                {/* Hover Actions Overlay */}
+                {!isSelectionMode && <div className="z-99 absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2"
+
+                >
+                  <button
+                    // onClick={() => onPreview(img)}
+                    className="bg-white text-slate-900 p-2 rounded-full hover:bg-brand-400 transition-colors shadow-lg scale-95 hover:scale-105"
+                    {
+                    ...{
+                      'data-fancybox': 'gallery',
+                      'data-src': node.generatedImageFull || node.generatedImage,
+                      'data-caption': 'Image preview'
+                    }}
+                  >
+                    <Maximize2Icon size={16} />
+                  </button>
+                  <button
+                    onClick={(e) => handleDownload(e, node.generatedImageFull || '')}
+                    className="bg-white z-99 text-slate-900 p-2 rounded-full hover:bg-brand-400 transition-colors shadow-lg scale-95 hover:scale-105"
+                    title="Tải về"
+                  >
+                    <DownloadIcon size={16} />
+                  </button>
+                </div>}
+                {node.assetCode && <div className="absolute top-2 right-2 text-white bg-black bg-opacity-50 px-2 py-1 rounded text-xs">Media</div>}
                 {/* Generated Image */}
                 <img src={node.generatedImage} alt="Generated" className="w-full h-full object-cover"
                   {...(!isSelectionMode && {
@@ -268,22 +253,7 @@ const ResultCard = memo<{
                 )}
               </div>
 
-              {/* Hover Actions Overlay */}
-              {!isSelectionMode && <div className="pointer-events-none absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                <button
-                  // onClick={() => onPreview(img)}
-                  className="bg-white text-slate-900 p-2 rounded-full hover:bg-brand-400 transition-colors shadow-lg scale-95 hover:scale-105"
-                >
-                  <Maximize2Icon size={16} />
-                </button>
-                {/* <button
-                  onClick={() => handleDownload(img, idx)}
-                  className="bg-white text-slate-900 p-2 rounded-full hover:bg-brand-400 transition-colors shadow-lg scale-95 hover:scale-105"
-                  title="Tải về"
-                >
-                  <DownloadIcon size={16} />
-                </button> */}
-              </div>}
+
             </div>
           )}
         </div>
