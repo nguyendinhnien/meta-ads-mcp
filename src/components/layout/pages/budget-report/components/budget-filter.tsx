@@ -103,7 +103,7 @@ const FILTER_CONFIGS: Record<BudgetFilterType, FilterConfig> = {
         label: 'Channel',
         placeholder: 'Select channels',
         optionsKey: 'channelOptions',
-        type: 'select'
+        type: 'multiselect'
     }
 };
 

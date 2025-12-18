@@ -4,6 +4,7 @@ export type RunRateFilters = {
   game_group?: string[];
   portal?: string[];
   platform?: string[];
+  channel?: string[];
 };
 export type MonthStatisticParams = {
   report_month: string; // YYYY-MM format

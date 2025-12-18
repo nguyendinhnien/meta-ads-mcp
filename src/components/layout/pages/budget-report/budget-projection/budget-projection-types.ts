@@ -41,6 +41,10 @@ export type BudgetMetadata = {
     key: string;
     display_name: string;
   }>;
+  define_mkt_fields: Array<{
+    key: string;
+    display_name: string;
+  }>;
   mkt_fields: Record<string, Record<string, string>>;
   versions: string[]; // This month version only
 };

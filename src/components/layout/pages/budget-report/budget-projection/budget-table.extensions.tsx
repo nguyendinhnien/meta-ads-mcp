@@ -205,11 +205,14 @@ export function parsePageCurrency(value: string | number | null | undefined): nu
 export function formatInputWhileTyping(value: string): string {
   if (!value) return '';
 
-  // Check for trailing dot
-  const hasTrailingDot = value.endsWith('.');
-
   // Remove existing commas for parsing
-  const cleaned = value.replace(/,/g, '');
+  const cleaned = value
+    .replace(/[^0-9.-]/g, '')       // 1. Remove everything except digits, dots, and dashes
+    .replace(/(?!^)-/g, '')         // 2. Remove any dash that is NOT at the start
+    .replace(/(\..*)\./g, '$1');    // 3. (Optional) Remove subsequent decimal points
+
+  // Check for trailing dot
+  const hasTrailingDot = cleaned.endsWith('.');
 
   // If it's not a valid number (except for trailing dot), return as-is
   const testValue = hasTrailingDot ? cleaned.slice(0, -1) : cleaned;

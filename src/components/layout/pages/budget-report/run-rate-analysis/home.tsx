@@ -8,7 +8,6 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useKeys } from "@/providers/keys-provider";
 import { BudgetMetadata } from "../budget-projection/budget-projection-types";
 import { BUDGET_REPORT_MANAGER_WORKSPACE_CODE, BUDGET_REPORT_STATISTICS_ROLE } from "../budget-report-constants";
-import { getAllUniqueMktFields } from "../budget-report-utils";
 import { BudgetFilterOptions } from "../components/budget-filter";
 import { useApiBudgetReport } from "../hooks/use-api-budget-report";
 import { useRunRateAnalysis } from "../hooks/use-run-rate-analysis";
@@ -40,6 +39,7 @@ function MainComponent() {
         game_groups: [],
         portals: [],
         platforms: [],
+        define_mkt_fields: [],
         mkt_fields: {},
         versions: []
     });
@@ -80,7 +80,7 @@ function MainComponent() {
             { value: "game_group", label: "Game Group" },
             { value: "portal", label: "Portal" },
             { value: "platform", label: "Platform" },
-            //{ value: "channel", label: "Channel" },
+            { value: "channel", label: "Channel" },
         ],
         countryOptions: metadata?.countries.map((country: string) => ({
             value: country,
@@ -108,9 +108,9 @@ function MainComponent() {
             { value: "AND", label: "Android" },
         ],
         monthOptions,
-        channelOptions: Object.entries(getAllUniqueMktFields(metadata)).map(([key, label]) => ({
-            value: key,
-            label: label
+        channelOptions: metadata.define_mkt_fields.map(field => ({
+            value: field.key,
+            label: field.display_name
         }))
     };
 

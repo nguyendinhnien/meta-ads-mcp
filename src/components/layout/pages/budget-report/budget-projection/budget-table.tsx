@@ -26,7 +26,7 @@ import { CheckIcon, ChevronsUpDownIcon, EditIcon, InfoIcon, PlusIcon, TrashIcon,
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { getActionIconColorClass, getRowStateColorClasses } from "../budget-report-colors";
-import { getCurrentMonth } from "../budget-report-utils";
+import { extractErrorMessage, filterValidMktFields, getCurrentMonth } from "../budget-report-utils";
 import type { BudgetMetadata, CreateOrUpdateReportRequest, ReportIdentifier, ReportResponse } from "./budget-projection-types";
 import {
   COLUMN_WIDTHS,
@@ -105,6 +105,7 @@ export function BudgetTable({
     net_rev: 0,
     mkt: {},
   });
+  const [createInputData, setCreateInputData] = useState<Record<string, string>>({});
   const [isCreating, setIsCreating] = useState(false);
   const [portalOpen, setPortalOpen] = useState(false);
 
@@ -225,7 +226,14 @@ export function BudgetTable({
           gross_rev: updatedData.gross_rev,
           net_rev: updatedData.net_rev,
         }
-        : updatedData;
+        : {
+          ...updatedData,
+          mkt: filterValidMktFields(
+            updatedData.mkt || {},
+            metadata,
+            row.report_month
+          )
+        };
 
       await onCreateReportChange(
         getReportIdentifier(row),
@@ -270,8 +278,6 @@ export function BudgetTable({
       }
     }));
 
-    console.log("handleFieldChange", field, value, parsePageCurrency(value));
-
     // Also parse and store number for validation
     if (field.startsWith('mkt.')) {
       const mktKey = field.split('.')[1];
@@ -298,6 +304,12 @@ export function BudgetTable({
 
   // Create report form handlers
   const handleCreateFieldChange = (field: string, value: string) => {
+    // Store raw input string
+    setCreateInputData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+
     // Check if it's a nested mkt field
     if (field.startsWith('mkt.')) {
       const mktKey = field.split('.')[1];
@@ -305,7 +317,7 @@ export function BudgetTable({
         ...prev,
         mkt: {
           ...prev.mkt,
-          [mktKey]: value === "" ? 0 : Math.max(0, Number(value))
+          [mktKey]: parsePageCurrency(value)
         }
       }));
     } else {
@@ -313,7 +325,7 @@ export function BudgetTable({
         ...prev,
         [field]: field === 'portal' || field === 'platform'
           ? value
-          : (value === "" ? 0 : Math.max(0, Number(value)))
+          : parsePageCurrency(value)
       }));
     }
   };
@@ -336,8 +348,10 @@ export function BudgetTable({
         report_month: currentMonth,
         gross_rev: Math.max(0, Number(createFormData.gross_rev)),
         net_rev: Math.max(0, Number(createFormData.net_rev)),
-        // Don't include mkt fields for "other" portal
-        mkt: createFormData.portal === "other" ? {} : createFormData.mkt,
+        // Don't include mkt fields for "other" portal, otherwise filter to valid fields only
+        mkt: createFormData.portal === "other"
+          ? {}
+          : filterValidMktFields(createFormData.mkt, metadata, currentMonth),
       };
 
       await onCreateReport(requestData);
@@ -353,8 +367,7 @@ export function BudgetTable({
 
       toast.success("Report created successfully!");
     } catch (error) {
-      console.error("Failed to create report:", error);
-      toast.error("Failed to create report. Please try again.");
+      toast.error(extractErrorMessage(error, "Failed to create report"));
     } finally {
       setIsCreating(false);
     }
@@ -791,13 +804,17 @@ export function BudgetTable({
             {/* Data columns: Numeric inputs for all editable fields */}
             {dynamicColumnGroups.data.columns.map((column) => {
               // Get value - handle nested mkt fields
-              let inputValue: any;
+              let fieldValue: any;
               if (column.key.startsWith('mkt.')) {
                 const mktKey = column.key.split('.')[1];
-                inputValue = createFormData.mkt[mktKey] || 0;
+                fieldValue = createFormData.mkt[mktKey] || 0;
               } else {
-                inputValue = createFormData[column.key as keyof typeof createFormData] || 0;
+                fieldValue = createFormData[column.key as keyof typeof createFormData] || 0;
               }
+
+              // Get raw input value and apply smart formatting
+              const rawValue = createInputData[column.key] ?? String(fieldValue || '');
+              const inputValue = formatInputWhileTyping(rawValue);
 
               // Disable mkt field inputs for "other" portal
               const isOtherRowDisabled = createFormData.portal === "other" && column.key.startsWith('mkt.');
@@ -814,9 +831,7 @@ export function BudgetTable({
                     <div className="h-8 flex items-center text-muted-foreground">-</div>
                   ) : (
                     <Input
-                      type="number"
-                      step="1"
-                      min="0"
+                      type="text"
                       value={inputValue}
                       onChange={(e) => handleCreateFieldChange(column.key, e.target.value)}
                       className="h-8 py-1 px-2"

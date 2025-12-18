@@ -82,27 +82,41 @@ export function getMktFieldsForMonth(
 }
 
 /**
- * Get all unique mkt_fields across all months
- * Used for Run Rate Analysis to show all available channels
- * @param metadata - Budget metadata containing month-based mkt_fields
- * @returns Flat Record<string, string> merging all months (later months override duplicate keys)
+ * Filter mkt object to only include valid fields for a specific month
+ * @param mkt - The mkt object from the form (Record<string, number>)
+ * @param metadata - Budget metadata containing valid mkt_fields per month
+ * @param reportMonth - The report month in yyyy-MM format
+ * @returns Filtered mkt object with only valid fields
  */
-export function getAllUniqueMktFields(metadata: BudgetMetadata): Record<string, string> {
-  if (!metadata?.mkt_fields) {
+export function filterValidMktFields(
+  mkt: Record<string, number>,
+  metadata: BudgetMetadata,
+  reportMonth: string,
+): Record<string, number> {
+  // Edge case: metadata not loaded
+  if (!metadata?.mkt_fields || !reportMonth) {
+    console.warn("[MKT Filter] Metadata or reportMonth missing, returning mkt as-is");
+    return mkt;
+  }
+
+  // Get valid field keys for this month
+  const validFieldKeys = Object.keys(metadata.mkt_fields[reportMonth] || {});
+
+  // Edge case: no valid fields defined for this month
+  if (validFieldKeys.length === 0) {
+    console.warn(`[MKT Filter] No valid mkt_fields defined for month ${reportMonth}`);
     return {};
   }
 
-  const allFields: Record<string, string> = {};
+  // Filter mkt to only include valid keys
+  const filteredMkt: Record<string, number> = {};
+  Object.entries(mkt).forEach(([key, value]) => {
+    if (validFieldKeys.includes(key)) {
+      filteredMkt[key] = value;
+    }
+  });
 
-  // Sort months to ensure deterministic merge (later months override)
-  const months = Object.keys(metadata.mkt_fields).sort();
-
-  for (const month of months) {
-    const monthFields = metadata.mkt_fields[month];
-    Object.assign(allFields, monthFields);
-  }
-
-  return allFields;
+  return filteredMkt;
 }
 
 /**

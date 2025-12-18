@@ -1,9 +1,9 @@
 "use client";
 
 import ConfirmAlert from "@/components/custom/confirm-alert";
-import InputDialog from "@/components/custom/input-dialog";
 import SelectDialog from "@/components/custom/select-dialog";
 import { Button } from "@/components/ui/button";
+
 import { capitalizeFirstLetter } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { format, subYears } from "date-fns";
@@ -76,16 +76,6 @@ const compareSelectedFields = (
   return diffs;
 };
 
-// Generate database-safe field key from display name
-const generateFieldKey = (name: string): string => {
-  return name
-    .toLowerCase() // Convert to lowercase
-    .replace(/[^a-z0-9]+/g, '_') // Replace non-alphanumeric characters with underscore
-    .replace(/^_+|_+$/g, '') // Remove leading/trailing underscores
-    .replace(/_+/g, '_'); // Replace consecutive underscores with single underscore
-};
-
-
 export const BudgetProjectionSection = () => {
   return (
     <Suspense>
@@ -120,6 +110,7 @@ function MainComponent() {
     game_groups: [],
     portals: [],
     platforms: [],
+    define_mkt_fields: [],
     mkt_fields: {},
     versions: []
   });
@@ -151,6 +142,19 @@ function MainComponent() {
     getMktFieldsForMonth(metadata, filters.month),
     [metadata, filters.month]
   );
+
+  // Compute available predefined fields that haven't been used yet
+  const availableMktFieldOptions = useMemo(() => {
+    const definedFields = metadata.define_mkt_fields || [];
+    const currentFieldKeys = Object.keys(currentMktFields);
+
+    return definedFields
+      .filter(field => !currentFieldKeys.includes(field.key))
+      .map(field => ({
+        value: field.key,
+        label: field.display_name
+      }));
+  }, [metadata.define_mkt_fields, currentMktFields]);
 
   // Handle filter changes
   // Extract fetchData as a standalone callback
@@ -535,30 +539,25 @@ function MainComponent() {
   }, []);
 
   // Handle mkt field name confirmation and create
-  const handleMktFieldNameConfirm = useCallback(async (name: string) => {
+  const handleMktFieldNameConfirm = useCallback(async (selectedField: string) => {
     setMktFieldNameDialogOpen(false);
     setLoading(true);
     try {
       const report_month = filters.month;
-      // Auto-generate key from name
-      const key = generateFieldKey(name);
 
-      // Check if key already exists and reject
-      if (currentMktFields[key]) {
-        toast.error(`A field with the key "${key}" already exists. Please use a different name.`);
-        setLoading(false);
-        return;
-      }
+      // Look up the display name from define_mkt_fields
+      const selectedFieldDef = metadata.define_mkt_fields.find(f => f.key === selectedField);
+      const displayName = selectedFieldDef?.display_name || selectedField;
 
-      await updateMktField(key, name, report_month, "create");
+      await updateMktField(selectedField, displayName, report_month, "create");
       await fetchMetadata();
-      toast.success(`Marketing Field '${name}' created successfully!`);
+      toast.success(`Marketing Field '${displayName}' created successfully!`);
     } catch (error) {
       toast.error(extractErrorMessage(error, "Failed to add MKT field"));
     } finally {
       setLoading(false);
     }
-  }, [filters.month, updateMktField, currentMktFields, fetchMetadata]);
+  }, [filters.month, updateMktField, fetchMetadata, metadata.define_mkt_fields]);
 
   // Handler for deleting an MKT field - step 1: prompt for field name
   const handleDeleteMktField = useCallback(() => {
@@ -589,6 +588,7 @@ function MainComponent() {
       const report_month = filters.month;
       await updateMktField(mktFieldToDelete, "", report_month, "delete");
       await fetchMetadata();
+      await fetchData();
       toast.success(`Marketing Field '${mktFieldToDelete}' deleted successfully!`);
       setMktFieldToDelete("");
     } catch (error) {
@@ -596,7 +596,7 @@ function MainComponent() {
     } finally {
       setLoading(false);
     }
-  }, [filters.month, updateMktField, mktFieldToDelete, fetchMetadata]);
+  }, [filters.month, updateMktField, mktFieldToDelete, fetchMetadata, fetchData]);
 
   // Handle show history
   const handleShowHistory = useCallback((identifier: ReportIdentifier) => {
@@ -696,7 +696,7 @@ function MainComponent() {
 
           <Button
             onClick={handleCreateMktField}
-            disabled={loading}
+            disabled={loading || availableMktFieldOptions.length === 0}
             className="bg-green-600 hover:bg-green-700 text-white disabled:bg-gray-400 disabled:text-gray-200"
           >
             <PlusIcon className="mr-2 h-4 w-4" />
@@ -773,13 +773,14 @@ function MainComponent() {
       />
 
       {/* MKT Field Creation Dialog */}
-      <InputDialog
+      <SelectDialog
         open={mktFieldNameDialogOpen}
         setOpen={setMktFieldNameDialogOpen}
         title="Create Marketing Field"
-        description="Enter the display name for the new Marketing Field. The field key will be auto-generated."
+        description="Select a predefined marketing field to add."
         label="Field Name"
-        placeholder="Paid Cost"
+        placeholder="Select a field..."
+        options={availableMktFieldOptions}
         confirmText="Create"
         onConfirm={handleMktFieldNameConfirm}
       />
