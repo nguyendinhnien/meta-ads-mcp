@@ -9,14 +9,14 @@ export type RunRateFilters = {
 export type MonthStatisticParams = {
   report_month: string; // YYYY-MM format
   filters?: RunRateFilters;
-  group_by?: ("country" | "game_group" | "portal" | "platform")[];
+  group_by?: ("country" | "game_group" | "portal" | "platform" | "channel")[];
 };
 
 export type DayStatisticParams = {
   from_date: string; // YYYY-MM-DD format
   to_date: string; // YYYY-MM-DD format
   filters?: RunRateFilters;
-  group_by?: ("country" | "game_group" | "portal" | "platform")[];
+  group_by?: ("country" | "game_group" | "portal" | "platform" | "channel")[];
 };
 
 // API Response Types
@@ -34,6 +34,7 @@ export type RunRateMonthItemStats = {
   game_group?: string;
   portal?: string;
   platform?: string;
+  channel?: string;
   projection: number | null;
   actual: number | null;
   last_month_actual: number | null;
@@ -53,6 +54,7 @@ export type RunRateDayItemStats = {
   platform?: string;
   country?: string;
   game_group?: string;
+  channel?: string;
   actual: number | null;
   last_month_actual: number | null;
   last_period_actual: number | null;

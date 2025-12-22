@@ -39,6 +39,7 @@ function MainComponent() {
         game_groups: [],
         portals: [],
         platforms: [],
+        mkt_channels: [],
         define_mkt_fields: [],
         mkt_fields: {},
         versions: []
@@ -108,7 +109,7 @@ function MainComponent() {
             { value: "AND", label: "Android" },
         ],
         monthOptions,
-        channelOptions: metadata.define_mkt_fields.map(field => ({
+        channelOptions: metadata.mkt_channels.map(field => ({
             value: field.key,
             label: field.display_name
         }))

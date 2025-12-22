@@ -25,7 +25,7 @@ export function RunRateDailyTable({ data, dateRange, groupBy }: RunRateTableProp
     // Determine visible columns based on group_by
     const visibleColumns = groupBy.length > 0
         ? groupBy
-        : ['portal', 'platform', 'country', 'game_group'];
+        : ['portal', 'platform', 'country', 'game_group', 'channel'];
 
     // Column configuration
     const columnConfig: Record<string, { label: string; render: (row: RunRateDayItemStats) => React.ReactNode }> = {
@@ -44,6 +44,10 @@ export function RunRateDailyTable({ data, dateRange, groupBy }: RunRateTableProp
         platform: {
             label: "Platform",
             render: (row) => <TableCell>{row.platform || '-'}</TableCell>
+        },
+        channel: {
+            label: "Channel",
+            render: (row) => <TableCell>{row.channel || '-'}</TableCell>
         }
     };
 

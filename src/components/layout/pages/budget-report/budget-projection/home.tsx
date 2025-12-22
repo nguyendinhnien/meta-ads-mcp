@@ -110,6 +110,7 @@ function MainComponent() {
     game_groups: [],
     portals: [],
     platforms: [],
+    mkt_channels: [],
     define_mkt_fields: [],
     mkt_fields: {},
     versions: []

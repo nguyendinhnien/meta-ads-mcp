@@ -72,6 +72,7 @@ export function RunRateSummarySection({
                         game_group: item.game_group,
                         portal: item.portal,
                         platform: item.platform,
+                        channel: item.channel,
                         report_month: item.report_month,
                         projection: item.projection,
                         actual: item.actual,

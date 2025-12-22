@@ -22,7 +22,7 @@ export function RunRateDailySection({
     const [dailyData, setDailyData] = useState<RunRateDayItemStats[]>([]);
     const [tableData, setTableData] = useState<RunRateDayItemStats[]>([]);
     const [groupBy, setGroupBy] = useState<string[]>([]);
-    const enabledFilters: BudgetFilterType[] = ['dateRange', 'groupBy', 'country', 'gameGroup', 'portal', 'platform'];
+    const enabledFilters: BudgetFilterType[] = ['dateRange', 'groupBy', 'country', 'gameGroup', 'portal', 'platform', 'channel'];
 
     const handleFiltersChange = (newFilters: BudgetFilterState) => {
         setFilters(newFilters);
@@ -45,6 +45,7 @@ export function RunRateDailySection({
                         game_group: filters.gameGroup.length > 0 ? filters.gameGroup : undefined,
                         portal: filters.portal.length > 0 ? filters.portal : undefined,
                         platform: filters.platform.length > 0 ? filters.platform : undefined,
+                        channel: filters.channel.length > 0 ? filters.channel : undefined,
                     },
                     group_by: filters.groupBy.length > 0 ? filters.groupBy as any : undefined,
                 };
