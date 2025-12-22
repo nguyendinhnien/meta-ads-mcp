@@ -13,7 +13,7 @@ export const ConfigurationForm = () => {
 
 
   const handleQueueExport = async () => {
-    const response = await exportQueue();
+    const response = await exportQueue({});
     if (response.result !== "success") {
       toast.error("Failed to export");
     } else {
