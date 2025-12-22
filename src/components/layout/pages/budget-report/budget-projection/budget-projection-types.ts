@@ -19,6 +19,11 @@ export type ReportResponse = {
   profit: number;
   // Status
   status: "pending" | "approved";
+  // Person change info
+  updated_by: string | null;
+  updated_at: string | null;
+  approved_by: string | null;
+  approved_at: string | null;
 };
 
 export type ReportIdentifier = {
@@ -33,6 +38,14 @@ export type BudgetMetadata = {
   game_groups: string[];
   portals: string[];
   platforms: Array<{
+    key: string;
+    display_name: string;
+  }>;
+  mkt_channels: Array<{
+    key: string;
+    display_name: string;
+  }>;
+  define_mkt_fields: Array<{
     key: string;
     display_name: string;
   }>;

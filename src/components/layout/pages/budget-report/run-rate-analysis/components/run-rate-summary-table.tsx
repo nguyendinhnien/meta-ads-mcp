@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 
 import {
     Table,
@@ -10,9 +10,15 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
-import { RunRateMonthItemStats } from "../run-rate-types";
+import { capitalizeFirstLetter, cn } from "@/lib/utils";
 import { formatPageCurrency, formatPagePercentage } from "../../budget-projection/budget-table.extensions";
+import {
+    calculateForecast,
+    isForecastHigh as checkIsForecastHigh,
+    isRunRateHigh as checkIsRunRateHigh
+} from "../../budget-report-colors";
+import { sortByBudgetDimensions } from "../../budget-report-utils";
+import { RunRateMonthItemStats } from "../run-rate-types";
 
 interface RunRateTableProps {
     data: RunRateMonthItemStats[];
@@ -30,40 +36,25 @@ export function RunRateSummaryTable({ data, groupBy, month }: RunRateTableProps)
         return formatPagePercentage(value);
     };
 
-    const formatDiff = (value: number) => {
-        return `${value > 0 ? '+' : ''}${value.toFixed(1)}%`;
-    };
-
     // Determine visible columns based on group_by
     const visibleColumns = groupBy.length > 0
         ? groupBy
-        : ['portal', 'platform', 'country', 'game_group'];
+        : ['portal', 'platform', 'country', 'game_group', 'channel'];
 
-    // Calculate conditional coloring helpers
+    // Calculate conditional coloring helpers using centralized utilities
     const isForecastHigh = (row: RunRateMonthItemStats) => {
-        const [year, monthNum] = month.split('-').map(Number);
-        const daysInMonth = new Date(year, monthNum, 0).getDate();
-        const currentDay = new Date().getDate();
         const actual = row.actual || 0;
         const projection = row.projection || 0;
-        const forecast = currentDay > 0 ? (actual / currentDay) * daysInMonth : 0;
-        return forecast > projection * 1.2;
+        return checkIsForecastHigh(actual, projection, month);
     };
 
     const isRunRateHigh = (row: RunRateMonthItemStats) => {
-        const [year, monthNum] = month.split('-').map(Number);
-        const daysInMonth = new Date(year, monthNum, 0).getDate();
-        const currentDay = new Date().getDate();
-        const expectedProgress = (currentDay / daysInMonth) * 100;
-        return row.run_rate > expectedProgress * 1.2;
+        return checkIsRunRateHigh(row.run_rate, month);
     };
 
-    const calculateForecast = (row: RunRateMonthItemStats) => {
-        const [year, monthNum] = month.split('-').map(Number);
-        const daysInMonth = new Date(year, monthNum, 0).getDate();
-        const currentDay = new Date().getDate();
+    const getForecast = (row: RunRateMonthItemStats) => {
         const actual = row.actual || 0;
-        return currentDay > 0 ? (actual / currentDay) * daysInMonth : 0;
+        return calculateForecast(actual, month);
     };
 
     // Column configuration
@@ -74,7 +65,7 @@ export function RunRateSummaryTable({ data, groupBy, month }: RunRateTableProps)
         },
         game_group: {
             label: "Game Group",
-            render: (row) => <TableCell>{row.game_group || '-'}</TableCell>
+            render: (row) => <TableCell>{capitalizeFirstLetter(row.game_group || '-')}</TableCell>
         },
         portal: {
             label: "Portal",
@@ -83,8 +74,15 @@ export function RunRateSummaryTable({ data, groupBy, month }: RunRateTableProps)
         platform: {
             label: "Platform",
             render: (row) => <TableCell>{row.platform || '-'}</TableCell>
+        },
+        channel: {
+            label: "Channel",
+            render: (row) => <TableCell>{row.channel || '-'}</TableCell>
         }
     };
+
+    // Apply sorting to ensure "other" values appear at bottom
+    const sortedData = useMemo(() => sortByBudgetDimensions(data), [data]);
 
     return (
         <div className="rounded-md border">
@@ -102,7 +100,7 @@ export function RunRateSummaryTable({ data, groupBy, month }: RunRateTableProps)
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {data.map((row, index) => (
+                    {sortedData.map((row, index) => (
                         <TableRow key={index}>
                             {visibleColumns.map((col) => (
                                 <React.Fragment key={col}>
@@ -112,13 +110,12 @@ export function RunRateSummaryTable({ data, groupBy, month }: RunRateTableProps)
                             <TableCell className="text-right">{formatCurrency(row.projection)}</TableCell>
                             <TableCell className="text-right">{formatCurrency(row.actual)}</TableCell>
                             <TableCell className={cn("text-right", isForecastHigh(row) && "text-red-500")}>
-                                {formatCurrency(calculateForecast(row))}
+                                {formatCurrency(getForecast(row))}
                             </TableCell>
                             <TableCell className={cn("text-right", isRunRateHigh(row) && "text-red-500")}>
                                 {formatPercent(row.run_rate)}
                             </TableCell>
-                            <TableCell className={cn("text-right", row.vs_last_month >= 0 ? "text-red-500" : "text-green-500")}>
-                                {formatPercent(row.vs_last_month)}
+                            <TableCell className="text-right">{formatPercent(row.vs_last_month)}
                             </TableCell>
                         </TableRow>
                     ))}

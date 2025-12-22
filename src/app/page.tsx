@@ -13,6 +13,8 @@ import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
 import { cn } from "@/lib/utils";
 import BlurText from "@/components/reactBits/BlurText";
 import WorkspaceSwitcher from "@/components/custom/workspace-switcher";
+import { FeaturesConst } from "@/constants/build-config";
+
 import {
   Tooltip,
   TooltipContent,
@@ -205,12 +207,13 @@ function MainComponent() {
               </Tooltip>
             </TooltipProvider>}
 
-          <Link
-            className="bg-foreground text-background flex h-10 items-center justify-center gap-2 rounded-full border border-solid border-transparent px-4 text-sm transition-colors hover:bg-[#383838] sm:h-12 sm:px-5 sm:text-base dark:hover:bg-[#ccc]"
-            href={`/machine/creator/?workspaceCode=${workspaceCode}&adAccountId=${primaryFacebookAdAccount}`}
-          >
-            Machine Creator
-          </Link>
+          {FeaturesConst.creatorMachine &&
+            <Link
+              className="bg-foreground text-background flex h-10 items-center justify-center gap-2 rounded-full border border-solid border-transparent px-4 text-sm transition-colors hover:bg-[#383838] sm:h-12 sm:px-5 sm:text-base dark:hover:bg-[#ccc]"
+              href={`/machine/session/?workspaceCode=${workspaceCode}&adAccountId=${primaryFacebookAdAccount}`}
+            >
+              Machine Creator
+            </Link>}
           {(userInfo && userInfo.permission?.admin > 0) && (<Link
             className="bg-foreground text-background flex h-10 items-center justify-center gap-2 rounded-full border border-solid border-transparent px-4 text-sm transition-colors hover:bg-[#383838] sm:h-12 sm:px-5 sm:text-base dark:hover:bg-[#ccc]"
             href="/admin/workspaces/"

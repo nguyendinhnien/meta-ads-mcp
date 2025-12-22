@@ -1,4 +1,5 @@
 import { capitalizeFirstLetter, cn, formatCurrency } from "@/lib/utils";
+import { getPercentDiffColorClass, getStatusBadgeColors } from "../budget-report-colors";
 import type { BudgetMetadata, ReportIdentifier, ReportResponse } from "./budget-projection-types";
 
 // Column group configuration
@@ -168,19 +169,76 @@ export const getColumnClasses = (groupColor: string | null, isHeader: boolean) =
 };
 
 // Format currency for page display
-export function formatPageCurrency(value: number | string): string {
-  if (isNaN(Number(value)) || value === 0) return "";
+export function formatPageCurrency(value: number | string | null | undefined): string {
+  if (value === null || value === undefined || isNaN(Number(value)) || value === 0) return "-";
   // *100 to divide in format
   const number = formatCurrency(value as number * 100, true, "en-US", "VND");
   const numberPart = number
-    .replace(/[^\d,.]/g, '')
+    .replace(/[^\d,.-]/g, '')
     .trim();
   const vndSymbol = '₫';
   return `${numberPart}${vndSymbol}`;
 }
 
+// Parse formatted currency string back to raw number
+export function parsePageCurrency(value: string | number | null | undefined): number {
+  // Already a number - return as is
+  if (typeof value === 'number') return value;
+
+  // Null/undefined/empty - return 0
+  if (value === null || value === undefined || value === '') return 0;
+
+  // Convert to string and clean
+  const cleaned = String(value)
+    .replace(/[,\s₫]/g, '') // Remove commas, spaces, VND symbol
+    .replace(/[^\d.-]/g, '') // Keep only digits, decimal, negative sign
+    .trim();
+
+  // Parse to number
+  const parsed = parseFloat(cleaned);
+
+  // Return 0 if NaN, otherwise return parsed value (with decimals)
+  return isNaN(parsed) ? 0 : parsed;
+}
+
+// Format input value while typing - preserves trailing dots and partial decimals
+export function formatInputWhileTyping(value: string): string {
+  if (!value) return '';
+
+  // Remove existing commas for parsing
+  const cleaned = value
+    .replace(/[^0-9.-]/g, '')       // 1. Remove everything except digits, dots, and dashes
+    .replace(/(?!^)-/g, '')         // 2. Remove any dash that is NOT at the start
+    .replace(/(\..*)\./g, '$1');    // 3. (Optional) Remove subsequent decimal points
+
+  // Check for trailing dot
+  const hasTrailingDot = cleaned.endsWith('.');
+
+  // If it's not a valid number (except for trailing dot), return as-is
+  const testValue = hasTrailingDot ? cleaned.slice(0, -1) : cleaned;
+  if (testValue && isNaN(parseFloat(testValue))) return value;
+
+  // Split into integer and decimal parts
+  const parts = cleaned.split('.');
+  const integerPart = parts[0];
+  const decimalPart = parts[1];
+
+  // Format integer part with thousand separators
+  const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+  // Reconstruct the value
+  if (hasTrailingDot) {
+    return formattedInteger + '.';
+  } else if (decimalPart !== undefined) {
+    return formattedInteger + '.' + decimalPart;
+  } else {
+    return formattedInteger;
+  }
+}
+
 // Format percentage values
-export function formatPagePercentage(value: number | string): string {
+export function formatPagePercentage(value: number | string | null | undefined): string {
+  if (value === null || value === undefined) return "-";
   const numValue = typeof value === "string" ? parseFloat(value) : value;
   const percentNum = numValue * 100;
   //const sign = numValue >= 0 ? "+" : "";
@@ -207,39 +265,26 @@ export const formatCellValue = (row: ReportResponse, column: any) => {
       return formatPageCurrency(value || 0);
     case "percentage-diff":
       return value ? (
-        <span
-          className={cn(
-            (value as number) >= 0
-              ? "text-green-600 dark:text-green-400"
-              : "text-red-600 dark:text-red-400"
-          )}
-        >
+        <span className={getPercentDiffColorClass(value as number)}>
           {formatPagePercentage(value as number)}
         </span>
       ) : "-";
     case "percentage-ratio":
       return value ? formatPagePercentage((value as number)) : "-";
-    case "status":
+    case "status": {
+      const statusColors = getStatusBadgeColors(value as "approved" | "pending");
       return (
         <span
           className={cn(
             "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium capitalize",
-            value === "approved"
-              ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300"
-              : "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300"
+            statusColors.badge
           )}
         >
-          <span
-            className={cn(
-              "h-1.5 w-1.5 rounded-full",
-              value === "approved"
-                ? "bg-green-600 dark:bg-green-400"
-                : "bg-yellow-600 dark:bg-yellow-400"
-            )}
-          />
+          <span className={cn("h-1.5 w-1.5 rounded-full", statusColors.dot)} />
           {value}
         </span>
       );
+    }
     default:
       return value;
   }

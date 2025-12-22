@@ -3,11 +3,10 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { capitalizeFirstLetter } from "@/lib/utils";
 import { format, subYears } from "date-fns";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 
 import { useKeys } from "@/providers/keys-provider";
 import { BudgetMetadata } from "../budget-projection/budget-projection-types";
-import { getAllUniqueMktFields } from "../budget-projection/budget-projection-utils";
 import { BUDGET_REPORT_MANAGER_WORKSPACE_CODE, BUDGET_REPORT_STATISTICS_ROLE } from "../budget-report-constants";
 import { BudgetFilterOptions } from "../components/budget-filter";
 import { useApiBudgetReport } from "../hooks/use-api-budget-report";
@@ -15,7 +14,16 @@ import { useRunRateAnalysis } from "../hooks/use-run-rate-analysis";
 import { RunRateDailySection } from "./components/run-rate-daily-section";
 import { RunRateSummarySection } from "./components/run-rate-summary-section";
 
-export function RunRateAnalysisSection() {
+
+export const RunRateAnalysisSection = () => {
+    return (
+        <Suspense>
+            <MainComponent />
+        </Suspense>
+    );
+};
+
+function MainComponent() {
     const { keys } = useKeys();
     const { getSummaryData, getDailyData } = useRunRateAnalysis();
     const { getMetadata } = useApiBudgetReport();
@@ -31,6 +39,8 @@ export function RunRateAnalysisSection() {
         game_groups: [],
         portals: [],
         platforms: [],
+        mkt_channels: [],
+        define_mkt_fields: [],
         mkt_fields: {},
         versions: []
     });
@@ -99,9 +109,9 @@ export function RunRateAnalysisSection() {
             { value: "AND", label: "Android" },
         ],
         monthOptions,
-        channelOptions: Object.entries(getAllUniqueMktFields(metadata)).map(([key, label]) => ({
-            value: key,
-            label: label
+        channelOptions: metadata.mkt_channels.map(field => ({
+            value: field.key,
+            label: field.display_name
         }))
     };
 

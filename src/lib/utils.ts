@@ -710,6 +710,7 @@ export const formatFileAsset = (data: any) => {
     videoThumbnailPathFull: data.video_thumbnail_path_full,
     imageSize: data.image_size,
     createdAt: data.created_at,
+    assetCode: data.asset_code,
   };
   return obj as FileAssetConfig;
 };
@@ -765,6 +766,7 @@ export const formatAsset = (data: any) => {
     tags: data.tags,
     status: data.status,
     isShared: data.is_shared > 0,
+    metaData: data.meta_data ?? {},
   };
 
   return obj as AssetConfig;

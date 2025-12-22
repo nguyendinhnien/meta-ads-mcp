@@ -304,6 +304,7 @@ export type FileAssetConfig = {
   imageSize: string;
   createdAt: number;
   metaData: any;
+  assetCode: any;
 };
 /* export type FileConfig = {
   fileCode: string;
@@ -342,6 +343,7 @@ export type AssetConfig = {
   status: string;
   tags: string[];
   isShared: boolean;
+  metaData: any;
 };
 export type PlacementConfig = {
   fileCode: string;

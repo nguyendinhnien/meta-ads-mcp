@@ -25,17 +25,21 @@ import { cn } from "@/lib/utils";
 import { CheckIcon, ChevronsUpDownIcon, EditIcon, InfoIcon, PlusIcon, TrashIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { getActionIconColorClass, getRowStateColorClasses } from "../budget-report-colors";
+import { extractErrorMessage, filterValidMktFields, getCurrentMonth } from "../budget-report-utils";
 import type { BudgetMetadata, CreateOrUpdateReportRequest, ReportIdentifier, ReportResponse } from "./budget-projection-types";
 import {
   COLUMN_WIDTHS,
   calculateStickyLeft,
   formatCellValue,
+  formatInputWhileTyping,
   formatPageCurrency,
   formatPagePercentage,
   getColumnClasses,
   getColumnGroups,
   getReportIdentifier,
   getRowId,
+  parsePageCurrency,
 } from "./budget-table.extensions";
 
 interface BudgetTableProps {
@@ -84,6 +88,7 @@ export function BudgetTable({
   // Track inline editing state
   const [editingRowIds, setEditingRowIds] = useState<Set<string>>(new Set());
   const [editFormData, setEditFormData] = useState<Record<string, Partial<ReportResponse>>>({});
+  const [editInputData, setEditInputData] = useState<Record<string, Record<string, string>>>({});
   const [savingRowIds, setSavingRowIds] = useState<Set<string>>(new Set());
 
   // Create report form state
@@ -100,6 +105,7 @@ export function BudgetTable({
     net_rev: 0,
     mkt: {},
   });
+  const [createInputData, setCreateInputData] = useState<Record<string, string>>({});
   const [isCreating, setIsCreating] = useState(false);
   const [portalOpen, setPortalOpen] = useState(false);
 
@@ -149,6 +155,9 @@ export function BudgetTable({
     };
   }, [data]);
 
+  // Calculate if the selected month is the current month
+  const isCurrentMonth = currentMonth === getCurrentMonth();
+
   const handleEditClick = (row: ReportResponse) => {
     const rowId = getRowId(row);
     setEditingRowIds(prev => new Set(prev).add(rowId));
@@ -160,6 +169,16 @@ export function BudgetTable({
         mkt: { ...row.mkt }, // Store entire mkt object
       }
     }));
+    setEditInputData(prev => ({
+      ...prev,
+      [rowId]: {
+        gross_rev: String(row.gross_rev || ''),
+        net_rev: String(row.net_rev || ''),
+        ...Object.fromEntries(
+          Object.entries(row.mkt || {}).map(([k, v]) => [`mkt.${k}`, String(v || '')])
+        )
+      }
+    }));
   };
 
   const handleCancelEdit = (rowId: string) => {
@@ -169,6 +188,11 @@ export function BudgetTable({
       return newSet;
     });
     setEditFormData(prev => {
+      const newData = { ...prev };
+      delete newData[rowId];
+      return newData;
+    });
+    setEditInputData(prev => {
       const newData = { ...prev };
       delete newData[rowId];
       return newData;
@@ -202,7 +226,14 @@ export function BudgetTable({
           gross_rev: updatedData.gross_rev,
           net_rev: updatedData.net_rev,
         }
-        : updatedData;
+        : {
+          ...updatedData,
+          mkt: filterValidMktFields(
+            updatedData.mkt || {},
+            metadata,
+            row.report_month
+          )
+        };
 
       await onCreateReportChange(
         getReportIdentifier(row),
@@ -220,6 +251,11 @@ export function BudgetTable({
         delete newData[rowId];
         return newData;
       });
+      setEditInputData(prev => {
+        const newData = { ...prev };
+        delete newData[rowId];
+        return newData;
+      });
     } catch (error) {
       console.error("Failed to save report:", error);
       // Keep row in edit mode on error
@@ -233,6 +269,16 @@ export function BudgetTable({
   };
 
   const handleFieldChange = (rowId: string, field: string, value: string) => {
+    // Store raw input string
+    setEditInputData(prev => ({
+      ...prev,
+      [rowId]: {
+        ...prev[rowId],
+        [field]: value
+      }
+    }));
+
+    // Also parse and store number for validation
     if (field.startsWith('mkt.')) {
       const mktKey = field.split('.')[1];
       setEditFormData(prev => ({
@@ -241,7 +287,7 @@ export function BudgetTable({
           ...prev[rowId],
           mkt: {
             ...(prev[rowId]?.mkt || {}),
-            [mktKey]: value === "" ? 0 : Number(value)
+            [mktKey]: parsePageCurrency(value)
           }
         }
       }));
@@ -250,7 +296,7 @@ export function BudgetTable({
         ...prev,
         [rowId]: {
           ...prev[rowId],
-          [field]: value === "" ? 0 : Number(value)
+          [field]: parsePageCurrency(value)
         }
       }));
     }
@@ -258,6 +304,12 @@ export function BudgetTable({
 
   // Create report form handlers
   const handleCreateFieldChange = (field: string, value: string) => {
+    // Store raw input string
+    setCreateInputData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+
     // Check if it's a nested mkt field
     if (field.startsWith('mkt.')) {
       const mktKey = field.split('.')[1];
@@ -265,7 +317,7 @@ export function BudgetTable({
         ...prev,
         mkt: {
           ...prev.mkt,
-          [mktKey]: value === "" ? 0 : Math.max(0, Number(value))
+          [mktKey]: parsePageCurrency(value)
         }
       }));
     } else {
@@ -273,7 +325,7 @@ export function BudgetTable({
         ...prev,
         [field]: field === 'portal' || field === 'platform'
           ? value
-          : (value === "" ? 0 : Math.max(0, Number(value)))
+          : parsePageCurrency(value)
       }));
     }
   };
@@ -296,8 +348,10 @@ export function BudgetTable({
         report_month: currentMonth,
         gross_rev: Math.max(0, Number(createFormData.gross_rev)),
         net_rev: Math.max(0, Number(createFormData.net_rev)),
-        // Don't include mkt fields for "other" portal
-        mkt: createFormData.portal === "other" ? {} : createFormData.mkt,
+        // Don't include mkt fields for "other" portal, otherwise filter to valid fields only
+        mkt: createFormData.portal === "other"
+          ? {}
+          : filterValidMktFields(createFormData.mkt, metadata, currentMonth),
       };
 
       await onCreateReport(requestData);
@@ -313,8 +367,7 @@ export function BudgetTable({
 
       toast.success("Report created successfully!");
     } catch (error) {
-      console.error("Failed to create report:", error);
-      toast.error("Failed to create report. Please try again.");
+      toast.error(extractErrorMessage(error, "Failed to create report"));
     } finally {
       setIsCreating(false);
     }
@@ -429,8 +482,8 @@ export function BudgetTable({
                 key={rowId}
                 className={cn(
                   "hover:bg-muted min-h-[52px]",
-                  isEditing && "border-2 border-blue-500 bg-blue-50 dark:bg-blue-950",
-                  isSelected && isPending && "bg-blue-50 dark:bg-blue-950"
+                  isEditing && getRowStateColorClasses("editing"),
+                  isSelected && isPending && getRowStateColorClasses("selected")
                 )}
               >
                 {/* Block 1: Grouping columns */}
@@ -470,6 +523,10 @@ export function BudgetTable({
                     fieldValue = editFormData[rowId]?.[column.key as keyof ReportResponse];
                   }
 
+                  // Get raw input value and apply smart formatting
+                  const rawValue = editInputData[rowId]?.[column.key] ?? String(fieldValue || '');
+                  const inputValue = formatInputWhileTyping(rawValue);
+
                   // Disable mkt field inputs for "other" portal
                   const isDisabled = row.portal === "other" && column.key.startsWith('mkt.');
 
@@ -480,11 +537,11 @@ export function BudgetTable({
                           <div className="text-muted-foreground">-</div>
                         ) : (
                           <Input
-                            type="number"
-                            step="1"
-                            value={fieldValue || 0}
+                            type="text"
+                            value={inputValue}
                             onChange={(e) => handleFieldChange(rowId, column.key, e.target.value)}
                             className="h-auto py-1 px-2"
+                            placeholder="0"
                           />
                         )
                       ) : (
@@ -524,7 +581,7 @@ export function BudgetTable({
                               onClick={() => handleSaveEdit(row)}
                               disabled={savingRowIds.has(rowId)}
                             >
-                              <CheckIcon className="h-4 w-4 text-green-600 dark:text-green-400" />
+                              <CheckIcon className={cn("h-4 w-4", getActionIconColorClass("accept"))} />
                             </Button>
 
                             {/* Decline button (red) */}
@@ -536,7 +593,7 @@ export function BudgetTable({
                               onClick={() => handleCancelEdit(rowId)}
                               disabled={savingRowIds.has(rowId)}
                             >
-                              <XIcon className="h-4 w-4 text-red-600 dark:text-red-400" />
+                              <XIcon className={cn("h-4 w-4", getActionIconColorClass("reject"))} />
                             </Button>
                           </>
                         ) : (
@@ -555,7 +612,7 @@ export function BudgetTable({
                                 }}
                                 hidden={row.status !== "pending"}
                               >
-                                <CheckIcon className="h-4 w-4 text-green-600 dark:text-green-400" />
+                                <CheckIcon className={cn("h-4 w-4", getActionIconColorClass("accept"))} />
                               </Button>
                             )}
 
@@ -573,22 +630,31 @@ export function BudgetTable({
                                 }}
                                 hidden={row.status !== "pending"}
                               >
-                                <XIcon className="h-4 w-4 text-red-600 dark:text-red-400" />
+                                <XIcon className={cn("h-4 w-4", getActionIconColorClass("reject"))} />
                               </Button>
                             )}
 
                             {/* Edit button */}
-                            {(isApproveL2 || !isOtherRow) && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0"
-                                title="Edit report"
-                                onClick={() => handleEditClick(row)}
-                              >
-                                <EditIcon className="h-4 w-4 text-muted-foreground" />
-                              </Button>
-                            )}
+                            {(() => {
+                              // Determine if Edit button should be shown based on month and user role
+                              const shouldShowEditButton = isApproveL2
+                                ? true // L2 users: always show for all rows regardless of month
+                                : isCurrentMonth
+                                  ? !isOtherRow // Non-L2 + current month: show all except "other" row
+                                  : false; // Non-L2 + past month: don't show any row
+
+                              return shouldShowEditButton && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 w-8 p-0"
+                                  title="Edit report"
+                                  onClick={() => handleEditClick(row)}
+                                >
+                                  <EditIcon className={cn("h-4 w-4", getActionIconColorClass("edit"))} />
+                                </Button>
+                              );
+                            })()}
 
                             {/* Info button (hidden in edit mode) */}
                             <Button
@@ -598,13 +664,13 @@ export function BudgetTable({
                               title="Information"
                               onClick={() => onShowHistory?.(getReportIdentifier(row))}
                             >
-                              <InfoIcon className="h-4 w-4 text-muted-foreground" />
+                              <InfoIcon className={cn("h-4 w-4", getActionIconColorClass("info"))} />
                             </Button>
 
 
 
                             {/* Delete button - visible for approverL2 for ALL statuses */}
-                            {isApproveL2 && onDeleteReport && (
+                            {isApproveL2 && !isOtherRow && onDeleteReport && (
                               <Button
                                 variant="ghost"
                                 size="sm"
@@ -612,7 +678,7 @@ export function BudgetTable({
                                 title="Delete report"
                                 onClick={() => onDeleteReport(getReportIdentifier(row))}
                               >
-                                <TrashIcon className="h-4 w-4 text-red-600 dark:text-red-400" />
+                                <TrashIcon className={cn("h-4 w-4", getActionIconColorClass("delete"))} />
                               </Button>
                             )}
                           </>
@@ -738,13 +804,17 @@ export function BudgetTable({
             {/* Data columns: Numeric inputs for all editable fields */}
             {dynamicColumnGroups.data.columns.map((column) => {
               // Get value - handle nested mkt fields
-              let inputValue: any;
+              let fieldValue: any;
               if (column.key.startsWith('mkt.')) {
                 const mktKey = column.key.split('.')[1];
-                inputValue = createFormData.mkt[mktKey] || 0;
+                fieldValue = createFormData.mkt[mktKey] || 0;
               } else {
-                inputValue = createFormData[column.key as keyof typeof createFormData] || 0;
+                fieldValue = createFormData[column.key as keyof typeof createFormData] || 0;
               }
+
+              // Get raw input value and apply smart formatting
+              const rawValue = createInputData[column.key] ?? String(fieldValue || '');
+              const inputValue = formatInputWhileTyping(rawValue);
 
               // Disable mkt field inputs for "other" portal
               const isOtherRowDisabled = createFormData.portal === "other" && column.key.startsWith('mkt.');
@@ -761,9 +831,7 @@ export function BudgetTable({
                     <div className="h-8 flex items-center text-muted-foreground">-</div>
                   ) : (
                     <Input
-                      type="number"
-                      step="1"
-                      min="0"
+                      type="text"
                       value={inputValue}
                       onChange={(e) => handleCreateFieldChange(column.key, e.target.value)}
                       className="h-8 py-1 px-2"
@@ -797,7 +865,7 @@ export function BudgetTable({
                 onClick={handleCreateSubmit}
                 disabled={isCreating || !createFormData.portal || !createFormData.platform}
               >
-                <PlusIcon className="h-4 w-4 text-green-600 dark:text-green-400" />
+                <PlusIcon className={cn("h-4 w-4", getActionIconColorClass("add"))} />
               </Button>
             </TableCell>
 
