@@ -3,7 +3,7 @@
 import { FilterConfig, FilterOption, FilterRenderer } from "@/components/custom/campaign-rules/filter-selector";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { addDays, format } from "date-fns";
+import { format, startOfMonth } from "date-fns";
 import { SlidersHorizontalIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { DateRange } from "react-day-picker";
@@ -103,7 +103,7 @@ const FILTER_CONFIGS: Record<BudgetFilterType, FilterConfig> = {
         label: 'Channel',
         placeholder: 'Select channels',
         optionsKey: 'channelOptions',
-        type: 'select'
+        type: 'multiselect'
     }
 };
 
@@ -139,7 +139,7 @@ export const createDefaultFilters = (overrides?: Partial<BudgetFilterState>): Bu
     return {
         month: currentMonth,
         dateRange: {
-            from: addDays(new Date(), -30),
+            from: startOfMonth(new Date()),
             to: new Date()
         },
         groupBy: [],
@@ -147,7 +147,7 @@ export const createDefaultFilters = (overrides?: Partial<BudgetFilterState>): Bu
         gameGroup: [],
         portal: [],
         platform: [],
-        version: [],
+        version: ["*"],
         channel: [],
         ...overrides
     };
@@ -182,6 +182,7 @@ export function BudgetFilterGroup({
         setLocalFilters(newFilters);
 
         if (filterType === "month") {
+            newFilters.version = ["*"];
             applyFilter(newFilters);
         }
     };

@@ -3,8 +3,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { format } from "date-fns";
-import { useState } from "react";
+import { eachDayOfInterval, format } from "date-fns";
+import { useMemo, useState } from "react";
 import { DateRange } from "react-day-picker";
 import {
     Bar,
@@ -16,8 +16,8 @@ import {
     XAxis,
     YAxis
 } from "recharts";
-import { RunRateDayItemStats } from "../run-rate-types";
 import { formatPageCurrency } from "../../budget-projection/budget-table.extensions";
+import { RunRateDayItemStats } from "../run-rate-types";
 
 interface RunRateChartProps {
     data: RunRateDayItemStats[];
@@ -26,6 +26,38 @@ interface RunRateChartProps {
 
 export function RunRateDailyChart({ data, dateRange }: RunRateChartProps) {
     const [showLastMonth, setShowLastMonth] = useState(true);
+
+    // Generate complete dataset with all days in the range
+    const completeData = useMemo(() => {
+        if (!dateRange?.from || !dateRange?.to) {
+            return data;
+        }
+
+        // Generate all dates in the range
+        const allDates = eachDayOfInterval({
+            start: dateRange.from,
+            end: dateRange.to
+        });
+
+        // Create a map of existing data by report_day for quick lookup
+        const dataMap = new Map(
+            data.map(item => [item.report_day, item])
+        );
+
+        // Create complete dataset with all days
+        return allDates.map(date => {
+            const dateStr = format(date, 'yyyy-MM-dd');
+            const existingData = dataMap.get(dateStr);
+
+            // If data exists for this day, use it; otherwise create placeholder
+            return existingData || {
+                report_day: dateStr,
+                actual: null,
+                last_month_actual: null,
+                vs_last_month: 0
+            };
+        });
+    }, [data, dateRange]);
 
     return (
         <Card>
@@ -44,7 +76,7 @@ export function RunRateDailyChart({ data, dateRange }: RunRateChartProps) {
                 <div className="h-[300px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
                         <ComposedChart
-                            data={data}
+                            data={completeData}
                             margin={{
                                 top: 20,
                                 right: 20,
@@ -59,10 +91,9 @@ export function RunRateDailyChart({ data, dateRange }: RunRateChartProps) {
                                 axisLine={false}
                                 tickMargin={10}
                                 tickFormatter={(value) => {
-                                    // Format date string "YYYY-MM-DD" to "DD" or "MM/DD"
+                                    // Format date string "YYYY-MM-DD" to "dd/MM/yyyy"
                                     if (typeof value === 'string') {
-                                        const date = new Date(value);
-                                        return date.getDate().toString();
+                                        return format(new Date(value), 'dd/MM/yyyy');
                                     }
                                     return value;
                                 }}
@@ -71,28 +102,17 @@ export function RunRateDailyChart({ data, dateRange }: RunRateChartProps) {
                                 hide={true} // Hide Y Axis labels as per image
                             />
                             <Tooltip
-                                contentStyle={{ backgroundColor: 'white', borderRadius: '8px', border: '1px solid #e2e8f0' }}
+                                contentStyle={{ backgroundColor: 'white', borderRadius: '8px', border: '1px solid' }}
                                 cursor={{ fill: 'transparent' }}
-                                formatter={(value: number, name: string, props: any) => {
+                                formatter={(value: number, name: string) => {
                                     if (name === 'last_month_actual') return [formatPageCurrency(value), 'Last Month'];
-                                    if (name === 'actual') {
-                                        const vsLastMonth = props.payload.vs_last_month;
-                                        const vsLastMonthFormatted = `${vsLastMonth > 0 ? '+' : ''}${(vsLastMonth * 100).toFixed(1)}%`;
-                                        return [
-                                            <div key="actual" className="flex flex-col gap-1">
-                                                <span>{formatPageCurrency(value)}</span>
-                                                <span className={vsLastMonth >= 0 ? "text-green-500" : "text-red-500"}>
-                                                    ({vsLastMonthFormatted} vs LM)
-                                                </span>
-                                            </div>,
-                                            'Actual'
-                                        ];
-                                    }
+                                    if (name === 'actual') return [formatPageCurrency(value), 'This Month'];
                                     return [value, name];
                                 }}
+                                labelClassName="font-bold"
                                 labelFormatter={(label) => {
                                     if (typeof label === 'string') {
-                                        return format(new Date(label), 'dd/MM/yyyy');
+                                        return "Day " + format(new Date(label), 'dd/MM/yyyy');
                                     }
                                     return label;
                                 }}
