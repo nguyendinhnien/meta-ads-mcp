@@ -853,7 +853,7 @@ export function BudgetTable({
             ))}
 
             {/* Action column: Plus button to create */}
-            {isApproveL2 && (
+            {(isApproveL2 || isCurrentMonth) && (
               <TableCell
                 className="sticky right-[40px] z-10 border-l bg-blue-50 dark:bg-blue-950"
                 style={{ minWidth: `${COLUMN_WIDTHS.action}px` }}

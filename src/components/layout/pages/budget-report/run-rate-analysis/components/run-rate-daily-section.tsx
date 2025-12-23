@@ -2,6 +2,8 @@
 
 import { format } from "date-fns";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { extractErrorMessage } from "../../budget-report-utils";
 import { BudgetFilterGroup, BudgetFilterOptions, BudgetFilterState, BudgetFilterType, createDefaultFilters } from "../../components/budget-filter";
 import { DayStatisticParams, DayStatsListResponse, RunRateDayItemStats } from "../run-rate-types";
 import { RunRateDailyChart } from "./run-rate-daily-chart";
@@ -57,7 +59,7 @@ export function RunRateDailySection({
                 setTableData(response.aggregated);
                 setGroupBy(response.group_by);
             } catch (error) {
-                console.error("Failed to fetch daily data:", error);
+                toast.error(extractErrorMessage(error, "Failed to fetch daily data"));
             } finally {
                 setLoading(false);
             }
