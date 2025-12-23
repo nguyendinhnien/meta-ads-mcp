@@ -99,7 +99,13 @@ export function RunRateDailyChart({ data, dateRange }: RunRateChartProps) {
                                 }}
                             />
                             <YAxis
-                                hide={true} // Hide Y Axis labels as per image
+                                scale="log"
+                                domain={['auto', 'auto']}
+                                tickLine={false}
+                                axisLine={false}
+                                tickFormatter={(value) => formatPageCurrency(value)}
+                                width={80}
+                                allowDataOverflow={false}
                             />
                             <Tooltip
                                 contentStyle={{ backgroundColor: 'white', borderRadius: '8px', border: '1px solid' }}
