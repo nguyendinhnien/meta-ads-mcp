@@ -15,6 +15,7 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { convertTimeToGMT7 } from "@/lib/rule-util";
 import { format } from "date-fns";
 import { useEffect, useMemo, useState } from "react";
 import { formatVersion, getMktFieldsForMonth } from "../budget-report-utils";
@@ -81,7 +82,8 @@ export function BudgetApprovedDialog({
     const formatTimestamp = (timestamp: string | null) => {
         if (!timestamp) return "-";
         try {
-            return format(new Date(timestamp), "dd/MM/yyyy HH:mm");
+            const gmt7Time = convertTimeToGMT7(timestamp);
+            return format(gmt7Time, "dd/MM/yyyy HH:mm");
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
         } catch (error) {
             return "-";

@@ -853,21 +853,23 @@ export function BudgetTable({
             ))}
 
             {/* Action column: Plus button to create */}
-            <TableCell
-              className="sticky right-[40px] z-10 border-l bg-blue-50 dark:bg-blue-950"
-              style={{ minWidth: `${COLUMN_WIDTHS.action}px` }}
-            >
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-8 w-8 p-0 hover:bg-green-100 dark:hover:bg-green-900"
-                title="Create report"
-                onClick={handleCreateSubmit}
-                disabled={isCreating || !createFormData.portal || !createFormData.platform}
+            {isApproveL2 && (
+              <TableCell
+                className="sticky right-[40px] z-10 border-l bg-blue-50 dark:bg-blue-950"
+                style={{ minWidth: `${COLUMN_WIDTHS.action}px` }}
               >
-                <PlusIcon className={cn("h-4 w-4", getActionIconColorClass("add"))} />
-              </Button>
-            </TableCell>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 w-8 p-0 hover:bg-green-100 dark:hover:bg-green-900"
+                  title="Create report"
+                  onClick={handleCreateSubmit}
+                  disabled={isCreating || !createFormData.portal || !createFormData.platform}
+                >
+                  <PlusIcon className={cn("h-4 w-4", getActionIconColorClass("add"))} />
+                </Button>
+              </TableCell>
+            )}
 
             {/* Checkbox column - empty for create report row */}
             <TableCell
