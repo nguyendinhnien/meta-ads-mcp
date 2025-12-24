@@ -111,7 +111,7 @@ export function BudgetApprovedDialog({
                     {loading ? (
                         <div className="text-center py-8">Loading history...</div>
                     ) : (
-                        <Table>
+                        <Table wrapperClassName="">
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Version</TableHead>
