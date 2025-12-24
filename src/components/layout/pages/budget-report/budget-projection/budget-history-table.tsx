@@ -14,8 +14,8 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
 import { convertTimeToGMT7 } from "@/lib/rule-util";
+import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { useEffect, useMemo, useState } from "react";
 import { formatVersion, getMktFieldsForMonth } from "../budget-report-utils";
@@ -100,15 +100,14 @@ export function BudgetApprovedDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="w-full max-w-[1400px] sm:max-w-[1400px] max-h-[90vh] overflow-y-auto"
-                style={{ margin: 'auto' }}>
+            <DialogContent className="w-full max-w-[1400px] sm:max-w-[1400px]">
                 <DialogHeader>
                     <DialogTitle>
                         Change History - {reportIdentifier?.portal} | {reportIdentifier?.platform}
                     </DialogTitle>
                 </DialogHeader>
 
-                <div className="mt-4">
+                <div className="mt-4 max-h-[70vh] overflow-y-auto overflow-x-auto">
                     {loading ? (
                         <div className="text-center py-8">Loading history...</div>
                     ) : (
