@@ -47,6 +47,7 @@ export interface ProjectSaveData {
   options: ProjectOptions;
   typeStyles: "random" | "combo";
   creativeTrees: CreativeNode[][];
+  brainstorms: BrainstormNode[][];
   version: string;
   savedAt: string;
 }
@@ -57,6 +58,25 @@ export interface CreativeNode {
   description?: string;
   type: "node" | "leaf";
   children?: CreativeNode[]; // Recursive children
+
+  // Leaf specific properties
+  visualPrompt?: string;
+  recommendedText?: string;
+  // generatedImages?: string[];
+  generatedImage?: string;
+  generatedImageFull?: string;
+  fileCode?: string;
+  status?: "waiting" | "pending" | "loading" | "success" | "failed" | "cooldown";
+  retryCount?: number; // Track number of retries for rate limiting
+  selected: boolean;
+  assetCode?: string;
+}
+export interface BrainstormNode {
+  id: string;
+  title: string; // The criteria name or strategy title
+  description?: string;
+  type: "node" | "leaf";
+  children?: BrainstormNode[]; // Recursive children
 
   // Leaf specific properties
   visualPrompt?: string;
