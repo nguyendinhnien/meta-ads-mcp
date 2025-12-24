@@ -156,6 +156,7 @@ export const formatSession = (data: any) => {
     options: data.options,
     promptGallery: data.prompt_gallery.map((img: any) => formatFileAsset(img)),
     creativeTrees: data.creative_trees,
+    brainstorms: data.brainstorms,
     createdTime: data.created_time,
     username: data.username,
   };

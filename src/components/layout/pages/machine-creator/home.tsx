@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { Header } from "./header";
 import { PromptForm } from './prompt-form';
 import { CreativeForm } from './creative-form';
+import { BrainstormForm } from './brainstorm-form';
 import { GenerateBar } from './generate-bar';
 import { EyeIcon, PlusIcon, Loader2Icon, CheckCircle2Icon, DatabaseIcon, Trash2Icon, ImageIcon, SaveIcon, UploadIcon, SendIcon, FilePlus2Icon, CopyIcon, Maximize2Icon, DownloadIcon } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
@@ -14,7 +15,8 @@ import { Badge } from "@/components/ui/badge"
 import { cn, generateBaseApiUrl, debounce } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import StrategyTree from './StrategyTree';
-import { UploadedElement, GalleryImage, ProjectOptions, CreativeNode, GameInfo, ProjectSaveData } from "./types";
+import BrainstormTree from './BrainstormTree';
+import { UploadedElement, GalleryImage, ProjectOptions, CreativeNode, BrainstormNode, GameInfo, ProjectSaveData } from "./types";
 import { PreviewModal } from "./preview-modal";
 import { useApiSession } from "@/lib/hooks/use-api-session";
 import { useApiUpload } from "@/lib/hooks/use-api-upload";
@@ -66,7 +68,7 @@ function MainComponent() {
   const [openAssetBrowser, setOpenAssetBrowser] = useState(false);
   const [assetCodes, setAssetCodes] = useState([] as string[]);
 
-  const { isLoadingIdeaTree, isLoadingGenerate, doAIMachineGenerate, doAIMachineGenerateIdeaTree } = useApiAI();
+  const { isLoadingBrainstorm, isLoadingIdeaTree, isLoadingGenerate, doAIMachineGenerate, doAIMachineGenerateIdeaTree, doAIMachineGenerateBrainstorm } = useApiAI();
 
   const { isLoading, isError, createSession, updateSession, deleteSessionGallery, viewSession, copySession } = useApiSession();
   const { isError: isErrorUpload, isLoading: isLoadingUpload, doUploadFile } = useApiUpload();
@@ -94,6 +96,8 @@ function MainComponent() {
   const [creativeTree, setCreativeTree] = useState<CreativeNode[]>([]);
   const [isProcessingQueue, setIsProcessingQueue] = useState(false);
   const [creativeTrees, setCreativeTrees] = useState<CreativeNode[][]>([]);
+  const [brainstorms, setBrainstorms] = useState<BrainstormNode[][]>([]);
+  const [brainstorm, setBrainstorm] = useState<BrainstormNode[]>([]);
 
   // Refs to track latest creative tree state for async operations
   // const creativeTreeRef = useRef<CreativeNode[]>([]);
@@ -363,6 +367,10 @@ function MainComponent() {
       setCreativeTrees(session.creativeTrees || []);
       if (session.creativeTrees && session.creativeTrees.length > 0) {
         setCreativeTree(session.creativeTrees[0] || [])
+      }
+      setBrainstorms(session.brainstorms || []);
+      if (session.brainstorms && session.brainstorms.length > 0) {
+        setBrainstorm(session.brainstorms[0] || [])
       }
       setPromptGallery(session.promptGallery);
 
@@ -758,13 +766,14 @@ function MainComponent() {
 
 
   // Save/Load handlers
-  const handleSaveProject = async (galleryOverride?: GalleryImage[], creativeTreesOverride?: CreativeNode[][]) => {
+  const handleSaveProject = async (galleryOverride?: GalleryImage[], creativeTreesOverride?: CreativeNode[][], brainstormOverride?: BrainstormNode[][]) => {
     if (isSaving || savingRef.current || isLoading || !sessionTitle) return false;
 
     // Use provided gallery or fall back to current state
     const galleryToSave = galleryOverride ?? promptGallery;
     // Use provided creativeTrees or fall back to ref (latest state) then current state
     const creativeTreesToSave = creativeTreesOverride ?? creativeTrees;
+    const brainstormToSave = brainstormOverride ?? brainstorms;
 
     try {
       setIsSaving(true);
@@ -793,6 +802,7 @@ function MainComponent() {
           options,
           typeStyles,
           creativeTrees: creativeTreesToSave,
+          brainstorms: brainstormToSave,
           version: '1.0',
           savedAt: new Date().toISOString()
         };
@@ -832,7 +842,8 @@ function MainComponent() {
         refImages: validElements.filter(el => el.fileCode).map(el => el.fileCode),
         refIdentityImages: validIdentityElements.filter(el => el.fileCode).map(el => el.fileCode),
         promptGallery: galleryToSave,
-        creativeTrees: creativeTreesToSave
+        creativeTrees: creativeTreesToSave,
+        brainstorms: brainstormToSave,
       };
 
       let response;
@@ -945,6 +956,10 @@ function MainComponent() {
     setCreativeTree(prev => clearSelectionRecursive(prev));
     // update the creativeTrees array as well
     setCreativeTrees(prevTrees =>
+      prevTrees.map(tree => clearSelectionRecursive(tree))
+    );
+    setBrainstorm(prev => clearSelectionRecursive(prev));
+    setBrainstorms(prevTrees =>
       prevTrees.map(tree => clearSelectionRecursive(tree))
     );
 
@@ -1251,8 +1266,8 @@ function MainComponent() {
   useEffect(() => {
     if (!sessionCode) return;
 
-    handleSaveProject(promptGallery, creativeTrees);
-  }, [promptGallery, creativeTrees, uploadedElements, uploadedIdentityElements]);
+    handleSaveProject(promptGallery, creativeTrees, brainstorms);
+  }, [promptGallery, creativeTrees, brainstorms, uploadedElements, uploadedIdentityElements]);
   // Generate handlers
   const handleGenerateCreative = async () => {
 
@@ -1344,18 +1359,94 @@ function MainComponent() {
       toast.error('Failed to process generate');
     }
   };
+  const handleGenerateBrainstorm = async () => {
+
+    // validate
+    if (gameInfo.introduction.trim().length === 0) {
+      toast.error('Please enter an introduction for generation');
+      return;
+    }
+    try {
+
+      const images = uploadedElements.map(img => img.fileCode).filter((fileCode): fileCode is string => (fileCode !== undefined && fileCode !== ""));
+
+      const creativeIntroductionWithOptions = gameInfo.introduction.trim();
+
+      console.log('User text input:', userTextInput);
+      console.log('Instruction:', creativeIntroductionWithOptions);
+
+      // Remove all images have isLoading = true before adding new placeholders
+      // setPromptGallery((prev) => prev.filter(item => !item.isLoading));
+      // setCreativeGallery((prev) => prev.filter(item => !item.isLoading));
+
+      // Call API to create prompts based on creative inputs
+      const responseData = await doAIMachineGenerateBrainstorm({
+        workspaceCode,
+        adAccountId,
+        treeDepth: 2,
+        interest: gameInfo.interest,
+        location: gameInfo.location.trim(),
+        introduction: creativeIntroductionWithOptions,
+        customPrompt: userTextInput.trim(),
+        images,
+        options,
+      });
+      if (responseData?.error) {
+        return;
+      }
+
+      const tree = responseData.idea_tree as BrainstormNode[];
+
+      const logRecursive = (nodes: BrainstormNode[]) => {
+        nodes.forEach(node => {
+          if (node.type === 'leaf' && node.visualPrompt) {
+            console.groupCollapsed(`%cLeaf: ${node.title}`, "color: #fbbf24");
+            console.log(`%cPrompt:`, "font-weight: bold;", node.visualPrompt);
+            console.log(`%cHeadline:`, "font-weight: bold;", node.recommendedText);
+            console.groupEnd();
+          }
+          if (node.children) {
+            logRecursive(node.children);
+          }
+        });
+      };
+      logRecursive(tree);
+
+      // 1. Generate Strategy Tree (Root nodes)
+      const rootNodes = tree;
+      // 2. Set initial status to 'waiting' for all leaves
+      const initializedNodes = initializeTreeStatus(rootNodes);
+
+      setBrainstorm(initializedNodes);
+
+      // 3. Add the new tree to creativeTrees array (as an array of trees)
+      setBrainstorms(prev => [initializedNodes, ...prev]);
+
+    } catch (error) {
+      console.error('Error processing generate:', error);
+      toast.error('Failed to process generate');
+    }
+  };
 
   // Queue Processor: Watch for changes in tree or processing state
   // STRICT SERIAL PROCESSING to avoid 429 Resource Exhausted
   useEffect(() => {
     const processQueue = async () => {
-      console.log('🚦 Checking creative tree queue...', isProcessingQueue);
+      console.log('🚦 Checking queue...', isProcessingQueue);
       if (isProcessingQueue) return;
 
-      // Find 10 waiting node
-      const batch = findWaitingNodes(creativeTree, 10);
+      const tree = creatorMode === 'brainstorm' ? brainstorm : creativeTree;
+      if (tree.length === 0) return;
 
+      // Find 10 waiting node
+      const batch = findWaitingNodes(tree, 10);
       if (batch.length === 0) return; // Nothing to do
+
+      // Debug
+      /* if (1 == 1) {
+        console.log(`🚀 Processing batch of ${batch.length} nodes:`, batch.map(n => n.id));
+        return;
+      } */
 
       setIsProcessingQueue(true);
 
@@ -1477,7 +1568,7 @@ function MainComponent() {
     processQueue();
     // We do NOT put a cleanup function that toggles isMounted here,
     // because we want the async closure to persist across re-renders if it's holding the queue lock.
-  }, [creativeTree, promptGallery, isProcessingQueue, gameInfo]);
+  }, [creativeTree, brainstorm, promptGallery, isProcessingQueue, gameInfo]);
 
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -1490,10 +1581,10 @@ function MainComponent() {
   };
 
   // Helper to find waiting nodes (Up to limit)
-  const findWaitingNodes = (nodes: CreativeNode[], limit: number): CreativeNode[] => {
-    const found: CreativeNode[] = [];
+  const findWaitingNodes = (nodes: CreativeNode[] | BrainstormNode[], limit: number): CreativeNode[] | BrainstormNode[] => {
+    const found: CreativeNode[] | BrainstormNode[] = [];
 
-    const traverse = (currentNodes: CreativeNode[]) => {
+    const traverse = (currentNodes: CreativeNode[] | BrainstormNode[]) => {
       for (const node of currentNodes) {
         if (found.length >= limit) return;
 
@@ -1511,7 +1602,7 @@ function MainComponent() {
     return found;
   };
   // Helper to initialize tree with 'waiting' status and retryCount
-  const initializeTreeStatus = (nodes: CreativeNode[]): CreativeNode[] => {
+  const initializeTreeStatus = (nodes: CreativeNode[] | BrainstormNode[]): CreativeNode[] | BrainstormNode[] => {
     return nodes.map(node => {
       if (node.type === 'leaf') {
         return { ...node, status: 'waiting', retryCount: 0, selected: false };
@@ -1522,7 +1613,7 @@ function MainComponent() {
       return node;
     });
   };
-  const updateNodeStatus = (id: string, status: CreativeNode['status']) => {
+  const updateNodeStatus = (id: string, status: CreativeNode['status'] | BrainstormNode['status']) => {
     setCreativeTree(prev => updateTreeRecursive(prev, id, (n) => ({ ...n, status })));
     // update the creativeTrees array as well
     setCreativeTrees(prevTrees =>
@@ -1530,8 +1621,16 @@ function MainComponent() {
         updateTreeRecursive(tree, id, (n) => ({ ...n, status }))
       )
     );
+
+    setBrainstorm(prev => updateTreeRecursive(prev, id, (n) => ({ ...n, status })));
+    // update the Brainstorms array as well
+    setBrainstorms(prevTrees =>
+      prevTrees.map(tree =>
+        updateTreeRecursive(tree, id, (n) => ({ ...n, status }))
+      )
+    );
   };
-  const updateNodeData = useCallback((id: string, data: Partial<CreativeNode>) => {
+  const updateNodeData = useCallback((id: string, data: Partial<CreativeNode> | Partial<BrainstormNode>) => {
 
     setCreativeTree(prev => updateTreeRecursive(prev, id, (n) => ({ ...n, ...data })));
     // update the creativeTrees array as well
@@ -1540,9 +1639,17 @@ function MainComponent() {
         updateTreeRecursive(tree, id, (n) => ({ ...n, ...data }))
       )
     );
+
+    setBrainstorm(prev => updateTreeRecursive(prev, id, (n) => ({ ...n, ...data })));
+    // update the brainstorms array as well
+    setBrainstorms(prevTrees =>
+      prevTrees.map(tree =>
+        updateTreeRecursive(tree, id, (n) => ({ ...n, ...data }))
+      )
+    );
   }, []);
   // Helper to update a node deep in the tree
-  const updateTreeRecursive = (nodes: CreativeNode[], id: string, updater: (n: CreativeNode) => CreativeNode): CreativeNode[] => {
+  const updateTreeRecursive = (nodes: CreativeNode[] | BrainstormNode[], id: string, updater: (n: CreativeNode | BrainstormNode) => CreativeNode | BrainstormNode): CreativeNode[] | BrainstormNode[] => {
     return nodes.map(node => {
       //  && node.status !== 'success'
       if (node.id === id) {
@@ -1792,7 +1899,7 @@ function MainComponent() {
 
 
   const handleChangeCreatorMode = (v: string) => {
-    setCreatorMode(v as 'prompt' | 'creative');
+    setCreatorMode(v as 'prompt' | 'creative' | 'brainstorm');
     clearAllSelections();
   };
 
@@ -1925,7 +2032,7 @@ function MainComponent() {
           })
         );
 
-        const autoSaveData: ProjectSaveData = {
+        /* const autoSaveData: ProjectSaveData = {
           uploadedElements: uploadedElementsForAutoSave,
           uploadedIdentityElements: uploadedIdentityElementsForAutoSave,
           promptGallery,
@@ -1939,11 +2046,12 @@ function MainComponent() {
           options,
           typeStyles,
           creativeTrees,
+          brainstorms,
           version: '1.0',
           savedAt: new Date().toISOString()
         };
 
-        // localStorage.setItem('project-autosave', JSON.stringify(autoSaveData));
+        localStorage.setItem('project-autosave', JSON.stringify(autoSaveData)); */
         setLastAutoSave(new Date());
       } catch (error) {
         console.error('Auto-save failed:', error);
@@ -2010,6 +2118,7 @@ function MainComponent() {
             setAspectRatios(saveData.aspectRatios || ['1:1']);
             setOptions(saveData.options || { referenceExtractCanvasLayout: false });
             setCreativeTrees(saveData.creativeTrees || []);
+            setBrainstorms(saveData.brainstorms || []);
             setIsProcessingQueue(false);
             // setTypeStyles(saveData.typeStyles || 'random'); // Load typeStyles with default fallback
             setLastAutoSave(autoSaveDate);
@@ -2023,8 +2132,6 @@ function MainComponent() {
   }, [inited]);
 
   if (!inited) return null;
-
-  console.log('Rendered CreatorPage');
 
   return (
     <>
@@ -2273,7 +2380,8 @@ function MainComponent() {
               <Tabs value={creatorMode} onValueChange={handleChangeCreatorMode} className="w-full mt-2">
                 <TabsList>
                   <TabsTrigger value="prompt">Prompt</TabsTrigger>
-                  <TabsTrigger value="creative">Creative</TabsTrigger>
+                  <TabsTrigger value="creative">Creative Tree</TabsTrigger>
+                  <TabsTrigger value="brainstorm">Brainstorm</TabsTrigger>
                 </TabsList>
                 <TabsContent value="prompt">
                   <PromptForm
@@ -2288,6 +2396,12 @@ function MainComponent() {
                 </TabsContent>
                 <TabsContent value="creative">
                   <CreativeForm
+                    gameInfo={gameInfo}
+                    handleChange={handleChange}
+                  />
+                </TabsContent>
+                <TabsContent value="brainstorm">
+                  <BrainstormForm
                     gameInfo={gameInfo}
                     handleChange={handleChange}
                   />
@@ -2368,6 +2482,11 @@ function MainComponent() {
             </div>
 
             <div className="p-4 h-[400px] grow overflow-auto ">
+              {creatorMode == 'brainstorm' && isLoadingBrainstorm && (
+                <div className="flex items-center justify-center py-10 text-muted-foreground text-center animate-in fade-in zoom-in duration-300">
+                  <AILoadingMessages />
+                </div>
+              )}
               {creatorMode == 'creative' && isLoadingIdeaTree && (
                 <div className="flex items-center justify-center py-10 text-muted-foreground text-center animate-in fade-in zoom-in duration-300">
                   <AILoadingMessages />
@@ -2398,9 +2517,31 @@ function MainComponent() {
                   ))}
                 </div>
               )}
+              {creatorMode == 'brainstorm' && brainstorms.length > 0 && (
+                <div className="space-y-8">
+                  {brainstorms.map((tree, index) => (
+                    <div key={index} className="border rounded-lg p-4 bg-white/5">
+                      <BrainstormTree
+                        roots={tree}
+                        onNodeUpdate={updateNodeData}
+                        isSelectionMode={isSelectionMode}
+                      // overlayFrame={selectedFrame}
+                      // frameLibrary={frameLibrary}
+                      // onAddToLibrary={handleAddToLibrary}
+                      // onSelectFrame={setSelectedFrame}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
               {creatorMode == 'creative' && creativeTrees.length === 0 && !isLoadingIdeaTree && (
                 <div className="flex items-center justify-center h-full text-muted-foreground text-center">
                   <p>No creative trees generated yet<br />Click &quot;Generate Ideas&quot; to start</p>
+                </div>
+              )}
+              {creatorMode == 'brainstorm' && brainstorms.length === 0 && !isLoadingBrainstorm && (
+                <div className="flex items-center justify-center h-full text-muted-foreground text-center">
+                  <p>No brainstorms generated yet<br />Click &quot;Brainstorm&quot; to start</p>
                 </div>
               )}
 
@@ -2530,6 +2671,7 @@ function MainComponent() {
           isDisabled={promptInstruction.trim().length === 0 && gameInfo.introduction.trim().length === 0}
           onGeneratePrompt={handleGeneratePrompt}
           onGenerateCreative={handleGenerateCreative}
+          onGenerateBrainstorm={handleGenerateBrainstorm}
         />
       </div>
 
