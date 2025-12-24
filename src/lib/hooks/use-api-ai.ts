@@ -17,6 +17,7 @@ import {
 import {
   doAIMachineGenerateApi,
   doAIMachineGenerateIdeaTreeApi,
+  doAIMachineGenerateBrainstormApi,
   doAIMachineGenerateTextApi,
 } from "@/lib/api";
 import { useKeys } from "@/providers/keys-provider";
@@ -25,6 +26,7 @@ import { toast } from "sonner";
 export const useApiAI = () => {
   const [isLoadingGenerate, setIsLoadingGenerate] = useState(false);
   const [isLoadingIdeaTree, setIsLoadingIdeaTree] = useState(false);
+  const [isLoadingBrainstorm, setIsLoadingBrainstorm] = useState(false);
   const [isError, setIsError] = useState(false);
 
   const doAIMachineGenerate = async ({
@@ -212,13 +214,79 @@ export const useApiAI = () => {
       setIsLoadingIdeaTree(false);
     }
   };
+  const doAIMachineGenerateBrainstorm = async ({
+    workspaceCode,
+    adAccountId,
+    treeDepth,
+    interest,
+    location,
+    introduction,
+    customPrompt,
+    images,
+    options,
+  }: {
+    workspaceCode: string;
+    adAccountId: string;
+    treeDepth: number;
+    introduction: string;
+    interest: string;
+    location: string;
+    customPrompt: string;
+    images: string[];
+    options: any;
+  }) => {
+    setIsLoadingIdeaTree(true);
+    try {
+      // toast.info("Please wait while syncing campaigns and adsets...");
+
+      const response = await doAIMachineGenerateBrainstormApi({
+        workspaceCode,
+        adAccountId,
+        treeDepth,
+        introduction,
+        interest,
+        location,
+        customPrompt,
+        images,
+        options,
+      });
+      if (response.result != "success") {
+        if (response.error?.description) {
+          toast.error(response.error.description);
+        } else if (response.error) {
+          toast.error(response.error);
+        } else if (response.message) {
+          toast.error(response.message);
+        }
+        return { error: "Error" };
+      } else {
+        toast.success("Generate brainstorm tree successfully");
+      }
+
+      return {
+        result: response.result,
+        idea_tree: response.idea_tree,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {
+        error: "Error",
+      };
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoadingIdeaTree(false);
+    }
+  };
 
   return {
     isLoadingGenerate,
     isLoadingIdeaTree,
+    isLoadingBrainstorm,
     isError,
     doAIMachineGenerate,
     doAIMachineGenerateText,
     doAIMachineGenerateIdeaTree,
+    doAIMachineGenerateBrainstorm,
   };
 };
