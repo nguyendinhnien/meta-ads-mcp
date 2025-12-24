@@ -10,7 +10,7 @@ interface TableProps extends React.ComponentProps<"table"> {
 
 function Table({ className, wrapperClassName, ...props }: TableProps) {
   return (
-    <div className={cn("relative w-full overflow-auto", wrapperClassName)}>
+    <div className={wrapperClassName ?? "relative w-full overflow-auto"}>
       <table
         data-slot="table"
         className={cn("w-full caption-bottom text-sm", className)}

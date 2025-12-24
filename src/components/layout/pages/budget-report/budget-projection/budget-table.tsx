@@ -397,7 +397,7 @@ export function BudgetTable({
     .map(col => col.key);
 
   return (
-    <Table className="overflow-auto max-h-200" wrapperClassName="max-h-200 rounded-lg border">
+    <Table className="overflow-auto max-h-200" wrapperClassName="w-full overflow-x-auto max-h-200 rounded-lg border">
       <TableHeader className="sticky top-0 z-20 bg-background">
         <TableRow>
           {Object.entries(dynamicColumnGroups).map(([groupKey, group]) => {
