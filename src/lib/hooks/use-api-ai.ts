@@ -235,7 +235,7 @@ export const useApiAI = () => {
     images: string[];
     options: any;
   }) => {
-    setIsLoadingIdeaTree(true);
+    setIsLoadingBrainstorm(true);
     try {
       // toast.info("Please wait while syncing campaigns and adsets...");
 
@@ -275,7 +275,7 @@ export const useApiAI = () => {
       };
       // toast.error("Failed to fetch");
     } finally {
-      setIsLoadingIdeaTree(false);
+      setIsLoadingBrainstorm(false);
     }
   };
 
