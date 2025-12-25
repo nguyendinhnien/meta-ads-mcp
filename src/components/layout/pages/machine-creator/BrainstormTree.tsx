@@ -345,7 +345,7 @@ const TreeNodeRenderer = memo<{
             {/* If next level is leaf, use Grid Layout */}
             {node.children?.[0]?.type === 'leaf' ? (
               /* MODIFIED GRID: Reduced columns to make items 1.5x larger */
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                 {node.children.map((child) => {
                   // Create stable reference for child update handler
                   const childUpdateHandler = (d: Partial<CreativeNode>) => onUpdate({ ...d, id: child.id });
