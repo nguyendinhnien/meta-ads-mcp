@@ -8,7 +8,7 @@ import { Header } from "./header";
 import { PromptForm } from './prompt-form';
 import { CreativeForm } from './creative-form';
 import { GenerateBar } from './generate-bar';
-import { EyeIcon, PlusIcon, Loader2Icon, CheckCircle2Icon, DatabaseIcon, Trash2Icon, ImageIcon, SaveIcon, UploadIcon, SendIcon, FilePlus2Icon, CopyIcon } from "lucide-react"
+import { EyeIcon, PlusIcon, Loader2Icon, CheckCircle2Icon, DatabaseIcon, Trash2Icon, ImageIcon, SaveIcon, UploadIcon, SendIcon, FilePlus2Icon, CopyIcon, Maximize2Icon, DownloadIcon } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Badge } from "@/components/ui/badge"
 import { cn, generateBaseApiUrl, debounce } from "@/lib/utils"
@@ -18,7 +18,7 @@ import { UploadedElement, GalleryImage, ProjectOptions, CreativeNode, GameInfo, 
 import { PreviewModal } from "./preview-modal";
 import { useApiSession } from "@/lib/hooks/use-api-session";
 import { useApiUpload } from "@/lib/hooks/use-api-upload";
-
+import { AssetBrowser } from "./../campaign-manage/asset-browser";
 
 import {
   AlertDialog,
@@ -63,9 +63,12 @@ function MainComponent() {
   const adAccountId = params.get("adAccountId") ?? "";
   const sessionCode = params.get("sessionCode") ?? "";
 
+  const [openAssetBrowser, setOpenAssetBrowser] = useState(false);
+  const [assetCodes, setAssetCodes] = useState([] as string[]);
+
   const { isLoadingIdeaTree, isLoadingGenerate, doAIMachineGenerate, doAIMachineGenerateIdeaTree } = useApiAI();
 
-  const { isLoading, isError, createSession, updateSession, deleteSession, viewSession, copySession } = useApiSession();
+  const { isLoading, isError, createSession, updateSession, deleteSessionGallery, viewSession, copySession } = useApiSession();
   const { isError: isErrorUpload, isLoading: isLoadingUpload, doUploadFile } = useApiUpload();
 
   // Upload state - Reference style images
@@ -756,7 +759,7 @@ function MainComponent() {
 
   // Save/Load handlers
   const handleSaveProject = async (galleryOverride?: GalleryImage[], creativeTreesOverride?: CreativeNode[][]) => {
-    if (isSaving || savingRef.current || isLoading || !sessionTitle) return;
+    if (isSaving || savingRef.current || isLoading || !sessionTitle) return false;
 
     // Use provided gallery or fall back to current state
     const galleryToSave = galleryOverride ?? promptGallery;
@@ -874,10 +877,12 @@ function MainComponent() {
     } catch (error) {
       console.error('Error saving project:', error);
       toast.error('Failed to save project');
+      return false;
     } finally {
       setIsSaving(false);
       savingRef.current = false;
     }
+    return true;
   };
 
   // Upload handlers for style images
@@ -983,10 +988,25 @@ function MainComponent() {
     showConfirmDialog(
       'Delete Selected Images',
       `Are you sure you want to delete ${selectedCount} selected image${selectedCount > 1 ? 's' : ''}? This action cannot be undone.`,
-      () => {
+      async () => {
         // Remove selected images from gallery
         setPromptGallery(prev => prev.filter(img => !img.selected));
-        toast.success(`${selectedCount} image${selectedCount > 1 ? 's' : ''} deleted successfully`);
+
+
+        // Delete images in promptGallery selected using Promise.all
+        const deletePromises = promptGallery.filter(img => img.selected).map((img) => deleteSessionGallery({
+          sessionCode: sessionCode,
+          fileCode: img.fileCode
+        }));
+        const responses = await Promise.all(deletePromises);
+
+        // Check if all deletions were successful
+        const hasFailures = responses.some((response) => response.result !== "success");
+        if (hasFailures) {
+        } else {
+          toast.success(`${selectedCount} image${selectedCount > 1 ? 's' : ''} deleted successfully`);
+        }
+
       }
     );
   };
@@ -1004,7 +1024,8 @@ function MainComponent() {
             filePathFull: node.generatedImageFull || node.generatedImage,
             fileCode: node.fileCode,
             name: node.title || 'Generated Image',
-            selected: true
+            selected: true,
+            assetCode: node.assetCode,
           });
         }
         if (node.children) {
@@ -1021,11 +1042,19 @@ function MainComponent() {
 
   const handleTemplateSelectedImages = () => {
 
+    // Remove assetCodes from URL
+    /* const url = new URL(window.location.href);
+    url.searchParams.delete("assetCodes");
+    window.history.replaceState({}, "", url);
+    setParams(new URLSearchParams(url.searchParams)); */
+    setAssetCodes([]);
+
     if (totalSelectedImages === 0) {
       toast.error('No images selected');
       return;
     }
     setOpenPreviewModal(true);
+
 
   };
 
@@ -1033,17 +1062,25 @@ function MainComponent() {
   // Generate handlers
   const handleGeneratePrompt = async () => {
 
-    await handleSaveProject();
 
     // validate
+    if (sessionTitle.trim().length === 0) {
+      toast.error('Please enter an title for the session');
+      return;
+    }
     if (promptInstruction.trim().length === 0) {
       toast.error('Please enter an instruction for generation');
+      return;
+    }
+    const validProject = await handleSaveProject();
+    if (!validProject) {
+      toast.error('Save failed. Please fix errors before generating images.');
       return;
     }
 
     try {
       // Convert uploaded elements to include base64 data
-      const uploadedElementsWithBase64 = await Promise.all(
+      /* const uploadedElementsWithBase64 = await Promise.all(
         uploadedElements.map(async (el) => {
           try {
             const base64 = await imageUrlToBase64(el.url);
@@ -1059,9 +1096,7 @@ function MainComponent() {
             };
           }
         })
-      );
-
-
+      ); */
 
       const promptInstructionWithOptions = promptInstruction.trim();
 
@@ -1259,7 +1294,7 @@ function MainComponent() {
 
       // Remove all images have isLoading = true before adding new placeholders
       setPromptGallery((prev) => prev.filter(item => !item.isLoading));
-      setCreativeGallery((prev) => prev.filter(item => !item.isLoading));
+      // setCreativeGallery((prev) => prev.filter(item => !item.isLoading));
 
       // Call API to create prompts based on creative inputs
       const responseData = await doAIMachineGenerateIdeaTree({
@@ -1735,7 +1770,7 @@ function MainComponent() {
         setOptions({ referenceExtractCanvasLayout: false });
 
         setPromptGallery([]);
-        setCreativeGallery([]);
+        // setCreativeGallery([]);
         setSelectedTags([]);
         setHasUnsavedChanges(true);
         setCreativeTree([]);
@@ -1760,6 +1795,20 @@ function MainComponent() {
     setCreatorMode(v as 'prompt' | 'creative');
     clearAllSelections();
   };
+
+  const handleShowBrowser = (show: boolean) => {
+    setOpenAssetBrowser(show);
+  }
+  const handleShowBrowserMedia = (assetCodes: string[]) => {
+    setOpenAssetBrowser(true);
+    setOpenPreviewModal(false);
+    setAssetCodes(assetCodes);
+    // set url string to assetCodes joined by comma
+    /* const url = new URL(window.location.href);
+    url.searchParams.set("assetCodes", assetCodes.join(','));
+    window.history.replaceState({}, "", url);
+    setParams(new URLSearchParams(url.searchParams)); */
+  }
 
   // Keyboard shortcuts for save/load
   useEffect(() => {
@@ -1904,6 +1953,14 @@ function MainComponent() {
     return () => clearInterval(autoSaveInterval);
   }, [hasUnsavedChanges, uploadedElements, uploadedIdentityElements, promptGallery, promptInstruction, creatorMode, gameInfo, userTextInput, selectedTags, options, typeStyles]);
 
+  const handleDownload = useCallback(async (e: React.MouseEvent<HTMLButtonElement>, fileCode: string, imageUrl: string) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (!fileCode || !imageUrl) return;
+
+    // open new tab to download
+    window.open(imageUrl, '_blank');
+  }, []);
 
   // Load auto-save on component mount
   useEffect(() => {
@@ -2276,6 +2333,7 @@ function MainComponent() {
                   )}
                   {isSelectionMode && totalSelectedImages > 0 && (
                     <Button
+                      disabled={isLoadingGenerate || isLoadingGenerateAll}
                       variant="outline"
                       size="sm"
                       onClick={handleTemplateSelectedImages}
@@ -2381,7 +2439,34 @@ function MainComponent() {
                       // onDragStart={(e) => handleGalleryImageDragStart(e, image.url)}
                       className="relative w-full h-full"
                     >
-                      {image.assetCode && <div className="absolute top-2 right-2 text-white bg-black bg-opacity-50 px-2 py-1 rounded">Media</div>}
+
+                      {!isSelectionMode && <div className="z-99 absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2"
+
+                      >
+                        <button
+                          // onClick={() => onPreview(img)}
+                          className="bg-white text-slate-900 p-2 rounded-full hover:bg-brand-400 transition-colors shadow-lg scale-95 hover:scale-105"
+                          {
+                          ...{
+                            'data-fancybox': 'gallery',
+                            'data-src': image.filePathFull || image.url,
+                            'data-caption': 'Image preview'
+                          }}
+                        >
+                          <Maximize2Icon size={16} />
+                        </button>
+                        <button
+                          onClick={(e) => handleDownload(e, image.fileCode || '', image.filePathFull || '')}
+                          className="bg-white z-99 text-slate-900 p-2 rounded-full hover:bg-brand-400 transition-colors shadow-lg scale-95 hover:scale-105"
+                          title="Tải về"
+                        >
+                          <DownloadIcon size={16} />
+                        </button>
+                      </div>}
+
+
+
+                      {image.assetCode && <div className="absolute top-2 right-2 text-white bg-black bg-opacity-50 px-2 py-1 rounded text-xs">Media</div>}
                       {image.isLoading ? (
                         <div className="absolute inset-0 flex items-center justify-center bg-gray-100 overflow-hidden">
                           <div className="absolute inset-0 rounded-lg animate-rainbow-border" style={{
@@ -2398,11 +2483,11 @@ function MainComponent() {
                           src={image.url}
                           alt={image.name || ""}
                           className="w-full h-full object-cover"
-                          {...(!isSelectionMode && {
+                          /* {...(!isSelectionMode && {
                             'data-fancybox': 'gallery',
                             'data-src': image.filePathFull || image.url,
                             'data-caption': image.name || 'Image preview'
-                          })}
+                          })} */
                           draggable={false}
                           // crossOrigin="anonymous"
                           onError={(e) => {
@@ -2462,21 +2547,35 @@ function MainComponent() {
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
+              disabled={isLoading}
               onClick={() => {
                 alertDialog.onConfirm();
                 closeAlertDialog();
               }}
               className="bg-red-600 hover:bg-red-700 focus:ring-red-600"
             >
+              {isLoading ? <Loader2Icon className="w-4 h-4 mr-2 animate-spin" /> : null}
               Confirm
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <PreviewModal open={openPreviewModal} setOpen={setOpenPreviewModal} selectedImages={allSelectedImages}
+      <PreviewModal open={openPreviewModal}
+        setOpen={setOpenPreviewModal}
+        selectedImages={allSelectedImages}
         setPromptGallery={setPromptGallery}
-
-        workspaceCode={workspaceCode} adAccountId={adAccountId} />
+        workspaceCode={workspaceCode}
+        adAccountId={adAccountId}
+        creativeTrees={creativeTrees}
+        onNodeUpdate={updateNodeData}
+        handleShowBrowserMedia={handleShowBrowserMedia}
+      />
+      <AssetBrowser
+        open={openAssetBrowser}
+        setOpen={handleShowBrowser}
+        assetCodes={assetCodes}
+      // defaultAssetsSelected={defaultAssetsSelected}
+      />
     </>
   );
 }

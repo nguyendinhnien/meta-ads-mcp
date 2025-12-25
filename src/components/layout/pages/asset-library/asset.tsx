@@ -47,6 +47,7 @@ interface AssetComponentProps extends React.HTMLAttributes<HTMLDivElement> {
   asset_selected?: boolean;
   view?: string;
   assetsSelected?: AssetConfig[];
+  assetCodes?: string[];
 }
 
 export function AssetComponent({
@@ -65,6 +66,7 @@ export function AssetComponent({
   view,
   assetsSelected,
   handleSelectAd,
+  assetCodes = [],
   ...props
 }: AssetComponentProps) {
   /* const handleOpenEditCreativeModal = (
@@ -197,10 +199,10 @@ export function AssetComponent({
             <CircleCheckBigIcon />
           </div>
         )}
-        {FeaturesConst.libraryShared && view == 'personal' && <div className="absolute bottom-2 right-2 rounded-xl bg-white/30 p-1 h-[30px]">
+        {FeaturesConst.libraryShared && view == 'personal' && assetCodes.length == 0 && <div className="absolute bottom-2 right-2 rounded-xl bg-white/30 p-1 h-[30px]">
           <Switch checked={asset.isShared} onCheckedChange={(checked) => handleChangeShared(asset, checked)} />
         </div>}
-        {(
+        {assetCodes.length == 0 && (
           <div className="absolute top-2 left-2 z-10">
             <input
               type="checkbox"

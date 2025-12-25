@@ -748,6 +748,7 @@ export async function getListAssetsApi({
   tag,
   includeStatus,
   view,
+  assetCodes = [],
   force,
   limit = 30, // Default limit
 }: {
@@ -760,6 +761,7 @@ export async function getListAssetsApi({
   tag?: string;
   includeStatus?: string;
   view?: string;
+  assetCodes?: string[];
   force?: number; // Force refresh
   limit?: number;
 }) {
@@ -776,6 +778,7 @@ export async function getListAssetsApi({
     tag,
     include_status: includeStatus,
     view,
+    asset_codes: assetCodes ? assetCodes.join(",") : "",
     force,
   };
   const query = qs.stringify(fields);
@@ -1152,6 +1155,29 @@ export async function createAssetApi({
     throw error;
   }
 }
+
+export async function getAssetApi({ asset_code }: { asset_code: string }) {
+  const url = generateBaseApiUrl() + `/v1/assets/${asset_code}`;
+
+  const fields = {};
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListSessionsByIdApi Error:", error);
+    throw error;
+  }
+}
+
 export async function linkTagApi(payload: any) {
   const url = generateBaseApiUrl() + "/v1/tag/link";
 
@@ -2717,6 +2743,7 @@ export async function doAIMachineGenerateApi({
   customPrompt,
   options,
   ratio,
+  expanded = false,
 }: {
   action: string;
   workspaceCode: string;
@@ -2727,6 +2754,7 @@ export async function doAIMachineGenerateApi({
   customPrompt?: string;
   ratio?: string;
   options?: any;
+  expanded?: boolean;
 }) {
   const url = generateBaseApiUrl() + "/v1/machine/generate";
   const fields = {
@@ -2739,6 +2767,43 @@ export async function doAIMachineGenerateApi({
     custom_prompt: customPrompt,
     options,
     ratio,
+    expanded,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("doSyncCampaignApi Error:", error);
+    throw error;
+  }
+}
+export async function doAIMachineGenerateTextApi({
+  action,
+  workspaceCode,
+  assetCode,
+  customPrompt,
+  options,
+}: {
+  action: string;
+  workspaceCode: string;
+  assetCode: string;
+  customPrompt?: string;
+  options?: any;
+}) {
+  const url = generateBaseApiUrl() + "/v1/machine/generate-text";
+  const fields = {
+    action,
+    workspace_code: workspaceCode,
+    asset_code: assetCode,
+    custom_prompt: customPrompt,
+    options,
   };
 
   try {
@@ -2883,6 +2948,24 @@ export async function deleteSessionApi({ payload }: { payload: any }) {
     throw error;
   }
 }
+export async function deleteSessionGalleryApi({ payload }: { payload: any }) {
+  const url = generateBaseApiUrl() + `/v1/sessions/gallery`;
+
+  try {
+    const response = await axiosInstance.delete(url, {
+      data: { ...payload },
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("deleteSessionApi Error:", error);
+    throw error;
+  }
+}
 export async function getListSessionsByIdApi({
   workspaceCode,
   page,
@@ -2949,6 +3032,7 @@ export async function getSessionApi({ session_code }: { session_code: string }) 
     throw error;
   }
 }
+
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export async function exportQueueApi({}: {}) {
   const url = generateBaseApiUrl() + `/v1/export/queue?access_token=${getAuthToken()}`;
