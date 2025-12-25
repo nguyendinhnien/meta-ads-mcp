@@ -52,6 +52,8 @@ export const useApiAuthentication = () => {
       if (res.result == "success") {
         const mainDomain = getCurrentDomain();
 
+        const workspaces = res.workspaces || [];
+
         setCookie(access_token_name, res.access_token, {
           path: "/",
           ...(mainDomain !== "localhost" && !/^[\d.]+$/.test(mainDomain)
@@ -74,7 +76,7 @@ export const useApiAuthentication = () => {
             manage_games: user.manage_games,
             manage_apps: user.manage_apps,
             manage_pages: user.manage_pages,
-            workspaces: user.workspaces,
+            workspaces: workspaces,
             permission: user.permission,
           };
           setKeys((prevKeys) => ({ ...prevKeys, userInfo: formatUser(u) || undefined }));
@@ -143,19 +145,21 @@ export const useApiAuthentication = () => {
           // }, 2000);
 
           const resGoogle = await getGeneralDataGoogleApi();
-          const languages = ((resGoogle.google_languages || []).map((lang: any) => ({
-            label: lang.LanguageName,
-            value: lang.LanguageID.toString(),
-            languageCode: lang.LanguageCode,
-          })) || []);
+          const languages =
+            (resGoogle.google_languages || []).map((lang: any) => ({
+              label: lang.LanguageName,
+              value: lang.LanguageID.toString(),
+              languageCode: lang.LanguageCode,
+            })) || [];
           languages.sort((a: any, b: any) => a.label.localeCompare(b.label));
-          const locations = ((resGoogle.google_locations || []).map((geo: any) => ({
-            label: geo.Name,
-            value: geo.GeoID.toString(),
-            countryCode: geo.CountryCode,
-          })) || []);
+          const locations =
+            (resGoogle.google_locations || []).map((geo: any) => ({
+              label: geo.Name,
+              value: geo.GeoID.toString(),
+              countryCode: geo.CountryCode,
+            })) || [];
           locations.sort((a: any, b: any) => a.label.localeCompare(b.label));
-          
+
           // Set Google data after a short delay to avoid conflicts
           setTimeout(() => {
             setKeys((prevKeys) => ({
@@ -263,6 +267,7 @@ export const useApiAuthentication = () => {
 
       // Get sid
       if (res.result == "success") {
+        const workspaces = res.workspaces || [];
         const mainDomain = getCurrentDomain();
 
         setCookie(access_token_name, res.access_token, {
@@ -286,6 +291,7 @@ export const useApiAuthentication = () => {
             manage_games: user.manage_games,
             manage_apps: user.manage_apps,
             manage_pages: user.manage_pages,
+            workspaces: workspaces,
           };
           setKeys((prevKeys) => ({ ...prevKeys, userInfo: formatUser(u) || undefined }));
         }
