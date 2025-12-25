@@ -1028,8 +1028,8 @@ function MainComponent() {
 
   // Get selected images
   const selectedImages = promptGallery.filter(img => img.selected);
-  const selectedImagesCreative: GalleryImage[] = creativeTrees.flatMap(tree => {
-    const findSelectedNodes = (nodes: CreativeNode[]): GalleryImage[] => {
+  const selectedImagesGallery: GalleryImage[] = [...creativeTrees, ...brainstorms].flatMap(tree => {
+    const findSelectedNodes = (nodes: CreativeNode[] | BrainstormNode[]): GalleryImage[] => {
       const selected: GalleryImage[] = [];
       nodes.forEach(node => {
         if (node.selected && node.generatedImage) {
@@ -1052,8 +1052,8 @@ function MainComponent() {
     return findSelectedNodes(tree);
   });
 
-  const totalSelectedImages = selectedImages.length + selectedImagesCreative.length;
-  const allSelectedImages = [...selectedImages, ...selectedImagesCreative];
+  const totalSelectedImages = selectedImages.length + selectedImagesGallery.length;
+  const allSelectedImages = [...selectedImages, ...selectedImagesGallery];
 
   const handleTemplateSelectedImages = () => {
 
@@ -2709,6 +2709,7 @@ function MainComponent() {
         workspaceCode={workspaceCode}
         adAccountId={adAccountId}
         creativeTrees={creativeTrees}
+        brainstorms={brainstorms}
         onNodeUpdate={updateNodeData}
         handleShowBrowserMedia={handleShowBrowserMedia}
       />

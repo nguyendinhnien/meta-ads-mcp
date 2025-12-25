@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-import { CreativeNode, GalleryImage } from "./types";
+import { BrainstormNode, CreativeNode, GalleryImage } from "./types";
 import { cn } from "@/lib/utils";
 import { EyeIcon, Loader2Icon, SaveIcon, SendIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,7 @@ export const PreviewModal = ({
   adAccountId,
   setPromptGallery,
   creativeTrees,
+  brainstorms,
   onNodeUpdate,
   handleShowBrowserMedia,
 }: {
@@ -36,6 +37,7 @@ export const PreviewModal = ({
   adAccountId: string;
   setPromptGallery: Dispatch<SetStateAction<GalleryImage[]>>;
   creativeTrees: CreativeNode[][];
+  brainstorms: BrainstormNode[][];
   onNodeUpdate: (nodeId: string, newData: Partial<CreativeNode>) => void;
   handleShowBrowserMedia: (assetCodes: string[]) => void;
 }) => {
@@ -129,7 +131,7 @@ export const PreviewModal = ({
       })
     );
     // Creative mode
-    const updateLeafNodes = (nodes: CreativeNode[]) => {
+    const updateLeafNodes = (nodes: CreativeNode[] | BrainstormNode[]) => {
       nodes.forEach((node) => {
         console.log(node);
 
@@ -147,6 +149,9 @@ export const PreviewModal = ({
       });
     };
     creativeTrees.forEach((tree) => {
+      updateLeafNodes(tree);
+    });
+    brainstorms.forEach((tree) => {
       updateLeafNodes(tree);
     });
   };
