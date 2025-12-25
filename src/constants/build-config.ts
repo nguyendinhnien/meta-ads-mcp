@@ -68,4 +68,16 @@ export const FeaturesBuildConst: Record<BuildVersion, FeatureFlags> = {
   },
 };
 
-export const FeaturesConst = FeaturesBuildConst[BuildVersionConst];
+export const FeaturesConst =
+  process.env.NEXT_PUBLIC_ENVIRONMENT === "dev" || process.env.NEXT_PUBLIC_ENVIRONMENT === "local"
+    ? Object.values(FeaturesBuildConst).reduce(
+        (acc, features) => ({
+          ...acc,
+          ...Object.keys(features).reduce(
+            (featureAcc, key) => ({ ...featureAcc, [key]: true }),
+            {},
+          ),
+        }),
+        {} as FeatureFlags,
+      )
+    : FeaturesBuildConst[BuildVersionConst];
