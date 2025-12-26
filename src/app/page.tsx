@@ -35,14 +35,14 @@ export default function Home() {
 function MainComponent() {
   const { keys, setKeys } = useKeys();
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const params = useSearchParams();
   const { signOut } = useApiAuthentication();
 
-  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  /* const [params, setParams] = useState(new URLSearchParams(searchParams));
   // Sync state with URL on external changes (e.g., browser back button)
   useEffect(() => {
     setParams(new URLSearchParams(searchParams));
-  }, [searchParams]);
+  }, [searchParams]); */
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const userInfo = keys?.userInfo;

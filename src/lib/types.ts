@@ -200,6 +200,7 @@ export type SessionConfig = {
   options: any;
   promptGallery: any[];
   creativeTrees: any[];
+  brainstorms: any[];
   createdTime: string;
   username: string;
 };

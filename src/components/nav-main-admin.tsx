@@ -11,6 +11,7 @@ import {
 import { useSearchParams, usePathname } from "next/navigation";
 import Link from "next/link";
 import LoadingIndicator from "@/components/custom/loading-indicator";
+import { FeaturesConst } from "@/constants/build-config";
 
 import {
   SidebarGroup,
@@ -162,7 +163,7 @@ export function NavMainAdmin() {
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
-                <SidebarMenuSubItem>
+                {FeaturesConst.adminExport && <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild isActive={pathname.startsWith("/admin/export-data")}>
                     <Link
                       href={`/admin/export-data`}
@@ -170,7 +171,7 @@ export function NavMainAdmin() {
                       <span>Export</span> <LoadingIndicator />
                     </Link>
                   </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
+                </SidebarMenuSubItem>}
               </SidebarMenuSub>
             </CollapsibleContent>
           </SidebarMenuItem>
