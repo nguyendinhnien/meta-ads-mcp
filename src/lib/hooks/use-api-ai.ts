@@ -2,25 +2,11 @@
 import { useState } from "react";
 
 import {
-  formatApp,
-  formatCampaign,
-  formatAdsetCreator,
-  formatCountry,
-  formatGame,
-  formatLimit,
-  formatPage,
-  formatAdsetObj,
-  formatAdCreator,
-  formatAdObj,
-  formatAsset,
-} from "@/lib/utils";
-import {
   doAIMachineGenerateApi,
   doAIMachineGenerateIdeaTreeApi,
   doAIMachineGenerateBrainstormApi,
   doAIMachineGenerateTextApi,
 } from "@/lib/api";
-import { useKeys } from "@/providers/keys-provider";
 import { toast } from "sonner";
 
 export const useApiAI = () => {

@@ -33,11 +33,41 @@ function formatMktFieldLabel(field: string): string {
 
 // Build dynamic mkt columns from metadata
 export function buildMktColumns(mktFields: Record<string, string>) {
-  return mktFields ? Object.entries(mktFields).map(([field, label]) => ({
+  if (!mktFields) return [];
+
+  // Define the desired order for mkt fields (by key)
+  const desiredOrder = [
+    "fb_app_install",
+    "fb_boost_post",
+    "google",
+    "apple",
+    "avow",
+    "mobupps",
+    "native_x"
+  ];
+
+  // Sort entries based on the desired order
+  const sortedEntries = Object.entries(mktFields).sort(([fieldA], [fieldB]) => {
+    const indexA = desiredOrder.indexOf(fieldA);
+    const indexB = desiredOrder.indexOf(fieldB);
+
+    // If both are in the desired order, sort by their position
+    if (indexA !== -1 && indexB !== -1) {
+      return indexA - indexB;
+    }
+    // If only A is in the order, A comes first
+    if (indexA !== -1) return -1;
+    // If only B is in the order, B comes first
+    if (indexB !== -1) return 1;
+    // If neither is in the order, sort alphabetically
+    return fieldA.localeCompare(fieldB);
+  });
+
+  return sortedEntries.map(([field, label]) => ({
     key: `mkt.${field}`,
     label,
     format: "currency" as const,
-  })) : [];
+  }));
 }
 
 // Build complete data columns (static + dynamic)

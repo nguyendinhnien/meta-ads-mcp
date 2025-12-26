@@ -67,12 +67,11 @@ export const ListCampaigns = () => {
   } = useApiCampaign();
   const { isLoading: isLoadingTag, isError: isErrorTag, getListTags } = useApiTag();
 
-  const searchParams = useSearchParams();
-  const [params, setParams] = useState(new URLSearchParams(searchParams));
-  // Sync state with URL on external changes (e.g., browser back button)
+  const params = useSearchParams();
+  /* const [params, setParams] = useState(new URLSearchParams(searchParams));
   useEffect(() => {
     setParams(new URLSearchParams(searchParams));
-  }, [searchParams]);
+  }, [searchParams]); */
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
@@ -239,6 +238,8 @@ export const ListCampaigns = () => {
   }, [adAccountId, country, gameId, page, search, from, to, workspaceCode, limit, userInfo, rand]);
 
 
+  /*
+  // Fix for next 16
   useEffect(() => {
     const url = new URL(window.location.href);
     url.searchParams.set("page", page.toString());
@@ -252,7 +253,9 @@ export const ListCampaigns = () => {
     url.searchParams.set("visible", selectedColumns.join(","));
     url.searchParams.set("limit", limit.toString());
     window.history.pushState({}, "", url.toString());
-  }, [adAccountId, country, gameId, page, search, from, to, workspaceCode, limit, userInfo, selectedColumns]);
+  }, [adAccountId, country, gameId, page, search, from, to, workspaceCode, limit, userInfo, selectedColumns]); */
+
+  console.log("Render ListCampaigns");
 
   const handlePage = (e: any, newPage: number) => {
     e.preventDefault();

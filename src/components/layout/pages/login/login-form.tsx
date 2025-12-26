@@ -47,12 +47,12 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
   const router = useRouter();
   // const { executeRecaptcha } = useReCaptcha();
 
-  const searchParams = useSearchParams();
-  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  const params = useSearchParams();
+  /* const [params, setParams] = useState(new URLSearchParams(searchParams));
   // Sync state with URL on external changes (e.g., browser back button)
   useEffect(() => {
     setParams(new URLSearchParams(searchParams));
-  }, [searchParams]);
+  }, [searchParams]); */
 
   const error = params.get("error") ?? "";
   useEffect(() => {
@@ -359,9 +359,9 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                     <Button disabled={isLoading} type="button" variant="outline" className="w-80 relative overflow-hidden group" onClick={handleLoginRedirect}>
                       {isLoading ? <Loader2Icon className="mr-2 h-4 w-4 animate-spin" /> : <Image
                         alt=""
-                            src="/assets/images/microsoft_logo.svg"
-                            width={24}
-                            height={24}
+                        src="/assets/images/microsoft_logo.svg"
+                        width={24}
+                        height={24}
                       />}
                       <span>Login with Microsoft</span>
                       <span className="absolute bottom-0 left-0 h-0.5 w-0 bg-primary transition-all duration-300 ease-in-out group-hover:w-full"></span>

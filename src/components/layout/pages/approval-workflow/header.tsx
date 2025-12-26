@@ -34,12 +34,12 @@ import { GroupQueueStatusConst, MainQueueActionConst, } from "@/constants/booste
 export const Header = () => {
   const { keys } = useKeys();
 
-  const searchParams = useSearchParams();
-  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  const params = useSearchParams();
+  /* const [params, setParams] = useState(new URLSearchParams(searchParams));
   // Sync state with URL on external changes (e.g., browser back button)
   useEffect(() => {
     setParams(new URLSearchParams(searchParams));
-  }, [searchParams]);
+  }, [searchParams]); */
 
   // const status = params.get("status") ?? "all";
   const defaultFromDate = addDays(new Date(), -90); // 3 months ago
@@ -90,11 +90,10 @@ export const Header = () => {
     } else {
       url.searchParams.delete("to");
     }
-
     // setSearchVal(search);
 
     window.history.pushState({}, "", url.toString());
-  }, [date, searchParams]);
+  }, [date]);
 
   const handleDate = (date?: DateRange) => {
     setDate(date);
