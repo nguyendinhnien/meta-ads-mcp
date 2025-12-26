@@ -32,13 +32,13 @@ export function CreativeForm({ gameInfo, handleChange }: CreativeFormProps) {
         </div> */}
         <div className="flex-1 flex flex-col">
           <div className="flex-1">
-            <Label htmlFor="creative-introduction">Introduction</Label>
+            <Label htmlFor="creative-introduction">Idea</Label>
             <Textarea
               id="creative-introduction"
               name="introduction"
               value={gameInfo.introduction}
               onChange={handleChange}
-              placeholder="Enter your detailed instructions here..."
+              placeholder="Enter your main idea here..."
               className="h-[100px]"
             />
           </div>

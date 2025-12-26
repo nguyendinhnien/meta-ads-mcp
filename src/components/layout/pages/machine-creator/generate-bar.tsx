@@ -26,6 +26,7 @@ interface GenerateBarProps {
   isDisabled: boolean
   onGeneratePrompt: () => void
   onGenerateCreative: () => void
+  onGenerateBrainstorm: () => void
 }
 
 export function GenerateBar({
@@ -40,8 +41,10 @@ export function GenerateBar({
   isDisabled,
   onGeneratePrompt,
   onGenerateCreative,
+  onGenerateBrainstorm,
 }: GenerateBarProps) {
-  const handleGenerate = creatorMode === 'prompt' ? onGeneratePrompt : onGenerateCreative
+  const handleGenerate = creatorMode === 'prompt' ? onGeneratePrompt : creatorMode === 'creative' ? onGenerateCreative : onGenerateBrainstorm;
+
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const timerRef = useRef<NodeJS.Timeout | null>(null)
 
@@ -154,7 +157,9 @@ export function GenerateBar({
             ) : (
               <SparklesIcon className="w-4 h-4" />
             )}
-            {creatorMode === 'prompt' ? 'Generate' : 'Generate Ideas'}
+            {creatorMode === 'prompt' && 'Generate'}
+            {creatorMode === 'creative' && 'Generate Ideas'}
+            {creatorMode === 'brainstorm' && 'Brainstorm'}
             {isLoading && <span className="ml-1">({elapsedSeconds}s)</span>}
           </Button>
         </div>

@@ -13,6 +13,7 @@ type FeatureFlags = {
   advantageCreative: boolean;
   aiAnalysisCampaign: boolean;
   creatorMachine: boolean;
+  adminExport: boolean;
 };
 
 type BuildVersion = string;
@@ -30,6 +31,7 @@ const defaultFeatures: FeatureFlags = {
   advantageCreative: true,
   aiAnalysisCampaign: false,
   creatorMachine: false,
+  adminExport: false,
 };
 
 export const FeaturesBuildConst: Record<BuildVersion, FeatureFlags> = {
@@ -65,7 +67,20 @@ export const FeaturesBuildConst: Record<BuildVersion, FeatureFlags> = {
     ...defaultFeatures,
     aiAnalysisCampaign: true,
     creatorMachine: true,
+    adminExport: true,
   },
 };
 
-export const FeaturesConst = FeaturesBuildConst[BuildVersionConst];
+export const FeaturesConst =
+  process.env.NEXT_PUBLIC_ENVIRONMENT === "dev" || process.env.NEXT_PUBLIC_ENVIRONMENT === "local"
+    ? Object.values(FeaturesBuildConst).reduce(
+        (acc, features) => ({
+          ...acc,
+          ...Object.keys(features).reduce(
+            (featureAcc, key) => ({ ...featureAcc, [key]: true }),
+            {},
+          ),
+        }),
+        {} as FeatureFlags,
+      )
+    : FeaturesBuildConst[BuildVersionConst];

@@ -705,7 +705,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
             {userInfo?.userCode == group?.creatorUser?.userCode && group.statusApprovalWorkflow == 'new' && <><Button disabled={isSaving} variant={"destructive"} onClick={(e) => handleAction(e, group, 'cancel')}><Trash2Icon /> Cancel</Button></>}
             {["approverL1", "approverL2"].includes(role) && group.statusApprovalWorkflow == 'new' && <>
               <Button disabled={isSaving} variant={"default"} onClick={(e) => handleAction(e, group, 'approve-l1')}><ThumbsUpIcon /> Approve L1</Button>
-              <Button disabled={isSaving} variant={"destructive"} onClick={(e) => handleAction(e, group, 'reject')}><ThumbsDownIcon /></Button>
+              <Button disabled={isSaving} variant="destructive" onClick={(e) => handleAction(e, group, 'reject')}><ThumbsDownIcon /></Button>
             </>}
             {role == "approverL2" && group.statusApprovalWorkflow == 'approved-l1' && <>
               <Button disabled={isSaving} variant={"default"} onClick={(e) => handleAction(e, group, 'approve-l2')}><ThumbsUpIcon /> Approve L2</Button>

@@ -2869,6 +2869,54 @@ export async function doAIMachineGenerateIdeaTreeApi({
     throw error;
   }
 }
+export async function doAIMachineGenerateBrainstormApi({
+  workspaceCode,
+  adAccountId,
+  treeDepth,
+  introduction,
+  interest,
+  location,
+  customPrompt,
+  images,
+  options,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+  treeDepth: number;
+  introduction: string;
+  interest: string;
+  location: string;
+  customPrompt: string;
+  images: string[];
+  options: any;
+}) {
+  const url = generateBaseApiUrl() + "/v1/machine/generate-brainstorm-tree";
+  const fields = {
+    ad_id: adAccountId,
+    workspace_code: workspaceCode,
+    tree_depth: treeDepth,
+    introduction,
+    interest,
+    location,
+    custom_prompt: customPrompt,
+    options,
+    images,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("doSyncCampaignApi Error:", error);
+    throw error;
+  }
+}
 
 // Session
 
@@ -3034,7 +3082,7 @@ export async function getSessionApi({ session_code }: { session_code: string }) 
 }
 
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
-export async function exportQueueApi({}: {}) {
+export async function exportQueueApi() {
   const url = generateBaseApiUrl() + `/v1/export/queue?access_token=${getAuthToken()}`;
 
   const fields = {};

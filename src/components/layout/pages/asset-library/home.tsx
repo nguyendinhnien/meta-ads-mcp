@@ -145,14 +145,14 @@ function MainComponent() {
         </>
       ) : (
         <>
-            <Header
-              tags={tags}
-            />
-            <GalleryAsset
-              tags={tags}
-              setTags={setTags}
-              handleSelectAsset={setSelectedAssets}
-            />
+          <Header
+            tags={tags}
+          />
+          <GalleryAsset
+            tags={tags}
+            setTags={setTags}
+            handleSelectAsset={setSelectedAssets}
+          />
         </>
       )}
     </>
