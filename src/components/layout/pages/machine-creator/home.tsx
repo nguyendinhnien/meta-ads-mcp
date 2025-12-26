@@ -2667,7 +2667,7 @@ function MainComponent() {
           imageCount={imageCount}
           setImageCount={setImageCount}
           creatorMode={creatorMode}
-          isLoading={isLoadingIdeaTree}
+          isLoading={isLoadingIdeaTree || isLoadingBrainstorm}
           isDisabled={promptInstruction.trim().length === 0 && gameInfo.introduction.trim().length === 0}
           onGeneratePrompt={handleGeneratePrompt}
           onGenerateCreative={handleGenerateCreative}
