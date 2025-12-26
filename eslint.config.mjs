@@ -1,3 +1,20 @@
+/* import nextVitals from "eslint-config-next/core-web-vitals";
+import { defineConfig, globalIgnores } from "eslint/config";
+
+const eslintConfig = defineConfig([
+  ...nextVitals,
+  // Override default ignores of eslint-config-next.
+  globalIgnores([
+    // Default ignores of eslint-config-next:
+    ".next/**",
+    "out/**",
+    "build/**",
+    "next-env.d.ts",
+  ]),
+]);
+
+export default eslintConfig; */
+
 import { FlatCompat } from "@eslint/eslintrc";
 import { fileURLToPath } from "url";
 import { dirname } from "path";
@@ -16,6 +33,7 @@ const eslintConfig = compat.config({
     "@typescript-eslint/no-explicit-any": 0,
     "@next/next/no-img-element": 0,
   },
+  ignorePatterns: [".next/", "out/", "build/", "next-env.d.ts", "update-version.js", "cypress/"],
 });
 
 export default eslintConfig;

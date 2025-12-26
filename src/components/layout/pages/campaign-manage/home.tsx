@@ -30,13 +30,13 @@ function BoardComponent() {
     getFbSavedAudiences,
   } = useApiCampaign();
   const { keys } = useKeys();
-  const searchParams = useSearchParams();
+  const params = useSearchParams();
 
-  const [params, setParams] = useState(new URLSearchParams(searchParams));
-  // Sync state with URL on external changes (e.g., browser back button)
-  useEffect(() => {
-    setParams(new URLSearchParams(searchParams));
-  }, [searchParams]);
+  /*  const [params, setParams] = useState(new URLSearchParams(searchParams));
+   // Sync state with URL on external changes (e.g., browser back button)
+    useEffect(() => {
+      setParams(new URLSearchParams(searchParams));
+   }, [searchParams]); */
 
   const campaignCode = params.get("campaignCode") ?? "";
   const workspaceCode = params.get("workspaceCode") ?? "";

@@ -59,12 +59,12 @@ export const ListQueue = () => {
   // const { isLoading, isError, getListQueue, doCreateQueueBulkFacebook, doGroupQueueRetryFacebook } = useApiQueue();
   const { isLoading, isError, getListSessions, deleteSession } = useApiSession();
 
-  const searchParams = useSearchParams();
-  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  const params = useSearchParams();
+  /* const [params, setParams] = useState(new URLSearchParams(searchParams));
   // Sync state with URL on external changes (e.g., browser back button)
   useEffect(() => {
     setParams(new URLSearchParams(searchParams));
-  }, [searchParams]);
+  }, [searchParams]); */
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";

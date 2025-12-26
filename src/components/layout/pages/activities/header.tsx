@@ -24,12 +24,12 @@ import { TypeSelector } from "./type-selector";
 
 export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
   const { keys } = useKeys();
-  const searchParams = useSearchParams();
-  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  const params = useSearchParams();
+  /* const [params, setParams] = useState(new URLSearchParams(searchParams));
   // Sync state with URL on external changes (e.g., browser back button)
   useEffect(() => {
     setParams(new URLSearchParams(searchParams));
-  }, [searchParams]);
+  }, [searchParams]); */
   const defaultFromDate = addDays(new Date(), -90);
 
   const workspaceCode = params.get("workspaceCode") ?? "";
@@ -147,8 +147,8 @@ export const Header = ({ triggerRefresh }: { triggerRefresh: () => void }) => {
       </div>
       <div className="mb-2 flex justify-between gap-2 px-4">
         <MemberSelector
-            members={workspace?.members ?? []}
-          />
+          members={workspace?.members ?? []}
+        />
         <div className="relative flex items-center gap-2">
           {/* <TypeSelector /> */}
           <Input
