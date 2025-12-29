@@ -2995,5 +2995,3 @@ function MainComponent() {
     </>
   );
 }
-
-
