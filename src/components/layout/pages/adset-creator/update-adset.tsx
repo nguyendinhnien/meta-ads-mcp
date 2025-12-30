@@ -193,7 +193,7 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
     return { ...audience, valid, message };
   });
 
-  // sort games by gamesSelected on top
+  // sort the saved audiences: first by selected, then by valid, then by name
   const sortedSavedAudiences = convertedValidSavedAudiences.sort((a, b) => {
     // First, prioritize selected audiences
     const aIsSelected = savedAudiencesSelected.some((item) => item.id === a.id);

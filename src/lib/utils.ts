@@ -1581,53 +1581,19 @@ export const validSavedAudiences = (audience: any, dataConfig: any) => {
         (region: any) => region.country,
       );
       uniqueAudienceCountries = Array.from(new Set(audienceCountries)) as string[];
-      // Check if listCountries exactly matches audienceCountries
-      /* const hasMatchingCountry =
-        listCountries.length === uniqueAudienceCountries.length &&
-        listCountries.every((country: string) => uniqueAudienceCountries.includes(country)) &&
-        uniqueAudienceCountries.every((country: string) => listCountries.includes(country));
-
-      if (hasMatchingCountry) {
-        return { valid: true, message: "" };
-      } else {
-        return { valid: false, message: "No matching countries" };
-      } */
     }
     if (audience.targeting.geo_locations && audience.targeting.geo_locations.cities) {
       const audienceCountries = audience.targeting.geo_locations.cities.map(
         (city: any) => city.country,
       );
       uniqueAudienceCountries = Array.from(new Set(audienceCountries)) as string[];
-      // Check if listCountries exactly matches audienceCountries
-      /* const hasMatchingCountry =
-        listCountries.length === uniqueAudienceCountries.length &&
-        listCountries.every((country: string) => uniqueAudienceCountries.includes(country)) &&
-        uniqueAudienceCountries.every((country: string) => listCountries.includes(country));
-
-      if (hasMatchingCountry) {
-        return { valid: true, message: "" };
-      } else {
-        return { valid: false, message: "No matching countries" };
-      } */
     }
     if (audience.targeting.geo_locations && audience.targeting.geo_locations.medium_geo_areas) {
       const audienceCountries = audience.targeting.geo_locations.medium_geo_areas.map(
         (area: any) => area.country,
       );
       uniqueAudienceCountries = Array.from(new Set(audienceCountries)) as string[];
-      // Check if listCountries exactly matches audienceCountries
-      /* const hasMatchingCountry =
-        listCountries.length === uniqueAudienceCountries.length &&
-        listCountries.every((country: string) => uniqueAudienceCountries.includes(country)) &&
-        uniqueAudienceCountries.every((country: string) => listCountries.includes(country));
-
-      if (hasMatchingCountry) {
-        return { valid: true, message: "" };
-      } else {
-        return { valid: false, message: "No matching countries" };
-      } */
     }
-
     if (uniqueAudienceCountries.length > 0) {
       // Check if any of the selected countries are in the audience countries
       // Check if listCountries exactly matches audienceCountries
