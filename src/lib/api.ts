@@ -2917,6 +2917,66 @@ export async function doAIMachineGenerateBrainstormApi({
     throw error;
   }
 }
+export async function doAIMachineGenerateFBCampaignApi({
+  workspaceCode,
+  adAccountId,
+  templateName,
+  country,
+  gameId,
+  appCode,
+  pageCode,
+  dailyBudget,
+  assetCodes,
+  creatorMode,
+  introduction,
+  savedAudiences,
+  options,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+  templateName: string;
+  country: string;
+  gameId: string;
+  appCode: string;
+  pageCode: string;
+  dailyBudget: number;
+  assetCodes: string[];
+  creatorMode: string;
+  introduction: string;
+  savedAudiences: any[];
+  options: any;
+}) {
+  const url = generateBaseApiUrl() + "/v1/machine/generate-fb-campaigns";
+  const fields = {
+    ad_id: adAccountId,
+    workspace_code: workspaceCode,
+    template_name: templateName,
+    country,
+    game_id: gameId,
+    app_code: appCode,
+    page_code: pageCode,
+    daily_budget: dailyBudget,
+    asset_codes: assetCodes,
+    creator_mode: creatorMode,
+    saved_audiences: savedAudiences,
+    introduction,
+    options,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("doSyncCampaignApi Error:", error);
+    throw error;
+  }
+}
 
 // Session
 

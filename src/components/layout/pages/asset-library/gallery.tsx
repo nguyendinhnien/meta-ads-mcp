@@ -520,6 +520,7 @@ export const GalleryAsset = ({
                     assetsSelected={assetsSelected}
                     handleSelectAd={handleSelectAd}
                     assetCodes={assetCodes}
+                    isBrowser={isBrowser}
 
                   />
                 ))}

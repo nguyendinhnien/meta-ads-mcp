@@ -9,10 +9,10 @@ import { PromptForm } from './prompt-form';
 import { CreativeForm } from './creative-form';
 import { BrainstormForm } from './brainstorm-form';
 import { GenerateBar } from './generate-bar';
-import { EyeIcon, PlusIcon, Loader2Icon, CheckCircle2Icon, DatabaseIcon, Trash2Icon, ImageIcon, SaveIcon, UploadIcon, SendIcon, FilePlus2Icon, CopyIcon, Maximize2Icon, DownloadIcon, SparklesIcon } from "lucide-react"
+import { EyeIcon, PlusIcon, Loader2Icon, CheckCircle2Icon, DatabaseIcon, Trash2Icon, ImageIcon, SaveIcon, UploadIcon, SendIcon, FilePlus2Icon, CopyIcon, Maximize2Icon, DownloadIcon, SparklesIcon, ChevronsUpDownIcon, CheckIcon, SearchIcon, XIcon } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Badge } from "@/components/ui/badge"
-import { cn, generateBaseApiUrl, debounce } from "@/lib/utils"
+import { cn, generateBaseApiUrl, debounce, formatNameCampaign, joinNameCampaign, validSavedAudiences } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import StrategyTree from './StrategyTree';
 import BrainstormTree from './BrainstormTree';
@@ -22,6 +22,15 @@ import { useApiSession } from "@/lib/hooks/use-api-session";
 import { useApiUpload } from "@/lib/hooks/use-api-upload";
 import { AssetBrowser } from "../campaign-manage/asset-browser";
 
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandDialog
+} from "@/components/ui/command";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -49,6 +58,11 @@ import { GameSelector } from "@/components/custom/game-selector";
 import { AILoadingMessages } from "./ai-loading-messages";
 import { AILoadingMessagesGenerate } from "./ai-loading-messages-gallery";
 import { Textarea } from "@/components/ui/textarea";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { AppConfig, AssetConfig, GameConfig, PageConfig } from "@/lib/types";
+import { GoogleIcon, AppleIcon } from "@/components/custom/icons";
+import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
+import { CampaignsPreview } from "./campaigns-preview";
 
 export const AutomationCreatorSection = () => {
   return (
@@ -69,7 +83,7 @@ function MainComponent() {
   const [openAssetBrowser, setOpenAssetBrowser] = useState(false);
   const [assetCodes, setAssetCodes] = useState([] as string[]);
 
-  const { isLoadingBrainstorm, isLoadingIdeaTree, isLoadingGenerate, doAIMachineGenerate, doAIMachineGenerateIdeaTree, doAIMachineGenerateBrainstorm } = useApiAI();
+  const { isLoadingBrainstorm, isLoadingIdeaTree, isLoadingGenerate, doAIMachineGenerate, doAIMachineGenerateIdeaTree, doAIMachineGenerateFBCampaign } = useApiAI();
 
   const { isLoading, isError, createSession, updateSession, deleteSessionGallery, viewSession, copySession } = useApiSession();
   const { isError: isErrorUpload, isLoading: isLoadingUpload, doUploadFile } = useApiUpload();
@@ -99,6 +113,7 @@ function MainComponent() {
   const [creativeTrees, setCreativeTrees] = useState<CreativeNode[][]>([]);
   const [brainstorms, setBrainstorms] = useState<BrainstormNode[][]>([]);
   const [brainstorm, setBrainstorm] = useState<BrainstormNode[]>([]);
+
 
   // Refs to track latest creative tree state for async operations
   // const creativeTreeRef = useRef<CreativeNode[]>([]);
@@ -161,8 +176,7 @@ function MainComponent() {
   }, []);
 
   // Instruction state
-  const [promptInstruction, setPromptInstruction] = useState<string>('');
-  const [creatorMode, setCreatorMode] = useState<string>('prompt');
+  const [creatorMode, setCreatorMode] = useState<string>('modeA');
   const [imageCount, setImageCount] = useState<number>(4);
 
   // Gallery state - Prompt mode
@@ -196,42 +210,6 @@ function MainComponent() {
 
   // Tag-related state
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [availableTags] = useState<string[]>([
-    "photography",
-    "photorealistic",
-    "cartoon",
-    "abstract",
-    // "minimalist",
-    "vintage",
-    "modern",
-    // "colorful",
-    // "bright",
-    "casual",
-    // "artistic",
-    // "commercial",
-    // "editorial",
-    // "portrait",
-    // "landscape",
-    // "macro",
-    // "wide-angle",
-    // "close-up",
-    // "high-contrast",
-    // "soft-lighting",
-    // "natural",
-    // "studio",
-    // "outdoor",
-    // "indoor",
-    // "vibrant gradient",
-    "isometric",
-    // "flat design",
-    "neon glow",
-    // "watercolor",
-    // "retro vintage",
-    "cyberpunk",
-    // "collage mixed media",
-    // "line art illustration",
-  ]
-  );
 
   // Options state object
   const [options, setOptions] = useState<ProjectOptions>({
@@ -310,7 +288,10 @@ function MainComponent() {
   const { keys, setKeys } = useKeys();
   const userInfo = keys.userInfo;
   const games = keys.games;
+  const apps = keys.apps;
+  const pages = keys.pages;
   const workspace = keys.workspace;
+  const countries = keys?.countries ?? [];
   const userManageGames = userInfo?.permission?.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
 
   const gameId = "";
@@ -329,6 +310,28 @@ function MainComponent() {
     }
     return [];
   }, [games, workspace?.manageGames, userManageGames]);
+
+  const filteredApps = Array.isArray(apps) && Array.isArray(workspace?.manageApps)
+    // && Array.isArray(userManageApps)
+    ? apps.filter((app: any) =>
+      (workspace.manageApps.includes(app.applicationId) || workspace.manageApps.includes(app.appCode))
+      // && userManageApps.includes(app.applicationId)
+    )
+    : [];
+
+
+  const filteredPages = Array.isArray(pages) && Array.isArray(workspace?.managePages)
+    // && Array.isArray(userManagePages)
+    ? pages.filter((page: any) =>
+      workspace.managePages.includes(page.pageId)
+      // && userManagePages.includes(page.pageId)
+    )
+    : [];
+  const filteredCountries =
+    countries.filter(
+      (country: any) =>
+        workspace?.manageCountries.includes(country.code)
+    );
 
   const handleChangeGame = (gameId: string) => {
     // change state address bar
@@ -447,99 +450,6 @@ function MainComponent() {
     };
   }, []); // Only run on unmount
 
-  // Helper function to resize image to JPG format with max 1024x1024 dimensions
-  const resizeImageToJPG = useCallback((file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d');
-      const img = new Image();
-
-      img.onload = () => {
-        try {
-          // Calculate new dimensions while maintaining aspect ratio
-          const maxSize = 1024;
-          let { width, height } = img;
-
-          if (width > height) {
-            if (width > maxSize) {
-              height = (height * maxSize) / width;
-              width = maxSize;
-            }
-          } else {
-            if (height > maxSize) {
-              width = (width * maxSize) / height;
-              height = maxSize;
-            }
-          }
-
-          // Set canvas dimensions
-          canvas.width = width;
-          canvas.height = height;
-
-          // Draw and resize the image
-          ctx?.drawImage(img, 0, 0, width, height);
-
-          // Convert to JPG format with 0.9 quality
-          canvas.toBlob((blob) => {
-            if (blob) {
-              const resizedImageUrl = URL.createObjectURL(blob);
-              resolve(resizedImageUrl);
-            } else {
-              reject(new Error('Failed to create blob from canvas'));
-            }
-          }, 'image/jpeg', 0.7);
-        } catch (error) {
-          reject(error);
-        }
-      };
-
-      img.onerror = () => {
-        reject(new Error('Failed to load image'));
-      };
-
-      // Create object URL for the original file to load it
-      const originalUrl = URL.createObjectURL(file);
-      img.src = originalUrl;
-
-      // Clean up the original URL after the image loads
-      img.onload = () => {
-        URL.revokeObjectURL(originalUrl);
-        // Re-run the original onload logic
-        try {
-          const maxSize = 1024;
-          let { width, height } = img;
-
-          if (width > height) {
-            if (width > maxSize) {
-              height = (height * maxSize) / width;
-              width = maxSize;
-            }
-          } else {
-            if (height > maxSize) {
-              width = (width * maxSize) / height;
-              height = maxSize;
-            }
-          }
-
-          canvas.width = width;
-          canvas.height = height;
-          ctx?.drawImage(img, 0, 0, width, height);
-
-          canvas.toBlob((blob) => {
-            if (blob) {
-              const resizedImageUrl = URL.createObjectURL(blob);
-              resolve(resizedImageUrl);
-            } else {
-              reject(new Error('Failed to create blob from canvas'));
-            }
-          }, 'image/png', 0.9);
-        } catch (error) {
-          reject(error);
-        }
-      };
-    });
-  }, []);
-
   // Save/Load handlers
   const handleSaveProject = async (galleryOverride?: GalleryImage[], creativeTreesOverride?: CreativeNode[][], brainstormOverride?: BrainstormNode[][]) => {
     if (isSaving || savingRef.current || isLoading || !sessionTitle) return false;
@@ -626,12 +536,8 @@ function MainComponent() {
   };
 
 
-  const handleRemoveElement = (id: string) => {
-    const element = uploadedElements.find(el => el.id === id);
-    if (element) {
-      removeBlobUrlRef(element.url);
-    }
-    setUploadedElements(prev => prev.filter(el => el.id !== id));
+  const handleRemoveAsset = (assetCode: string) => {
+    setAssetsSelected(prev => prev.filter(el => el.assetCode !== assetCode));
   };
 
   const handleRemoveIdentityElement = (id: string) => {
@@ -977,164 +883,36 @@ function MainComponent() {
 
     handleSaveProject(promptGallery, creativeTrees, brainstorms);
   }, [promptGallery, creativeTrees, brainstorms, uploadedElements, uploadedIdentityElements]);
+
   // Generate handlers
-  const handleGenerateCreative = async () => {
+  const handleGenerate = async () => {
 
-    // validate
-    if (gameInfo.introduction.trim().length === 0) {
-      toast.error('Please enter an introduction for generation');
+    if (allowGenerate() === false) {
       return;
     }
-    try {
-      // Convert uploaded elements to include base64 data
-      /* const uploadedElementsWithBase64 = await Promise.all(
-        uploadedElements.map(async (el) => {
-          try {
-            const base64 = await imageUrlToBase64(el.url);
-            return {
-              ...el,
-              base64: base64
-            };
-          } catch (error) {
-            console.warn(`Failed to convert image ${el.id} to base64:`, error);
-            return {
-              ...el,
-              base64: null
-            };
-          }
-        })
-      );
-      const images = uploadedElementsWithBase64.length > 0
-        ? uploadedElementsWithBase64.map(img => img.base64).filter((base64): base64 is string => (base64 !== null && base64 !== ""))
-        : []; */
-      const images = uploadedElements.map(img => img.fileCode).filter((fileCode): fileCode is string => (fileCode !== undefined && fileCode !== ""));
 
-      const creativeIntroductionWithOptions = gameInfo.introduction.trim();
-
-
-      console.log('User text input:', userTextInput);
-      console.log('Instruction:', creativeIntroductionWithOptions);
-
-
-      // Remove all images have isLoading = true before adding new placeholders
-      setPromptGallery((prev) => prev.filter(item => !item.isLoading));
-      // setCreativeGallery((prev) => prev.filter(item => !item.isLoading));
-
-      // Call API to create prompts based on creative inputs
-      const responseData = await doAIMachineGenerateIdeaTree({
-        workspaceCode,
-        adAccountId,
-        treeDepth: 3,
-        interest: gameInfo.interest,
-        location: gameInfo.location.trim(),
-        introduction: creativeIntroductionWithOptions,
-        customPrompt: userTextInput.trim(),
-        images,
-        options,
-      });
-      if (responseData?.error) {
-        return;
-      }
-
-      const tree = responseData.idea_tree as CreativeNode[];
-
-      const logRecursive = (nodes: CreativeNode[]) => {
-        nodes.forEach(node => {
-          if (node.type === 'leaf' && node.visualPrompt) {
-            console.groupCollapsed(`%cLeaf: ${node.title}`, "color: #fbbf24");
-            console.log(`%cPrompt:`, "font-weight: bold;", node.visualPrompt);
-            console.log(`%cHeadline:`, "font-weight: bold;", node.recommendedText);
-            console.groupEnd();
-          }
-          if (node.children) {
-            logRecursive(node.children);
-          }
-        });
-      };
-      logRecursive(tree);
-
-      // 1. Generate Strategy Tree (Root nodes)
-      const rootNodes = tree;
-      // 2. Set initial status to 'waiting' for all leaves
-      const initializedNodes = initializeTreeStatus(rootNodes);
-
-      setCreativeTree(initializedNodes);
-
-      // 3. Add the new tree to creativeTrees array (as an array of trees)
-      setCreativeTrees(prev => [initializedNodes, ...prev]);
-
-    } catch (error) {
-      console.error('Error processing generate:', error);
-      toast.error('Failed to process generate');
-    }
-  };
-  const handleGenerateBrainstorm = async () => {
-
-    // validate
-    if (gameInfo.introduction.trim().length === 0) {
-      toast.error('Please enter an introduction for generation');
+    // Call API to create prompts based on creative inputs
+    const responseData = await doAIMachineGenerateFBCampaign({
+      workspaceCode,
+      adAccountId,
+      templateName,
+      country: countrySelected?.code ?? '',
+      gameId: gameSelected?.appNameID || '',
+      appCode: appSelected?.appCode || '',
+      pageCode: pageSelected?.pageCode || '',
+      dailyBudget,
+      assetCodes: assetsSelected.map(el => el.assetCode),
+      creatorMode,
+      introduction: promptInstruction.trim(),
+      savedAudiences: savedAudiencesSelected,
+      options,
+    });
+    if (responseData?.error) {
       return;
     }
-    try {
 
-      const images = uploadedElements.map(img => img.fileCode).filter((fileCode): fileCode is string => (fileCode !== undefined && fileCode !== ""));
+    setCampaigns(responseData.campaigns || []);
 
-      const creativeIntroductionWithOptions = gameInfo.introduction.trim();
-
-      console.log('User text input:', userTextInput);
-      console.log('Instruction:', creativeIntroductionWithOptions);
-
-      // Remove all images have isLoading = true before adding new placeholders
-      // setPromptGallery((prev) => prev.filter(item => !item.isLoading));
-      // setCreativeGallery((prev) => prev.filter(item => !item.isLoading));
-
-      // Call API to create prompts based on creative inputs
-      const responseData = await doAIMachineGenerateBrainstorm({
-        workspaceCode,
-        adAccountId,
-        treeDepth: 2,
-        interest: gameInfo.interest,
-        location: gameInfo.location.trim(),
-        introduction: creativeIntroductionWithOptions,
-        customPrompt: userTextInput.trim(),
-        images,
-        options,
-      });
-      if (responseData?.error) {
-        return;
-      }
-
-      const tree = responseData.idea_tree as BrainstormNode[];
-
-      const logRecursive = (nodes: BrainstormNode[]) => {
-        nodes.forEach(node => {
-          if (node.type === 'leaf' && node.visualPrompt) {
-            console.groupCollapsed(`%cLeaf: ${node.title}`, "color: #fbbf24");
-            console.log(`%cPrompt:`, "font-weight: bold;", node.visualPrompt);
-            console.log(`%cHeadline:`, "font-weight: bold;", node.recommendedText);
-            console.groupEnd();
-          }
-          if (node.children) {
-            logRecursive(node.children);
-          }
-        });
-      };
-      logRecursive(tree);
-
-      // 1. Generate Strategy Tree (Root nodes)
-      const rootNodes = tree;
-      // 2. Set initial status to 'waiting' for all leaves
-      const initializedNodes = initializeTreeStatus(rootNodes);
-
-      setBrainstorm(initializedNodes);
-
-      // 3. Add the new tree to creativeTrees array (as an array of trees)
-      setBrainstorms(prev => [initializedNodes, ...prev]);
-
-    } catch (error) {
-      console.error('Error processing generate:', error);
-      toast.error('Failed to process generate');
-    }
   };
 
   // Queue Processor: Watch for changes in tree or processing state
@@ -1568,7 +1346,7 @@ function MainComponent() {
         toast.success('Session cleared successfully!');
       }
     );
-  }, [uploadedElements, uploadedIdentityElements, promptGallery, promptInstruction, gameInfo, userTextInput, showConfirmDialog]);
+  }, [uploadedElements, uploadedIdentityElements, promptGallery, gameInfo, userTextInput, showConfirmDialog]);
 
 
   const handleChangeCreatorMode = (v: string) => {
@@ -1579,6 +1357,12 @@ function MainComponent() {
   const handleShowBrowser = (show: boolean) => {
     setOpenAssetBrowser(show);
   }
+  const handleAddAssets = (assets: AssetConfig[], dataConfigUpdated?: any) => {
+    setAssetsSelected(assets);
+  }
+  const handleAddAd = (asset: AssetConfig, dataConfigUpdated?: any) => {
+  }
+
   const handleShowBrowserMedia = (assetCodes: string[]) => {
     setOpenAssetBrowser(true);
     setOpenPreviewModal(false);
@@ -1656,6 +1440,694 @@ function MainComponent() {
     // open new tab to download
     window.open(imageUrl, '_blank');
   }, []);
+
+  const defaultValue = {
+    templateName: "A|116||AND|IN|479|xxx|2025-04-11||BR||",
+    dailyBudget: 50,
+    appSelected: filteredApps.length > 0 ? filteredApps[0] : null,
+    pageSelected: filteredPages.length > 0 ? filteredPages[0] : null,
+    gameSelected: filteredGames.length > 0 ? filteredGames[0] : null,
+    countrySelected: filteredCountries.length > 0 ? filteredCountries[0] : null,
+    promptInstruction: 'Về chủ đề Chúc Mừng Năm mới, tạo 3 campaign, mỗi campaign có 4 adset, mỗi adset có 3 ad',
+    assetsSelected: [
+      {
+        "assetCode": "asset_fjfrlpnc3wwvums69btkfemb0",
+        "assetName": "Video game Paulista",
+        "assetType": "video",
+        "fileCode": "file_6saju443ad9mc21dmyp7vh98a",
+        "filePath": "localhost/202543/video_1761099935_5679.mp4",
+        "filePathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/video_1761099935_5679.mp4?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=1651edd411d92f6f9d60b3f12367460c09dc20d3ae6cdaeddff1c777dd9ac86a",
+        "thumbPath": "",
+        "thumbPathFull": "",
+        "fbImageHash": "",
+        "fbVideoId": "1463889194114884",
+        "videoThumbnailPath": "localhost/202543/thumb/video_1761099937_9721.jpg",
+        "videoThumbnailPathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/thumb/video_1761099937_9721.jpg?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=cc9cadb545c1bafb13d8781f3aa310f99ca288aca78d14dad226ff5fa13b153a",
+        "imageSize": "",
+        "isActive": 1,
+        "createdAt": "2025-10-22 09:25:37",
+        "updatedAt": "2025-10-22 09:25:37",
+        "creativeTitles": [
+          "Jogue com seus amigos agora",
+          "Desfrute de Truco com grande recompensa",
+          "Socialize com outro jogador",
+          "Ganhe moedas para encher o bolso com Truco"
+        ],
+        "creativeBodies": [
+          "Truco - O melhor jogo de cartas para jogar com os amigos",
+          "Truco - O jogo de cassino modernista",
+          "Aproveite seu tempo livre com várias recompensas em Truco",
+          "Temos muitos prêmios esperando por você na Truco!!! Corra e aproveite!!! Jogue agora mesmo para levar esses prêmios pra casa",
+          "Jogue Truco agora!!!! Agarre sua oportunidade de ganhar uma grande recompensa no jogo e fora do jogo"
+        ],
+        "creativeAction": "INSTALL_MOBILE_APP",
+        "creativePlacements": [
+          {
+            "fileCode": "file_6saju443ad9mc21dmyp7vh98a",
+            "filePath": "localhost/202543/video_1761099935_5679.mp4",
+            "filePathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/video_1761099935_5679.mp4?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=1651edd411d92f6f9d60b3f12367460c09dc20d3ae6cdaeddff1c777dd9ac86a",
+            "videoThumbnailPath": "localhost/202543/thumb/video_1761099937_9721.jpg",
+            "videoThumbnailPathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/thumb/video_1761099937_9721.jpg?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=cc9cadb545c1bafb13d8781f3aa310f99ca288aca78d14dad226ff5fa13b153a",
+            "fbImageHash": "",
+            "fbVideoId": "1463889194114884",
+            "imageSize": "",
+            "fileType": "video",
+            "placement": "1:1"
+          },
+          {
+            "fileCode": "file_6saju443ad9mc21dmyp7vh98a",
+            "filePath": "localhost/202543/video_1761099935_5679.mp4",
+            "filePathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/video_1761099935_5679.mp4?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=1651edd411d92f6f9d60b3f12367460c09dc20d3ae6cdaeddff1c777dd9ac86a",
+            "videoThumbnailPath": "localhost/202543/thumb/video_1761099937_9721.jpg",
+            "videoThumbnailPathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/thumb/video_1761099937_9721.jpg?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=cc9cadb545c1bafb13d8781f3aa310f99ca288aca78d14dad226ff5fa13b153a",
+            "fbImageHash": "",
+            "fbVideoId": "1463889194114884",
+            "imageSize": "",
+            "fileType": "video",
+            "placement": "9:16"
+          },
+          {
+            "fileCode": "file_6saju443ad9mc21dmyp7vh98a",
+            "filePath": "localhost/202543/video_1761099935_5679.mp4",
+            "filePathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/video_1761099935_5679.mp4?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=1651edd411d92f6f9d60b3f12367460c09dc20d3ae6cdaeddff1c777dd9ac86a",
+            "videoThumbnailPath": "localhost/202543/thumb/video_1761099937_9721.jpg",
+            "videoThumbnailPathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/thumb/video_1761099937_9721.jpg?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=cc9cadb545c1bafb13d8781f3aa310f99ca288aca78d14dad226ff5fa13b153a",
+            "fbImageHash": "",
+            "fbVideoId": "1463889194114884",
+            "imageSize": "",
+            "fileType": "video",
+            "placement": "1.91:1"
+          }
+        ],
+        "advancedCreative": [],
+        "tags": [],
+        "status": "done",
+        "isShared": true,
+        "metaData": {
+          "project_id": "abc"
+        }
+      },
+      {
+        "assetCode": "asset_0l54jyl5ptd16wbryf24dwn19",
+        "assetName": "Photo thế bài đẹp",
+        "assetType": "image",
+        "fileCode": "file_yj84c9nr5687hq6llgzpe25bs",
+        "filePath": "localhost/202543/image_1761099810_9422_9892.jpg",
+        "filePathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/image_1761099810_9422_9892.jpg?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=c80d748bb8fe0e6224cc4d3f98f735b088ef6cfd0fed61d582739f2de11a02f9",
+        "thumbPath": "localhost/202543/thumb/image_1761099810_9422_9892.jpg",
+        "thumbPathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/thumb/image_1761099810_9422_9892.jpg?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=f1b9d52e7bad1507dca8b90c250b019e2ae98c4406d2ca5db2e438df2c89b867",
+        "fbImageHash": "764d255fa2b1a28a3aa40ce8d57047b2",
+        "fbVideoId": "",
+        "videoThumbnailPath": "",
+        "videoThumbnailPathFull": "",
+        "imageSize": "640x640",
+        "isActive": 1,
+        "createdAt": "2025-10-22 09:24:01",
+        "updatedAt": "2025-10-22 09:24:01",
+        "creativeTitles": [
+          "Uma bela carta para ganhar o Truco",
+          "Ganhe Truco, Ganhe grandes recompensas",
+          "Seja um campeão com Truco ZPS",
+          "Truco ZPS - Uma batalha entre campeões",
+          "Jogue Truco ZPS para ganhar um truque"
+        ],
+        "creativeBodies": [
+          "Jogue agora! Ganhe agora! Com vários truques emocionantes e emocionantes.",
+          "Obter um bom cartão para ser um campeão. Simule o jogo de cassino para ter uma sensação real. Truco possui gráficos 3D avançados para que os jogadores tenham a melhor experiência.",
+          "Um vencedor em Truco ZPS. Vamos jogar para ser um campeão com enormes ouros e recompensas",
+          "Truco Paulista com cartão dos sonhos. Emocione seu momento com outros concorrentes.",
+          "Truco ZPS tem várias recompensas no jogo e fora do jogo para o vencedor."
+        ],
+        "creativeAction": "INSTALL_MOBILE_APP",
+        "creativePlacements": [
+          {
+            "fileCode": "file_yj84c9nr5687hq6llgzpe25bs",
+            "filePath": "localhost/202543/image_1761099810_9422_9892.jpg",
+            "filePathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/image_1761099810_9422_9892.jpg?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=c80d748bb8fe0e6224cc4d3f98f735b088ef6cfd0fed61d582739f2de11a02f9",
+            "videoThumbnailPath": "",
+            "videoThumbnailPathFull": "",
+            "fbImageHash": "764d255fa2b1a28a3aa40ce8d57047b2",
+            "fbVideoId": "",
+            "imageSize": "640x640",
+            "fileType": "image",
+            "placement": "1:1"
+          },
+          {
+            "fileCode": "file_yj84c9nr5687hq6llgzpe25bs",
+            "filePath": "localhost/202543/image_1761099810_9422_9892.jpg",
+            "filePathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/image_1761099810_9422_9892.jpg?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=c80d748bb8fe0e6224cc4d3f98f735b088ef6cfd0fed61d582739f2de11a02f9",
+            "videoThumbnailPath": "",
+            "videoThumbnailPathFull": "",
+            "fbImageHash": "764d255fa2b1a28a3aa40ce8d57047b2",
+            "fbVideoId": "",
+            "imageSize": "640x640",
+            "fileType": "image",
+            "placement": "9:16"
+          },
+          {
+            "fileCode": "file_yj84c9nr5687hq6llgzpe25bs",
+            "filePath": "localhost/202543/image_1761099810_9422_9892.jpg",
+            "filePathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/image_1761099810_9422_9892.jpg?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=c80d748bb8fe0e6224cc4d3f98f735b088ef6cfd0fed61d582739f2de11a02f9",
+            "videoThumbnailPath": "",
+            "videoThumbnailPathFull": "",
+            "fbImageHash": "764d255fa2b1a28a3aa40ce8d57047b2",
+            "fbVideoId": "",
+            "imageSize": "640x640",
+            "fileType": "image",
+            "placement": "1.91:1"
+          }
+        ],
+        "advancedCreative": [],
+        "tags": [],
+        "status": "done",
+        "isShared": true,
+        "metaData": []
+      },
+      {
+        "assetCode": "asset_r6bn7n8tle15nc7ntqt0yufbz",
+        "assetName": "Truco_2305_Clip4_draft02",
+        "assetType": "video",
+        "fileCode": "file_nxs1we0wjgcne4onvqn25fe3v",
+        "filePath": "localhost/202543/video_1761098208_3828.mp4",
+        "filePathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/video_1761098208_3828.mp4?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=c6446103c95f57278b0c15444c0aec63e7dfa718ed41f988e5403c7c97aec5d5",
+        "thumbPath": "",
+        "thumbPathFull": "",
+        "fbImageHash": "",
+        "fbVideoId": "661580200250262",
+        "videoThumbnailPath": "localhost/202543/thumb/video_1761098210_8012.jpg",
+        "videoThumbnailPathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/thumb/video_1761098210_8012.jpg?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=a517f5eb4c70fce9a23adeae992dc014267bf14ab24130cc7f6d3d7adc2f3ca5",
+        "imageSize": "",
+        "isActive": 1,
+        "createdAt": "2025-10-22 08:56:50",
+        "updatedAt": "2025-10-22 08:56:50",
+        "creativeTitles": [
+          "4",
+          "5"
+        ],
+        "creativeBodies": [
+          "1",
+          "2",
+          "3"
+        ],
+        "creativeAction": "INSTALL_MOBILE_APP",
+        "creativePlacements": [
+          {
+            "fileCode": "file_nxs1we0wjgcne4onvqn25fe3v",
+            "filePath": "localhost/202543/video_1761098208_3828.mp4",
+            "filePathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/video_1761098208_3828.mp4?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=c6446103c95f57278b0c15444c0aec63e7dfa718ed41f988e5403c7c97aec5d5",
+            "videoThumbnailPath": "localhost/202543/thumb/video_1761098210_8012.jpg",
+            "videoThumbnailPathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/thumb/video_1761098210_8012.jpg?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=a517f5eb4c70fce9a23adeae992dc014267bf14ab24130cc7f6d3d7adc2f3ca5",
+            "fbImageHash": "",
+            "fbVideoId": "661580200250262",
+            "imageSize": "",
+            "fileType": "video",
+            "placement": "1:1"
+          },
+          {
+            "fileCode": "file_nxs1we0wjgcne4onvqn25fe3v",
+            "filePath": "localhost/202543/video_1761098208_3828.mp4",
+            "filePathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/video_1761098208_3828.mp4?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=c6446103c95f57278b0c15444c0aec63e7dfa718ed41f988e5403c7c97aec5d5",
+            "videoThumbnailPath": "localhost/202543/thumb/video_1761098210_8012.jpg",
+            "videoThumbnailPathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/thumb/video_1761098210_8012.jpg?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=a517f5eb4c70fce9a23adeae992dc014267bf14ab24130cc7f6d3d7adc2f3ca5",
+            "fbImageHash": "",
+            "fbVideoId": "661580200250262",
+            "imageSize": "",
+            "fileType": "video",
+            "placement": "9:16"
+          },
+          {
+            "fileCode": "file_nxs1we0wjgcne4onvqn25fe3v",
+            "filePath": "localhost/202543/video_1761098208_3828.mp4",
+            "filePathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/video_1761098208_3828.mp4?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=c6446103c95f57278b0c15444c0aec63e7dfa718ed41f988e5403c7c97aec5d5",
+            "videoThumbnailPath": "localhost/202543/thumb/video_1761098210_8012.jpg",
+            "videoThumbnailPathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/thumb/video_1761098210_8012.jpg?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=a517f5eb4c70fce9a23adeae992dc014267bf14ab24130cc7f6d3d7adc2f3ca5",
+            "fbImageHash": "",
+            "fbVideoId": "661580200250262",
+            "imageSize": "",
+            "fileType": "video",
+            "placement": "1.91:1"
+          }
+        ],
+        "advancedCreative": [],
+        "tags": [],
+        "status": "done",
+        "isShared": true,
+        "metaData": []
+      },
+      {
+        "assetCode": "asset_m28xl40i6vlr11b812mn0b9tq",
+        "assetName": "cq_1301_us_mexican2_2_1x1_mex_8615.png 3",
+        "assetType": "image",
+        "fileCode": "file_9kgudnwdcwvyu1zg82go2mfc9",
+        "filePath": "localhost/202543/image_1761097579_2236_9620.jpg",
+        "filePathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/image_1761097579_2236_9620.jpg?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=7c00a738d59e57d269169f2c2fdb12e51f817cde1a05804bb71a3c0f39fb06e6",
+        "thumbPath": "localhost/202543/thumb/image_1761097579_2236_9620.jpg",
+        "thumbPathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/thumb/image_1761097579_2236_9620.jpg?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=71fe11ab48e4e9232a37d9e230c556dc7d1e17e6c49d16832503f64b2e76094d",
+        "fbImageHash": "f80ad410f030f2ebcdb5b3c55d62a8c8",
+        "fbVideoId": "",
+        "videoThumbnailPath": "",
+        "videoThumbnailPathFull": "",
+        "imageSize": "1080x1080",
+        "isActive": 1,
+        "createdAt": "2025-10-22 08:53:44",
+        "updatedAt": "2025-10-22 08:53:44",
+        "creativeTitles": [
+          ""
+        ],
+        "creativeBodies": [
+          ""
+        ],
+        "creativeAction": "INSTALL_MOBILE_APP",
+        "creativePlacements": [
+          {
+            "fileCode": "file_9kgudnwdcwvyu1zg82go2mfc9",
+            "filePath": "localhost/202543/image_1761097579_2236_9620.jpg",
+            "filePathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/image_1761097579_2236_9620.jpg?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=7c00a738d59e57d269169f2c2fdb12e51f817cde1a05804bb71a3c0f39fb06e6",
+            "videoThumbnailPath": "",
+            "videoThumbnailPathFull": "",
+            "fbImageHash": "f80ad410f030f2ebcdb5b3c55d62a8c8",
+            "fbVideoId": "",
+            "imageSize": "1080x1080",
+            "fileType": "image",
+            "placement": "1:1"
+          },
+          {
+            "fileCode": "file_21hxfazjan51rcudza6d9829j",
+            "filePath": "localhost/202543/image_1761097578_1955_7330.jpg",
+            "filePathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/image_1761097578_1955_7330.jpg?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=f7825eaf90c27e14c79b3fbf5352c53daf33d63f6bf2d2df88bfc9345d6b0952",
+            "videoThumbnailPath": "",
+            "videoThumbnailPathFull": "",
+            "fbImageHash": "1e692edb24f3651c0174aeded68017d0",
+            "fbVideoId": "",
+            "imageSize": "1080x1920",
+            "fileType": "image",
+            "placement": "9:16"
+          },
+          {
+            "fileCode": "file_9kgudnwdcwvyu1zg82go2mfc9",
+            "filePath": "localhost/202543/image_1761097579_2236_9620.jpg",
+            "filePathFull": "https://zps-quang.s3.ap-southeast-1.amazonaws.com/localhost/202543/image_1761097579_2236_9620.jpg?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAU63N7AUCT2C5YMED%2F20251230%2Fap-southeast-1%2Fs3%2Faws4_request&X-Amz-Date=20251230T030637Z&X-Amz-SignedHeaders=host&X-Amz-Expires=518400&X-Amz-Signature=7c00a738d59e57d269169f2c2fdb12e51f817cde1a05804bb71a3c0f39fb06e6",
+            "videoThumbnailPath": "",
+            "videoThumbnailPathFull": "",
+            "fbImageHash": "f80ad410f030f2ebcdb5b3c55d62a8c8",
+            "fbVideoId": "",
+            "imageSize": "1080x1080",
+            "fileType": "image",
+            "placement": "1.91:1"
+          }
+        ],
+        "advancedCreative": [],
+        "tags": [],
+        "status": "done",
+        "isShared": true,
+        "metaData": []
+      }
+    ] as unknown as AssetConfig[],
+    savedAudiencesSelected: [
+      {
+        "id": "120213975333520705",
+        "name": "BR - Card Game",
+        "targeting": {
+          "age_max": 65,
+          "age_min": 18,
+          "excluded_custom_audiences": [
+            {
+              "id": "120211339976230705",
+              "name": "Lookalike (BR, 6%) - Những người đã instal Cacheta Zingplay"
+            }
+          ],
+          "flexible_spec": [
+            {
+              "interests": [
+                {
+                  "id": "6003647522546",
+                  "name": "Card games (games)"
+                }
+              ]
+            }
+          ],
+          "genders": [
+            0
+          ],
+          "geo_locations": {
+            "countries": [
+              "BR"
+            ],
+            "location_types": [
+              "home",
+              "recent"
+            ]
+          },
+          "targeting_automation": {
+            "advantage_audience": 0
+          }
+        },
+        "time_created": "2025-02-05T06:34:47+0000",
+        "active": 1
+      },
+      {
+        "id": "120222261850800705",
+        "name": "BR - Football",
+        "targeting": {
+          "age_max": 65,
+          "age_min": 18,
+          "flexible_spec": [
+            {
+              "interests": [
+                {
+                  "id": "6003442346642",
+                  "name": "Football (sports)"
+                }
+              ]
+            }
+          ],
+          "genders": [
+            0
+          ],
+          "geo_locations": {
+            "countries": [
+              "BR"
+            ],
+            "location_types": [
+              "home",
+              "recent"
+            ]
+          },
+          "targeting_automation": {
+            "advantage_audience": 0
+          }
+        },
+        "time_created": "2025-05-04T15:06:23+0000",
+        "active": 1
+      },
+      {
+        "id": "120222261833940705",
+        "name": "BR - Location",
+        "targeting": {
+          "age_max": 65,
+          "age_min": 18,
+          "age_range": [
+            18,
+            65
+          ],
+          "genders": [
+            0
+          ],
+          "geo_locations": {
+            "regions": [
+              {
+                "key": "454",
+                "name": "Rio de Janeiro (state)",
+                "country": "BR"
+              },
+              {
+                "key": "460",
+                "name": "São Paulo (state)",
+                "country": "BR"
+              }
+            ],
+            "location_types": [
+              "home",
+              "recent"
+            ]
+          },
+          "targeting_automation": {
+            "advantage_audience": 1,
+            "individual_setting": {
+              "geo": 1
+            }
+          }
+        },
+        "time_created": "2025-05-04T15:05:10+0000",
+        "active": 1
+      },
+      {
+        "id": "23850743705990704",
+        "name": "Brazil | Football Interest",
+        "targeting": {
+          "age_max": 65,
+          "age_min": 18,
+          "flexible_spec": [
+            {
+              "interests": [
+                {
+                  "id": "6003175194449",
+                  "name": "FIFA World Cup"
+                },
+                {
+                  "id": "6003442346642",
+                  "name": "Football (sports)"
+                }
+              ]
+            },
+            {
+              "interests": [
+                {
+                  "id": "6003647522546",
+                  "name": "Card games (games)"
+                }
+              ]
+            }
+          ],
+          "geo_locations": {
+            "countries": [
+              "BR"
+            ],
+            "location_types": [
+              "home",
+              "recent"
+            ]
+          },
+          "targeting_optimization": "expansion_all"
+        },
+        "time_created": "2022-09-16T02:17:18+0000",
+        "active": 1
+      }
+    ] as unknown as any[],
+  }
+  const [promptInstruction, setPromptInstruction] = useState<string>(defaultValue.promptInstruction);
+  const [assetsSelected, setAssetsSelected] = useState<AssetConfig[]>(defaultValue.assetsSelected);
+
+  const [templateName, setTemplateName] = useState(defaultValue.templateName);
+  const [openCountrySelect, setOpenCountrySelect] = useState(false);
+  const [openAppSelect, setOpenAppSelect] = useState(false);
+  const [openGameSelect, setOpenGameSelect] = useState(false);
+  const [openPageSelect, setOpenPageSelect] = useState(false);
+  const [countrySelected, setCountrySelected] = useState<{ code: string, name: string } | null>(defaultValue.countrySelected);
+  const [appSelected, setAppSelected] = useState<AppConfig | null>(defaultValue.appSelected);
+  const [pageSelected, setPageSelected] = useState<PageConfig | null>(defaultValue.pageSelected);
+  const [gameSelected, setGameSelected] = useState<GameConfig | null>(defaultValue.gameSelected);
+  const [dailyBudget, setDailyBudget] = useState(defaultValue.dailyBudget);
+
+  const [openSavedAudiencesSelect, setOpenSavedAudiencesSelect] = useState(false);
+  const [savedAudiencesSelected, setSavedAudiencesSelected] = useState<any[]>(defaultValue.savedAudiencesSelected);
+  const [campaigns, setCampaigns] = useState<any[]>([]);
+
+  const MAX_SAVED_AUDIENCES = 30;
+
+  const {
+    isLoading: isLoadingCampaign,
+    getFbSavedAudiences,
+  } = useApiCampaign();
+  const [fbSavedAudiences, setFbSavedAudiences] = useState<any[]>([]);
+
+  const getFbSavedAudiencesRef = useRef(getFbSavedAudiences);
+  // Update the ref when getListCampaigns changes
+  useEffect(() => {
+    getFbSavedAudiencesRef.current = getFbSavedAudiences;
+  }, [getFbSavedAudiences]);
+
+  useEffect(() => {
+    if (!adAccountId) return;
+
+    const fetchCampaignAndGatherData = async () => {
+      // Get saved audiences
+      const fbSavedAudiencesResponse = await getFbSavedAudiencesRef.current({
+        workspaceCode,
+        adAccountId,
+      });
+      if (fbSavedAudiencesResponse?.result !== "success") {
+        return;
+      }
+      const fbSavedAudiencesData = fbSavedAudiencesResponse?.saved_audiences ?? null;
+      setFbSavedAudiences(fbSavedAudiencesData);
+    }
+    fetchCampaignAndGatherData();
+
+  }, [adAccountId, workspaceCode]);
+
+  const handleRemoveSavedAudience = (indx: number) => {
+    const updatedSavedAudiences = savedAudiencesSelected.filter(
+      (item, index) => index !== indx,
+    );
+    setSavedAudiencesSelected(updatedSavedAudiences);
+  };
+
+  const convertedValidSavedAudiences = fbSavedAudiences.map((audience) => {
+    const dataConfig = {
+      countries: [countrySelected]
+    };
+    const { valid, message } = validSavedAudiences(audience, dataConfig);
+    return { ...audience, valid, message };
+  });
+
+  // sort the saved audiences: first by selected, then by valid, then by name
+  const sortedSavedAudiences = convertedValidSavedAudiences.sort((a, b) => {
+    // First, prioritize selected audiences
+    const aIsSelected = savedAudiencesSelected.some((item) => item.id === a.id);
+    const bIsSelected = savedAudiencesSelected.some((item) => item.id === b.id);
+
+    if (aIsSelected && !bIsSelected) {
+      return -1;
+    }
+    if (bIsSelected && !aIsSelected) {
+      return 1;
+    }
+
+    // Second, prioritize valid audiences
+    if (a.valid && !b.valid) {
+      return -1;
+    }
+    if (b.valid && !a.valid) {
+      return 1;
+    }
+
+    // Then sort by name alphabetically
+    return a.name.localeCompare(b.name);
+  });
+
+  const handleSavedAudiencesSelect = (currentValue: string) => {
+    if (savedAudiencesSelected.length >= MAX_SAVED_AUDIENCES) {
+      toast.error(`You can select up to ${MAX_SAVED_AUDIENCES} saved audiences.`);
+      return;
+    }
+    const savedAudience = fbSavedAudiences.find(
+      (audience) =>
+        `${audience.name}-${audience.id}` === currentValue,
+    );
+
+    if (savedAudience) {
+      // Prevent duplicates
+      if (savedAudiencesSelected.some((item) => item.id === savedAudience.id)) {
+        // remove duplicate
+        const updatedSavedAudiences = savedAudiencesSelected.filter(
+          (item) => item.id !== savedAudience.id,
+        );
+        setSavedAudiencesSelected(updatedSavedAudiences);
+
+      } else {
+        const tmp = [...savedAudiencesSelected, savedAudience].sort((a, b) => {
+          if (a.name < b.name) {
+            return -1;
+          }
+          if (a.name > b.name) {
+            return 1;
+          }
+          return 0;
+        });
+
+        setSavedAudiencesSelected(tmp);
+      }
+    }
+  };
+
+  const handleAppSelect = (currentValue: string) => {
+    const app = apps?.find((app) => `${app.name}-${app.appCode}` === currentValue) ?? null;
+    if (app) {
+      setAppSelected(app);
+      setOpenAppSelect(false);
+    }
+
+  };
+  const handleGameSelect = (currentValue: string) => {
+    const game = games?.find((game) => `${game.appName}-${game.appNameID}` === currentValue);
+    setGameSelected(game ?? null);
+    setOpenGameSelect(false);
+
+    const nameParts = templateName.split("|") ?? [];
+    const nameFormatted = formatNameCampaign(nameParts);
+
+    // const appCodePadded = game?.appNameID.toString().padStart(3, "0") ?? "";
+    const appCodePadded = game?.appNameID;
+
+    const nameObj = {
+      ...nameFormatted,
+      appCode: appCodePadded,
+    };
+    setTemplateName(joinNameCampaign(nameObj, 3));
+  };
+  const handlePageSelect = (currentValue: string) => {
+    const page = pages?.find((page) => page.name === currentValue);
+    setPageSelected(page || null);
+    setOpenPageSelect(false);
+
+  };
+  const handleChangeCampaignBudget = (e: any) => {
+    let value = parseFloat(e.target.value);
+    if (isNaN(value)) {
+      value = 0;
+    } else {
+      value = value;  // USD to Cents
+    }
+
+    setDailyBudget(value);
+  };
+
+  const handleChangeName = (e: any) => {
+    const n = e.target.value;
+    setTemplateName(n);
+    const nameParts = n.split("|") ?? [];
+    const nameFormatted = formatNameCampaign(nameParts);
+  };
+  const handleCountrySelect = (currentValue: string) => {
+    const country = countries.find((country) => country.name === currentValue);
+    if (country) {
+      setCountrySelected(country);
+      setOpenCountrySelect(false);
+
+      const nameParts = templateName.split("|") ?? [];
+      const nameFormatted = formatNameCampaign(nameParts);
+
+
+      const nameObj = {
+        ...nameFormatted,
+        country: country.code,
+      };
+      setTemplateName(joinNameCampaign(nameObj, 3));
+
+    }
+  };
+
+  const allowGenerate = () => {
+
+    if (templateName.trim().length === 0) return false;
+    if (!appSelected) return false;
+    if (!pageSelected) return false;
+    if (!gameSelected) return false;
+    if (!countrySelected) return false;
+    if (dailyBudget <= 0) return false;
+
+    const nameParts = templateName.split("|") ?? [];
+    const nameFormatted = formatNameCampaign(nameParts);
+
+    if (nameFormatted.projectName.trim().length === 0) return false;
+    if (nameFormatted.productCode.trim().length === 0) return false;
+    // if (nameFormatted.planCode.trim().length === 0) return false;
+    if (nameFormatted.platform.trim().length === 0) return false;
+    if (nameFormatted.campaignType.trim().length === 0) return false;
+    if (nameFormatted.appCode.trim().length === 0) return false;
+    // if (nameFormatted.targetCode.trim().length === 0) return false;
+    if (nameFormatted.date.trim().length === 0) return false;
+    if (nameFormatted.country.trim().length === 0) return false;
+
+
+    if (creatorMode === 'modeA') {
+      if (promptInstruction.trim().length === 0) return false;
+    }
+
+    return true
+  }
+
 
   // Load auto-save on component mount
   useEffect(() => {
@@ -1811,83 +2283,351 @@ function MainComponent() {
             </div>
 
             <div className="p-4 flex flex-col gap-2 overflow-auto items-center flex-1">
-              <div className="flex-1">
+              <div className="flex-1 gap-2 w-full flex flex-col">
+
                 <div>
-                  <Label htmlFor="instruction-prompt">Instruction Prompt  <span className="text-destructive">*</span></Label>
-                  <Textarea
-                    id="instruction-prompt"
-                    value={promptInstruction}
-                    onChange={(e) => {
-                      setPromptInstruction(e.target.value);
-                      setHasUnsavedChanges(true);
-                    }}
-                    placeholder="Enter your detailed instructions here..."
-                    className="h-22.5"
-                  />
+                  <div className="flex flex-col gap-1">
+                    <Label htmlFor="template_name">
+                      Template Name <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      id="template_name"
+                      value={templateName}
+                      onChange={handleChangeName}
+                      placeholder=""
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 items-center gap-4">
+                  <div >
+                    <Popover open={openCountrySelect} onOpenChange={setOpenCountrySelect}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          className="w-full justify-between truncate"
+                        >
+                          {countrySelected ? countrySelected.name : "Country"}
+                          <ChevronsUpDownIcon className="opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent
+                        onOpenAutoFocus={(e) => e.preventDefault()}
+                        className="p-0"
+                        style={{ pointerEvents: "auto" }}
+                      >
+                        <Command>
+                          <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search country..." />
+                          <CommandList>
+                            <CommandEmpty>No country found.</CommandEmpty>
+                            <CommandGroup>
+                              {filteredCountries.map((country) => (
+                                <CommandItem
+                                  key={country.code}
+                                  value={country.name}
+                                  onSelect={handleCountrySelect}
+                                >
+                                  {country.name}
+                                  <CheckIcon
+                                    className={cn(
+                                      "ml-auto",
+                                      countrySelected?.code === country.code ? "opacity-100" : "opacity-0",
+                                    )}
+                                  />
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+                  <div >
+                    <Popover open={openGameSelect} onOpenChange={setOpenGameSelect}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          className="w-full justify-between truncate"
+                        >
+                          {gameSelected ? `${gameSelected.appNameID} - ${gameSelected.appName}` : "Game"}
+                          <ChevronsUpDownIcon className="opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent
+                        onOpenAutoFocus={(e) => e.preventDefault()}
+                        className="p-0"
+                        style={{ pointerEvents: "auto" }}
+                      >
+                        <Command filter={(value: string, search: string) => {
+                          if (value.toLowerCase().includes(search.toLowerCase())) return 1;
+                          return 0;
+                        }}>
+                          <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search game..." />
+                          <CommandList>
+                            <CommandEmpty>No game found.</CommandEmpty>
+                            <CommandGroup>
+                              {filteredGames?.map((game) => (
+                                <CommandItem
+                                  key={game.appNameID}
+                                  value={`${game.appName}-${game.appNameID}`}
+                                  onSelect={handleGameSelect}
+                                >
+                                  {game.appNameID} - {game.appName}
+                                  <CheckIcon
+                                    className={cn(
+                                      "ml-auto",
+                                      gameSelected?.appNameID === game.appNameID
+                                        ? "opacity-100"
+                                        : "opacity-0",
+                                    )}
+                                  />
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                  </div>
                 </div>
 
-                <div className="mt-5">
-                  <Label htmlFor="session-title" className="col-span-5">Selected Assets</Label>
-                  <div className="grid grid-cols-5 gap-4 w-full">
-                    {/* Upload Button */}
-                    {uploadedElements.length < 4 && (
-                      <>
-                        <div className={cn(isDragging ? "col-span-5" : "col-span-1 aspect-square")}>
-                          <label
-                            htmlFor="element-upload"
-                            className={cn(
-                              "flex flex-col items-center justify-center w-full h-full border-2 border-dashed rounded-lg cursor-pointer transition-all duration-200 ease-in-out",
-                              "border-primary/50 hover:bg-primary/5 hover:border-primary bg-muted/30"
-                            )}
-                          >
-                            <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                              {!isDragging && <PlusIcon className="w-8 h-8 text-primary" />}
-                              <span className="text-xs text-muted-foreground">
-                                {isDragging ? "Drop images here" : ""}
-                              </span>
-                            </div>
-                            <input
-                              id="element-upload"
-                              type="file"
-                              className="hidden"
-                              accept="image/*"
-                              multiple
-                            // onChange={handleFileUpload}
-                            />
-                          </label>
-                        </div>
-                        {/* <div className={cn("text-sm mt-2", isDragging || uploadedElements.length > 0 ? "hidden" : "col-span-4")} >Upload Ref images</div> */}
+                <div className="">
+                  <Popover open={openAppSelect} onOpenChange={setOpenAppSelect}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        className="w-full justify-between"
+                      >
+                        {appSelected ? (
+                          <span className="flex items-center gap-2">
+                            {appSelected.platform === "iOS" ? (
+                              <AppleIcon size={18} />
+                            ) : appSelected.platform === "Android" ? (
+                              <GoogleIcon size={18} />
+                            ) : null}
+                            <span>{appSelected.name}</span>
+                          </span>
+                        ) : "Select app..."}
 
-                      </>
-                    )}
+                        {/* {appSelected ? `${appSelected.platform} - ${appSelected.name}` : "Select app..."} */}
+                        <ChevronsUpDownIcon className="opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      onOpenAutoFocus={(e) => e.preventDefault()}
+                      className="p-0"
+                      style={{ pointerEvents: "auto" }}
+                    >
+                      <Command filter={(value: string, search: string) => {
+                        if (value.toLowerCase().includes(search.toLowerCase())) return 1;
+                        return 0;
+                      }}>
+                        <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search app..." />
+                        <CommandList>
+                          <CommandEmpty>No app found.</CommandEmpty>
+                          <CommandGroup>
+                            {filteredApps?.map((app) => (
+                              <CommandItem
+                                key={app.appCode}
+                                value={`${app.name}-${app.appCode}`}
+                                onSelect={handleAppSelect}
+                              >
+                                <div className="flex items-center gap-2">
+                                  {app.platform === "iOS" ? (
+                                    <AppleIcon size={18} />
+                                  ) : app.platform === "Android" ? (
+                                    <GoogleIcon size={18} />
+                                  ) : null}
+                                  <span>{app.name}</span>
+                                </div>
+                                <CheckIcon
+                                  className={cn(
+                                    "ml-auto",
+                                    appSelected?.appCode === app.appCode
+                                      ? "opacity-100"
+                                      : "opacity-0",
+                                  )}
+                                />
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+
+                </div>
+
+                <div className="">
+                  <Popover open={openPageSelect} onOpenChange={setOpenPageSelect}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        className="w-full justify-between truncate"
+                      >
+                        {pageSelected ? `${pageSelected.name}` : "Select page..."}
+                        <ChevronsUpDownIcon className="opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      onOpenAutoFocus={(e) => e.preventDefault()}
+                      className="p-0"
+                      style={{ pointerEvents: "auto" }}
+                    >
+                      <Command>
+                        <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search page..." />
+                        <CommandList>
+                          <CommandEmpty>No page found.</CommandEmpty>
+                          <CommandGroup>
+                            {filteredPages?.map((page) => (
+                              <CommandItem
+                                key={page.pageId}
+                                value={page.name}
+                                onSelect={handlePageSelect}
+                              >
+                                {page.name}
+                                <CheckIcon
+                                  className={cn(
+                                    "ml-auto",
+                                    pageSelected?.pageId === page.pageId ? "opacity-100" : "opacity-0",
+                                  )}
+                                />
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                </div>
+                <div>
+                  <div className="flex items-center gap-4">
+                    <Label htmlFor="daily_budget">Total budget ($) </Label>
+                    <Input
+                      className="w-30"
+                      type="number"
+                      id="daily_budget"
+                      value={dailyBudget}
+                      onChange={(e) => handleChangeCampaignBudget(e)}
+                    // min={viewCampaign.adsets.length}
+                    />
+
+                  </div>
+                </div>
+                <div>
+                  <div className="gap-4">
+                    <Button variant="outline" type="button" onClick={() => setOpenSavedAudiencesSelect(true)} className="col-span-3 w-full text-left">
+                      <div className="flex w-full items-center gap-2 truncate">
+                        <SearchIcon className="h-4 w-4 text-gray-500" />
+                        {savedAudiencesSelected.length > 0
+                          ? `${savedAudiencesSelected.length} audiences selected`
+                          : "Select saved audiences..."}
+                      </div>
+                      <ChevronsUpDownIcon className="opacity-50" />
+                    </Button>
+
+                    <CommandDialog open={openSavedAudiencesSelect} onOpenChange={setOpenSavedAudiencesSelect}>
+                      <CommandInput placeholder="Filter ad accounts..." autoFocus={true} />
+                      <CommandList>
+                        <CommandEmpty>No saved audiences found.</CommandEmpty>
+                        <CommandGroup>
+                          {sortedSavedAudiences.map((audience) => (
+                            <CommandItem
+                              key={`savedAudiences-${audience.id}`}
+                              value={`${audience.name}-${audience.id}`}
+                              onSelect={handleSavedAudiencesSelect}
+                              className="flex items-center justify-between"
+                              disabled={audience.valid === false}
+                            >
+                              {audience.name}
+
+                              <span className="flex gap-2">
+                                {savedAudiencesSelected.filter(
+                                  (item) => item.id === audience.id,
+                                ).length > 0 && <span>({savedAudiencesSelected.filter(
+                                  (item) => item.name === audience.name,
+                                ).length})</span>}
+                                <span className="ml-2 flex items-center justify-end gap-1 flex-nowrap">
+                                  {audience.valid === false && (
+                                    <span className="text-red-500 text-xs italic ml-2 whitespace-nowrap">{audience.message}</span>
+                                  )}
+                                  {audience.active ? <span className="text-green-500">Active</span> : <span className="text-red-500">Inactive</span>}
+                                </span>
+                              </span>
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </CommandDialog>
+
+                    {false && (<div className={cn(" mt-2 w-full col-span-4 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", savedAudiencesSelected.length == 0 && "hidden")}>
+                      {savedAudiencesSelected.length > 0 && (
+                        <>
+                          {savedAudiencesSelected.map((item, indx) => (
+                            <Badge key={`${item.id}-${indx}`} variant="secondary">
+                              {item.name}
+                              <button
+                                className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
+                                onClick={() => handleRemoveSavedAudience(indx)}
+                              >
+                                <XIcon className="h-3 w-3" />
+                              </button>
+                            </Badge>
+                          ))}
+                        </>
+                      )}
+                    </div>)}
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="session-title" className="col-span-5">Selected Assets</Label>
+                  <div className="grid grid-cols-5 gap-2 w-full">
+                    {/* Upload Button */}
+                    <div className={cn("col-span-1 aspect-square")}>
+                      <Button
+                        className={cn(
+                          "flex flex-col items-center justify-center w-full h-full border-2 border-dashed rounded-lg cursor-pointer transition-all duration-200 ease-in-out",
+                          "border-primary/50 hover:bg-primary/5 hover:border-primary bg-muted/30"
+                        )}
+                        onClick={() => handleShowBrowser(true)}
+                      >
+                        <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                          <PlusIcon className="w-8 h-8 text-primary" />
+                        </div>
+
+                      </Button>
+                    </div>
 
                     {/* Uploaded Elements */}
-                    {uploadedElements.map((element) => (
-                      <div key={element.id} className="group relative aspect-square bg-background rounded-lg border overflow-hidden shadow-sm hover:shadow-md transition-all">
+                    {assetsSelected.slice(0, 8).map((asset) => (
+                      <div key={asset.assetCode} className="group relative aspect-square bg-background rounded-lg border overflow-hidden shadow-sm hover:shadow-md transition-all">
                         <img
-                          src={element.url}
-                          // src={element.path ? generateBaseApiUrl() + "/v1/file?path=" + element.path : element.url}
-                          alt={element.name}
+                          src={asset.videoThumbnailPathFull ? asset.videoThumbnailPathFull : asset.thumbPathFull}
+                          // src={asset.path ? generateBaseApiUrl() + "/v1/file?path=" + asset.path : asset.url}
+                          alt={asset.assetName}
                           className="w-full h-full object-contain"
                         />
-
-                        {element.isUploading && (
-                          <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
-                            <Loader2Icon className="w-6 h-6 text-white animate-spin" />
-                          </div>
-                        )}
-                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                           <Button
                             variant="destructive"
                             size="icon"
-                            className="h-8 w-8 rounded-full"
-                            onClick={() => handleRemoveElement(element.id)}
+                            className="h-6 w-6 rounded-full"
+                            onClick={() => handleRemoveAsset(asset.assetCode)}
                           >
                             <Trash2Icon className="w-4 h-4" />
                           </Button>
                         </div>
                       </div>
                     ))}
+                    {assetsSelected.length > 7 && (
+                      <div className="group relative aspect-square bg-background rounded-lg border overflow-hidden shadow-sm hover:shadow-md transition-all flex items-center justify-center text-muted-foreground text-lg font-semibold">
+                        +{assetsSelected.length - 8}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -1897,7 +2637,19 @@ function MainComponent() {
                     <TabsTrigger value="modeB">Mode B</TabsTrigger>
                   </TabsList>
                   <TabsContent value="modeA">
-                    <small>Mode A: To Be Updated</small>
+                    <div>
+                      <Label htmlFor="instruction-prompt">Instruction Prompt <span className="text-destructive">*</span></Label>
+                      <Textarea
+                        id="instruction-prompt"
+                        value={promptInstruction}
+                        onChange={(e) => {
+                          setPromptInstruction(e.target.value);
+                          setHasUnsavedChanges(true);
+                        }}
+                        placeholder="Enter your detailed instructions here..."
+                        className="h-22.5"
+                      />
+                    </div>
                     {/* <PromptForm
                       promptInstruction={promptInstruction}
                       setPromptInstruction={setPromptInstruction}
@@ -1916,7 +2668,7 @@ function MainComponent() {
               </div>
 
               <div className="relative">
-                {isLoading && (
+                {isLoadingBrainstorm && (
                   <div
                     className="absolute inset-0 rounded-md animate-rainbow-border"
                     style={{
@@ -1927,20 +2679,19 @@ function MainComponent() {
                   />
                 )}
                 <Button
-                  // onClick={handleGenerate}
-                  disabled={isLoading}
+                  onClick={handleGenerate}
+                  disabled={isLoadingBrainstorm || !allowGenerate()}
                   className={cn(
                     'relative',
-                    isLoading && 'm-0.5 w-44'
+                    isLoadingBrainstorm && 'm-0.5'
                   )}
                 >
-                  {isLoading ? (
+                  {isLoadingBrainstorm ? (
                     <Loader2Icon className="w-3 h-3 animate-spin" />
                   ) : (
                     <SparklesIcon className="w-4 h-4" />
                   )}
                   Generate FB Campaigns
-                  {/* {isLoading && <span className="ml-1">({elapsedSeconds}s)</span>} */}
                 </Button>
               </div>
 
@@ -2179,6 +2930,24 @@ function MainComponent() {
                 ))}
               </div>}
 
+
+              {/* Campaigns */}
+              {isLoadingBrainstorm && (
+                <div className="flex items-center justify-center py-10 text-muted-foreground text-center animate-in fade-in zoom-in duration-300">
+                  <AILoadingMessagesGenerate />
+                </div>
+              )}
+              {/* {creatorMode == 'modeA' && campaigns.length === 0 && !isLoadingGenerateAll && (
+                <div className="flex items-center justify-center h-full text-muted-foreground text-center">
+                  <p>No campaign generated yet<br />Click &quot;Generate&quot; to start</p>
+                </div>
+              )} */}
+
+              {/* {campaigns.length > 0 && (
+                <CampaignsPreview campaigns={campaigns} />
+              )} */}
+              <CampaignsPreview campaigns={campaigns} assetsSelected={assetsSelected} />
+
             </div>
           </div>
         </div>
@@ -2225,7 +2994,9 @@ function MainComponent() {
       <AssetBrowser
         open={openAssetBrowser}
         setOpen={handleShowBrowser}
-        assetCodes={assetCodes}
+        defaultAssetsSelected={assetsSelected}
+        handleAddAds={handleAddAssets}
+        handleAddAd={handleAddAd}
       // defaultAssetsSelected={defaultAssetsSelected}
       />
     </>
