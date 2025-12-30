@@ -280,7 +280,6 @@ export const useApiAI = () => {
   }) => {
     setIsLoadingGenerate(true);
     try {
-      // toast.info("Please wait while syncing campaigns and adsets...");
 
       const response = await doAIMachineGenerateIdeaApi({
         customPrompt,

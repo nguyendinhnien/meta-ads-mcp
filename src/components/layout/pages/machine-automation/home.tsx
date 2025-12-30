@@ -5,6 +5,10 @@ import "@fancyapps/ui/dist/fancybox/fancybox.css";
 
 import { useSearchParams } from "next/navigation";
 import { Header } from "./header";
+import { PromptForm } from './prompt-form';
+import { CreativeForm } from './creative-form';
+import { BrainstormForm } from './brainstorm-form';
+import { GenerateBar } from './generate-bar';
 import { EyeIcon, PlusIcon, Loader2Icon, CheckCircle2Icon, DatabaseIcon, Trash2Icon, ImageIcon, SaveIcon, UploadIcon, SendIcon, FilePlus2Icon, CopyIcon, Maximize2Icon, DownloadIcon, SparklesIcon, ChevronsUpDownIcon, CheckIcon, SearchIcon, XIcon } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Badge } from "@/components/ui/badge"
@@ -66,7 +70,6 @@ import { AppConfig, AssetConfig, GameConfig, PageConfig } from "@/lib/types";
 import { GoogleIcon, AppleIcon } from "@/components/custom/icons";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { CampaignsPreview } from "./campaigns-preview";
-import { useBrowserNotifications } from "@/hooks/use-browser-notifications";
 
 export const AutomationCreatorSection = () => {
   return (
@@ -911,17 +914,11 @@ function MainComponent() {
       creatorMode,
       introduction: promptInstruction.trim(),
       savedAudiences: savedAudiencesSelected,
-      totalCampaigns,
       options,
     });
     if (responseData?.error) {
       return;
     }
-    // send notification
-    sendNotification("Campaign Generation Finished", {
-      body: `Successfully generated ${responseData.campaigns?.length || 0} campaigns.`,
-      icon: "/favicon.ico"
-    });
 
     setCampaigns(responseData.campaigns || []);
 
@@ -1460,7 +1457,7 @@ function MainComponent() {
     pageSelected: filteredPages.length > 0 ? filteredPages[0] : null,
     gameSelected: filteredGames.length > 0 ? filteredGames[0] : null,
     countrySelected: filteredCountries.length > 0 ? filteredCountries[0] : null,
-    promptInstruction: 'Về chủ đề Chúc Mừng Năm mới 2026, create 5 campaigns, 5 adsets per campaign, 5 ads per adset',
+    promptInstruction: 'Về chủ đề Chúc Mừng Năm mới, tạo 3 campaign, mỗi campaign có 4 adset, mỗi adset có 3 ad',
     assetsSelected: [
       {
         "assetCode": "asset_fjfrlpnc3wwvums69btkfemb0",
@@ -2515,42 +2512,18 @@ function MainComponent() {
                     </PopoverContent>
                   </Popover>
                 </div>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-4 w-24">
-                    {/* <Label htmlFor="daily_budget">Budget ($) </Label>
+                <div>
+                  <div className="flex items-center gap-4">
+                    <Label htmlFor="daily_budget">Total budget ($) </Label>
                     <Input
                       className="w-30"
                       type="number"
                       id="daily_budget"
                       value={dailyBudget}
                       onChange={(e) => handleChangeCampaignBudget(e)}
-                    /> */}
-                    <InputGroup>
-                      <InputGroupInput placeholder="Budget..." type="number"
-                        id="daily_budget"
-                        value={dailyBudget}
-                        onChange={(e) => handleChangeCampaignBudget(e)} />
-                      <InputGroupAddon>
-                        $
-                      </InputGroupAddon>
-                    </InputGroup>
+                    // min={viewCampaign.adsets.length}
+                    />
 
-                  </div>
-                  <div className="flex-1 items-center gap-4 w-full">
-                    {/* <Label>Campaigns </Label> */}
-                    <Select
-                      value={totalCampaigns.toString()}
-                      onValueChange={(value) => setTotalCampaigns(Number(value))}
-                    >
-                      <SelectTrigger id="image-count">
-                        {totalCampaigns} Campaigns
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="3">3</SelectItem>
-                        <SelectItem value="5">5</SelectItem>
-                        <SelectItem value="10">10</SelectItem>
-                      </SelectContent>
-                    </Select>
                   </div>
                 </div>
                 <div>
@@ -2674,7 +2647,7 @@ function MainComponent() {
                   </TabsList>
                   <TabsContent value="modeA">
                     <div>
-                      <Label htmlFor="instruction-prompt">Topic <span className="text-destructive">*</span></Label>
+                      <Label htmlFor="instruction-prompt">Instruction Prompt <span className="text-destructive">*</span></Label>
                       <Textarea
                         id="instruction-prompt"
                         value={promptInstruction}
@@ -2714,26 +2687,21 @@ function MainComponent() {
                     }}
                   />
                 )}
-                <div className="flex flex-col gap-1 items-center">
-                  <Button
-                    onClick={handleGenerate}
-                    disabled={isLoadingBrainstorm || !allowGenerate()}
-                    className={cn(
-                      'relative',
-                      isLoadingBrainstorm && 'm-0.5'
-                    )}
-                  >
-                    {isLoadingBrainstorm ? (
-                      <Loader2Icon className="w-3 h-3 animate-spin" />
-                    ) : (
-                      <SparklesIcon className="w-4 h-4" />
-                    )}
-                    Generate FB Campaigns
-                  </Button>
-                  <span className="text-xs text-muted-foreground">
-                    Estimate time 30-90 seconds
-                  </span>
-                </div>
+                <Button
+                  onClick={handleGenerate}
+                  disabled={isLoadingBrainstorm || !allowGenerate()}
+                  className={cn(
+                    'relative',
+                    isLoadingBrainstorm && 'm-0.5'
+                  )}
+                >
+                  {isLoadingBrainstorm ? (
+                    <Loader2Icon className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <SparklesIcon className="w-4 h-4" />
+                  )}
+                  Generate FB Campaigns
+                </Button>
               </div>
 
               {/* Second Column - Instructions */}
@@ -2811,6 +2779,97 @@ function MainComponent() {
                   <p>No campaign generated yet<br />Click &quot;Generate&quot; to start</p>
                 </div>
               )}
+
+              {/* {campaigns.length > 0 && (
+                <CampaignsPreview campaigns={campaigns} />
+              )} */}
+              <CampaignsPreview campaigns={campaigns} assetsSelected={assetsSelected} />
+
+                      {!isSelectionMode && <div className="z-99 absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2"
+
+                      >
+                        <button
+                          // onClick={() => onPreview(img)}
+                          className="bg-white text-slate-900 p-2 rounded-full hover:bg-brand-400 transition-colors shadow-lg scale-95 hover:scale-105"
+                          {
+                          ...{
+                            'data-fancybox': 'gallery',
+                            'data-src': image.filePathFull || image.url,
+                            'data-caption': 'Image preview'
+                          }}
+                        >
+                          <Maximize2Icon size={16} />
+                        </button>
+                        <button
+                          onClick={(e) => handleDownload(e, image.fileCode || '', image.filePathFull || '')}
+                          className="bg-white z-99 text-slate-900 p-2 rounded-full hover:bg-brand-400 transition-colors shadow-lg scale-95 hover:scale-105"
+                          title="Tải về"
+                        >
+                          <DownloadIcon size={16} />
+                        </button>
+                      </div>}
+
+
+
+                      {image.assetCode && <div className="absolute top-2 right-2 text-white bg-black bg-opacity-50 px-2 py-1 rounded text-xs">Media</div>}
+                      {image.isLoading ? (
+                        <div className="absolute inset-0 flex items-center justify-center bg-gray-100 overflow-hidden">
+                          <div className="absolute inset-0 rounded-lg animate-rainbow-border" style={{
+                            background: 'linear-gradient(90deg, #FFB3BA, #FFDFBA, #FFFFBA, #BAFFC9, #BAE1FF, #E0BBE4, #FEC8D8, #FFB3BA)',
+                            backgroundSize: '400% 400%',
+                            animation: 'rainbow-move 3s linear infinite',
+                          }} />
+                          <div className="absolute inset-[3px] bg-gray-100 rounded-md flex items-center justify-center">
+                            <Loader2Icon className="w-6 h-6 text-gray-400 animate-spin" />
+                          </div>
+                        </div>
+                      ) :
+                        (<img
+                          src={image.url}
+                          alt={image.name || ""}
+                          className="w-full h-full object-cover"
+                          /* {...(!isSelectionMode && {
+                            'data-fancybox': 'gallery',
+                            'data-src': image.filePathFull || image.url,
+                            'data-caption': image.name || 'Image preview'
+                          })} */
+                          draggable={false}
+                          // crossOrigin="anonymous"
+                          onError={(e) => {
+                            console.warn(`Failed to load gallery image: ${image.url}`);
+                            // Fallback styling for failed images
+                            e.currentTarget.style.backgroundColor = '#f3f4f6';
+                            e.currentTarget.style.border = '2px dashed #d1d5db';
+                          }}
+                        />)}
+                      {!isSelectionMode && !image.isLoading && (
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-200 flex items-center justify-center pointer-events-none">
+                          <EyeIcon className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
+                        </div>
+                      )}
+                      {isSelectionMode && image.selected && (
+                        <div className="absolute inset-0 bg-blue-500/20 flex items-center justify-center">
+                          <CheckCircle2Icon className="w-6 h-6 text-blue-600" />
+                        </div>
+                      )}
+
+                    </div>
+                  </div>
+                ))}
+              </div>}
+
+
+              {/* Campaigns */}
+              {isLoadingBrainstorm && (
+                <div className="flex items-center justify-center py-10 text-muted-foreground text-center animate-in fade-in zoom-in duration-300">
+                  <AILoadingMessagesGenerate />
+                </div>
+              )}
+              {/* {creatorMode == 'modeA' && campaigns.length === 0 && !isLoadingGenerateAll && (
+                <div className="flex items-center justify-center h-full text-muted-foreground text-center">
+                  <p>No campaign generated yet<br />Click &quot;Generate&quot; to start</p>
+                </div>
+              )} */}
 
               {/* {campaigns.length > 0 && (
                 <CampaignsPreview campaigns={campaigns} />
