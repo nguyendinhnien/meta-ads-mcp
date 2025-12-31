@@ -5,10 +5,6 @@ import "@fancyapps/ui/dist/fancybox/fancybox.css";
 
 import { useSearchParams } from "next/navigation";
 import { Header } from "./header";
-import { PromptForm } from './prompt-form';
-import { CreativeForm } from './creative-form';
-import { BrainstormForm } from './brainstorm-form';
-import { GenerateBar } from './generate-bar';
 import { EyeIcon, PlusIcon, Loader2Icon, CheckCircle2Icon, DatabaseIcon, Trash2Icon, ImageIcon, SaveIcon, UploadIcon, SendIcon, FilePlus2Icon, CopyIcon, Maximize2Icon, DownloadIcon, SparklesIcon, ChevronsUpDownIcon, CheckIcon, SearchIcon, XIcon } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Badge } from "@/components/ui/badge"
@@ -71,6 +67,7 @@ import { AppConfig, AssetConfig, GameConfig, PageConfig } from "@/lib/types";
 import { GoogleIcon, AppleIcon } from "@/components/custom/icons";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { CampaignsPreview } from "./campaigns-preview";
+import { useBrowserNotifications } from "@/hooks/use-browser-notifications";
 
 export const AutomationCreatorSection = () => {
   return (
@@ -917,11 +914,17 @@ function MainComponent() {
       creatorMode,
       introduction: promptInstruction.trim(),
       savedAudiences: savedAudiencesSelected,
+      totalCampaigns,
       options,
     });
     if (responseData?.error) {
       return;
     }
+    // send notification
+    sendNotification("Campaign Generation Finished", {
+      body: `Successfully generated ${responseData.campaigns?.length || 0} campaigns.`,
+      icon: "/favicon.ico"
+    });
 
     setCampaigns(responseData.campaigns || []);
 
@@ -1460,7 +1463,7 @@ function MainComponent() {
     pageSelected: filteredPages.length > 0 ? filteredPages[0] : null,
     gameSelected: filteredGames.length > 0 ? filteredGames[0] : null,
     countrySelected: filteredCountries.length > 0 ? filteredCountries[0] : null,
-    promptInstruction: 'Về chủ đề Chúc Mừng Năm mới, tạo 3 campaign, mỗi campaign có 4 adset, mỗi adset có 3 ad',
+    promptInstruction: 'Về chủ đề Chúc Mừng Năm mới 2026, create 5 campaigns, 5 adsets per campaign, 5 ads per adset',
     assetsSelected: [
       {
         "assetCode": "asset_fjfrlpnc3wwvums69btkfemb0",
@@ -2515,18 +2518,42 @@ function MainComponent() {
                     </PopoverContent>
                   </Popover>
                 </div>
-                <div>
-                  <div className="flex items-center gap-4">
-                    <Label htmlFor="daily_budget">Total budget ($) </Label>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-4 w-24">
+                    {/* <Label htmlFor="daily_budget">Budget ($) </Label>
                     <Input
                       className="w-30"
                       type="number"
                       id="daily_budget"
                       value={dailyBudget}
                       onChange={(e) => handleChangeCampaignBudget(e)}
-                    // min={viewCampaign.adsets.length}
-                    />
+                    /> */}
+                    <InputGroup>
+                      <InputGroupInput placeholder="Budget..." type="number"
+                        id="daily_budget"
+                        value={dailyBudget}
+                        onChange={(e) => handleChangeCampaignBudget(e)} />
+                      <InputGroupAddon>
+                        $
+                      </InputGroupAddon>
+                    </InputGroup>
 
+                  </div>
+                  <div className="flex-1 items-center gap-4 w-full">
+                    {/* <Label>Campaigns </Label> */}
+                    <Select
+                      value={totalCampaigns.toString()}
+                      onValueChange={(value) => setTotalCampaigns(Number(value))}
+                    >
+                      <SelectTrigger id="image-count">
+                        {totalCampaigns} Campaigns
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="3">3</SelectItem>
+                        <SelectItem value="5">5</SelectItem>
+                        <SelectItem value="10">10</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
                 <div>
@@ -2650,7 +2677,7 @@ function MainComponent() {
                   </TabsList>
                   <TabsContent value="modeA">
                     <div>
-                      <Label htmlFor="instruction-prompt">Instruction Prompt <span className="text-destructive">*</span></Label>
+                      <Label htmlFor="instruction-prompt">Topic <span className="text-destructive">*</span></Label>
                       <Textarea
                         id="instruction-prompt"
                         value={promptInstruction}
@@ -2724,21 +2751,26 @@ function MainComponent() {
                     }}
                   />
                 )}
-                <Button
-                  onClick={handleGenerate}
-                  disabled={isLoadingBrainstorm || !allowGenerate()}
-                  className={cn(
-                    'relative',
-                    isLoadingBrainstorm && 'm-0.5'
-                  )}
-                >
-                  {isLoadingBrainstorm ? (
-                    <Loader2Icon className="w-3 h-3 animate-spin" />
-                  ) : (
-                    <SparklesIcon className="w-4 h-4" />
-                  )}
-                  Generate FB Campaigns
-                </Button>
+                <div className="flex flex-col gap-1 items-center">
+                  <Button
+                    onClick={handleGenerate}
+                    disabled={isLoadingBrainstorm || !allowGenerate()}
+                    className={cn(
+                      'relative',
+                      isLoadingBrainstorm && 'm-0.5'
+                    )}
+                  >
+                    {isLoadingBrainstorm ? (
+                      <Loader2Icon className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <SparklesIcon className="w-4 h-4" />
+                    )}
+                    Generate FB Campaigns
+                  </Button>
+                  <span className="text-xs text-muted-foreground">
+                    Estimate time 30-90 seconds
+                  </span>
+                </div>
               </div>
 
               {/* Chat Box  */}
