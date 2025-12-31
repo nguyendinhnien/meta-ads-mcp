@@ -347,21 +347,15 @@ export function CampaignsPreview({ campaigns, assetsSelected }: CampaignsPreview
                     <CardTitle className="text-sm font-bold truncate max-w-75 md:max-w-md text-gray-900 dark:text-gray-100 group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
                       {campaign.name}
                     </CardTitle>
-                    <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                      <Badge variant="secondary" className="text-[10px] h-5 px-2 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-none font-medium">
-                        Campaign
-                      </Badge>
-                      <div className="flex items-center gap-1.5 text-[11px] text-gray-600 dark:text-gray-400">
-                        <span className="font-semibold">{campaign.adsets?.length || 0}</span>
-                        <span>Adsets</span>
-                      </div>
-                      <span className="text-gray-400 dark:text-gray-600">•</span>
-                      <div className="flex items-center gap-1 text-[11px] font-mono">
-                        <span className="text-gray-500 dark:text-gray-500">Total:</span>
-                        <span className="font-bold text-green-600 dark:text-green-400">
-                          ${(campaign.adsets?.reduce((sum, adset) => sum + (adset.daily_budget || 0), 0) / 100)?.toLocaleString()}
-                        </span>
-                      </div>
+                    <div className="flex items-center gap-2 mt-1">
+                      <Badge variant="secondary" className="text-[10px] h-5">Campaign</Badge>
+                      <span className="text-[10px] text-muted-foreground">
+                        {campaign.adsets?.length || 0} Adsets
+                      </span>
+                      <span className="text-[10px] text-muted-foreground">•</span>
+                      <span className="text-[10px] font-mono text-muted-foreground">
+                        Total: ${(campaign.adsets?.reduce((sum, adset) => sum + (adset.daily_budget || 0), 0) / 100)?.toLocaleString()}
+                      </span>
                     </div>
                   </div>
                 </div>

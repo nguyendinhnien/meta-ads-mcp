@@ -15,17 +15,21 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { SparklesIcon } from "@/components/animate-ui/icons/sparkles"
-import { cn, resizeImageToBase64 } from "@/lib/utils"
+import { cn } from "@/lib/utils"
 import { XIcon, UploadIcon, Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { useApiAI } from "@/lib/hooks/use-api-ai"
-import { UploadedImage } from "@/lib/types"
 
 
 interface InspectIdeaDialogProps {
   handleAppendIdea: (idea: string) => void;
 }
 
+interface UploadedImage {
+  id: string;
+  base64: string;
+  name: string;
+}
 
 export function InspectIdeaDialog({
   handleAppendIdea,
@@ -37,7 +41,6 @@ export function InspectIdeaDialog({
   const [open, setOpen] = useState(false);
 
   const { isLoadingGenerate, doAIMachineGenerateIdea } = useApiAI();
-
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -53,6 +56,56 @@ export function InspectIdeaDialog({
   const removeImage = (id: string) => {
     setUploadedElements(prev => prev.filter(el => el.id !== id));
   }
+
+  const resizeImageToBase64 = useCallback((file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const img = new Image();
+
+      img.onload = () => {
+        try {
+          const maxSize = 1024;
+          let { width, height } = img;
+
+          if (width > height) {
+            if (width > maxSize) {
+              height = (height * maxSize) / width;
+              width = maxSize;
+            }
+          } else {
+            if (height > maxSize) {
+              width = (width * maxSize) / height;
+              height = maxSize;
+            }
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          ctx?.drawImage(img, 0, 0, width, height);
+
+          const base64 = canvas.toDataURL('image/jpeg', 0.7);
+          resolve(base64);
+        } catch (error) {
+          reject(error);
+        }
+      };
+
+      img.onerror = () => {
+        reject(new Error('Failed to load image'));
+      };
+
+      const originalUrl = URL.createObjectURL(file);
+      img.src = originalUrl;
+
+      // Clean up original URL
+      const originalOnload = img.onload;
+      img.onload = (e) => {
+        URL.revokeObjectURL(originalUrl);
+        if (originalOnload) originalOnload.call(img, e);
+      };
+    });
+  }, []);
 
   // Process files helper
   const processFiles = useCallback(async (files: FileList | File[]) => {
@@ -122,7 +175,7 @@ export function InspectIdeaDialog({
         toast.error(`Failed to process ${file.name}`);
       }
     }));
-  }, [uploadedElements]);
+  }, [uploadedElements, resizeImageToBase64]);
 
   const handleAppendIdeaDialog = () => {
     if (idea.trim() === "") {
