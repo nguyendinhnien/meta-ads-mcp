@@ -16,6 +16,7 @@ npx @next/codemod@canary upgrade latest
 # Animate Icons, icon name from Lucide
 npx shadcn@latest add @animate-ui/icons-[bot]
 npx shadcn@latest add @animate-ui/icons-sparkles
+npx shadcn@latest add input-group
 
 npx shadcn@latest add https://reactbits.dev/r/Particles-TS-TW
 

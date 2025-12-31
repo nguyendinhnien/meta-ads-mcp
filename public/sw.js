@@ -92,7 +92,31 @@ const fetchEvent = () => {
   });
 };
 
+const pushEvent = () => {
+  self.addEventListener("push", (event) => {
+    const data = event.data ? event.data.json() : {};
+    const title = data.title || "New Notification";
+    const options = {
+      body: data.body || "You have a new message.",
+      icon: data.icon || "/favicon.ico",
+      badge: data.badge || "/favicon.ico",
+      data: data.url || "/",
+    };
+
+    event.waitUntil(self.registration.showNotification(title, options));
+  });
+};
+
+const notificationClickEvent = () => {
+  self.addEventListener("notificationclick", (event) => {
+    event.notification.close();
+    event.waitUntil(clients.openWindow(event.notification.data || "/"));
+  });
+};
+
 // Initialize service worker events
 installEvent();
 activateEvent();
 fetchEvent();
+pushEvent();
+notificationClickEvent();
