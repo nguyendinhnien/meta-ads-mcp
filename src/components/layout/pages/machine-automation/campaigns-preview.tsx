@@ -352,6 +352,10 @@ export function CampaignsPreview({ campaigns, assetsSelected }: CampaignsPreview
                       <span className="text-[10px] text-muted-foreground">
                         {campaign.adsets?.length || 0} Adsets
                       </span>
+                      <span className="text-[10px] text-muted-foreground">•</span>
+                      <span className="text-[10px] font-mono text-muted-foreground">
+                        Total: ${(campaign.adsets?.reduce((sum, adset) => sum + (adset.daily_budget || 0), 0) / 100)?.toLocaleString()}
+                      </span>
                     </div>
                   </div>
                 </div>

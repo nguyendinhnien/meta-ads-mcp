@@ -5,22 +5,27 @@ import "@fancyapps/ui/dist/fancybox/fancybox.css";
 
 import { useSearchParams } from "next/navigation";
 import { Header } from "./header";
-import { PromptForm } from './prompt-form';
-import { CreativeForm } from './creative-form';
-import { BrainstormForm } from './brainstorm-form';
-import { GenerateBar } from './generate-bar';
 import { EyeIcon, PlusIcon, Loader2Icon, CheckCircle2Icon, DatabaseIcon, Trash2Icon, ImageIcon, SaveIcon, UploadIcon, SendIcon, FilePlus2Icon, CopyIcon, Maximize2Icon, DownloadIcon, SparklesIcon, ChevronsUpDownIcon, CheckIcon, SearchIcon, XIcon } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Badge } from "@/components/ui/badge"
 import { cn, generateBaseApiUrl, debounce, formatNameCampaign, joinNameCampaign, validSavedAudiences } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import StrategyTree from './StrategyTree';
-import BrainstormTree from './BrainstormTree';
 import { UploadedElement, GalleryImage, ProjectOptions, CreativeNode, BrainstormNode, GameInfo, ProjectSaveData } from "./types";
-import { PreviewModal } from "./preview-modal";
 import { useApiSession } from "@/lib/hooks/use-api-session";
 import { useApiUpload } from "@/lib/hooks/use-api-upload";
 import { AssetBrowser } from "../campaign-manage/asset-browser";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 
 import {
   Command,
@@ -54,8 +59,6 @@ import { useKeys } from "@/providers/keys-provider";
 import { useApiAI } from "@/lib/hooks/use-api-ai";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { GameSelector } from "@/components/custom/game-selector";
-import { AILoadingMessages } from "./ai-loading-messages";
 import { AILoadingMessagesGenerate } from "./ai-loading-messages-gallery";
 import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -63,6 +66,7 @@ import { AppConfig, AssetConfig, GameConfig, PageConfig } from "@/lib/types";
 import { GoogleIcon, AppleIcon } from "@/components/custom/icons";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { CampaignsPreview } from "./campaigns-preview";
+import { useBrowserNotifications } from "@/hooks/use-browser-notifications";
 
 export const AutomationCreatorSection = () => {
   return (
@@ -87,6 +91,7 @@ function MainComponent() {
 
   const { isLoading, isError, createSession, updateSession, deleteSessionGallery, viewSession, copySession } = useApiSession();
   const { isError: isErrorUpload, isLoading: isLoadingUpload, doUploadFile } = useApiUpload();
+  const { sendNotification } = useBrowserNotifications();
 
   // Upload state - Reference style images
   const [uploadedElements, setUploadedElements] = useState<UploadedElement[]>([]);
@@ -178,6 +183,7 @@ function MainComponent() {
   // Instruction state
   const [creatorMode, setCreatorMode] = useState<string>('modeA');
   const [imageCount, setImageCount] = useState<number>(4);
+  const [totalCampaigns, setTotalCampaigns] = useState<number>(4);
 
   // Gallery state - Prompt mode
   const [promptGallery, setPromptGallery] = useState<GalleryImage[]>([]);
@@ -905,11 +911,17 @@ function MainComponent() {
       creatorMode,
       introduction: promptInstruction.trim(),
       savedAudiences: savedAudiencesSelected,
+      totalCampaigns,
       options,
     });
     if (responseData?.error) {
       return;
     }
+    // send notification
+    sendNotification("Campaign Generation Finished", {
+      body: `Successfully generated ${responseData.campaigns?.length || 0} campaigns.`,
+      icon: "/favicon.ico"
+    });
 
     setCampaigns(responseData.campaigns || []);
 
@@ -1448,7 +1460,7 @@ function MainComponent() {
     pageSelected: filteredPages.length > 0 ? filteredPages[0] : null,
     gameSelected: filteredGames.length > 0 ? filteredGames[0] : null,
     countrySelected: filteredCountries.length > 0 ? filteredCountries[0] : null,
-    promptInstruction: 'Về chủ đề Chúc Mừng Năm mới, tạo 3 campaign, mỗi campaign có 4 adset, mỗi adset có 3 ad',
+    promptInstruction: 'Về chủ đề Chúc Mừng Năm mới 2026, create 5 campaigns, 5 adsets per campaign, 5 ads per adset',
     assetsSelected: [
       {
         "assetCode": "asset_fjfrlpnc3wwvums69btkfemb0",
@@ -2503,18 +2515,42 @@ function MainComponent() {
                     </PopoverContent>
                   </Popover>
                 </div>
-                <div>
-                  <div className="flex items-center gap-4">
-                    <Label htmlFor="daily_budget">Total budget ($) </Label>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-4 w-24">
+                    {/* <Label htmlFor="daily_budget">Budget ($) </Label>
                     <Input
                       className="w-30"
                       type="number"
                       id="daily_budget"
                       value={dailyBudget}
                       onChange={(e) => handleChangeCampaignBudget(e)}
-                    // min={viewCampaign.adsets.length}
-                    />
+                    /> */}
+                    <InputGroup>
+                      <InputGroupInput placeholder="Budget..." type="number"
+                        id="daily_budget"
+                        value={dailyBudget}
+                        onChange={(e) => handleChangeCampaignBudget(e)} />
+                      <InputGroupAddon>
+                        $
+                      </InputGroupAddon>
+                    </InputGroup>
 
+                  </div>
+                  <div className="flex-1 items-center gap-4 w-full">
+                    {/* <Label>Campaigns </Label> */}
+                    <Select
+                      value={totalCampaigns.toString()}
+                      onValueChange={(value) => setTotalCampaigns(Number(value))}
+                    >
+                      <SelectTrigger id="image-count">
+                        {totalCampaigns} Campaigns
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="3">3</SelectItem>
+                        <SelectItem value="5">5</SelectItem>
+                        <SelectItem value="10">10</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
                 <div>
@@ -2638,7 +2674,7 @@ function MainComponent() {
                   </TabsList>
                   <TabsContent value="modeA">
                     <div>
-                      <Label htmlFor="instruction-prompt">Instruction Prompt <span className="text-destructive">*</span></Label>
+                      <Label htmlFor="instruction-prompt">Topic <span className="text-destructive">*</span></Label>
                       <Textarea
                         id="instruction-prompt"
                         value={promptInstruction}
@@ -2678,21 +2714,26 @@ function MainComponent() {
                     }}
                   />
                 )}
-                <Button
-                  onClick={handleGenerate}
-                  disabled={isLoadingBrainstorm || !allowGenerate()}
-                  className={cn(
-                    'relative',
-                    isLoadingBrainstorm && 'm-0.5'
-                  )}
-                >
-                  {isLoadingBrainstorm ? (
-                    <Loader2Icon className="w-3 h-3 animate-spin" />
-                  ) : (
-                    <SparklesIcon className="w-4 h-4" />
-                  )}
-                  Generate FB Campaigns
-                </Button>
+                <div className="flex flex-col gap-1 items-center">
+                  <Button
+                    onClick={handleGenerate}
+                    disabled={isLoadingBrainstorm || !allowGenerate()}
+                    className={cn(
+                      'relative',
+                      isLoadingBrainstorm && 'm-0.5'
+                    )}
+                  >
+                    {isLoadingBrainstorm ? (
+                      <Loader2Icon className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <SparklesIcon className="w-4 h-4" />
+                    )}
+                    Generate FB Campaigns
+                  </Button>
+                  <span className="text-xs text-muted-foreground">
+                    Estimate time 30-90 seconds
+                  </span>
+                </div>
               </div>
 
               {/* Second Column - Instructions */}
@@ -2758,178 +2799,6 @@ function MainComponent() {
             </div>
 
             <div className="p-4 h-[400px] grow overflow-auto ">
-              {creatorMode == 'brainstorm' && isLoadingBrainstorm && (
-                <div className="flex items-center justify-center py-10 text-muted-foreground text-center animate-in fade-in zoom-in duration-300">
-                  <AILoadingMessages />
-                </div>
-              )}
-              {creatorMode == 'creative' && isLoadingIdeaTree && (
-                <div className="flex items-center justify-center py-10 text-muted-foreground text-center animate-in fade-in zoom-in duration-300">
-                  <AILoadingMessages />
-                </div>
-              )}
-              {creatorMode == 'creative' && creativeTrees.length > 0 && (
-                <div className="space-y-8">
-                  {creativeTrees.map((tree, index) => (
-                    <div key={index} className="border rounded-lg p-4 bg-white/5">
-                      {/* <div className="mb-4 flex items-center gap-2">
-                        <h4 className="font-semibold text-sm text-muted-foreground">
-                          Creative Tree #{index + 1}
-                        </h4>
-                        <Badge variant="secondary" className="text-xs">
-                          {tree.length} {tree.length === 1 ? 'strategy' : 'strategies'}
-                        </Badge>
-                      </div> */}
-                      <StrategyTree
-                        roots={tree}
-                        onNodeUpdate={updateNodeData}
-                        isSelectionMode={isSelectionMode}
-                      // overlayFrame={selectedFrame}
-                      // frameLibrary={frameLibrary}
-                      // onAddToLibrary={handleAddToLibrary}
-                      // onSelectFrame={setSelectedFrame}
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
-              {creatorMode == 'brainstorm' && brainstorms.length > 0 && (
-                <div className="space-y-8">
-                  {brainstorms.map((tree, index) => (
-                    <div key={index} className="border rounded-lg p-4 bg-white/5">
-                      <BrainstormTree
-                        roots={tree}
-                        onNodeUpdate={updateNodeData}
-                        isSelectionMode={isSelectionMode}
-                      // overlayFrame={selectedFrame}
-                      // frameLibrary={frameLibrary}
-                      // onAddToLibrary={handleAddToLibrary}
-                      // onSelectFrame={setSelectedFrame}
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
-              {creatorMode == 'creative' && creativeTrees.length === 0 && !isLoadingIdeaTree && (
-                <div className="flex items-center justify-center h-full text-muted-foreground text-center">
-                  <p>No creative trees generated yet<br />Click &quot;Generate Ideas&quot; to start</p>
-                </div>
-              )}
-              {creatorMode == 'brainstorm' && brainstorms.length === 0 && !isLoadingBrainstorm && (
-                <div className="flex items-center justify-center h-full text-muted-foreground text-center">
-                  <p>No brainstorms generated yet<br />Click &quot;Brainstorm&quot; to start</p>
-                </div>
-              )}
-
-              {creatorMode == 'prompt' && isLoadingGenerateAll && (
-                <div className="flex items-center justify-center py-10 text-muted-foreground text-center animate-in fade-in zoom-in duration-300">
-                  <AILoadingMessagesGenerate />
-                </div>
-              )}
-              {creatorMode == 'prompt' && promptGallery.length === 0 && !isLoadingGenerateAll && (
-                <div className="flex items-center justify-center h-full text-muted-foreground text-center">
-                  <p>No images generated yet<br />Click &quot;Generate&quot; to start</p>
-                </div>
-              )}
-              {creatorMode == 'prompt' && <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-3 w-full">
-                {promptGallery.map((image) => (
-                  <div
-                    key={image.id}
-                    className={cn(
-                      "relative group cursor-pointer border-2 rounded-lg overflow-hidden transition-all aspect-square",
-                      isSelectionMode && image.selected
-                        ? "border-blue-500 ring-2 ring-blue-200"
-                        : "border-gray-200 hover:border-gray-300 dark:border-gray-200/30"
-                    )}
-                    onClick={(e) => {
-                      if (!isSelectionMode) {
-                        // Prevent the click from interfering with Fancybox
-                        e.stopPropagation();
-                        return;
-                      }
-                      handleGalleryImageSelect(image.id, isSelectionMode);
-                    }}
-
-                  >
-                    <div
-                      // draggable
-                      // onDragStart={(e) => handleGalleryImageDragStart(e, image.url)}
-                      className="relative w-full h-full"
-                    >
-
-                      {!isSelectionMode && <div className="z-99 absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2"
-
-                      >
-                        <button
-                          // onClick={() => onPreview(img)}
-                          className="bg-white text-slate-900 p-2 rounded-full hover:bg-brand-400 transition-colors shadow-lg scale-95 hover:scale-105"
-                          {
-                          ...{
-                            'data-fancybox': 'gallery',
-                            'data-src': image.filePathFull || image.url,
-                            'data-caption': 'Image preview'
-                          }}
-                        >
-                          <Maximize2Icon size={16} />
-                        </button>
-                        <button
-                          onClick={(e) => handleDownload(e, image.fileCode || '', image.filePathFull || '')}
-                          className="bg-white z-99 text-slate-900 p-2 rounded-full hover:bg-brand-400 transition-colors shadow-lg scale-95 hover:scale-105"
-                          title="Tải về"
-                        >
-                          <DownloadIcon size={16} />
-                        </button>
-                      </div>}
-
-
-
-                      {image.assetCode && <div className="absolute top-2 right-2 text-white bg-black bg-opacity-50 px-2 py-1 rounded text-xs">Media</div>}
-                      {image.isLoading ? (
-                        <div className="absolute inset-0 flex items-center justify-center bg-gray-100 overflow-hidden">
-                          <div className="absolute inset-0 rounded-lg animate-rainbow-border" style={{
-                            background: 'linear-gradient(90deg, #FFB3BA, #FFDFBA, #FFFFBA, #BAFFC9, #BAE1FF, #E0BBE4, #FEC8D8, #FFB3BA)',
-                            backgroundSize: '400% 400%',
-                            animation: 'rainbow-move 3s linear infinite',
-                          }} />
-                          <div className="absolute inset-[3px] bg-gray-100 rounded-md flex items-center justify-center">
-                            <Loader2Icon className="w-6 h-6 text-gray-400 animate-spin" />
-                          </div>
-                        </div>
-                      ) :
-                        (<img
-                          src={image.url}
-                          alt={image.name || ""}
-                          className="w-full h-full object-cover"
-                          /* {...(!isSelectionMode && {
-                            'data-fancybox': 'gallery',
-                            'data-src': image.filePathFull || image.url,
-                            'data-caption': image.name || 'Image preview'
-                          })} */
-                          draggable={false}
-                          // crossOrigin="anonymous"
-                          onError={(e) => {
-                            console.warn(`Failed to load gallery image: ${image.url}`);
-                            // Fallback styling for failed images
-                            e.currentTarget.style.backgroundColor = '#f3f4f6';
-                            e.currentTarget.style.border = '2px dashed #d1d5db';
-                          }}
-                        />)}
-                      {!isSelectionMode && !image.isLoading && (
-                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-200 flex items-center justify-center pointer-events-none">
-                          <EyeIcon className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
-                        </div>
-                      )}
-                      {isSelectionMode && image.selected && (
-                        <div className="absolute inset-0 bg-blue-500/20 flex items-center justify-center">
-                          <CheckCircle2Icon className="w-6 h-6 text-blue-600" />
-                        </div>
-                      )}
-
-                    </div>
-                  </div>
-                ))}
-              </div>}
-
 
               {/* Campaigns */}
               {isLoadingBrainstorm && (
@@ -2980,17 +2849,7 @@ function MainComponent() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <PreviewModal open={openPreviewModal}
-        setOpen={setOpenPreviewModal}
-        selectedImages={allSelectedImages}
-        setPromptGallery={setPromptGallery}
-        workspaceCode={workspaceCode}
-        adAccountId={adAccountId}
-        creativeTrees={creativeTrees}
-        brainstorms={brainstorms}
-        onNodeUpdate={updateNodeData}
-        handleShowBrowserMedia={handleShowBrowserMedia}
-      />
+
       <AssetBrowser
         open={openAssetBrowser}
         setOpen={handleShowBrowser}

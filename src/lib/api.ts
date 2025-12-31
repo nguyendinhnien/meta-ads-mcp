@@ -2917,6 +2917,36 @@ export async function doAIMachineGenerateBrainstormApi({
     throw error;
   }
 }
+export async function doAIMachineGenerateIdeaApi({
+  customPrompt,
+  images,
+  options,
+}: {
+  customPrompt: string;
+  images: string[];
+  options: any;
+}) {
+  const url = generateBaseApiUrl() + "/v1/machine/generate-idea";
+  const fields = {
+    custom_prompt: customPrompt,
+    options,
+    images,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("doSyncCampaignApi Error:", error);
+    throw error;
+  }
+}
 export async function doAIMachineGenerateFBCampaignApi({
   workspaceCode,
   adAccountId,
@@ -2930,6 +2960,7 @@ export async function doAIMachineGenerateFBCampaignApi({
   creatorMode,
   introduction,
   savedAudiences,
+  totalCampaigns,
   options,
 }: {
   workspaceCode: string;
@@ -2944,6 +2975,7 @@ export async function doAIMachineGenerateFBCampaignApi({
   creatorMode: string;
   introduction: string;
   savedAudiences: any[];
+  totalCampaigns: number;
   options: any;
 }) {
   const url = generateBaseApiUrl() + "/v1/machine/generate-fb-campaigns";
@@ -2959,6 +2991,7 @@ export async function doAIMachineGenerateFBCampaignApi({
     asset_codes: assetCodes,
     creator_mode: creatorMode,
     saved_audiences: savedAudiences,
+    total_campaigns: totalCampaigns,
     introduction,
     options,
   };

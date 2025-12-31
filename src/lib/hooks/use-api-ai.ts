@@ -7,6 +7,7 @@ import {
   doAIMachineGenerateBrainstormApi,
   doAIMachineGenerateFBCampaignApi,
   doAIMachineGenerateTextApi,
+  doAIMachineGenerateIdeaApi,
 } from "@/lib/api";
 import { toast } from "sonner";
 
@@ -265,6 +266,52 @@ export const useApiAI = () => {
       setIsLoadingBrainstorm(false);
     }
   };
+  const doAIMachineGenerateIdea = async ({
+    customPrompt,
+    images,
+    options,
+  }: {
+    customPrompt: string;
+    images: string[];
+    options: any;
+  }) => {
+    setIsLoadingGenerate(true);
+    try {
+      // toast.info("Please wait while syncing campaigns and adsets...");
+
+      const response = await doAIMachineGenerateIdeaApi({
+        customPrompt,
+        images,
+        options,
+      });
+      if (response.result != "success") {
+        if (response.error?.description) {
+          toast.error(response.error.description);
+        } else if (response.error) {
+          toast.error(response.error);
+        } else if (response.message) {
+          toast.error(response.message);
+        }
+        return { error: "Error" };
+      } else {
+        toast.success("Generate Idea tree successfully");
+      }
+
+      return {
+        result: response.result,
+        prompt: response.prompt,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {
+        error: "Error",
+      };
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoadingGenerate(false);
+    }
+  };
 
   const doAIMachineGenerateFBCampaign = async ({
     workspaceCode,
@@ -279,6 +326,7 @@ export const useApiAI = () => {
     creatorMode,
     introduction,
     savedAudiences,
+    totalCampaigns,
     options,
   }: {
     workspaceCode: string;
@@ -293,6 +341,7 @@ export const useApiAI = () => {
     creatorMode: string;
     introduction: string;
     savedAudiences: any[];
+    totalCampaigns: number;
     options: any;
   }) => {
     setIsLoadingBrainstorm(true);
@@ -312,6 +361,7 @@ export const useApiAI = () => {
         creatorMode,
         introduction,
         savedAudiences,
+        totalCampaigns,
         options,
       });
       if (response.result != "success") {
@@ -353,5 +403,6 @@ export const useApiAI = () => {
     doAIMachineGenerateIdeaTree,
     doAIMachineGenerateBrainstorm,
     doAIMachineGenerateFBCampaign,
+    doAIMachineGenerateIdea,
   };
 };

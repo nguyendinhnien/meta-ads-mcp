@@ -4,8 +4,8 @@ import { useEffect } from "react";
 const ServiceWorker = () => {
   useEffect(() => {
     if ('serviceWorker' in navigator) {
-      // registerServiceWorker()
-      unregisterServiceWorker();
+      registerServiceWorker()
+      // unregisterServiceWorker();
     }
   }, [])
   async function unregisterServiceWorker() {
