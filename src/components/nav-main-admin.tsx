@@ -155,6 +155,15 @@ export function NavMainAdmin() {
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/admin/games")}>
+                    <Link
+                      href={`/admin/games`}
+                    >
+                      <span>Games</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
                   <SidebarMenuSubButton asChild isActive={pathname.startsWith("/admin/settings/prompts")}>
                     <Link
                       href={`/admin/settings/prompts`}

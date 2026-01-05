@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 import { SparklesIcon } from "@/components/animate-ui/icons/sparkles"
 import { InspectIdeaDialog } from "./inspect-idea-dialog";
+import { GameConfig } from "@/lib/types";
 
 interface PromptFormProps {
   promptInstruction: string;
@@ -15,6 +16,7 @@ interface PromptFormProps {
   handleTagToggle: (tag: string) => void;
   handleClearAllTags: () => void;
   setHasUnsavedChanges: (value: boolean) => void;
+  gameDetail?: GameConfig;
 }
 
 export function PromptForm({
@@ -25,6 +27,7 @@ export function PromptForm({
   handleTagToggle,
   handleClearAllTags,
   setHasUnsavedChanges,
+  gameDetail,
 }: PromptFormProps) {
 
   const handleAppendIdea = (idea: string) => {
@@ -51,8 +54,9 @@ export function PromptForm({
                 setHasUnsavedChanges(true);
               }}
               placeholder="Enter your detailed instructions here..."
-              className="h-[90px]"
+              className="h-22.5"
             />
+            {gameDetail && gameDetail.introduction ? <div className="text-sm mb-1">Included game introduction</div> : ""}
           </div>
 
           {/* Tags Section */}

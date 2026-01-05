@@ -28,6 +28,7 @@ export const useApiAI = () => {
     options,
     ratio,
     expanded,
+    gameId,
   }: {
     action: string;
     workspaceCode: string;
@@ -39,6 +40,7 @@ export const useApiAI = () => {
     options?: any;
     ratio?: string;
     expanded?: boolean;
+    gameId?: string;
   }) => {
     setIsLoadingGenerate(true);
     try {
@@ -55,6 +57,7 @@ export const useApiAI = () => {
         options,
         ratio,
         expanded,
+        gameId,
       });
       if (response.result != "success") {
         if (response.error?.description) {
