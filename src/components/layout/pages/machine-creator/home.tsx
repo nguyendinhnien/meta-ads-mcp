@@ -342,7 +342,6 @@ function MainComponent() {
       ...prev,
       gameId: gameId,
     }));
-    setShowGameImages(false);
 
     fetchGameInfo(gameId);
 
@@ -2279,7 +2278,7 @@ function MainComponent() {
                 onDrop={uploadedElements.length < 4 ? handleDrop : undefined}
               >
                 <Label htmlFor="session-title" className="col-span-5">Reference style images</Label>
-                {/* {gameDetail && gameDetail?.files.length > 0 ? <div className="text-sm mb-1">(included {gameDetail.files.length} game images)</div> : ""} */}
+                {gameDetail && gameDetail?.files.length > 0 ? <div className="text-sm mb-1">(included {gameDetail.files.length} game images)</div> : ""}
                 <div className="grid grid-cols-5 gap-4 w-full">
                   {/* Upload Button */}
                   {uploadedElements.length < 4 && (
