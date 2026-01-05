@@ -102,6 +102,7 @@ function MainComponent() {
   const [gameDetail, setGameDetail] = useState<GameConfig>();
   const [creativeTree, setCreativeTree] = useState<CreativeNode[]>([]);
   const [isProcessingQueue, setIsProcessingQueue] = useState(false);
+  const [showGameImages, setShowGameImages] = useState(false);
   const [creativeTrees, setCreativeTrees] = useState<CreativeNode[][]>([]);
   const [brainstorms, setBrainstorms] = useState<BrainstormNode[][]>([]);
   const [brainstorm, setBrainstorm] = useState<BrainstormNode[]>([]);
@@ -341,6 +342,7 @@ function MainComponent() {
       ...prev,
       gameId: gameId,
     }));
+    setShowGameImages(false);
 
     fetchGameInfo(gameId);
 
@@ -2277,7 +2279,7 @@ function MainComponent() {
                 onDrop={uploadedElements.length < 4 ? handleDrop : undefined}
               >
                 <Label htmlFor="session-title" className="col-span-5">Reference style images</Label>
-                {gameDetail && gameDetail?.files.length > 0 ? <div className="text-sm mb-1">(included {gameDetail.files.length} game images)</div> : ""}
+                {/* {gameDetail && gameDetail?.files.length > 0 ? <div className="text-sm mb-1">(included {gameDetail.files.length} game images)</div> : ""} */}
                 <div className="grid grid-cols-5 gap-4 w-full">
                   {/* Upload Button */}
                   {uploadedElements.length < 4 && (
@@ -2310,6 +2312,37 @@ function MainComponent() {
 
                     </>
                   )}
+
+                  {gameDetail && gameDetail?.files.length > 0 && !showGameImages && <div className={cn("col-span-2")}>
+                    <label
+                      className={cn(
+                        "flex flex-col items-center justify-center w-full h-full border-1 border-dashed rounded-lg cursor-pointer transition-all duration-200 ease-in-out",
+                        "border-primary/50 hover:bg-primary/5 hover:border-primary bg-muted/30"
+                      )}
+                    >
+                      <div className="flex flex-col items-center justify-center" onClick={() => setShowGameImages(prev => !prev)}>
+                        <span className="text-xs text-muted-foreground">
+                          {gameDetail?.files.length} game<br />images
+                        </span>
+                      </div>
+                    </label>
+                  </div>}
+                  {gameDetail && gameDetail?.files.length > 0 && showGameImages && gameDetail?.files.map((file) => (
+                    <div key={file.fileCode} className="group relative aspect-square bg-background rounded-lg border overflow-hidden shadow-sm hover:shadow-md transition-all">
+                      <img
+                        src={file.thumbPathFull}
+                        // src={element.path ? generateBaseApiUrl() + "/v1/file?path=" + element.path : element.url}
+                        alt={file.fileCode}
+                        className="w-full h-full object-cover cursor-pointer"
+                        {
+                        ...{
+                          'data-fancybox': 'gallery',
+                          'data-src': file.filePathFull,
+                          'data-caption': 'Image preview'
+                        }}
+                      />
+                    </div>
+                  ))}
 
                   {/* Uploaded Elements */}
                   {!isDragging && uploadedElements.map((element) => (
