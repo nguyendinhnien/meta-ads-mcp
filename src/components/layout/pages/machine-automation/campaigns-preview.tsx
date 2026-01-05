@@ -35,7 +35,7 @@ interface CampaignsPreviewProps {
 export function CampaignsPreview({ campaigns, assetsSelected }: CampaignsPreviewProps) {
 
 
-  const campaignsDefault = [
+  /* const campaignsDefault = [
     {
       name: "A|116||AND|IN|479|xxx|2025-04-11||BR||NewYear_Celebration_BR",
       adsets: [
@@ -328,76 +328,93 @@ export function CampaignsPreview({ campaigns, assetsSelected }: CampaignsPreview
         instagramUserId: ""
       }
     }
-  ];
+  ]; */
 
+  const campaignsDefault = [] as Campaign[];
   const displayCampaigns = campaigns && campaigns.length > 0 ? campaigns : (campaignsDefault as Campaign[]);
 
   return (
-    <div className="w-full space-y-4">
+    <div className="w-full space-y-3">
       {displayCampaigns.map((campaign: Campaign, cIdx: number) => (
-        <Card key={cIdx} className="overflow-hidden border-none shadow-none bg-transparent">
+        <Card key={cIdx} className="overflow-hidden border shadow-sm bg-gradient-to-br from-white to-gray-50/50 dark:from-gray-900/50 dark:to-gray-800/30">
           <Collapsible defaultOpen={cIdx === 0}>
             <CardHeader className="p-0">
-              <CollapsibleTrigger className="flex items-center justify-between w-full p-4 bg-white dark:bg-white/5 border rounded-lg hover:bg-muted/50 transition-colors group">
-                <div className="flex items-center gap-3 overflow-hidden">
-                  <div className="p-2 rounded-md bg-blue-500/10 text-blue-500">
-                    <BarChart3Icon className="w-4 h-4" />
+              <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-gradient-to-r hover:from-blue-50/50 hover:to-indigo-50/30 dark:hover:from-blue-950/20 dark:hover:to-indigo-950/10 transition-all duration-300 group">
+                <div className="flex items-center gap-4 overflow-hidden flex-1">
+                  <div className="p-2.5 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-md group-hover:shadow-lg transition-shadow">
+                    <BarChart3Icon className="w-5 h-5" />
                   </div>
-                  <div className="flex flex-col items-start overflow-hidden">
-                    <CardTitle className="text-sm font-semibold truncate max-w-75 md:max-w-md">
+                  <div className="flex flex-col items-start overflow-hidden flex-1">
+                    <CardTitle className="text-sm font-bold truncate max-w-75 md:max-w-md text-gray-900 dark:text-gray-100 group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
                       {campaign.name}
                     </CardTitle>
-                    <div className="flex items-center gap-2 mt-1">
-                      <Badge variant="secondary" className="text-[10px] h-5">Campaign</Badge>
-                      <span className="text-[10px] text-muted-foreground">
-                        {campaign.adsets?.length || 0} Adsets
-                      </span>
-                      <span className="text-[10px] text-muted-foreground">•</span>
-                      <span className="text-[10px] font-mono text-muted-foreground">
-                        Total: ${(campaign.adsets?.reduce((sum, adset) => sum + (adset.daily_budget || 0), 0) / 100)?.toLocaleString()}
-                      </span>
+                    <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                      <Badge variant="secondary" className="text-[10px] h-5 px-2 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-none font-medium">
+                        Campaign
+                      </Badge>
+                      <div className="flex items-center gap-1.5 text-[11px] text-gray-600 dark:text-gray-400">
+                        <span className="font-semibold">{campaign.adsets?.length || 0}</span>
+                        <span>Adsets</span>
+                      </div>
+                      <span className="text-gray-400 dark:text-gray-600">•</span>
+                      <div className="flex items-center gap-1 text-[11px] font-mono">
+                        <span className="text-gray-500 dark:text-gray-500">Total:</span>
+                        <span className="font-bold text-green-600 dark:text-green-400">
+                          ${(campaign.adsets?.reduce((sum, adset) => sum + (adset.daily_budget || 0), 0) / 100)?.toLocaleString()}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
-                <ChevronDownIcon className="w-4 h-4 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                <ChevronDownIcon className="w-5 h-5 text-gray-400 transition-transform duration-300 group-data-[state=open]:rotate-180 group-hover:text-blue-500" />
               </CollapsibleTrigger>
             </CardHeader>
-            <CollapsibleContent className="pt-2">
-              <div className="pl-6 space-y-3 border-l-2 border-muted/30 ml-6 mt-1">
+            <CollapsibleContent className="pb-2 pr-3">
+              <div className="pl-4 space-y-2.5 border-l border-gray-200 ml-4 mt-1">
                 {campaign.adsets?.map((adset: Adset, aIdx: number) => (
                   <Collapsible key={aIdx} defaultOpen={aIdx === 0}>
                     <div className="flex flex-col gap-2">
-                      <CollapsibleTrigger className="flex items-center justify-between w-full p-3 bg-white dark:bg-white/5 border rounded-lg hover:bg-muted/50 transition-colors group/adset">
-                        <div className="flex items-center gap-3 overflow-hidden">
-                          <div className="p-1.5 rounded-md bg-green-500/10 text-green-500">
-                            <DatabaseIcon className="w-3.5 h-3.5" />
+                      <CollapsibleTrigger className="flex items-center justify-between w-full p-3.5 bg-gradient-to-br from-white to-emerald-50/30 dark:from-gray-800/50 dark:to-emerald-950/10 border border-gray-300 dark:border-emerald-900/30 rounded-lg hover:shadow-md hover:border-emerald-300 dark:hover:border-emerald-700 transition-all duration-300 group/adset">
+                        <div className="flex items-center gap-3 overflow-hidden flex-1">
+                          <div className="p-2 rounded-lg bg-gradient-to-br from-emerald-500 to-green-600 text-white shadow-sm">
+                            <DatabaseIcon className="w-4 h-4" />
                           </div>
-                          <div className="flex flex-col items-start overflow-hidden">
-                            <span className="text-xs font-medium truncate max-w-62.5 md:max-w-sm">
-                              {adset.name} ({adset?.saved_audience?.name})
+                          <div className="flex flex-col items-start overflow-hidden flex-1">
+                            <span className="text-xs font-bold truncate max-w-62.5 md:max-w-sm text-gray-900 dark:text-gray-100">
+                              {adset.name}
                             </span>
-                            <div className="flex items-center gap-2 mt-0.5">
-                              <Badge variant="outline" className="text-[9px] h-4 px-1">Adset</Badge>
-                              <span className="text-[10px] font-mono text-muted-foreground">
-                                ${(adset.daily_budget / 100)?.toLocaleString()}
-                              </span>
+                            <div className="flex items-center gap-2 mt-1 flex-wrap">
+                              <Badge variant="outline" className="text-[9px] h-4 px-1.5 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700 font-medium">
+                                Adset
+                              </Badge>
+                              {adset?.saved_audience?.name && (
+                                <span className="text-[10px] text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded-full">
+                                  {adset.saved_audience.name}
+                                </span>
+                              )}
+                              <div className="flex items-center gap-1 text-[11px] font-mono ml-auto">
+                                <span className="text-gray-500 dark:text-gray-500">Budget:</span>
+                                <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                                  ${(adset.daily_budget / 100)?.toLocaleString()}
+                                </span>
+                              </div>
                             </div>
                           </div>
                         </div>
-                        <ChevronDownIcon className="w-3.5 h-3.5 text-muted-foreground transition-transform duration-200 group-data-[state=open]/adset:rotate-180" />
+                        <ChevronDownIcon className="w-4 h-4 text-gray-400 transition-transform duration-300 group-data-[state=open]/adset:rotate-180 group-hover/adset:text-emerald-600" />
                       </CollapsibleTrigger>
                       <CollapsibleContent>
-                        <div className="pl-5 space-y-2 border-l-2 border-muted/20 ml-5 mt-1">
+                        <div className="pl-4 space-y-2 border-l border-gray-200 ml-0 mt-2">
                           {adset.ads?.map((ad: Ad, adIdx: number) => {
                             const asset = assetsSelected?.find(a => a.assetCode === ad.creative?.asset_code)
                             const imgUrl = asset?.videoThumbnailPathFull || asset?.thumbPathFull || null;
                             return (
                               <Collapsible key={adIdx}>
-                                <div className="flex flex-col gap-1">
-                                  <CollapsibleTrigger className="flex items-center justify-between w-full p-2.5 bg-white dark:bg-white/5 border rounded-lg hover:bg-muted/50 transition-colors group/ad">
-                                    <div className="flex items-center gap-3 overflow-hidden">
+                                <div className="flex flex-col gap-1.5">
+                                  <CollapsibleTrigger className="flex items-center justify-between w-full p-3 bg-gradient-to-br from-white to-purple-50/30 dark:from-gray-800/50 dark:to-purple-950/10 border border-purple-100 dark:border-purple-900/30 rounded-lg hover:shadow-md hover:border-purple-300 dark:hover:border-purple-700 transition-all duration-300 group/ad">
+                                    <div className="flex items-center gap-3 overflow-hidden flex-1">
                                       {imgUrl ? (
-                                        <div className="w-8 h-8 rounded overflow-hidden border bg-muted shrink-0 relative">
+                                        <div className="w-10 h-10 rounded-lg overflow-hidden border-2 border-purple-200 dark:border-purple-800 bg-gradient-to-br from-purple-100 to-pink-100 dark:from-purple-900 dark:to-pink-900 shrink-0 relative shadow-sm">
                                           <Image
                                             src={imgUrl}
                                             alt={ad.name}
@@ -407,30 +424,45 @@ export function CampaignsPreview({ campaigns, assetsSelected }: CampaignsPreview
                                           />
                                         </div>
                                       ) : (
-                                        <div className="p-1.5 rounded-md bg-purple-500/10 text-purple-500">
-                                          <PlayIcon className="w-3 h-3" />
+                                        <div className="p-2 rounded-lg bg-gradient-to-br from-purple-500 to-pink-600 text-white shadow-sm">
+                                          <PlayIcon className="w-4 h-4" />
                                         </div>
                                       )}
-                                      <div className="flex flex-col items-start overflow-hidden">
-                                        <span className="text-[11px] font-medium truncate max-w-50 md:max-w-xs">
+                                      <div className="flex flex-col items-start overflow-hidden flex-1">
+                                        <span className="text-[11px] font-bold truncate max-w-50 md:max-w-xs text-gray-900 dark:text-gray-100">
                                           {ad.name}
                                         </span>
-                                        <div className="flex items-center gap-1">
-                                          <Badge variant="outline" className="text-[8px] h-3.5 px-1 mt-0.5">Ad</Badge>
-                                          {asset?.videoThumbnailPathFull && <Badge variant="outline" className="text-[8px] h-3.5 px-1 mt-0.5">Video</Badge>}
+                                        <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                                          <Badge variant="outline" className="text-[8px] h-3.5 px-1.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 border-purple-300 dark:border-purple-700 font-medium">
+                                            Ad
+                                          </Badge>
+                                          {asset?.videoThumbnailPathFull && (
+                                            <Badge variant="outline" className="text-[8px] h-3.5 px-1.5 bg-pink-100 dark:bg-pink-900/30 text-pink-700 dark:text-pink-300 border-pink-300 dark:border-pink-700 font-medium">
+                                              Video
+                                            </Badge>
+                                          )}
                                         </div>
                                       </div>
                                     </div>
-                                    <ChevronDownIcon className="w-3 h-3 text-muted-foreground transition-transform duration-200 group-data-[state=open]/ad:rotate-180" />
+                                    <ChevronDownIcon className="w-4 h-4 text-gray-400 transition-transform duration-300 group-data-[state=open]/ad:rotate-180 group-hover/ad:text-purple-600" />
                                   </CollapsibleTrigger>
                                   <CollapsibleContent>
-                                    <div className="pl-4 pr-2 py-2 space-y-3 bg-muted/20 rounded-lg border border-dashed mt-1">
+                                    <div className="pl-5 pr-3 py-3 space-y-4 bg-gradient-to-br from-gray-50 to-purple-50/20 dark:from-gray-900/50 dark:to-purple-950/10 rounded-lg border-2 border-dashed border-purple-200 dark:border-purple-800/30 mt-2 shadow-inner">
                                       {ad.creative?.titles && ad.creative.titles.length > 0 && (
-                                        <div className="space-y-1">
-                                          <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Titles</span>
-                                          <div className="space-y-1">
+                                        <div className="space-y-2">
+                                          <div className="flex items-center gap-2">
+                                            <div className="w-1 h-4 bg-gradient-to-b from-blue-500 to-indigo-600 rounded-full"></div>
+                                            <span className="text-[10px] font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
+                                              Titles ({ad.creative.titles.length})
+                                            </span>
+                                          </div>
+                                          <div className="space-y-1.5">
                                             {ad.creative.titles.map((title: string, tIdx: number) => (
-                                              <div key={tIdx} className="text-[11px] p-1.5 bg-white dark:bg-white/5 rounded border border-muted/50">
+                                              <div
+                                                key={tIdx}
+                                                className="text-[11px] p-2.5 bg-white dark:bg-gray-800 rounded-lg border border-blue-100 dark:border-blue-900/30 shadow-sm hover:shadow-md hover:border-blue-300 dark:hover:border-blue-700 transition-all duration-200 font-medium text-gray-800 dark:text-gray-200"
+                                              >
+                                                <span className="text-[9px] text-blue-600 dark:text-blue-400 font-bold mr-2">#{tIdx + 1}</span>
                                                 {title}
                                               </div>
                                             ))}
@@ -438,11 +470,20 @@ export function CampaignsPreview({ campaigns, assetsSelected }: CampaignsPreview
                                         </div>
                                       )}
                                       {ad.creative?.bodies && ad.creative.bodies.length > 0 && (
-                                        <div className="space-y-1">
-                                          <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Bodies</span>
-                                          <div className="space-y-1">
+                                        <div className="space-y-2">
+                                          <div className="flex items-center gap-2">
+                                            <div className="w-1 h-4 bg-gradient-to-b from-emerald-500 to-green-600 rounded-full"></div>
+                                            <span className="text-[10px] font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
+                                              Bodies ({ad.creative.bodies.length})
+                                            </span>
+                                          </div>
+                                          <div className="space-y-1.5">
                                             {ad.creative.bodies.map((body: string, bIdx: number) => (
-                                              <div key={bIdx} className="text-[11px] p-1.5 bg-white dark:bg-white/5 rounded border border-muted/50 leading-relaxed">
+                                              <div
+                                                key={bIdx}
+                                                className="text-[11px] p-2.5 bg-white dark:bg-gray-800 rounded-lg border border-emerald-100 dark:border-emerald-900/30 shadow-sm hover:shadow-md hover:border-emerald-300 dark:hover:border-emerald-700 transition-all duration-200 leading-relaxed text-gray-700 dark:text-gray-300"
+                                              >
+                                                <span className="text-[9px] text-emerald-600 dark:text-emerald-400 font-bold mr-2">#{bIdx + 1}</span>
                                                 {body}
                                               </div>
                                             ))}

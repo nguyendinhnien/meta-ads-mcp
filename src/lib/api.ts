@@ -2744,6 +2744,7 @@ export async function doAIMachineGenerateApi({
   options,
   ratio,
   expanded = false,
+  gameId,
 }: {
   action: string;
   workspaceCode: string;
@@ -2755,6 +2756,7 @@ export async function doAIMachineGenerateApi({
   ratio?: string;
   options?: any;
   expanded?: boolean;
+  gameId?: string;
 }) {
   const url = generateBaseApiUrl() + "/v1/machine/generate";
   const fields = {
@@ -2768,6 +2770,7 @@ export async function doAIMachineGenerateApi({
     options,
     ratio,
     expanded,
+    game_id: gameId,
   };
 
   try {
@@ -3195,6 +3198,92 @@ export async function exportQueueApi() {
     return { result: "success" };
   } catch (error) {
     console.error("exportQueueApi Error:", error);
+    throw error;
+  }
+}
+
+export async function getListGamesByIdApi({
+  page,
+  search,
+  from,
+  to,
+  limit,
+}: {
+  page?: number;
+  search?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+}) {
+  const url = generateBaseApiUrl() + `/v1/games/`;
+
+  const fields = {
+    page,
+    search,
+    from,
+    to,
+    limit,
+    order_by: "name",
+    order_type: "asc",
+  };
+
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListGamesByIdApi Error:", error);
+    throw error;
+  }
+}
+
+export async function updateGameApi({ game }: { game: any }) {
+  const url = generateBaseApiUrl() + `/v1/games/${game.appNameID}`;
+  const fields = {
+    ...game,
+  };
+
+  try {
+    const response = await axiosInstance.put(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("updateGameApi Error:", error);
+    throw error;
+  }
+}
+
+export async function getGameApi({ game_id }: { game_id: string }) {
+  const url = generateBaseApiUrl() + `/v1/games/${game_id}`;
+
+  const fields = {};
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListSessionsByIdApi Error:", error);
     throw error;
   }
 }

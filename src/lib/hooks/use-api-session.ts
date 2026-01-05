@@ -33,6 +33,7 @@ export const useApiSession = () => {
       prompt_gallery: session.promptGallery,
       creative_trees: session.creativeTrees,
       brainstorms: session.brainstorms,
+      game_id: session.gameId,
     };
     try {
       const response = await createSessionApi({ payload: formatted });
@@ -78,6 +79,7 @@ export const useApiSession = () => {
       prompt_gallery: session.promptGallery.map((img: any) => reFormatFileAsset(img)),
       creative_trees: session.creativeTrees,
       brainstorms: session.brainstorms,
+      game_id: session.gameId,
     };
     try {
       const response = await updateSessionApi({ payload: formatted });

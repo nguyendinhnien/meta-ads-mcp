@@ -94,6 +94,7 @@ export interface GameInfo {
   introduction: string;
   interest: string;
   location: string;
+  gameId: string;
 }
 
 export interface RefinementSuggestion {
