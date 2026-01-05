@@ -1,6 +1,7 @@
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { GameConfig } from "@/lib/types";
 
 interface GameInfo {
   introduction: string;
@@ -11,9 +12,10 @@ interface GameInfo {
 interface BrainstormFormProps {
   gameInfo: GameInfo;
   handleChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
+  gameDetail?: GameConfig;
 }
 
-export function BrainstormForm({ gameInfo, handleChange }: BrainstormFormProps) {
+export function BrainstormForm({ gameInfo, handleChange, gameDetail }: BrainstormFormProps) {
   return (
     <div className="w-full border rounded-lg bg-white dark:bg-white/10 shadow-sm">
       <div className="p-4 pt-3 flex flex-col ">
@@ -26,8 +28,9 @@ export function BrainstormForm({ gameInfo, handleChange }: BrainstormFormProps) 
               value={gameInfo.introduction}
               onChange={handleChange}
               placeholder="Enter your main idea here..."
-              className="h-[100px]"
+              className="h-25"
             />
+            {gameDetail && gameDetail.introduction ? <div className="text-sm mb-1">Included game introduction</div> : ""}
           </div>
         </div>
         {/* add 2 columns here */}
