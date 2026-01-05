@@ -34,7 +34,6 @@ interface CampaignsPreviewProps {
 
 export function CampaignsPreview({ campaigns, assetsSelected }: CampaignsPreviewProps) {
 
-
   /* const campaignsDefault = [
     {
       name: "A|116||AND|IN|479|xxx|2025-04-11||BR||NewYear_Celebration_BR",
