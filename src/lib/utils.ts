@@ -255,7 +255,7 @@ export const formatGame = (data: any) => {
     appNameID: data.AppNameID,
     appName: data.AppName,
     introduction: data.introduction,
-    files: data.files,
+    files: data.files.map((file: any) => formatFileAsset(file)),
   };
 
   return obj as GameConfig;
