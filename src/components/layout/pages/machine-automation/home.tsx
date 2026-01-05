@@ -2965,7 +2965,7 @@ function MainComponent() {
                 <div className="flex items-center justify-center h-full text-muted-foreground text-center">
                   <p>No campaign generated yet<br />Click &quot;Generate&quot; to start</p>
                 </div>
-              )} */}
+              )}
 
               {/* {campaigns.length > 0 && (
                 <CampaignsPreview campaigns={campaigns} />
