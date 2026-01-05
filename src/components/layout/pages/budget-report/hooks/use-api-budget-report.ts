@@ -1,5 +1,6 @@
 import axiosInstance from "@/lib/axios-instance";
 import { generateBaseOptimizerUrl } from "@/lib/utils";
+import { useKeys } from "@/providers/keys-provider";
 import { useCallback } from "react";
 import {
   BudgetMetadata,
@@ -8,6 +9,7 @@ import {
   ReportResponse,
   RequestApproveChanges,
 } from "../budget-projection/budget-projection-types";
+import { BUDGET_REPORT_MANAGER_WORKSPACE_CODE } from "../budget-report-constants";
 
 export interface BudgetReportFilter {
   country?: string[];
@@ -25,6 +27,11 @@ export interface BudgetReportParams {
 }
 
 export const useApiBudgetReport = () => {
+  const { keys } = useKeys();
+  const role =
+    keys.userInfo?.workspaces?.find((w) => w.workspaceCode === BUDGET_REPORT_MANAGER_WORKSPACE_CODE)
+      ?.role ?? "";
+
   /**
    * Get budget reports for a specific month and version
    * @param params.report_month - Required: Report month in yyyy-MM format (e.g., "2025-11")
@@ -35,6 +42,7 @@ export const useApiBudgetReport = () => {
     async (params: BudgetReportParams): Promise<ReportResponse[]> => {
       const queryParams: any = {
         report_month: params.report_month,
+        role: role,
         filters: params.filters ? JSON.stringify(params.filters) : undefined,
         group_by: params.group_by,
       };
@@ -50,7 +58,7 @@ export const useApiBudgetReport = () => {
       const items = response.data.items || [];
       return items;
     },
-    [],
+    [role],
   );
 
   /**
@@ -63,6 +71,7 @@ export const useApiBudgetReport = () => {
         portal: params.portal,
         platform: params.platform,
         report_month: params.report_month,
+        role: role,
       };
 
       const response = await axiosInstance.get(
@@ -76,7 +85,7 @@ export const useApiBudgetReport = () => {
       const items = response.data.items || [];
       return items;
     },
-    [],
+    [role],
   );
 
   /**
@@ -86,19 +95,31 @@ export const useApiBudgetReport = () => {
   const getMetadata = useCallback(async (): Promise<BudgetMetadata> => {
     const response = await axiosInstance.get(
       `${generateBaseOptimizerUrl()}/budget_report/metadata`,
+      {
+        params: { role },
+      },
     );
     return response.data;
-  }, []);
+  }, [role]);
 
   /**
    * Try clone last month's report
    */
-  const cloneLastMonthReport = useCallback(async (report_month: string): Promise<any> => {
-    const response = await axiosInstance.post(`${generateBaseOptimizerUrl()}/budget_report/clone`, {
-      report_month: report_month,
-    });
-    return response.data;
-  }, []);
+  const cloneLastMonthReport = useCallback(
+    async (report_month: string): Promise<any> => {
+      const response = await axiosInstance.post(
+        `${generateBaseOptimizerUrl()}/budget_report/clone`,
+        {
+          report_month: report_month,
+        },
+        {
+          params: { role },
+        },
+      );
+      return response.data;
+    },
+    [role],
+  );
 
   /**
    * Create or update a budget report (idempotent operation)
@@ -107,10 +128,16 @@ export const useApiBudgetReport = () => {
    */
   const createOrUpdateReport = useCallback(
     async (data: CreateOrUpdateReportRequest): Promise<ReportResponse> => {
-      const response = await axiosInstance.put(`${generateBaseOptimizerUrl()}/budget_report`, data);
+      const response = await axiosInstance.put(
+        `${generateBaseOptimizerUrl()}/budget_report`,
+        data,
+        {
+          params: { role },
+        },
+      );
       return response.data;
     },
-    [],
+    [role],
   );
 
   /**
@@ -127,10 +154,13 @@ export const useApiBudgetReport = () => {
       const response = await axiosInstance.post(
         `${generateBaseOptimizerUrl()}/budget_report/approve`,
         payload,
+        {
+          params: { role },
+        },
       );
       return response.data;
     },
-    [],
+    [role],
   );
 
   /**
@@ -147,10 +177,13 @@ export const useApiBudgetReport = () => {
       const response = await axiosInstance.post(
         `${generateBaseOptimizerUrl()}/budget_report/approve`,
         payload,
+        {
+          params: { role },
+        },
       );
       return response.data;
     },
-    [],
+    [role],
   );
 
   /**
@@ -176,10 +209,13 @@ export const useApiBudgetReport = () => {
       const response = await axiosInstance.post(
         `${generateBaseOptimizerUrl()}/budget_report/field-definitions`,
         payload,
+        {
+          params: { role },
+        },
       );
       return response.data;
     },
-    [],
+    [role],
   );
 
   /**
@@ -192,13 +228,14 @@ export const useApiBudgetReport = () => {
         portal: params.portal,
         platform: params.platform,
         report_month: params.report_month,
+        role: role,
       };
 
       await axiosInstance.delete(`${generateBaseOptimizerUrl()}/budget_report`, {
         params: queryParams,
       });
     },
-    [],
+    [role],
   );
 
   return {

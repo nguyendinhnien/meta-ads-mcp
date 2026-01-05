@@ -5,7 +5,9 @@ import {
   doAIMachineGenerateApi,
   doAIMachineGenerateIdeaTreeApi,
   doAIMachineGenerateBrainstormApi,
+  doAIMachineGenerateFBCampaignApi,
   doAIMachineGenerateTextApi,
+  doAIMachineGenerateIdeaApi,
 } from "@/lib/api";
 import { toast } from "sonner";
 
@@ -26,6 +28,7 @@ export const useApiAI = () => {
     options,
     ratio,
     expanded,
+    gameId,
   }: {
     action: string;
     workspaceCode: string;
@@ -37,6 +40,7 @@ export const useApiAI = () => {
     options?: any;
     ratio?: string;
     expanded?: boolean;
+    gameId?: string;
   }) => {
     setIsLoadingGenerate(true);
     try {
@@ -53,6 +57,7 @@ export const useApiAI = () => {
         options,
         ratio,
         expanded,
+        gameId,
       });
       if (response.result != "success") {
         if (response.error?.description) {
@@ -264,6 +269,132 @@ export const useApiAI = () => {
       setIsLoadingBrainstorm(false);
     }
   };
+  const doAIMachineGenerateIdea = async ({
+    customPrompt,
+    images,
+    options,
+  }: {
+    customPrompt: string;
+    images: string[];
+    options: any;
+  }) => {
+    setIsLoadingGenerate(true);
+    try {
+      // toast.info("Please wait while syncing campaigns and adsets...");
+
+      const response = await doAIMachineGenerateIdeaApi({
+        customPrompt,
+        images,
+        options,
+      });
+      if (response.result != "success") {
+        if (response.error?.description) {
+          toast.error(response.error.description);
+        } else if (response.error) {
+          toast.error(response.error);
+        } else if (response.message) {
+          toast.error(response.message);
+        }
+        return { error: "Error" };
+      } else {
+        toast.success("Generate Idea tree successfully");
+      }
+
+      return {
+        result: response.result,
+        prompt: response.prompt,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {
+        error: "Error",
+      };
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoadingGenerate(false);
+    }
+  };
+
+  const doAIMachineGenerateFBCampaign = async ({
+    workspaceCode,
+    adAccountId,
+    templateName,
+    country,
+    gameId,
+    appCode,
+    pageCode,
+    dailyBudget,
+    assetCodes,
+    creatorMode,
+    introduction,
+    savedAudiences,
+    totalCampaigns,
+    options,
+  }: {
+    workspaceCode: string;
+    adAccountId: string;
+    templateName: string;
+    country: string;
+    gameId: string;
+    appCode: string;
+    pageCode: string;
+    dailyBudget: number;
+    assetCodes: string[];
+    creatorMode: string;
+    introduction: string;
+    savedAudiences: any[];
+    totalCampaigns: number;
+    options: any;
+  }) => {
+    setIsLoadingBrainstorm(true);
+    try {
+      // toast.info("Please wait while syncing campaigns and adsets...");
+
+      const response = await doAIMachineGenerateFBCampaignApi({
+        workspaceCode,
+        adAccountId,
+        templateName,
+        country,
+        gameId,
+        appCode,
+        pageCode,
+        dailyBudget,
+        assetCodes,
+        creatorMode,
+        introduction,
+        savedAudiences,
+        totalCampaigns,
+        options,
+      });
+      if (response.result != "success") {
+        if (response.error?.description) {
+          toast.error(response.error.description);
+        } else if (response.error) {
+          toast.error(response.error);
+        } else if (response.message) {
+          toast.error(response.message);
+        }
+        return { error: "Error" };
+      } else {
+        toast.success("Generate brainstorm tree successfully");
+      }
+
+      return {
+        result: response.result,
+        campaigns: response.campaigns,
+      };
+    } catch (error) {
+      setIsError(true);
+      console.error("Error fetch:", error);
+      return {
+        error: "Error",
+      };
+      // toast.error("Failed to fetch");
+    } finally {
+      setIsLoadingBrainstorm(false);
+    }
+  };
 
   return {
     isLoadingGenerate,
@@ -274,5 +405,7 @@ export const useApiAI = () => {
     doAIMachineGenerateText,
     doAIMachineGenerateIdeaTree,
     doAIMachineGenerateBrainstorm,
+    doAIMachineGenerateFBCampaign,
+    doAIMachineGenerateIdea,
   };
 };

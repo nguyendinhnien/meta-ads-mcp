@@ -4,6 +4,9 @@ import { Badge } from "@/components/ui/badge";
 import { XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
+import { SparklesIcon } from "@/components/animate-ui/icons/sparkles"
+import { InspectIdeaDialog } from "./inspect-idea-dialog";
+import { GameConfig } from "@/lib/types";
 
 interface PromptFormProps {
   promptInstruction: string;
@@ -13,6 +16,7 @@ interface PromptFormProps {
   handleTagToggle: (tag: string) => void;
   handleClearAllTags: () => void;
   setHasUnsavedChanges: (value: boolean) => void;
+  gameDetail?: GameConfig;
 }
 
 export function PromptForm({
@@ -23,13 +27,24 @@ export function PromptForm({
   handleTagToggle,
   handleClearAllTags,
   setHasUnsavedChanges,
+  gameDetail,
 }: PromptFormProps) {
+
+  const handleAppendIdea = (idea: string) => {
+    const newInstruction = promptInstruction ? `${promptInstruction}\n${idea}` : idea;
+    setPromptInstruction(newInstruction);
+    setHasUnsavedChanges(true);
+  };
   return (
     <div className="w-full border rounded-lg bg-white dark:bg-white/10 shadow-sm">
       <div className="p-4 pt-3 flex flex-col ">
         <div className="flex-1 flex flex-col">
           <div className="flex-1">
-            <Label htmlFor="instruction-prompt">Instruction Prompt</Label>
+            <div className="mb-2 flex items-center justify-between">
+              <Label htmlFor="instruction-prompt">Instruction Prompt</Label>
+
+              <InspectIdeaDialog handleAppendIdea={handleAppendIdea} />
+            </div>
 
             <Textarea
               id="instruction-prompt"
@@ -39,8 +54,9 @@ export function PromptForm({
                 setHasUnsavedChanges(true);
               }}
               placeholder="Enter your detailed instructions here..."
-              className="h-[90px]"
+              className="h-22.5"
             />
+            {gameDetail && gameDetail.introduction ? <div className="text-sm mb-1">Included game introduction</div> : ""}
           </div>
 
           {/* Tags Section */}

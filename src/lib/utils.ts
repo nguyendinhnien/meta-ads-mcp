@@ -48,6 +48,56 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export function resizeImageToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    const img = new Image();
+
+    img.onload = () => {
+      try {
+        const maxSize = 1024;
+        let { width, height } = img;
+
+        if (width > height) {
+          if (width > maxSize) {
+            height = (height * maxSize) / width;
+            width = maxSize;
+          }
+        } else {
+          if (height > maxSize) {
+            width = (width * maxSize) / height;
+            height = maxSize;
+          }
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        ctx?.drawImage(img, 0, 0, width, height);
+
+        const base64 = canvas.toDataURL("image/jpeg", 0.7);
+        resolve(base64);
+      } catch (error) {
+        reject(error);
+      }
+    };
+
+    img.onerror = () => {
+      reject(new Error("Failed to load image"));
+    };
+
+    const originalUrl = URL.createObjectURL(file);
+    img.src = originalUrl;
+
+    // Clean up original URL
+    const originalOnload = img.onload;
+    img.onload = (e) => {
+      URL.revokeObjectURL(originalUrl);
+      if (originalOnload) originalOnload.call(img, e);
+    };
+  });
+}
+
 export const generateBaseApiUrl = () => {
   return process.env.NEXT_PUBLIC_URL_API;
 };
@@ -159,6 +209,7 @@ export const formatSession = (data: any) => {
     brainstorms: data.brainstorms,
     createdTime: data.created_time,
     username: data.username,
+    gameId: data.game_id,
   };
 
   return obj as SessionConfig;
@@ -203,6 +254,8 @@ export const formatGame = (data: any) => {
   const obj = {
     appNameID: data.AppNameID,
     appName: data.AppName,
+    introduction: data.introduction,
+    files: data.files,
   };
 
   return obj as GameConfig;
@@ -1581,53 +1634,19 @@ export const validSavedAudiences = (audience: any, dataConfig: any) => {
         (region: any) => region.country,
       );
       uniqueAudienceCountries = Array.from(new Set(audienceCountries)) as string[];
-      // Check if listCountries exactly matches audienceCountries
-      /* const hasMatchingCountry =
-        listCountries.length === uniqueAudienceCountries.length &&
-        listCountries.every((country: string) => uniqueAudienceCountries.includes(country)) &&
-        uniqueAudienceCountries.every((country: string) => listCountries.includes(country));
-
-      if (hasMatchingCountry) {
-        return { valid: true, message: "" };
-      } else {
-        return { valid: false, message: "No matching countries" };
-      } */
     }
     if (audience.targeting.geo_locations && audience.targeting.geo_locations.cities) {
       const audienceCountries = audience.targeting.geo_locations.cities.map(
         (city: any) => city.country,
       );
       uniqueAudienceCountries = Array.from(new Set(audienceCountries)) as string[];
-      // Check if listCountries exactly matches audienceCountries
-      /* const hasMatchingCountry =
-        listCountries.length === uniqueAudienceCountries.length &&
-        listCountries.every((country: string) => uniqueAudienceCountries.includes(country)) &&
-        uniqueAudienceCountries.every((country: string) => listCountries.includes(country));
-
-      if (hasMatchingCountry) {
-        return { valid: true, message: "" };
-      } else {
-        return { valid: false, message: "No matching countries" };
-      } */
     }
     if (audience.targeting.geo_locations && audience.targeting.geo_locations.medium_geo_areas) {
       const audienceCountries = audience.targeting.geo_locations.medium_geo_areas.map(
         (area: any) => area.country,
       );
       uniqueAudienceCountries = Array.from(new Set(audienceCountries)) as string[];
-      // Check if listCountries exactly matches audienceCountries
-      /* const hasMatchingCountry =
-        listCountries.length === uniqueAudienceCountries.length &&
-        listCountries.every((country: string) => uniqueAudienceCountries.includes(country)) &&
-        uniqueAudienceCountries.every((country: string) => listCountries.includes(country));
-
-      if (hasMatchingCountry) {
-        return { valid: true, message: "" };
-      } else {
-        return { valid: false, message: "No matching countries" };
-      } */
     }
-
     if (uniqueAudienceCountries.length > 0) {
       // Check if any of the selected countries are in the audience countries
       // Check if listCountries exactly matches audienceCountries
@@ -1735,3 +1754,146 @@ export function getAuthToken(): string {
   // If not found, return empty string
   return accessToken || "";
 }
+
+// Utility function to validate if a blob URL is still accessible
+export const validateBlobUrl = async (url: string): Promise<boolean> => {
+  try {
+    // For blob URLs, we can't use HEAD method - use GET with a small range or just try to fetch
+    const response = await fetch(url);
+    return response.ok;
+  } catch (error) {
+    return false;
+  }
+};
+
+// Utility function to convert image URL to base64
+export const imageUrlToBase64 = (url: string): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    if (!url || url.trim().length === 0) {
+      reject(new Error("Empty or invalid URL provided"));
+      return;
+    }
+
+    // For blob URLs, we can directly convert them
+    if (url.startsWith("https:")) {
+      resolve("");
+    } else if (url.startsWith("blob:")) {
+      // console.log(`Converting blob URL: ${url}`);
+      fetch(url)
+        .then((response) => {
+          console.log(`Fetch response status: ${response.status}`);
+          if (!response.ok) {
+            throw new Error(`Failed to fetch blob: ${response.status} ${response.statusText}`);
+          }
+          return response.blob();
+        })
+        .then((blob) => {
+          // console.log(`Blob received: type=${blob.type}, size=${blob.size}`);
+          if (!blob.type.startsWith("image/")) {
+            throw new Error(`Invalid image type: ${blob.type}`);
+          }
+
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const result = reader.result as string;
+            // console.log(`FileReader result: ${result ? result.substring(0, 50) + '...' : 'null'}`);
+            if (result && result.startsWith("data:image/")) {
+              resolve(result);
+            } else {
+              reject(new Error("Failed to convert blob to base64"));
+            }
+          };
+          reader.onerror = (error) => {
+            console.error("FileReader error:", error);
+            reject(new Error("FileReader error"));
+          };
+          reader.readAsDataURL(blob);
+        })
+        .catch((error) => {
+          console.error("Blob conversion error:", error);
+          reject(error);
+        });
+    } else {
+      // For external URLs, create a canvas to convert to base64
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+
+      const timeout = setTimeout(() => {
+        reject(new Error("Image load timeout"));
+      }, 10000); // 10 second timeout
+
+      img.onload = () => {
+        clearTimeout(timeout);
+        try {
+          const canvas = document.createElement("canvas");
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            reject(new Error("Failed to get canvas context"));
+            return;
+          }
+
+          // Set canvas size to image size
+          canvas.width = img.naturalWidth || img.width;
+          canvas.height = img.naturalHeight || img.height;
+
+          // Draw image to canvas
+          ctx.drawImage(img, 0, 0);
+
+          // Convert to base64
+          const base64 = canvas.toDataURL("image/png", 0.9);
+          if (base64 && base64.startsWith("data:image/")) {
+            resolve(base64);
+          } else {
+            reject(new Error("Failed to convert canvas to base64"));
+          }
+        } catch (error) {
+          reject(new Error(`Canvas conversion error: ${error}`));
+        }
+      };
+
+      img.onerror = () => {
+        clearTimeout(timeout);
+        // Try again without CORS for localhost development if the first attempt fails
+        if (img.crossOrigin === "anonymous") {
+          console.warn(`CORS failed for ${url}, retrying without CORS...`);
+          const imgFallback = new Image();
+          imgFallback.onload = () => {
+            try {
+              const canvas = document.createElement("canvas");
+              const ctx = canvas.getContext("2d");
+              if (!ctx) {
+                reject(new Error("Failed to get canvas context"));
+                return;
+              }
+
+              // Set canvas size to image size
+              canvas.width = imgFallback.naturalWidth || imgFallback.width;
+              canvas.height = imgFallback.naturalHeight || imgFallback.height;
+
+              // Draw image to canvas
+              ctx.drawImage(imgFallback, 0, 0);
+
+              // Convert to base64
+              const base64 = canvas.toDataURL("image/png", 0.9);
+              if (base64 && base64.startsWith("data:image/")) {
+                resolve(base64);
+              } else {
+                reject(new Error("Failed to convert canvas to base64 (fallback)"));
+              }
+            } catch (error) {
+              reject(new Error(`Canvas conversion error (fallback): ${error}`));
+            }
+          };
+          imgFallback.onerror = () => {
+            reject(new Error("Failed to load image - both CORS and non-CORS attempts failed"));
+          };
+          imgFallback.src = url;
+        } else {
+          reject(new Error("Failed to load image - check URL and CORS settings"));
+        }
+      };
+
+      img.src = url;
+    }
+  });
+};

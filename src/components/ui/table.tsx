@@ -16,7 +16,7 @@ function Table({ className, wrapperClassName, ...props }: TableProps) {
         className={cn("w-full caption-bottom text-sm", className)}
         {...props}
       />
-    </div >
+    </div>
   );
 }
 
