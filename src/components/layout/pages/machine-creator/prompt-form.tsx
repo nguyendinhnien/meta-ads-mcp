@@ -1,12 +1,18 @@
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { XIcon } from "lucide-react";
+import { XIcon, InfoIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 import { SparklesIcon } from "@/components/animate-ui/icons/sparkles"
 import { InspectIdeaDialog } from "./inspect-idea-dialog";
 import { GameConfig } from "@/lib/types";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 interface PromptFormProps {
   promptInstruction: string;
@@ -56,7 +62,21 @@ export function PromptForm({
               placeholder="Enter your detailed instructions here..."
               className="h-22.5"
             />
-            {gameDetail && gameDetail.introduction ? <div className="text-sm mb-1">Included game introduction</div> : ""}
+            {gameDetail && gameDetail.introduction ? (
+              <div className="text-xs mt-1 mb-1 flex items-center gap-1.5">
+                <span>Included game introduction</span>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <InfoIcon className="w-3.5 h-3.5 text-muted-foreground cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-md">
+                      <p className="text-sm">{gameDetail.introduction}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </div>
+            ) : ""}
           </div>
 
           {/* Tags Section */}
