@@ -897,11 +897,21 @@ function MainComponent() {
       return;
     }
 
+    const nameParts = templateName.split("|") ?? [];
+    const nameFormatted = formatNameCampaign(nameParts);
+
+    const nameObj = {
+      ...nameFormatted,
+      appCode: gameSelected?.appNameID || '',
+      country: countrySelected?.code || '',
+    };
+    const name = joinNameCampaign(nameObj, 3);
+
     // Call API to create prompts based on creative inputs
     const responseData = await doAIMachineGenerateFBCampaign({
       workspaceCode,
       adAccountId,
-      templateName,
+      templateName: name,
       country: countrySelected?.code ?? '',
       gameId: gameSelected?.appNameID || '',
       appCode: appSelected?.appCode || '',
@@ -1453,7 +1463,7 @@ function MainComponent() {
     window.open(imageUrl, '_blank');
   }, []);
 
-  const defaultValue = {
+  /* const defaultValue = {
     templateName: "A|116||AND|IN|479|xxx|2025-04-11||BR||",
     dailyBudget: 50,
     appSelected: filteredApps.length > 0 ? filteredApps[0] : null,
@@ -1916,7 +1926,18 @@ function MainComponent() {
         "active": 1
       }
     ] as unknown as any[],
-  }
+  } */
+  const defaultValue = {
+    promptInstruction: "",
+    assetsSelected: [] as AssetConfig[],
+    templateName: "",
+    countrySelected: filteredCountries.length > 0 ? filteredCountries[0] : null,
+    appSelected: null as AppConfig | null,
+    pageSelected: null as PageConfig | null,
+    gameSelected: null as GameConfig | null,
+    dailyBudget: 20,
+    savedAudiencesSelected: [] as any[],
+  };
   const [promptInstruction, setPromptInstruction] = useState<string>(defaultValue.promptInstruction);
   const [assetsSelected, setAssetsSelected] = useState<AssetConfig[]>(defaultValue.assetsSelected);
 
@@ -2112,6 +2133,10 @@ function MainComponent() {
 
   const allowGenerate = () => {
 
+
+
+
+
     if (templateName.trim().length === 0) return false;
     if (!appSelected) return false;
     if (!pageSelected) return false;
@@ -2122,15 +2147,22 @@ function MainComponent() {
     const nameParts = templateName.split("|") ?? [];
     const nameFormatted = formatNameCampaign(nameParts);
 
-    if (nameFormatted.projectName.trim().length === 0) return false;
-    if (nameFormatted.productCode.trim().length === 0) return false;
+    const nameObj = {
+      ...nameFormatted,
+      appCode: gameSelected.appNameID,
+      country: countrySelected.code,
+    };
+    const name = joinNameCampaign(nameObj, 3);
+
+    if (nameObj.projectName.trim().length === 0) return false;
+    if (nameObj.productCode.trim().length === 0) return false;
     // if (nameFormatted.planCode.trim().length === 0) return false;
-    if (nameFormatted.platform.trim().length === 0) return false;
-    if (nameFormatted.campaignType.trim().length === 0) return false;
-    if (nameFormatted.appCode.trim().length === 0) return false;
+    if (nameObj.platform.trim().length === 0) return false;
+    if (nameObj.campaignType.trim().length === 0) return false;
+    if (nameObj.appCode.trim().length === 0) return false;
     // if (nameFormatted.targetCode.trim().length === 0) return false;
-    if (nameFormatted.date.trim().length === 0) return false;
-    if (nameFormatted.country.trim().length === 0) return false;
+    if (nameObj.date.trim().length === 0) return false;
+    if (nameObj.country.trim().length === 0) return false;
 
 
     if (creatorMode === 'modeA') {
