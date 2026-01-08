@@ -941,7 +941,7 @@ function MainComponent() {
 
     const campaignDefault = {
       name: "",
-      objective: "OUTCOME_APP_PROMOTION",
+      objective: "OUTCOME_APP_PROMOTION", // https://developers.facebook.com/docs/marketing-api/reference/ad-campaign-group#odax-mapping
       status: "ACTIVE",
       special_ad_categories: [],
       is_skadnetwork_attribution: storeAppInfo?.platform === "iOS",
