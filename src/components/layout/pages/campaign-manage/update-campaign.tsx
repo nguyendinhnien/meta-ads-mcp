@@ -659,7 +659,7 @@ export const ButtonUpdateCampaign = ({
             </Popover>
 
           </div>
-          {!campaign.storeAppInfo && campaign.promoted_object && (
+          {!campaign.storeAppInfo && campaign.promoted_object && campaign.promoted_object?.application_id && (
             <div className="grid grid-cols-4 items-center gap-4">
               <div className="text-sm text-red-500 col-span-3 col-start-2">
                 App not found for Application ID: {campaign.promoted_object.application_id}

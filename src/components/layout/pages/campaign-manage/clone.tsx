@@ -238,6 +238,7 @@ export const Clone = ({
         const newAdset = {
           ...adset,
           zps_action: action == "edit" ? "no_change" : "create_adset",
+          optimization_goal: adset.optimization_goal ?? "APP_INSTALLS",
           ads: adset.ads.map((ad: any) => {
             return {
               ...ad,
@@ -284,6 +285,7 @@ export const Clone = ({
         const newAdset = {
           ...adset,
           zps_action: "create_adset",
+          optimization_goal: adset.optimization_goal ?? "APP_INSTALLS",
           ads: adset.ads.map((ad: any) => {
             return {
               ...ad,
@@ -427,6 +429,7 @@ export const Clone = ({
         ...adset,
         name: `${adset.name} - New Adset ${randomNumber}`,
         zps_action: "create_adset",
+        optimization_goal: adset.optimization_goal ?? "APP_INSTALLS",
         ads: [
           ...adset.ads.map((ad: any) => {
             return {
@@ -493,6 +496,7 @@ export const Clone = ({
     const adset = {
       name: `New Adset ${indx}`,
       zps_action: "create_adset",
+      optimization_goal: "APP_INSTALLS",
       ads: [],
     };
     copyAdset(indx, adset);
@@ -506,6 +510,7 @@ export const Clone = ({
       ...adset,
       name: `${adset.name} - Copy ${stt}`,
       zps_action: "create_adset",
+      optimization_goal: adset.optimization_goal ?? "APP_INSTALLS",
       ads: adset.ads.map((ad: any) => {
         return {
           ...ad,
