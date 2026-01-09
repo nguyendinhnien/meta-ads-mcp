@@ -5,7 +5,7 @@ import "@fancyapps/ui/dist/fancybox/fancybox.css";
 
 import { useSearchParams } from "next/navigation";
 import { Header } from "./header";
-import { EyeIcon, PlusIcon, Loader2Icon, CheckCircle2Icon, DatabaseIcon, Trash2Icon, ImageIcon, SaveIcon, UploadIcon, SendIcon, FilePlus2Icon, CopyIcon, Maximize2Icon, DownloadIcon, SparklesIcon, ChevronsUpDownIcon, CheckIcon, SearchIcon, XIcon } from "lucide-react"
+import { EyeIcon, PlusIcon, Loader2Icon, CheckCircle2Icon, DatabaseIcon, Trash2Icon, ImageIcon, SaveIcon, UploadIcon, SendIcon, FilePlus2Icon, CopyIcon, Maximize2Icon, DownloadIcon, SparklesIcon, ChevronsUpDownIcon, CheckIcon, SearchIcon, XIcon, ChevronUpIcon, ChevronDownIcon } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Badge } from "@/components/ui/badge"
 import { cn, generateBaseApiUrl, debounce, formatNameCampaign, joinNameCampaign, validSavedAudiences } from "@/lib/utils"
@@ -46,6 +46,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 
 import { toast } from "sonner";
 import {
@@ -67,6 +68,7 @@ import { GoogleIcon, AppleIcon } from "@/components/custom/icons";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { CampaignsPreview } from "./campaigns-preview";
 import { useBrowserNotifications } from "@/hooks/use-browser-notifications";
+import { ChatBox } from "@/components/custom/chat-box";
 
 export const AutomationCreatorSection = () => {
   return (
@@ -203,6 +205,8 @@ function MainComponent() {
 
   // Aspect ratio state (single select)
   const [aspectRatios, setAspectRatios] = useState<string[]>(['1:1']);
+
+  const [isExpanded, setIsExpanded] = useState<boolean>(true);
 
   // Gallery mode state
   const [isSelectionMode, setIsSelectionMode] = useState(false);
@@ -2172,6 +2176,47 @@ function MainComponent() {
     return true
   }
 
+  const [chats, setChats] = useState<Array<{ role: 'user' | 'system'; content: string }>>([
+    {
+      role: 'user',
+      content: `Create a Facebook ad campaign name using the following details`,
+    },
+    {
+      role: 'system',
+      content: `Ok, I created the campaign name for you. What details do you have?`,
+    },
+    {
+      role: 'user',
+      content: `Change text ABC to DEF in the ad copy`,
+    },
+    {
+      role: 'user',
+      content: `remove campaign name ABC`,
+    }
+  ]);
+
+  const [chatInput, setChatInput] = useState('');
+
+  const handleSendChat = () => {
+    if (chatInput.trim() === '') return;
+
+    const newMessage = {
+      role: 'user' as const,
+      content: chatInput.trim(),
+    };
+
+    setChats([...chats, newMessage]);
+    setChatInput('');
+    setHasUnsavedChanges(true);
+  };
+
+  const handleChatKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSendChat();
+    }
+  };
+
 
   // Load auto-save on component mount
   useEffect(() => {
@@ -2327,229 +2372,240 @@ function MainComponent() {
             </div>
 
             <div className="p-4 flex flex-col gap-2 overflow-auto items-center flex-1">
-              <div className="flex-1 gap-2 w-full flex flex-col">
 
-                <div>
-                  <div className="flex flex-col gap-1">
-                    <Label htmlFor="template_name">
-                      Template Name <span className="text-destructive">*</span>
-                    </Label>
-                    <Input
-                      id="template_name"
-                      value={templateName}
-                      onChange={handleChangeName}
-                      placeholder=""
-                    />
+
+              <Collapsible className="w-full mb-4" open={isExpanded} onOpenChange={setIsExpanded} >
+                <CollapsibleTrigger className="flex items-center justify-between w-full light:bg-gray-50 rounded-md">
+                  <div className="flex items-center justify-between gap-2">
+                    <DatabaseIcon className="h-4 w-4 text-primary" />
+                    <span className="font-medium">Expand setup</span>
                   </div>
-                </div>
-                <div className="grid grid-cols-2 items-center gap-4">
-                  <div >
-                    <Popover open={openCountrySelect} onOpenChange={setOpenCountrySelect}>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          role="combobox"
-                          className="w-full justify-between truncate"
+                  {isExpanded ? <ChevronUpIcon className="h-4 w-4" /> : <ChevronDownIcon className="h-4 w-4" />}
+                </CollapsibleTrigger>
+
+                <CollapsibleContent>
+                  <div className="flex-1 gap-2 w-full flex flex-col mt-2">
+                    <div>
+                      <div className="flex flex-col gap-1">
+                        <Label htmlFor="template_name">
+                          Template Name <span className="text-destructive">*</span>
+                        </Label>
+                        <Input
+                          id="template_name"
+                          value={templateName}
+                          onChange={handleChangeName}
+                          placeholder=""
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 items-center gap-4">
+                      <div >
+                        <Popover open={openCountrySelect} onOpenChange={setOpenCountrySelect}>
+                          <PopoverTrigger asChild>
+                            <Button
+                              variant="outline"
+                              role="combobox"
+                              className="w-full justify-between truncate"
+                            >
+                              {countrySelected ? countrySelected.name : "Country"}
+                              <ChevronsUpDownIcon className="opacity-50" />
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent
+                            onOpenAutoFocus={(e) => e.preventDefault()}
+                            className="p-0"
+                            style={{ pointerEvents: "auto" }}
+                          >
+                            <Command>
+                              <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search country..." />
+                              <CommandList>
+                                <CommandEmpty>No country found.</CommandEmpty>
+                                <CommandGroup>
+                                  {filteredCountries.map((country) => (
+                                    <CommandItem
+                                      key={country.code}
+                                      value={country.name}
+                                      onSelect={handleCountrySelect}
+                                    >
+                                      {country.name}
+                                      <CheckIcon
+                                        className={cn(
+                                          "ml-auto",
+                                          countrySelected?.code === country.code ? "opacity-100" : "opacity-0",
+                                        )}
+                                      />
+                                    </CommandItem>
+                                  ))}
+                                </CommandGroup>
+                              </CommandList>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
+                      </div>
+                      <div >
+                        <Popover open={openGameSelect} onOpenChange={setOpenGameSelect}>
+                          <PopoverTrigger asChild>
+                            <Button
+                              variant="outline"
+                              role="combobox"
+                              className="w-full justify-between truncate"
+                            >
+                              {gameSelected ? `${gameSelected.appNameID} - ${gameSelected.appName}` : "Game"}
+                              <ChevronsUpDownIcon className="opacity-50" />
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent
+                            onOpenAutoFocus={(e) => e.preventDefault()}
+                            className="p-0"
+                            style={{ pointerEvents: "auto" }}
+                          >
+                            <Command filter={(value: string, search: string) => {
+                              if (value.toLowerCase().includes(search.toLowerCase())) return 1;
+                              return 0;
+                            }}>
+                              <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search game..." />
+                              <CommandList>
+                                <CommandEmpty>No game found.</CommandEmpty>
+                                <CommandGroup>
+                                  {filteredGames?.map((game) => (
+                                    <CommandItem
+                                      key={game.appNameID}
+                                      value={`${game.appName}-${game.appNameID}`}
+                                      onSelect={handleGameSelect}
+                                    >
+                                      {game.appNameID} - {game.appName}
+                                      <CheckIcon
+                                        className={cn(
+                                          "ml-auto",
+                                          gameSelected?.appNameID === game.appNameID
+                                            ? "opacity-100"
+                                            : "opacity-0",
+                                        )}
+                                      />
+                                    </CommandItem>
+                                  ))}
+                                </CommandGroup>
+                              </CommandList>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
+                      </div>
+                    </div>
+
+                    <div className="">
+                      <Popover open={openAppSelect} onOpenChange={setOpenAppSelect}>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            role="combobox"
+                            className="w-full justify-between"
+                          >
+                            {appSelected ? (
+                              <span className="flex items-center gap-2">
+                                {appSelected.platform === "iOS" ? (
+                                  <AppleIcon size={18} />
+                                ) : appSelected.platform === "Android" ? (
+                                  <GoogleIcon size={18} />
+                                ) : null}
+                                <span>{appSelected.name}</span>
+                              </span>
+                            ) : "Select app..."}
+
+                            {/* {appSelected ? `${appSelected.platform} - ${appSelected.name}` : "Select app..."} */}
+                            <ChevronsUpDownIcon className="opacity-50" />
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent
+                          onOpenAutoFocus={(e) => e.preventDefault()}
+                          className="p-0"
+                          style={{ pointerEvents: "auto" }}
                         >
-                          {countrySelected ? countrySelected.name : "Country"}
-                          <ChevronsUpDownIcon className="opacity-50" />
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent
-                        onOpenAutoFocus={(e) => e.preventDefault()}
-                        className="p-0"
-                        style={{ pointerEvents: "auto" }}
-                      >
-                        <Command>
-                          <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search country..." />
-                          <CommandList>
-                            <CommandEmpty>No country found.</CommandEmpty>
-                            <CommandGroup>
-                              {filteredCountries.map((country) => (
-                                <CommandItem
-                                  key={country.code}
-                                  value={country.name}
-                                  onSelect={handleCountrySelect}
-                                >
-                                  {country.name}
-                                  <CheckIcon
-                                    className={cn(
-                                      "ml-auto",
-                                      countrySelected?.code === country.code ? "opacity-100" : "opacity-0",
-                                    )}
-                                  />
-                                </CommandItem>
-                              ))}
-                            </CommandGroup>
-                          </CommandList>
-                        </Command>
-                      </PopoverContent>
-                    </Popover>
-                  </div>
-                  <div >
-                    <Popover open={openGameSelect} onOpenChange={setOpenGameSelect}>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          role="combobox"
-                          className="w-full justify-between truncate"
+                          <Command filter={(value: string, search: string) => {
+                            if (value.toLowerCase().includes(search.toLowerCase())) return 1;
+                            return 0;
+                          }}>
+                            <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search app..." />
+                            <CommandList>
+                              <CommandEmpty>No app found.</CommandEmpty>
+                              <CommandGroup>
+                                {filteredApps?.map((app) => (
+                                  <CommandItem
+                                    key={app.appCode}
+                                    value={`${app.name}-${app.appCode}`}
+                                    onSelect={handleAppSelect}
+                                  >
+                                    <div className="flex items-center gap-2">
+                                      {app.platform === "iOS" ? (
+                                        <AppleIcon size={18} />
+                                      ) : app.platform === "Android" ? (
+                                        <GoogleIcon size={18} />
+                                      ) : null}
+                                      <span>{app.name}</span>
+                                    </div>
+                                    <CheckIcon
+                                      className={cn(
+                                        "ml-auto",
+                                        appSelected?.appCode === app.appCode
+                                          ? "opacity-100"
+                                          : "opacity-0",
+                                      )}
+                                    />
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
+
+                    </div>
+
+                    <div className="">
+                      <Popover open={openPageSelect} onOpenChange={setOpenPageSelect}>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            role="combobox"
+                            className="w-full justify-between truncate"
+                          >
+                            {pageSelected ? `${pageSelected.name}` : "Select page..."}
+                            <ChevronsUpDownIcon className="opacity-50" />
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent
+                          onOpenAutoFocus={(e) => e.preventDefault()}
+                          className="p-0"
+                          style={{ pointerEvents: "auto" }}
                         >
-                          {gameSelected ? `${gameSelected.appNameID} - ${gameSelected.appName}` : "Game"}
-                          <ChevronsUpDownIcon className="opacity-50" />
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent
-                        onOpenAutoFocus={(e) => e.preventDefault()}
-                        className="p-0"
-                        style={{ pointerEvents: "auto" }}
-                      >
-                        <Command filter={(value: string, search: string) => {
-                          if (value.toLowerCase().includes(search.toLowerCase())) return 1;
-                          return 0;
-                        }}>
-                          <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search game..." />
-                          <CommandList>
-                            <CommandEmpty>No game found.</CommandEmpty>
-                            <CommandGroup>
-                              {filteredGames?.map((game) => (
-                                <CommandItem
-                                  key={game.appNameID}
-                                  value={`${game.appName}-${game.appNameID}`}
-                                  onSelect={handleGameSelect}
-                                >
-                                  {game.appNameID} - {game.appName}
-                                  <CheckIcon
-                                    className={cn(
-                                      "ml-auto",
-                                      gameSelected?.appNameID === game.appNameID
-                                        ? "opacity-100"
-                                        : "opacity-0",
-                                    )}
-                                  />
-                                </CommandItem>
-                              ))}
-                            </CommandGroup>
-                          </CommandList>
-                        </Command>
-                      </PopoverContent>
-                    </Popover>
-                  </div>
-                </div>
-
-                <div className="">
-                  <Popover open={openAppSelect} onOpenChange={setOpenAppSelect}>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        role="combobox"
-                        className="w-full justify-between"
-                      >
-                        {appSelected ? (
-                          <span className="flex items-center gap-2">
-                            {appSelected.platform === "iOS" ? (
-                              <AppleIcon size={18} />
-                            ) : appSelected.platform === "Android" ? (
-                              <GoogleIcon size={18} />
-                            ) : null}
-                            <span>{appSelected.name}</span>
-                          </span>
-                        ) : "Select app..."}
-
-                        {/* {appSelected ? `${appSelected.platform} - ${appSelected.name}` : "Select app..."} */}
-                        <ChevronsUpDownIcon className="opacity-50" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent
-                      onOpenAutoFocus={(e) => e.preventDefault()}
-                      className="p-0"
-                      style={{ pointerEvents: "auto" }}
-                    >
-                      <Command filter={(value: string, search: string) => {
-                        if (value.toLowerCase().includes(search.toLowerCase())) return 1;
-                        return 0;
-                      }}>
-                        <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search app..." />
-                        <CommandList>
-                          <CommandEmpty>No app found.</CommandEmpty>
-                          <CommandGroup>
-                            {filteredApps?.map((app) => (
-                              <CommandItem
-                                key={app.appCode}
-                                value={`${app.name}-${app.appCode}`}
-                                onSelect={handleAppSelect}
-                              >
-                                <div className="flex items-center gap-2">
-                                  {app.platform === "iOS" ? (
-                                    <AppleIcon size={18} />
-                                  ) : app.platform === "Android" ? (
-                                    <GoogleIcon size={18} />
-                                  ) : null}
-                                  <span>{app.name}</span>
-                                </div>
-                                <CheckIcon
-                                  className={cn(
-                                    "ml-auto",
-                                    appSelected?.appCode === app.appCode
-                                      ? "opacity-100"
-                                      : "opacity-0",
-                                  )}
-                                />
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
-
-                </div>
-
-                <div className="">
-                  <Popover open={openPageSelect} onOpenChange={setOpenPageSelect}>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        role="combobox"
-                        className="w-full justify-between truncate"
-                      >
-                        {pageSelected ? `${pageSelected.name}` : "Select page..."}
-                        <ChevronsUpDownIcon className="opacity-50" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent
-                      onOpenAutoFocus={(e) => e.preventDefault()}
-                      className="p-0"
-                      style={{ pointerEvents: "auto" }}
-                    >
-                      <Command>
-                        <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search page..." />
-                        <CommandList>
-                          <CommandEmpty>No page found.</CommandEmpty>
-                          <CommandGroup>
-                            {filteredPages?.map((page) => (
-                              <CommandItem
-                                key={page.pageId}
-                                value={page.name}
-                                onSelect={handlePageSelect}
-                              >
-                                {page.name}
-                                <CheckIcon
-                                  className={cn(
-                                    "ml-auto",
-                                    pageSelected?.pageId === page.pageId ? "opacity-100" : "opacity-0",
-                                  )}
-                                />
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-4 w-24">
-                    {/* <Label htmlFor="daily_budget">Budget ($) </Label>
+                          <Command>
+                            <CommandInput style={{ pointerEvents: "auto" }} placeholder="Search page..." />
+                            <CommandList>
+                              <CommandEmpty>No page found.</CommandEmpty>
+                              <CommandGroup>
+                                {filteredPages?.map((page) => (
+                                  <CommandItem
+                                    key={page.pageId}
+                                    value={page.name}
+                                    onSelect={handlePageSelect}
+                                  >
+                                    {page.name}
+                                    <CheckIcon
+                                      className={cn(
+                                        "ml-auto",
+                                        pageSelected?.pageId === page.pageId ? "opacity-100" : "opacity-0",
+                                      )}
+                                    />
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-4 w-24">
+                        {/* <Label htmlFor="daily_budget">Budget ($) </Label>
                     <Input
                       className="w-30"
                       type="number"
@@ -2557,168 +2613,171 @@ function MainComponent() {
                       value={dailyBudget}
                       onChange={(e) => handleChangeCampaignBudget(e)}
                     /> */}
-                    <InputGroup>
-                      <InputGroupInput placeholder="Budget..." type="number"
-                        id="daily_budget"
-                        value={dailyBudget}
-                        onChange={(e) => handleChangeCampaignBudget(e)} />
-                      <InputGroupAddon>
-                        $
-                      </InputGroupAddon>
-                    </InputGroup>
+                        <InputGroup>
+                          <InputGroupInput placeholder="Budget..." type="number"
+                            id="daily_budget"
+                            value={dailyBudget}
+                            onChange={(e) => handleChangeCampaignBudget(e)} />
+                          <InputGroupAddon>
+                            $
+                          </InputGroupAddon>
+                        </InputGroup>
 
-                  </div>
-                  <div className="flex-1 items-center gap-4 w-full">
-                    {/* <Label>Campaigns </Label> */}
-                    <Select
-                      value={totalCampaigns.toString()}
-                      onValueChange={(value) => setTotalCampaigns(Number(value))}
-                    >
-                      <SelectTrigger id="image-count">
-                        {totalCampaigns} Campaigns
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="3">3</SelectItem>
-                        <SelectItem value="5">5</SelectItem>
-                        <SelectItem value="10">10</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                <div>
-                  <div className="gap-4">
-                    <Button variant="outline" type="button" onClick={() => setOpenSavedAudiencesSelect(true)} className="col-span-3 w-full text-left">
-                      <div className="flex w-full items-center gap-2 truncate">
-                        <SearchIcon className="h-4 w-4 text-gray-500" />
-                        {savedAudiencesSelected.length > 0
-                          ? `${savedAudiencesSelected.length} audiences selected`
-                          : "Select saved audiences..."}
                       </div>
-                      <ChevronsUpDownIcon className="opacity-50" />
-                    </Button>
+                      <div className="flex-1 items-center gap-4 w-full">
+                        {/* <Label>Campaigns </Label> */}
+                        <Select
+                          value={totalCampaigns.toString()}
+                          onValueChange={(value) => setTotalCampaigns(Number(value))}
+                        >
+                          <SelectTrigger id="image-count">
+                            {totalCampaigns} Campaigns
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="3">3</SelectItem>
+                            <SelectItem value="5">5</SelectItem>
+                            <SelectItem value="10">10</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <div>
+                      <div className="gap-4">
+                        <Button variant="outline" type="button" onClick={() => setOpenSavedAudiencesSelect(true)} className="col-span-3 w-full text-left">
+                          <div className="flex w-full items-center gap-2 truncate">
+                            <SearchIcon className="h-4 w-4 text-gray-500" />
+                            {savedAudiencesSelected.length > 0
+                              ? `${savedAudiencesSelected.length} audiences selected`
+                              : "Select saved audiences..."}
+                          </div>
+                          <ChevronsUpDownIcon className="opacity-50" />
+                        </Button>
 
-                    <CommandDialog open={openSavedAudiencesSelect} onOpenChange={setOpenSavedAudiencesSelect}>
-                      <CommandInput placeholder="Filter ad accounts..." autoFocus={true} />
-                      <CommandList>
-                        <CommandEmpty>No saved audiences found.</CommandEmpty>
-                        <CommandGroup>
-                          {sortedSavedAudiences.map((audience) => (
-                            <CommandItem
-                              key={`savedAudiences-${audience.id}`}
-                              value={`${audience.name}-${audience.id}`}
-                              onSelect={handleSavedAudiencesSelect}
-                              className="flex items-center justify-between"
-                              disabled={audience.valid === false}
-                            >
-                              {audience.name}
+                        <CommandDialog open={openSavedAudiencesSelect} onOpenChange={setOpenSavedAudiencesSelect}>
+                          <CommandInput placeholder="Filter ad accounts..." autoFocus={true} />
+                          <CommandList>
+                            <CommandEmpty>No saved audiences found.</CommandEmpty>
+                            <CommandGroup>
+                              {sortedSavedAudiences.map((audience) => (
+                                <CommandItem
+                                  key={`savedAudiences-${audience.id}`}
+                                  value={`${audience.name}-${audience.id}`}
+                                  onSelect={handleSavedAudiencesSelect}
+                                  className="flex items-center justify-between"
+                                  disabled={audience.valid === false}
+                                >
+                                  {audience.name}
 
-                              <span className="flex gap-2">
-                                {savedAudiencesSelected.filter(
-                                  (item) => item.id === audience.id,
-                                ).length > 0 && <span>({savedAudiencesSelected.filter(
-                                  (item) => item.name === audience.name,
-                                ).length})</span>}
-                                <span className="ml-2 flex items-center justify-end gap-1 flex-nowrap">
-                                  {audience.valid === false && (
-                                    <span className="text-red-500 text-xs italic ml-2 whitespace-nowrap">{audience.message}</span>
-                                  )}
-                                  {audience.active ? <span className="text-green-500">Active</span> : <span className="text-red-500">Inactive</span>}
-                                </span>
-                              </span>
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </CommandDialog>
+                                  <span className="flex gap-2">
+                                    {savedAudiencesSelected.filter(
+                                      (item) => item.id === audience.id,
+                                    ).length > 0 && <span>({savedAudiencesSelected.filter(
+                                      (item) => item.name === audience.name,
+                                    ).length})</span>}
+                                    <span className="ml-2 flex items-center justify-end gap-1 flex-nowrap">
+                                      {audience.valid === false && (
+                                        <span className="text-red-500 text-xs italic ml-2 whitespace-nowrap">{audience.message}</span>
+                                      )}
+                                      {audience.active ? <span className="text-green-500">Active</span> : <span className="text-red-500">Inactive</span>}
+                                    </span>
+                                  </span>
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </CommandDialog>
 
-                    {false && (<div className={cn(" mt-2 w-full col-span-4 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", savedAudiencesSelected.length == 0 && "hidden")}>
-                      {savedAudiencesSelected.length > 0 && (
-                        <>
-                          {savedAudiencesSelected.map((item, indx) => (
-                            <Badge key={`${item.id}-${indx}`} variant="secondary">
-                              {item.name}
-                              <button
-                                className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
-                                onClick={() => handleRemoveSavedAudience(indx)}
-                              >
-                                <XIcon className="h-3 w-3" />
-                              </button>
-                            </Badge>
-                          ))}
-                        </>
-                      )}
-                    </div>)}
-                  </div>
-                </div>
-
-                <div>
-                  <Label htmlFor="session-title" className="col-span-5">Selected Assets</Label>
-                  <div className="grid grid-cols-5 gap-2 w-full">
-                    {/* Upload Button */}
-                    <div className={cn("col-span-1 aspect-square")}>
-                      <Button
-                        className={cn(
-                          "flex flex-col items-center justify-center w-full h-full border-2 border-dashed rounded-lg cursor-pointer transition-all duration-200 ease-in-out",
-                          "border-primary/50 hover:bg-primary/5 hover:border-primary bg-muted/30"
-                        )}
-                        onClick={() => handleShowBrowser(true)}
-                      >
-                        <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                          <PlusIcon className="w-8 h-8 text-primary" />
-                        </div>
-
-                      </Button>
+                        {false && (<div className={cn(" mt-2 w-full col-span-4 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", savedAudiencesSelected.length == 0 && "hidden")}>
+                          {savedAudiencesSelected.length > 0 && (
+                            <>
+                              {savedAudiencesSelected.map((item, indx) => (
+                                <Badge key={`${item.id}-${indx}`} variant="secondary">
+                                  {item.name}
+                                  <button
+                                    className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
+                                    onClick={() => handleRemoveSavedAudience(indx)}
+                                  >
+                                    <XIcon className="h-3 w-3" />
+                                  </button>
+                                </Badge>
+                              ))}
+                            </>
+                          )}
+                        </div>)}
+                      </div>
                     </div>
 
-                    {/* Uploaded Elements */}
-                    {assetsSelected.slice(0, 8).map((asset) => (
-                      <div key={asset.assetCode} className="group relative aspect-square bg-background rounded-lg border overflow-hidden shadow-sm hover:shadow-md transition-all">
-                        <img
-                          src={asset.videoThumbnailPathFull ? asset.videoThumbnailPathFull : asset.thumbPathFull}
-                          // src={asset.path ? generateBaseApiUrl() + "/v1/file?path=" + asset.path : asset.url}
-                          alt={asset.assetName}
-                          className="w-full h-full object-contain"
-                        />
-                        <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                    <div>
+                      <Label htmlFor="session-title" className="col-span-5">Selected Assets</Label>
+                      <div className="grid grid-cols-5 gap-2 w-full">
+                        {/* Upload Button */}
+                        <div className={cn("col-span-1 aspect-square")}>
                           <Button
-                            variant="destructive"
-                            size="icon"
-                            className="h-6 w-6 rounded-full"
-                            onClick={() => handleRemoveAsset(asset.assetCode)}
+                            className={cn(
+                              "flex flex-col items-center justify-center w-full h-full border-2 border-dashed rounded-lg cursor-pointer transition-all duration-200 ease-in-out",
+                              "border-primary/50 hover:bg-primary/5 hover:border-primary bg-muted/30"
+                            )}
+                            onClick={() => handleShowBrowser(true)}
                           >
-                            <Trash2Icon className="w-4 h-4" />
+                            <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                              <PlusIcon className="w-8 h-8 text-primary" />
+                            </div>
+
                           </Button>
                         </div>
-                      </div>
-                    ))}
-                    {assetsSelected.length > 7 && (
-                      <div className="group relative aspect-square bg-background rounded-lg border overflow-hidden shadow-sm hover:shadow-md transition-all flex items-center justify-center text-muted-foreground text-lg font-semibold">
-                        +{assetsSelected.length - 8}
-                      </div>
-                    )}
-                  </div>
-                </div>
 
-                <Tabs value={creatorMode} onValueChange={handleChangeCreatorMode} className="w-full mt-2">
-                  <TabsList>
-                    <TabsTrigger value="modeA">Mode A</TabsTrigger>
-                    <TabsTrigger value="modeB">Mode B</TabsTrigger>
-                  </TabsList>
-                  <TabsContent value="modeA">
-                    <div>
-                      <Label htmlFor="instruction-prompt">Topic <span className="text-destructive">*</span></Label>
-                      <Textarea
-                        id="instruction-prompt"
-                        value={promptInstruction}
-                        onChange={(e) => {
-                          setPromptInstruction(e.target.value);
-                          setHasUnsavedChanges(true);
-                        }}
-                        placeholder="Enter your detailed instructions here..."
-                        className="h-22.5"
-                      />
+                        {/* Uploaded Elements */}
+                        {assetsSelected.slice(0, 8).map((asset) => (
+                          <div key={asset.assetCode} className="group relative aspect-square bg-background rounded-lg border overflow-hidden shadow-sm hover:shadow-md transition-all">
+                            <img
+                              src={asset.videoThumbnailPathFull ? asset.videoThumbnailPathFull : asset.thumbPathFull}
+                              // src={asset.path ? generateBaseApiUrl() + "/v1/file?path=" + asset.path : asset.url}
+                              alt={asset.assetName}
+                              className="w-full h-full object-contain"
+                            />
+                            <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                              <Button
+                                variant="destructive"
+                                size="icon"
+                                className="h-6 w-6 rounded-full"
+                                onClick={() => handleRemoveAsset(asset.assetCode)}
+                              >
+                                <Trash2Icon className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                        {assetsSelected.length > 7 && (
+                          <div className="group relative aspect-square bg-background rounded-lg border overflow-hidden shadow-sm hover:shadow-md transition-all flex items-center justify-center text-muted-foreground text-lg font-semibold">
+                            +{assetsSelected.length - 8}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    {/* <PromptForm
+
+                    <Tabs value={creatorMode} onValueChange={handleChangeCreatorMode} className="w-full mt-2">
+                      <TabsList>
+                        <TabsTrigger value="modeA">Mode A</TabsTrigger>
+                        <TabsTrigger value="modeB">Mode B</TabsTrigger>
+                      </TabsList>
+                      <TabsContent value="modeA">
+                        <div>
+                          <Label htmlFor="instruction-prompt">Topic <span className="text-destructive">*</span></Label>
+                          <Textarea
+                            id="instruction-prompt"
+                            value={promptInstruction}
+                            onChange={(e) => {
+                              setPromptInstruction(e.target.value);
+                              setHasUnsavedChanges(true);
+                            }}
+                            placeholder="Enter your detailed instructions here..."
+                            className="h-22.5"
+                          />
+                        </div>
+
+
+
+                        {/* <PromptForm
                       promptInstruction={promptInstruction}
                       setPromptInstruction={setPromptInstruction}
                       selectedTags={selectedTags}
@@ -2727,12 +2786,46 @@ function MainComponent() {
                       handleClearAllTags={handleClearAllTags}
                       setHasUnsavedChanges={setHasUnsavedChanges}
                     /> */}
-                  </TabsContent>
-                  <TabsContent value="modeB">
-                    <small>Mode B: To Be Updated</small>
-                  </TabsContent>
+                      </TabsContent>
+                      <TabsContent value="modeB">
+                        <small>Mode B: To Be Updated</small>
+                      </TabsContent>
 
-                </Tabs>
+                    </Tabs>
+                  </div>
+                </CollapsibleContent>
+              </Collapsible>
+
+
+
+
+              <div>
+                {/* Chat Box Demo */}
+                {chats.length > 0 && (
+                  <div className="mt-6 border-t pt-4">
+                    <h4 className="text-sm font-semibold mb-4">Chat History</h4>
+                    <div className="max-h-60 overflow-y-auto mb-4">
+                      <ChatBox messages={chats} />
+                    </div>
+                    <div className="flex gap-2">
+                      <Textarea
+                        value={chatInput}
+                        onChange={(e) => setChatInput(e.target.value)}
+                        onKeyDown={handleChatKeyDown}
+                        placeholder="Type your message..."
+                        className="min-h-[60px] max-h-[120px] resize-none"
+                      />
+                      <Button
+                        onClick={handleSendChat}
+                        disabled={chatInput.trim() === ''}
+                        size="icon"
+                        className="h-[60px] w-[60px] shrink-0"
+                      >
+                        <SendIcon className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="relative">
@@ -2747,7 +2840,7 @@ function MainComponent() {
                   />
                 )}
                 <div className="flex flex-col gap-1 items-center">
-                  <Button
+                  {1 == 1 && <Button
                     onClick={handleGenerate}
                     disabled={isLoadingBrainstorm || !allowGenerate()}
                     className={cn(
@@ -2761,7 +2854,7 @@ function MainComponent() {
                       <SparklesIcon className="w-4 h-4" />
                     )}
                     Generate FB Campaigns
-                  </Button>
+                  </Button>}
                   <span className="text-xs text-muted-foreground">
                     Estimate time 30-90 seconds
                   </span>
@@ -2848,6 +2941,8 @@ function MainComponent() {
                 <CampaignsPreview campaigns={campaigns} />
               )} */}
               <CampaignsPreview campaigns={campaigns} assetsSelected={assetsSelected} />
+
+
 
             </div>
           </div>
