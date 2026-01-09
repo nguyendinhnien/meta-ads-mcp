@@ -18,6 +18,8 @@ interface FileUploadProgress {
   progress: number;
   File: File;
   source: CancelTokenSource | null;
+  status: 'uploading' | 'processing' | 'completed' | 'error';
+  uploadId: string;
 }
 
 enum FileTypes {
@@ -108,28 +110,34 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
     progressEvent: AxiosProgressEvent,
     file: File,
     cancelSource: CancelTokenSource,
+    uploadId: string,
   ) => {
-    const progress = Math.round((progressEvent.loaded / (progressEvent.total ?? 0)) * 100);
+    // Validate progressEvent.total to avoid NaN calculation
+    const total = progressEvent.total;
+    let progress: number;
 
-    if (progress === 100) {
-      /* setUploadedFiles((prevUploadedFiles) => {
-        return [...prevUploadedFiles, file];
-      }); */
-
-      setFilesToUpload((prevUploadProgress) => {
-        return prevUploadProgress.filter((item) => item.File !== file);
-      });
-
-      return;
+    if (!total || total === 0) {
+      // Fallback: Use simulated progress when total is unavailable
+      // Cap at 90% to indicate upload in progress but not complete
+      progress = Math.min(
+        Math.round((progressEvent.loaded / (1024 * 1024)) * 10), // Approximate based on loaded bytes
+        90
+      );
+    } else {
+      // Normal calculation with validated total
+      progress = Math.round((progressEvent.loaded / total) * 100);
+      // Cap at 95% to distinguish "bytes sent" from "server processed"
+      progress = Math.min(progress, 95);
     }
 
     setFilesToUpload((prevUploadProgress) => {
       return prevUploadProgress.map((item) => {
-        if (item.File.name === file.name) {
+        if (item.uploadId === uploadId) {
           return {
             ...item,
             progress,
             source: cancelSource,
+            status: progress >= 95 ? 'processing' : 'uploading',
           };
         } else {
           return item;
@@ -153,53 +161,74 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
     }); */
   };
 
-  const removeFile = (name: string) => {
+  const removeFile = (uploadId: string) => {
     setFilesToUpload((prevUploadProgress) => {
-      return prevUploadProgress.filter((item) => item.File.name !== name);
+      return prevUploadProgress.filter((item) => item.uploadId !== uploadId);
     });
-
-    setUploadedFiles((prevUploadedFiles) => {
-      return prevUploadedFiles.filter((item) => item.fileName !== name);
-    });
-
-    // onSave(uploadedFiles.filter((item) => item.fileName !== name));
   };
 
   const onDrop = useCallback(
     async (acceptedFiles: File[]) => {
+      // Create unique uploadId for each file (file name + timestamp + random)
+      const filesWithIds = acceptedFiles.map((file) => ({
+        file,
+        uploadId: `${file.name}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      }));
+
       setFilesToUpload((prevUploadProgress) => {
         return [
           ...prevUploadProgress,
-          ...acceptedFiles.map((file) => {
+          ...filesWithIds.map(({ file, uploadId }) => {
             return {
               progress: 0,
               File: file,
               source: null,
+              status: 'uploading' as const,
+              uploadId,
             };
           }),
         ];
       });
 
-      const fileUploadBatch = acceptedFiles.map((file) => {
+      const fileUploadBatch = filesWithIds.map(({ file, uploadId }) => {
         const formData = new FormData();
         formData.append("file", file);
-
 
         const cancelSource = axios.CancelToken.source();
         return uploadFile(
           formData,
-          (progressEvent) => onUploadProgress(progressEvent, file, cancelSource),
+          (progressEvent) => onUploadProgress(progressEvent, file, cancelSource, uploadId),
           cancelSource,
-        );
+        ).then((result) => ({ result, uploadId }));
       });
 
       try {
         setError(false);
         setSaving(true);
         const results = await Promise.all(fileUploadBatch);
+
+        // Update progress to 100% and status to completed AFTER Promise resolution
+        results.forEach(({ uploadId }) => {
+          setFilesToUpload((prevUploadProgress) => {
+            return prevUploadProgress.map((item) => {
+              if (item.uploadId === uploadId) {
+                return {
+                  ...item,
+                  progress: 100,
+                  status: 'completed' as const,
+                };
+              }
+              return item;
+            });
+          });
+        });
+
+        // Small delay to show 100% before removing from UI
+        await new Promise(resolve => setTimeout(resolve, 500));
+
         setSaving(false);
         const data: any[] = results
-          .map((result) => {
+          .map(({ result }) => {
             const da = result.data;
 
             if (da.result !== "success") {
@@ -216,9 +245,24 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
         // setUploadedFiles((prevUploadedFiles) => [...prevUploadedFiles, ...data]);
         // onSave([...uploadedFiles, ...data]);
         onSave([...data]);
+
+        // Remove completed files from progress list
+        setFilesToUpload((prevUploadProgress) => {
+          return prevUploadProgress.filter((item) => item.status !== 'completed');
+        });
       } catch (error) {
         console.error("Error uploading files: ", error);
-        // toast.error("Error uploading files");
+
+        // Mark all uploading/processing files as error
+        setFilesToUpload((prevUploadProgress) => {
+          return prevUploadProgress.map((item) => {
+            if (item.status === 'uploading' || item.status === 'processing') {
+              return { ...item, status: 'error' as const };
+            }
+            return item;
+          });
+        });
+
         toast.error(
           (typeof error === "object" && error !== null && "response" in error && (error as any).response?.data?.message) ||
           (typeof error === "object" && error !== null && "message" in error && (error as any).message) ||
@@ -275,10 +319,23 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
             <p className="text-muted-foreground my-2 mt-6 text-sm font-medium">Files to upload</p>
             <div className="space-y-2 pr-3">
               {filesToUpload.map((fileUploadProgress) => {
+                const statusText = {
+                  uploading: 'Uploading',
+                  processing: 'Processing',
+                  completed: 'Completed',
+                  error: 'Failed',
+                }[fileUploadProgress.status];
+
+                const borderColor = fileUploadProgress.status === 'error'
+                  ? 'border-red-300'
+                  : fileUploadProgress.status === 'completed'
+                    ? 'border-green-300'
+                    : 'border-slate-100';
+
                 return (
                   <div
-                    key={fileUploadProgress.File.lastModified}
-                    className="group flex justify-between gap-2 overflow-hidden rounded-lg border border-slate-100 pr-2 hover:pr-0"
+                    key={fileUploadProgress.uploadId}
+                    className={`group flex justify-between gap-2 overflow-hidden rounded-lg border ${borderColor} pr-2 hover:pr-0`}
                   >
                     <div className="flex flex-1 items-center p-2">
                       <div className="text-white">
@@ -290,11 +347,14 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
                           <p className="text-muted-foreground">
                             {fileUploadProgress.File.name.slice(0, 25)}
                           </p>
-                          <span className="text-xs">{fileUploadProgress.progress}%</span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs text-muted-foreground">{statusText}</span>
+                            <span className="text-xs font-medium">{fileUploadProgress.progress}%</span>
+                          </div>
                         </div>
                         <Progress
                           value={fileUploadProgress.progress}
-                          className={getFileIconAndColor(fileUploadProgress.File).color}
+                          className={fileUploadProgress.status === 'error' ? 'bg-red-200' : getFileIconAndColor(fileUploadProgress.File).color}
                         />
                       </div>
                     </div>
@@ -302,7 +362,7 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
                       onClick={() => {
                         if (fileUploadProgress.source)
                           fileUploadProgress.source.cancel("Upload cancelled");
-                        removeFile(fileUploadProgress.File.name);
+                        removeFile(fileUploadProgress.uploadId);
                       }}
                       className="hidden cursor-pointer items-center justify-center bg-red-500 px-2 text-white transition-all group-hover:flex"
                     >
