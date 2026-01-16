@@ -1,4 +1,9 @@
 "use client";
+import { useState, useEffect, useMemo, useCallback } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { EditIcon, TrashIcon, Users2Icon } from "lucide-react";
+
 import {
   Table,
   TableBody,
@@ -7,16 +12,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import ConfirmAlert from "@/components/custom/confirm-alert";
-import { useKeys } from "@/providers/keys-provider";
-import { CreateUpdateUser } from "./create-update";
-import { useSearchParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { cn, collectLog } from "@/lib/utils";
-import { useState, useEffect } from "react";
-import { toast } from "sonner";
-
 import {
   Pagination,
   PaginationContent,
@@ -24,14 +19,18 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { EditIcon, TrashIcon, Users2Icon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { useRouter } from "next/navigation"; // For Client
-
+import ConfirmAlert from "@/components/custom/confirm-alert";
+import { useKeys } from "@/providers/keys-provider";
+import { CreateUpdateUser } from "./create-update";
+import { cn, collectLog } from "@/lib/utils";
 import { useApiUser } from "@/lib/hooks/use-api-user";
 import { UserConfig } from "@/lib/types";
-
 import { ManageMembers } from "./manage-members";
+
+
 
 export const ListUsers = ({
   rand,
@@ -46,41 +45,37 @@ export const ListUsers = ({
   const { isLoading, isError, getUsers, updateUser } = useApiUser();
 
   const params = useSearchParams();
-  /* const [params, setParams] = useState(new URLSearchParams(searchParams));
-  // Sync state with URL on external changes (e.g., browser back button)
-  useEffect(() => {
-    setParams(new URLSearchParams(searchParams));
-  }, [searchParams]); */
 
-  const page = parseInt(params.get("page") ?? "1");
-  const search = params.get("search") ?? "";
-  const from = params.get("from") ?? "";
-  const to = params.get("to") ?? "";
+  // Memoize params to prevent recreating on every render
+  const page = useMemo(() => parseInt(params.get("page") ?? "1"), [params]);
+  const search = useMemo(() => params.get("search") ?? "", [params]);
+  const from = useMemo(() => params.get("from") ?? "", [params]);
+  const to = useMemo(() => params.get("to") ?? "", [params]);
 
   const userInfo = keys.userInfo;
-  const games = keys?.games ?? [];
-  const pages = keys?.pages ?? [];
-  const apps = keys?.apps ?? [];
-
-  const [userSelect, setUserSelect] = useState<UserConfig | undefined>();
+  // Memoize arrays to prevent creating new references on every render
+  const games = useMemo(() => keys?.games ?? [], [keys?.games]);
+  const pages = useMemo(() => keys?.pages ?? [], [keys?.pages]);
+  const apps = useMemo(() => keys?.apps ?? [], [keys?.apps]);
   const [users, setUsers] = useState<UserConfig[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
 
   const [openCreateUser, setOpenCreateUser] = useState<boolean>(false);
   const [openDeleteUser, setOpenDeleteUser] = useState<boolean>(false);
+  const [userSelect, setUserSelect] = useState<UserConfig | undefined>();
 
-  // const [items, setItems] = useState([1, 2, 3]);
-
-  // const [activeId, setActiveId] = useState<number | null>(null);
-  const handleEdit = (user: UserConfig) => {
+  // Memoize event handlers with useCallback for stable references
+  const handleEdit = useCallback((user: UserConfig) => {
     setUserSelect(user);
     setOpenCreateUser(true);
-  };
-  const handleConfirmDelete = (user: UserConfig) => {
+  }, []);
+
+  const handleConfirmDelete = useCallback((user: UserConfig) => {
     setUserSelect(user);
     setOpenDeleteUser(true);
-  };
-  const handleDeleteUser = async (user: UserConfig) => {
+  }, []);
+
+  const handleDeleteUser = useCallback(async (user: UserConfig) => {
     // delete user via api
     /* setOpenDeleteUser(false);
     const payload = {
@@ -98,9 +93,10 @@ export const ListUsers = ({
       setOpenCreateUser(false);
       triggerRefresh();
     } */
-  };
+  }, []);
 
   useEffect(() => {
+    // Early return if required data is not available
     if (!userInfo) return;
 
     const fetchList = async () => {
@@ -110,59 +106,61 @@ export const ListUsers = ({
         from,
         to,
       });
-      const users = responseData?.users ?? [];
-      const totalPages = responseData?.totalPages ?? 0;
 
-      // sort with active
-      /* users.sort((a: UserConfig, b: UserConfig) =>
-        a.isActive === b.isActive ? 0 : a.isActive ? -1 : 1
-      ); */
+      // Type guard to check if responseData has error or is missing data
+      if (!responseData || 'error' in responseData || !('users' in responseData)) {
+        if (responseData && 'error' in responseData) {
+          toast.error(responseData.error || "Failed to fetch users");
+        }
+        setUsers([]);
+        setTotalPages(0);
+        return;
+      }
+
+      // Now TypeScript knows responseData has users and totalPages
+      const users = responseData.users ?? [];
+      const totalPages = responseData.totalPages ?? 0;
+
       setUsers(users);
       setTotalPages(totalPages);
     };
     fetchList();
 
     // Collection logs
-    collectLog({
+    /* collectLog({
       userCode: userInfo.userCode,
       log_action: "LIST_WORKSPACE",
-    });
+    }); */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rand, page, search, from, to]);
 
-  const handlePage = (e: any, type: string) => {
+  const handlePage = useCallback((e: React.MouseEvent, type: string) => {
     e.preventDefault();
-    let newPage = page;
-    if (type == "next") {
-      newPage = newPage + 1;
-    } else {
-      newPage = newPage - 1;
-    }
+    const newPage = type === "next" ? page + 1 : page - 1;
     const url = new URL(window.location.href);
     url.searchParams.set("page", newPage.toString());
     window.history.pushState({}, "", url.toString());
-  };
+  }, [page]);
 
-  const handleSaveUser = async (user: UserConfig) => {
+  const handleSaveUser = useCallback(async (user: UserConfig) => {
     console.log(user);
-  };
+  }, []);
 
-  const handleActive = async (checked: boolean, userCode: string) => {
+  const handleActive = useCallback(async (checked: boolean, userCode: string) => {
     const payload = {
-      userCode: userCode,
+      userCode,
       isActive: checked,
     };
-    const response = await updateUser({
-      ...payload,
-    });
+    const response = await updateUser(payload);
     if (response.result !== "success") {
       toast.error("Failed to update user");
     } else {
       triggerRefresh();
     }
-  };
+  }, [updateUser, triggerRefresh]);
 
   return (
-    <div className="bg-muted/30 mx-4 mb-4 flex min-h-[100vh] flex-1 flex-row gap-4 rounded-xl md:min-h-min">
+    <div className="bg-muted/30 mx-4 mb-4 flex min-h-screen flex-1 flex-row gap-4 rounded-xl md:min-h-min">
       <div className="light:bg-white relative w-full rounded-xl p-4 shadow-md">
         {/* Make overlay loading */}
         {/* <div className="absolute top-0 left-0 z-50 w-full h-full bg-white bg-opacity-90">
@@ -172,44 +170,44 @@ export const ListUsers = ({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[70px]"></TableHead>
-              <TableHead className="w-[150px]">Domain</TableHead>
+              <TableHead className="w-17.5"></TableHead>
+              <TableHead className="w-37.5">Domain</TableHead>
               <TableHead>User</TableHead>
-              <TableHead className="w-[100px] text-center">Games</TableHead>
-              <TableHead className="w-[150px] text-center"></TableHead>
-              {/* <TableHead className="w-[150px] text-center"></TableHead> */}
-              <TableHead className="w-[60px]"></TableHead>
+              <TableHead className="w-25 text-center">Games</TableHead>
+              <TableHead className="w-37.5 text-center"></TableHead>
+              {/* <TableHead className="w-37.5 text-center"></TableHead> */}
+              <TableHead className="w-15"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {isError && (
+            {isError ? (
               <TableRow>
                 <TableCell colSpan={5} className="p-10 text-center">
                   Error fetching data
                 </TableCell>
               </TableRow>
-            )}
-            {isLoading && users.length == 0 && (
+            ) : null}
+            {isLoading && users.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={5} className="p-10 py-30 text-center">
                   Loading...
                 </TableCell>
               </TableRow>
-            )}
+            ) : null}
 
-            {!isLoading && users.length == 0 && (
+            {!isLoading && users.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={5} className="p-10 text-center">
                   No data found
                 </TableCell>
               </TableRow>
-            )}
+            ) : null}
 
-            {users.map((user, index) => (
-              <TableRow key={index}>
+            {users.map((user) => (
+              <TableRow key={user.userCode}>
                 <TableCell>
                   <Switch
-                    disabled={user.userCode == userInfo?.userCode}
+                    disabled={user.userCode === userInfo?.userCode}
                     checked={user.isActive}
                     onCheckedChange={(checked) => handleActive(checked, user.userCode)}
                   />
@@ -249,14 +247,14 @@ export const ListUsers = ({
                   <PaginationContent>
                     <PaginationItem>
                       <PaginationPrevious
-                        className={cn(page == 1 && "disabled")}
+                        className={cn(page === 1 ? "disabled" : "")}
                         href="#"
                         onClick={(e) => handlePage(e, "prev")}
                       />
                     </PaginationItem>
                     <PaginationItem>
                       <PaginationNext
-                        className={cn(totalPages <= page && "disabled")}
+                        className={cn(totalPages <= page ? "disabled" : "")}
                         href="#"
                         onClick={(e) => handlePage(e, "next")}
                       />
