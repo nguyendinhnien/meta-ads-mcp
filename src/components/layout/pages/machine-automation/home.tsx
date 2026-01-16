@@ -2190,6 +2190,18 @@ function MainComponent() {
       content: `Change text ABC to DEF in the ad copy`,
     },
     {
+      role: 'system',
+      content: `Ok, I created the campaign name for you. What details do you have?`,
+    },
+    {
+      role: 'user',
+      content: `remove campaign name ABC`,
+    },
+    {
+      role: 'system',
+      content: `Ok, I created the campaign name for you. What details do you have?`,
+    },
+    {
       role: 'user',
       content: `remove campaign name ABC`,
     }
@@ -2371,14 +2383,14 @@ function MainComponent() {
 
             </div>
 
-            <div className="p-4 flex flex-col gap-2 overflow-auto items-center flex-1">
+            <div className="p-4 flex flex-col gap-2 overflow-auto items-center justify-between flex-1">
 
 
               <Collapsible className="w-full mb-4" open={isExpanded} onOpenChange={setIsExpanded} >
                 <CollapsibleTrigger className="flex items-center justify-between w-full light:bg-gray-50 rounded-md">
                   <div className="flex items-center justify-between gap-2">
                     <DatabaseIcon className="h-4 w-4 text-primary" />
-                    <span className="font-medium">Expand setup</span>
+                    <span className="font-medium">Campaign Setup</span>
                   </div>
                   {isExpanded ? <ChevronUpIcon className="h-4 w-4" /> : <ChevronDownIcon className="h-4 w-4" />}
                 </CollapsibleTrigger>
@@ -2793,73 +2805,41 @@ function MainComponent() {
 
                     </Tabs>
                   </div>
+                  <div className="relative mt-3">
+                    {isLoadingBrainstorm && (
+                      <div
+                        className="absolute inset-0 rounded-md animate-rainbow-border"
+                        style={{
+                          background: 'linear-gradient(90deg, #FFB3BA, #FFDFBA, #FFFFBA, #BAFFC9, #BAE1FF, #E0BBE4, #FEC8D8, #FFB3BA)',
+                          backgroundSize: '400% 400%',
+                          animation: 'rainbow-move 2s linear infinite',
+                        }}
+                      />
+                    )}
+                    <div className="flex flex-col gap-1 items-center">
+                      {1 == 1 && <Button
+                        onClick={handleGenerate}
+                        disabled={isLoadingBrainstorm || !allowGenerate()}
+                        className={cn(
+                          'relative',
+                          isLoadingBrainstorm && 'm-0.5'
+                        )}
+                      >
+                        {isLoadingBrainstorm ? (
+                          <Loader2Icon className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <SparklesIcon className="w-4 h-4" />
+                        )}
+                        Generate FB Campaigns
+                      </Button>}
+                      <span className="text-xs text-muted-foreground">
+                        Estimate time 30-90 seconds
+                      </span>
+                    </div>
+                  </div>
                 </CollapsibleContent>
               </Collapsible>
 
-
-
-
-              <div>
-                {/* Chat Box Demo */}
-                {chats.length > 0 && (
-                  <div className="mt-6 border-t pt-4">
-                    <h4 className="text-sm font-semibold mb-4">Chat History</h4>
-                    <div className="max-h-60 overflow-y-auto mb-4">
-                      <ChatBox messages={chats} />
-                    </div>
-                    <div className="flex gap-2">
-                      <Textarea
-                        value={chatInput}
-                        onChange={(e) => setChatInput(e.target.value)}
-                        onKeyDown={handleChatKeyDown}
-                        placeholder="Type your message..."
-                        className="min-h-[60px] max-h-[120px] resize-none"
-                      />
-                      <Button
-                        onClick={handleSendChat}
-                        disabled={chatInput.trim() === ''}
-                        size="icon"
-                        className="h-[60px] w-[60px] shrink-0"
-                      >
-                        <SendIcon className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="relative">
-                {isLoadingBrainstorm && (
-                  <div
-                    className="absolute inset-0 rounded-md animate-rainbow-border"
-                    style={{
-                      background: 'linear-gradient(90deg, #FFB3BA, #FFDFBA, #FFFFBA, #BAFFC9, #BAE1FF, #E0BBE4, #FEC8D8, #FFB3BA)',
-                      backgroundSize: '400% 400%',
-                      animation: 'rainbow-move 2s linear infinite',
-                    }}
-                  />
-                )}
-                <div className="flex flex-col gap-1 items-center">
-                  {1 == 1 && <Button
-                    onClick={handleGenerate}
-                    disabled={isLoadingBrainstorm || !allowGenerate()}
-                    className={cn(
-                      'relative',
-                      isLoadingBrainstorm && 'm-0.5'
-                    )}
-                  >
-                    {isLoadingBrainstorm ? (
-                      <Loader2Icon className="w-3 h-3 animate-spin" />
-                    ) : (
-                      <SparklesIcon className="w-4 h-4" />
-                    )}
-                    Generate FB Campaigns
-                  </Button>}
-                  <span className="text-xs text-muted-foreground">
-                    Estimate time 30-90 seconds
-                  </span>
-                </div>
-              </div>
 
               {/* Chat Box  */}
               {false && chats.length > 0 && (
