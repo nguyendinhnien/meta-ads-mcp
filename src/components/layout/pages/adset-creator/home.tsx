@@ -1209,6 +1209,7 @@ function MainComponent() {
             ...(adset.bid_strategy && { bid_strategy: "LOWEST_COST_WITHOUT_CAP" }),
             ...(adset.targeting && { targeting: adset.targeting }),
             ...(adset.saved_audience && { saved_audience: adset.saved_audience }),
+            ...(adset.optimization_goal && { optimization_goal: adset.optimization_goal }),
 
             ads: adset.adGroups.filter((adGroup: any) => adGroup.status == "ACTIVE").flatMap((adGroup: any) =>
               adGroup.assets.map((assetCode: string) => {
@@ -1573,6 +1574,7 @@ function MainComponent() {
             status: "ACTIVE",
             adGroups: [],
             saved_audience: savedAudience,
+            optimization_goal: data?.adsetConfig?.optimizationGoal
             // ads: [],
           };
 

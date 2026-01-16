@@ -582,6 +582,17 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
                       <span>Session</span>
                     </Link>
                   </SidebarMenuSubButton>
+                  <SidebarMenuSubButton
+                    asChild
+                    isActive={pathname.startsWith("/machine/automation")}
+                  >
+                    <Link
+                      href={`/machine/automation?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Automation</span>
+                    </Link>
+                  </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
               </SidebarMenuSub>
             </CollapsibleContent>

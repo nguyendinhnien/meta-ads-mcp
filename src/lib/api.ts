@@ -2744,6 +2744,7 @@ export async function doAIMachineGenerateApi({
   options,
   ratio,
   expanded = false,
+  gameId,
 }: {
   action: string;
   workspaceCode: string;
@@ -2755,6 +2756,7 @@ export async function doAIMachineGenerateApi({
   ratio?: string;
   options?: any;
   expanded?: boolean;
+  gameId?: string;
 }) {
   const url = generateBaseApiUrl() + "/v1/machine/generate";
   const fields = {
@@ -2768,6 +2770,7 @@ export async function doAIMachineGenerateApi({
     options,
     ratio,
     expanded,
+    game_id: gameId,
   };
 
   try {
@@ -2901,6 +2904,99 @@ export async function doAIMachineGenerateBrainstormApi({
     custom_prompt: customPrompt,
     options,
     images,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("doSyncCampaignApi Error:", error);
+    throw error;
+  }
+}
+export async function doAIMachineGenerateIdeaApi({
+  customPrompt,
+  images,
+  options,
+}: {
+  customPrompt: string;
+  images: string[];
+  options: any;
+}) {
+  const url = generateBaseApiUrl() + "/v1/machine/generate-idea";
+  const fields = {
+    custom_prompt: customPrompt,
+    options,
+    images,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("doSyncCampaignApi Error:", error);
+    throw error;
+  }
+}
+export async function doAIMachineGenerateFBCampaignApi({
+  workspaceCode,
+  adAccountId,
+  templateName,
+  country,
+  gameId,
+  appCode,
+  pageCode,
+  dailyBudget,
+  assetCodes,
+  creatorMode,
+  introduction,
+  savedAudiences,
+  totalCampaigns,
+  options,
+}: {
+  workspaceCode: string;
+  adAccountId: string;
+  templateName: string;
+  country: string;
+  gameId: string;
+  appCode: string;
+  pageCode: string;
+  dailyBudget: number;
+  assetCodes: string[];
+  creatorMode: string;
+  introduction: string;
+  savedAudiences: any[];
+  totalCampaigns: number;
+  options: any;
+}) {
+  const url = generateBaseApiUrl() + "/v1/machine/generate-fb-campaigns";
+  const fields = {
+    ad_id: adAccountId,
+    workspace_code: workspaceCode,
+    template_name: templateName,
+    country,
+    game_id: gameId,
+    app_code: appCode,
+    page_code: pageCode,
+    daily_budget: dailyBudget,
+    asset_codes: assetCodes,
+    creator_mode: creatorMode,
+    saved_audiences: savedAudiences,
+    total_campaigns: totalCampaigns,
+    introduction,
+    options,
   };
 
   try {
@@ -3102,6 +3198,92 @@ export async function exportQueueApi() {
     return { result: "success" };
   } catch (error) {
     console.error("exportQueueApi Error:", error);
+    throw error;
+  }
+}
+
+export async function getListGamesByIdApi({
+  page,
+  search,
+  from,
+  to,
+  limit,
+}: {
+  page?: number;
+  search?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+}) {
+  const url = generateBaseApiUrl() + `/v1/games/`;
+
+  const fields = {
+    page,
+    search,
+    from,
+    to,
+    limit,
+    order_by: "name",
+    order_type: "asc",
+  };
+
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListGamesByIdApi Error:", error);
+    throw error;
+  }
+}
+
+export async function updateGameApi({ game }: { game: any }) {
+  const url = generateBaseApiUrl() + `/v1/games/${game.appNameID}`;
+  const fields = {
+    ...game,
+  };
+
+  try {
+    const response = await axiosInstance.put(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("updateGameApi Error:", error);
+    throw error;
+  }
+}
+
+export async function getGameApi({ game_id }: { game_id: string }) {
+  const url = generateBaseApiUrl() + `/v1/games/${game_id}`;
+
+  const fields = {};
+  const query = qs.stringify(fields);
+
+  try {
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = response.data;
+
+    return data;
+  } catch (error) {
+    console.error("getListSessionsByIdApi Error:", error);
     throw error;
   }
 }

@@ -1,4 +1,8 @@
 "use client";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { FilterXIcon } from "lucide-react";
+
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -7,50 +11,35 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { SidebarTrigger } from "@/components/ui/sidebar";
-import { Separator } from "@/components/ui/separator";
-import { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { FilterXIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 
-export const Header = () => {
-
+export const Header = memo(() => {
   const params = useSearchParams();
-  /* const [params, setParams] = useState(new URLSearchParams(searchParams));
-  // Sync state with URL on external changes (e.g., browser back button)
-  useEffect(() => {
-    setParams(new URLSearchParams(searchParams));
-  }, [searchParams]); */
+  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   const status = params.get("status") ?? "all";
   const search = params.get("search") ?? "";
   const id = params.get("id") ?? "";
   const [searchVal, setSearchVal] = useState<string>(search);
 
-  const [searchTimeout, setSearchTimeout] = useState<NodeJS.Timeout>();
+  // Sync search value with URL params
+  useEffect(() => {
+    setSearchVal(search);
+  }, [search]);
 
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current);
+      }
+    };
+  }, []);
 
-  const handleChangeStatus = (status: string) => {
-    // change state address bar
-    const url = new URL(window.location.href);
-    url.searchParams.set("page", "1");
-    url.searchParams.set("status", status);
-    url.searchParams.delete("id");
-
-    window.history.pushState({}, "", url.toString());
-  };
-
-  const handleClearSearch = () => {
-    // change state address bar
+  const handleClearSearch = useCallback(() => {
     const url = new URL(window.location.href);
     url.searchParams.delete("page");
     url.searchParams.delete("search");
@@ -59,47 +48,43 @@ export const Header = () => {
     window.history.pushState({}, "", url.toString());
 
     setSearchVal("");
-  };
+  }, []);
 
-  const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
-
+  const handleSearch = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
 
     // Clear any existing timeout
-    if (searchTimeout) {
-      clearTimeout(searchTimeout);
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
     }
 
-    setSearchVal(e.target.value);
-    // Set new timeout
-    const timeout = setTimeout(() => {
+    setSearchVal(value);
 
+    // Set new timeout for debounced search
+    searchTimeoutRef.current = setTimeout(() => {
       const url = new URL(window.location.href);
       url.searchParams.set("page", "1");
-      url.searchParams.set("search", e.target.value);
+
+      if (value) {
+        url.searchParams.set("search", value);
+      } else {
+        url.searchParams.delete("search");
+      }
+
       window.history.pushState({}, "", url.toString());
     }, 500);
+  }, []);
 
-    setSearchTimeout(timeout);
-
-  };
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    // skip enter key
+  const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      return;
     }
-  };
+  }, []);
 
-  const haveFilters = () => {
-    return (
-      searchVal ||
-      status !== "all" ||
-      id != ""
-    );
-  };
+  const hasFilters = searchVal || status !== "all" || id !== "";
 
   return (
-    <header className="items-centerX mt-2 flex shrink-0 flex-col items-start gap-2">
+    <header className="mt-2 flex shrink-0 flex-col items-start gap-2">
       <div className="w-full px-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -107,10 +92,10 @@ export const Header = () => {
             <Separator orientation="vertical" className="mr-2 h-4" />
             <Breadcrumb>
               <BreadcrumbList>
-                <BreadcrumbItem className="hiddenX md:blockX">
+                <BreadcrumbItem className="hidden md:block">
                   <BreadcrumbLink href="#">Machine</BreadcrumbLink>
                 </BreadcrumbItem>
-                <BreadcrumbSeparator className="hiddenX md:blockX" />
+                <BreadcrumbSeparator className="hidden md:block" />
                 <BreadcrumbItem>
                   <BreadcrumbPage>Session</BreadcrumbPage>
                 </BreadcrumbItem>
@@ -120,29 +105,30 @@ export const Header = () => {
         </div>
       </div>
       <div className="mb-4 flex items-center gap-2 px-4">
-        <div>Filter:</div>
+        <span className="text-sm text-muted-foreground">Filter:</span>
         <Input
           id="search"
-          onChange={handleSearch}
-          onKeyDown={handleKeyDown}
           type="text"
           value={searchVal}
+          onChange={handleSearch}
+          onKeyDown={handleKeyDown}
           placeholder="By name"
           autoComplete="on"
+          className="max-w-xs"
         />
-        {/* <Select value={status} onValueChange={handleChangeStatus}>
-          <SelectTrigger className="w-[250px]">
-            <SelectValue placeholder="all" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All</SelectItem>
-            <SelectItem value="pending">Pending</SelectItem>
-            <SelectItem value="done">Done</SelectItem>
-            <SelectItem value="failed">Failed</SelectItem>
-          </SelectContent>
-        </Select> */}
-        {haveFilters() && <Button variant={"ghost"} size={"icon"} onClick={handleClearSearch}  ><FilterXIcon /></Button>}
+        {hasFilters && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleClearSearch}
+            aria-label="Clear filters"
+          >
+            <FilterXIcon className="h-4 w-4" />
+          </Button>
+        )}
       </div>
     </header>
   );
-};
+});
+
+Header.displayName = "Header";
