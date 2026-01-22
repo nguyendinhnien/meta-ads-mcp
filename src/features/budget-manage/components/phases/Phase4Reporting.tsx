@@ -5,8 +5,8 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { DownloadIcon, FileSpreadsheetIcon, FileTextIcon, TrendingDownIcon, TrendingUpIcon } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { AlertCircleIcon, DownloadIcon, FileSpreadsheetIcon, FileTextIcon, Loader2Icon, TrendingDownIcon, TrendingUpIcon } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Area,
   AreaChart,
@@ -18,28 +18,57 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import {
-  MOCK_APP_NAMES_DATA,
-  MOCK_DASHBOARD_KPIS,
-  MOCK_MONTHLY_TREND_DATA,
-  MOCK_UNIVERSAL_APP_NAMES_DATA,
-} from "../../budget-manage-constants";
+import type {
+  AppNamesData,
+  DashboardKPIs,
+  MonthlyTrendData,
+  UniversalAppNamesData,
+} from "../../budget-manage-types";
 import {
   calculateGrossProfit,
   calculatePerformanceTotals,
   getCalculatedPerformanceData,
 } from "../../budget-manage-utils";
+import { useApiBudgetManage } from "../../hooks/use-api-budget-manage";
 import { exportToExcel } from "../../utils/exportUtils";
 import { FilterBar } from "../filters/FilterBar";
-
-// Use imported data from constants
-const monthlyTrendData = MOCK_MONTHLY_TREND_DATA;
-const dashboardKPIs = MOCK_DASHBOARD_KPIS;
-const universalAppNamesData = MOCK_UNIVERSAL_APP_NAMES_DATA;
-const appNamesData = MOCK_APP_NAMES_DATA;
+import { PhaseSkeleton } from "../shared/PhaseSkeleton";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export const Phase4Reporting = () => {
+  const {
+    getMonthlyTrendData,
+    getDashboardKPIs,
+    getUniversalAppNamesData,
+    getAppNamesData,
+    isLoading,
+    isError
+  } = useApiBudgetManage();
+
   const [showByAppNames, setShowByAppNames] = useState(false);
+  const [monthlyTrendData, setMonthlyTrendData] = useState<MonthlyTrendData[]>([]);
+  const [dashboardKPIs, setDashboardKPIs] = useState<DashboardKPIs | null>(null);
+  const [universalAppNamesData, setUniversalAppNamesData] = useState<UniversalAppNamesData[]>([]);
+  const [appNamesData, setAppNamesData] = useState<AppNamesData[]>([]);
+
+  // Fetch all data in parallel on mount
+  useEffect(() => {
+    const fetchAllData = async () => {
+      const [trendResult, kpisResult, universalResult, appsResult] = await Promise.all([
+        getMonthlyTrendData(),
+        getDashboardKPIs(),
+        getUniversalAppNamesData(),
+        getAppNamesData()
+      ]);
+
+      if (trendResult.data) setMonthlyTrendData(trendResult.data);
+      if (kpisResult.data) setDashboardKPIs(kpisResult.data);
+      if (universalResult.data) setUniversalAppNamesData(universalResult.data);
+      if (appsResult.data) setAppNamesData(appsResult.data);
+    };
+
+    fetchAllData();
+  }, [getMonthlyTrendData, getDashboardKPIs, getUniversalAppNamesData, getAppNamesData]);
 
   // Memoized data selection based on view toggle
   const displayData = useMemo(
@@ -61,6 +90,19 @@ export const Phase4Reporting = () => {
 
   // Memoized achievement calculations
   const kpiCalculations = useMemo(() => {
+    if (!dashboardKPIs) {
+      return {
+        actualVsForecastRevenue: 0,
+        actualVsForecastMkt: 0,
+        actualGrossProfit: 0,
+        actualVsForecastGrossProfit: 0,
+        ytdRevenueAchievement: 0,
+        ytdMktAchievement: 0,
+        ytdActualGrossProfit: 0,
+        ytdGrossProfitAchievement: 0,
+      };
+    }
+
     const actualVsForecastRevenue =
       ((dashboardKPIs.actualRevenue - dashboardKPIs.forecastedRevenue) /
         dashboardKPIs.forecastedRevenue) *
@@ -105,7 +147,7 @@ export const Phase4Reporting = () => {
       ytdActualGrossProfit,
       ytdGrossProfitAchievement,
     };
-  }, []);
+  }, [dashboardKPIs]);
 
   // Destructure for cleaner template usage
   const {
@@ -173,6 +215,35 @@ export const Phase4Reporting = () => {
     });
     //exportToPDF(columns, rows, 'Phase4_Summary_Report', 'Marketing Budget Summary Report');
   }, [displayData]);
+
+  // Loading state
+  if (isLoading && (!dashboardKPIs || monthlyTrendData.length === 0)) {
+    return <PhaseSkeleton />;
+  }
+
+  // Error state
+  if (isError) {
+    return (
+      <Alert variant="destructive">
+        <AlertCircleIcon className="h-4 w-4" />
+        <AlertDescription>
+          Failed to load reporting data. Please try again later.
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  // No data state
+  if (!dashboardKPIs) {
+    return (
+      <Alert>
+        <AlertCircleIcon className="h-4 w-4" />
+        <AlertDescription>
+          No dashboard data available for the selected period.
+        </AlertDescription>
+      </Alert>
+    );
+  }
 
   return (
     <div className="space-y-6">

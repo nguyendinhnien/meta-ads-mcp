@@ -5,26 +5,42 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { AlertTriangleIcon, CheckCircle2Icon, ClockIcon, DownloadIcon, FileSpreadsheetIcon, FileTextIcon, InfoIcon, LayersIcon } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { AlertCircleIcon, AlertTriangleIcon, CheckCircle2Icon, ClockIcon, DownloadIcon, FileSpreadsheetIcon, FileTextIcon, InfoIcon, LayersIcon, Loader2Icon } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   APPROVAL_VERSIONS,
-  MOCK_TRACKING_DATA,
 } from "../../budget-manage-constants";
+import type { TrackingData } from "../../budget-manage-types";
 import {
   calculateTrackingTotalCalc,
   calculateTrackingTotals,
   getDaysInMonth,
   getRunRate,
 } from "../../budget-manage-utils";
+import { useBudgetManage } from "../../contexts/BudgetManageContext";
+import { useApiBudgetManage } from "../../hooks/use-api-budget-manage";
 import { exportToExcel } from "../../utils/exportUtils";
 import { FilterBar } from "../filters/FilterBar";
-
-// Use imported data from constants
-const trackingData = MOCK_TRACKING_DATA;
+import { PhaseSkeleton } from "../shared/PhaseSkeleton";
 
 export const Phase3Tracking = () => {
+  const { filters } = useBudgetManage();
+  const { getTrackingData, isLoading, isError } = useApiBudgetManage();
+
   const [selectedVersion, setSelectedVersion] = useState("v1");
+  const [trackingData, setTrackingData] = useState<TrackingData[]>([]);
+
+  // Fetch tracking data when filters change
+  useEffect(() => {
+    const fetchData = async () => {
+      const result = await getTrackingData(filters);
+      if (result.data) {
+        setTrackingData(result.data);
+      }
+    };
+
+    fetchData();
+  }, [filters, getTrackingData]);
 
   // Memoized calculations (performance optimization)
   const daysInMonth = useMemo(() => getDaysInMonth(), []);
@@ -99,8 +115,33 @@ export const Phase3Tracking = () => {
     //exportToPDF(columns, rows, 'Phase3_Budget_Tracking', 'Budget & Performance Tracking Report');
   }, []);
 
+  // Loading state
+  if (isLoading && trackingData.length === 0) {
+    return <PhaseSkeleton />;
+  }
+
+  // Error state
+  if (isError) {
+    return (
+      <Alert variant="destructive">
+        <AlertCircleIcon className="h-4 w-4" />
+        <AlertDescription>
+          Failed to load tracking data. Please try again later.
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
   return (
     <div className="space-y-6">
+      {/* Loading indicator for refetch */}
+      {isLoading && trackingData.length > 0 && (
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2Icon className="h-3 w-3 animate-spin" />
+          <span>Refreshing data...</span>
+        </div>
+      )}
+
       <FilterBar />
 
       {/* Version Layer Filter */}

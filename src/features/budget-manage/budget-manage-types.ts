@@ -168,3 +168,65 @@ export interface ApprovalVersion {
   value: string;
   label: string;
 }
+
+// API Response wrapper
+export interface ApiBudgetManageResponse<T> {
+  data?: T;
+  error?: string;
+  message?: string;
+}
+
+// Previous month data for Phase 1
+export interface PreviousMonthData {
+  revenue: number;
+  mktSpending: number;
+  installs: number;
+  cpi: number;
+  mktGrossRev: number;
+}
+
+// Current performance data for Phase 2
+export interface CurrentPerformanceData {
+  appName: string;
+  channel: string;
+  platform: string;
+  initialGrossRevenue: number;
+  initialMarketingCost: number;
+  initialMktGross: number;
+  initialInstalls: number;
+  initialCPI: number;
+  actualGrossRevenue: number;
+  actualMarketingCost: number;
+  actualMktGross: number;
+  actualInstalls: number;
+  actualCPI: number;
+  status: "approved" | "pending";
+  hasRevision: boolean;
+  revisedMarketingCost: number;
+  revisedForecast: number;
+  revisionStatus: RevisionStatus;
+  submittedBy: string;
+  submittedAt: string;
+}
+
+// Filter options response
+export interface FilterOptions {
+  months: string[];
+  appNames: string[];
+  channels: string[];
+  platforms: string[];
+}
+
+// Pending approval item
+export interface PendingApprovalItem {
+  id: string;
+  appName: string;
+  channel: string;
+  platform: string;
+  marketingCost: number;
+  forecastedRevenue: number;
+  installs: number;
+  submittedBy: string;
+  submittedAt: string;
+  status: "pending_finance" | "pending_ceo";
+}

@@ -1,5 +1,5 @@
-import { useState, useMemo, useCallback } from "react";
-import { SendIcon, TrendingUpIcon, PercentIcon, CalculatorIcon, EyeIcon } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { SendIcon, TrendingUpIcon, PercentIcon, CalculatorIcon, EyeIcon, AlertCircleIcon, Loader2Icon } from "lucide-react";
 import { FilterBar } from "../filters/FilterBar";
 import { KPICard } from "../shared/KPICard";
 import { Button } from "@/components/ui/button";
@@ -8,21 +8,23 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { toast } from "sonner";
-import { useRole } from "../../contexts/BudgetManageContext";
+import { useBudgetManage, useRole } from "../../contexts/BudgetManageContext";
 import { PendingApprovalsList } from "../shared/PendingApprovalsList";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-
-// Previous month data for comparison
-const previousMonthData = {
-  revenue: 125000,
-  mktSpending: 42000,
-  installs: 35000,
-  cpi: 1.20,
-  mktGrossRev: 33.6,
-};
+import { useApiBudgetManage } from "../../hooks/use-api-budget-manage";
+import type { PreviousMonthData, PendingApprovalItem } from "../../budget-manage-types";
+import { PhaseSkeleton } from "../shared/PhaseSkeleton";
 
 export const Phase1InitialApproval = () => {
   const { role } = useRole();
+  const { filters } = useBudgetManage();
+  const {
+    getPreviousMonthData,
+    getPendingApprovals,
+    submitBudgetRequest,
+    isLoading,
+    isError
+  } = useApiBudgetManage();
   const [formData, setFormData] = useState({
     marketingCost: "",
     forecastedRevenue: "",
@@ -30,15 +32,89 @@ export const Phase1InitialApproval = () => {
     rationales: "",
   });
 
+  const [previousMonthData, setPreviousMonthData] = useState<PreviousMonthData | null>(null);
+  const [pendingApprovals, setPendingApprovals] = useState<PendingApprovalItem[]>([]);
+
+  // Fetch data on mount and when filters change
+  useEffect(() => {
+    const fetchData = async () => {
+      const [prevMonthResult, approvalsResult] = await Promise.all([
+        getPreviousMonthData(filters),
+        role !== 'requester' ? getPendingApprovals(role) : Promise.resolve({ data: [] })
+      ]);
+
+      if (prevMonthResult.data) {
+        setPreviousMonthData(prevMonthResult.data);
+      }
+      if (approvalsResult.data) {
+        setPendingApprovals(approvalsResult.data);
+      }
+    };
+
+    fetchData();
+  }, [filters, role, getPreviousMonthData, getPendingApprovals]);
+
   const calculatedCPI = formData.marketingCost && formData.installs
     ? (parseFloat(formData.marketingCost) / parseFloat(formData.installs)).toFixed(2)
     : "0.00";
 
-  const handleSubmit = useCallback(() => {
-    toast.success("Request Submitted", {
-      description: "Your budget request has been sent to Finance for approval. CEO has been notified.",
+  const handleSubmit = useCallback(async () => {
+    const result = await submitBudgetRequest({
+      appName: filters.appName || "",
+      channel: filters.channel || "",
+      platform: filters.platform || "",
+      expectedGrossRevenue: formData.forecastedRevenue,
+      marketingCost: formData.marketingCost,
+      installs: formData.installs,
+      justification: formData.rationales,
     });
-  }, []);
+
+    if (result.error) {
+      toast.error("Submission Failed", {
+        description: result.error,
+      });
+    } else {
+      toast.success("Request Submitted", {
+        description: "Your budget request has been sent to Finance for approval. CEO has been notified.",
+      });
+      // Reset form
+      setFormData({
+        marketingCost: "",
+        forecastedRevenue: "",
+        installs: "",
+        rationales: "",
+      });
+    }
+  }, [formData, filters, submitBudgetRequest]);
+
+  // Loading state
+  if (isLoading && !previousMonthData) {
+    return <PhaseSkeleton />;
+  }
+
+  // Error state
+  if (isError) {
+    return (
+      <Alert variant="destructive">
+        <AlertCircleIcon className="h-4 w-4" />
+        <AlertDescription>
+          Failed to load data. Please try again later.
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  // No data state
+  if (!previousMonthData) {
+    return (
+      <Alert>
+        <AlertCircleIcon className="h-4 w-4" />
+        <AlertDescription>
+          No previous month data available.
+        </AlertDescription>
+      </Alert>
+    );
+  }
 
   // Requester View
   if (role === "requester") {
@@ -147,9 +223,18 @@ export const Phase1InitialApproval = () => {
             </div>
 
             <div className="flex justify-end mt-6 pt-6 border-t">
-              <Button onClick={handleSubmit} size="lg" className="gap-2">
-                <SendIcon className="h-4 w-4" />
-                Submit Request
+              <Button onClick={handleSubmit} size="lg" className="gap-2" disabled={isLoading}>
+                {isLoading ? (
+                  <>
+                    <Loader2Icon className="h-4 w-4 animate-spin" />
+                    Submitting...
+                  </>
+                ) : (
+                  <>
+                    <SendIcon className="h-4 w-4" />
+                    Submit Request
+                  </>
+                )}
               </Button>
             </div>
           </CardContent>

@@ -1,5 +1,5 @@
-import { useState, useCallback, useMemo } from "react";
-import { SendIcon, EyeIcon, ClockIcon } from "lucide-react";
+import { useState, useCallback, useMemo, useEffect } from "react";
+import { SendIcon, EyeIcon, ClockIcon, AlertCircleIcon, Loader2Icon } from "lucide-react";
 import { FilterBar } from "../filters/FilterBar";
 import { StatusBadge } from "../shared/StatusBadge";
 import { Button } from "@/components/ui/button";
@@ -10,138 +10,36 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { useRole } from "../../contexts/BudgetManageContext";
+import { useBudgetManage, useRole } from "../../contexts/BudgetManageContext";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ApprovalActions } from "../shared/ApprovalActions";
 import { Badge } from "@/components/ui/badge";
+import { useApiBudgetManage } from "../../hooks/use-api-budget-manage";
+import type { CurrentPerformanceData } from "../../budget-manage-types";
+import { PhaseSkeleton } from "../shared/PhaseSkeleton";
 
-// Current performance data with initial approval data
-const currentPerformance = [
-  {
-    appName: "Puzzle Quest",
-    channel: "Facebook",
-    platform: "iOS",
-    // Initial Approval (from Phase 1)
-    initialGrossRevenue: 60000,
-    initialMarketingCost: 20000,
-    initialMktGross: 33.3,
-    initialInstalls: 16667,
-    initialCPI: 1.20,
-    // Actual Performance
-    actualGrossRevenue: 52000,
-    actualMarketingCost: 15000,
-    actualMktGross: 28.8,
-    actualInstalls: 13000,
-    actualCPI: 1.15,
-    status: "approved" as const,
-    // Revision data for Finance/CEO view
-    hasRevision: true,
-    revisedMarketingCost: 18000,
-    revisedForecast: 55000,
-    revisionStatus: "pending_finance" as const,
-    submittedBy: "John PM",
-    submittedAt: "2025-01-15 14:30",
-  },
-  {
-    appName: "Dragon Strike",
-    channel: "Google",
-    platform: "Android",
-    initialGrossRevenue: 45000,
-    initialMarketingCost: 15000,
-    initialMktGross: 33.3,
-    initialInstalls: 12500,
-    initialCPI: 1.20,
-    actualGrossRevenue: 28000,
-    actualMarketingCost: 12000,
-    actualMktGross: 42.9,
-    actualInstalls: 8000,
-    actualCPI: 1.50,
-    status: "pending" as const,
-    hasRevision: true,
-    revisedMarketingCost: 14000,
-    revisedForecast: 32000,
-    revisionStatus: "pending_ceo" as const,
-    submittedBy: "Sarah PM",
-    submittedAt: "2025-01-15 10:00",
-  },
-  {
-    appName: "Farm Heroes",
-    channel: "Facebook",
-    platform: "Android",
-    initialGrossRevenue: 25000,
-    initialMarketingCost: 10000,
-    initialMktGross: 40.0,
-    initialInstalls: 8333,
-    initialCPI: 1.20,
-    actualGrossRevenue: 12000,
-    actualMarketingCost: 8000,
-    actualMktGross: 66.7,
-    actualInstalls: 4000,
-    actualCPI: 2.00,
-    status: "pending" as const,
-    hasRevision: false,
-    revisedMarketingCost: 0,
-    revisedForecast: 0,
-    revisionStatus: "none" as const,
-    submittedBy: "",
-    submittedAt: "",
-  },
-  {
-    appName: "Space Wars",
-    channel: "3rd Parties",
-    platform: "iOS",
-    initialGrossRevenue: 24000,
-    initialMarketingCost: 8000,
-    initialMktGross: 33.3,
-    initialInstalls: 8000,
-    initialCPI: 1.00,
-    actualGrossRevenue: 18000,
-    actualMarketingCost: 5000,
-    actualMktGross: 27.8,
-    actualInstalls: 6000,
-    actualCPI: 0.83,
-    status: "approved" as const,
-    hasRevision: false,
-    revisedMarketingCost: 0,
-    revisedForecast: 0,
-    revisionStatus: "none" as const,
-    submittedBy: "",
-    submittedAt: "",
-  },
-];
-
-// Calculate run rate (Actual / Target * 100)
+// Helper functions
 const getRunRate = (actual: number, target: number) => {
   return (actual / target) * 100;
 };
 
-// Calculate variance (for MKT change display)
 const getVariance = (actual: number, initial: number) => {
   return ((actual - initial) / initial) * 100;
 };
 
-// Calculate totals
-const totals = {
-  initialGrossRevenue: currentPerformance.reduce((sum, d) => sum + d.initialGrossRevenue, 0),
-  initialMarketingCost: currentPerformance.reduce((sum, d) => sum + d.initialMarketingCost, 0),
-  initialInstalls: currentPerformance.reduce((sum, d) => sum + d.initialInstalls, 0),
-  actualGrossRevenue: currentPerformance.reduce((sum, d) => sum + d.actualGrossRevenue, 0),
-  actualMarketingCost: currentPerformance.reduce((sum, d) => sum + d.actualMarketingCost, 0),
-  actualInstalls: currentPerformance.reduce((sum, d) => sum + d.actualInstalls, 0),
-};
-
-const initialCPI = totals.initialMarketingCost / totals.initialInstalls;
-const actualCPI = totals.actualMarketingCost / totals.actualInstalls;
-
-const totalCalc = {
-  initialMktGross: (totals.initialMarketingCost / totals.initialGrossRevenue) * 100,
-  initialCPI: initialCPI,
-  actualMktGross: (totals.actualMarketingCost / totals.actualGrossRevenue) * 100,
-  actualCPI: actualCPI,
-};
-
 export const Phase2OfficialApproval = () => {
   const { role } = useRole();
+  const { filters } = useBudgetManage();
+  const {
+    getCurrentPerformanceData,
+    submitRevision,
+    approveRevision,
+    rejectRevision,
+    isLoading,
+    isError
+  } = useApiBudgetManage();
+
+  const [currentPerformance, setCurrentPerformance] = useState<CurrentPerformanceData[]>([]);
   const [selectedGame, setSelectedGame] = useState<string | null>(null);
   const [revisionData, setRevisionData] = useState({
     revisedBudget: "",
@@ -149,13 +47,60 @@ export const Phase2OfficialApproval = () => {
     justification: "",
   });
 
-  const handleSubmit = useCallback(() => {
-    toast.success("Revision Submitted", {
-      description: "Your budget revision has been sent to Finance → CEO for official approval.",
-    });
-    setSelectedGame(null);
-    setRevisionData({ revisedBudget: "", revisedForecast: "", justification: "" });
-  }, []);
+  // Fetch performance data when filters change
+  useEffect(() => {
+    const fetchData = async () => {
+      const result = await getCurrentPerformanceData(filters);
+      if (result.data) {
+        setCurrentPerformance(result.data);
+      }
+    };
+
+    fetchData();
+  }, [filters, getCurrentPerformanceData]);
+
+  // Calculate totals from current performance data
+  const totals = useMemo(() => ({
+    initialGrossRevenue: currentPerformance.reduce((sum, d) => sum + d.initialGrossRevenue, 0),
+    initialMarketingCost: currentPerformance.reduce((sum, d) => sum + d.initialMarketingCost, 0),
+    initialInstalls: currentPerformance.reduce((sum, d) => sum + d.initialInstalls, 0),
+    actualGrossRevenue: currentPerformance.reduce((sum, d) => sum + d.actualGrossRevenue, 0),
+    actualMarketingCost: currentPerformance.reduce((sum, d) => sum + d.actualMarketingCost, 0),
+    actualInstalls: currentPerformance.reduce((sum, d) => sum + d.actualInstalls, 0),
+  }), [currentPerformance]);
+
+  const initialCPI = totals.initialInstalls > 0 ? totals.initialMarketingCost / totals.initialInstalls : 0;
+  const actualCPI = totals.actualInstalls > 0 ? totals.actualMarketingCost / totals.actualInstalls : 0;
+
+  const totalCalc = useMemo(() => ({
+    initialMktGross: totals.initialGrossRevenue > 0 ? (totals.initialMarketingCost / totals.initialGrossRevenue) * 100 : 0,
+    initialCPI: initialCPI,
+    actualMktGross: totals.actualGrossRevenue > 0 ? (totals.actualMarketingCost / totals.actualGrossRevenue) * 100 : 0,
+    actualCPI: actualCPI,
+  }), [totals, initialCPI, actualCPI]);
+
+  const handleSubmit = useCallback(async () => {
+    if (!selectedGame) return;
+
+    const result = await submitRevision(selectedGame, revisionData);
+
+    if (result.error) {
+      toast.error("Submission Failed", {
+        description: result.error,
+      });
+    } else {
+      toast.success("Revision Submitted", {
+        description: "Your budget revision has been sent to Finance → CEO for official approval.",
+      });
+      setSelectedGame(null);
+      setRevisionData({ revisedBudget: "", revisedForecast: "", justification: "" });
+      // Refresh data
+      const refreshResult = await getCurrentPerformanceData(filters);
+      if (refreshResult.data) {
+        setCurrentPerformance(refreshResult.data);
+      }
+    }
+  }, [selectedGame, revisionData, submitRevision, getCurrentPerformanceData, filters]);
 
   // Get pending revisions for Finance/CEO
   const pendingRevisions = currentPerformance.filter(item => {
@@ -167,6 +112,23 @@ export const Phase2OfficialApproval = () => {
     }
     return false;
   });
+
+  // Loading state
+  if (isLoading && currentPerformance.length === 0) {
+    return <PhaseSkeleton />;
+  }
+
+  // Error state
+  if (isError) {
+    return (
+      <Alert variant="destructive">
+        <AlertCircleIcon className="h-4 w-4" />
+        <AlertDescription>
+          Failed to load performance data. Please try again later.
+        </AlertDescription>
+      </Alert>
+    );
+  }
 
   // Finance/CEO Approval View
   if (role === "finance" || role === "ceo") {

@@ -7,6 +7,10 @@ import type {
   DashboardKPIs,
   UniversalAppNamesData,
   AppNamesData,
+  PreviousMonthData,
+  CurrentPerformanceData,
+  PendingApprovalItem,
+  FilterOptions,
 } from "./budget-manage-types";
 
 // Phase labels for navigation
@@ -351,3 +355,119 @@ export const SUMMARY_TABLE_COLUMNS = [
   "YOY Rev",
   "YOY MKT",
 ] as const;
+
+// Phase 1 - Previous month data for comparison
+export const MOCK_PREVIOUS_MONTH_DATA: PreviousMonthData = {
+  revenue: 125000,
+  mktSpending: 42000,
+  installs: 35000,
+  cpi: 1.20,
+  mktGrossRev: 33.6,
+};
+
+// Phase 2 - Current performance data with initial approval data
+export const MOCK_CURRENT_PERFORMANCE_DATA: CurrentPerformanceData[] = [
+  {
+    appName: "Puzzle Quest",
+    channel: "Facebook",
+    platform: "iOS",
+    initialGrossRevenue: 60000,
+    initialMarketingCost: 20000,
+    initialMktGross: 33.3,
+    initialInstalls: 16667,
+    initialCPI: 1.20,
+    actualGrossRevenue: 52000,
+    actualMarketingCost: 15000,
+    actualMktGross: 28.8,
+    actualInstalls: 13000,
+    actualCPI: 1.15,
+    status: "approved",
+    hasRevision: true,
+    revisedMarketingCost: 18000,
+    revisedForecast: 55000,
+    revisionStatus: "pending_finance",
+    submittedBy: "John PM",
+    submittedAt: "2025-01-15 14:30",
+  },
+  {
+    appName: "Dragon Strike",
+    channel: "Google",
+    platform: "Android",
+    initialGrossRevenue: 45000,
+    initialMarketingCost: 15000,
+    initialMktGross: 33.3,
+    initialInstalls: 12500,
+    initialCPI: 1.20,
+    actualGrossRevenue: 28000,
+    actualMarketingCost: 12000,
+    actualMktGross: 42.9,
+    actualInstalls: 8000,
+    actualCPI: 1.50,
+    status: "pending",
+    hasRevision: true,
+    revisedMarketingCost: 14000,
+    revisedForecast: 32000,
+    revisionStatus: "pending_ceo",
+    submittedBy: "Sarah PM",
+    submittedAt: "2025-01-15 10:00",
+  },
+  {
+    appName: "Farm Heroes",
+    channel: "Facebook",
+    platform: "Android",
+    initialGrossRevenue: 25000,
+    initialMarketingCost: 10000,
+    initialMktGross: 40.0,
+    initialInstalls: 8333,
+    initialCPI: 1.20,
+    actualGrossRevenue: 12000,
+    actualMarketingCost: 8000,
+    actualMktGross: 66.7,
+    actualInstalls: 4000,
+    actualCPI: 2.00,
+    status: "pending",
+    hasRevision: false,
+    revisedMarketingCost: 0,
+    revisedForecast: 0,
+    revisionStatus: "none",
+    submittedBy: "",
+    submittedAt: "",
+  },
+  {
+    appName: "Space Wars",
+    channel: "3rd Parties",
+    platform: "iOS",
+    initialGrossRevenue: 24000,
+    initialMarketingCost: 8000,
+    initialMktGross: 33.3,
+    initialInstalls: 8000,
+    initialCPI: 1.00,
+    actualGrossRevenue: 18000,
+    actualMarketingCost: 5000,
+    actualMktGross: 27.8,
+    actualInstalls: 6000,
+    actualCPI: 0.83,
+    status: "approved",
+    hasRevision: false,
+    revisedMarketingCost: 0,
+    revisedForecast: 0,
+    revisionStatus: "none",
+    submittedBy: "",
+    submittedAt: "",
+  },
+];
+
+// Pending approval items for Phase 1
+export const MOCK_PENDING_APPROVALS_DATA: PendingApprovalItem[] = [];
+
+// Filter options for FilterBar
+export const MOCK_FILTER_OPTIONS: FilterOptions = {
+  months: [
+    "January 2025", "February 2025", "March 2025", "April 2025",
+    "May 2025", "June 2025", "July 2025", "August 2025",
+    "September 2025", "October 2025", "November 2025", "December 2025"
+  ],
+  appNames: ["Puzzle Quest", "Dragon Strike", "Farm Heroes", "Space Wars", "Racing Rivals"],
+  channels: ["Facebook", "Google", "3rd Parties"],
+  platforms: ["iOS", "Android"],
+};
