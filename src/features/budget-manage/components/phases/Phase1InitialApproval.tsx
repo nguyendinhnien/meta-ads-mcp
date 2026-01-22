@@ -1,0 +1,204 @@
+import { useState, useMemo, useCallback } from "react";
+import { SendIcon, TrendingUpIcon, PercentIcon, CalculatorIcon, EyeIcon } from "lucide-react";
+import { FilterBar } from "../filters/FilterBar";
+import { KPICard } from "../shared/KPICard";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { toast } from "sonner";
+import { useRole } from "../../contexts/BudgetManageContext";
+import { PendingApprovalsList } from "../shared/PendingApprovalsList";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+
+// Previous month data for comparison
+const previousMonthData = {
+  revenue: 125000,
+  mktSpending: 42000,
+  installs: 35000,
+  cpi: 1.20,
+  mktGrossRev: 33.6,
+};
+
+export const Phase1InitialApproval = () => {
+  const { role } = useRole();
+  const [formData, setFormData] = useState({
+    marketingCost: "",
+    forecastedRevenue: "",
+    installs: "",
+    rationales: "",
+  });
+
+  const calculatedCPI = formData.marketingCost && formData.installs
+    ? (parseFloat(formData.marketingCost) / parseFloat(formData.installs)).toFixed(2)
+    : "0.00";
+
+  const handleSubmit = useCallback(() => {
+    toast.success("Request Submitted", {
+      description: "Your budget request has been sent to Finance for approval. CEO has been notified.",
+    });
+  }, []);
+
+  // Requester View
+  if (role === "requester") {
+    return (
+      <div className="space-y-6">
+        <FilterBar />
+
+        {/* Previous Month Comparison */}
+        <div>
+          <h3 className="text-sm font-medium text-muted-foreground mb-3">Previous Month Performance (January 2025)</h3>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            <KPICard
+              title="MKT Spending"
+              value={`$${previousMonthData.mktSpending.toLocaleString()}`}
+              icon={<TrendingUpIcon className="h-5 w-5 text-primary" />}
+            />
+            <KPICard
+              title="Installs"
+              value={previousMonthData.installs.toLocaleString()}
+              variant="accent"
+              icon={<PercentIcon className="h-5 w-5 text-accent" />}
+            />
+            <KPICard
+              title="CPI"
+              value={`$${previousMonthData.cpi.toFixed(2)}`}
+              variant="success"
+              icon={<CalculatorIcon className="h-5 w-5 text-success" />}
+            />
+          </div>
+        </div>
+
+        {/* Request Form */}
+        <Card className="border shadow-sm">
+          <CardHeader className="border-b bg-muted/30">
+            <CardTitle className="text-lg">Budget Request Form</CardTitle>
+            <CardDescription>
+              Submit your marketing budget request for next month (February 2025)
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="pt-6">
+            <div className="grid md:grid-cols-2 gap-6">
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="marketingCost">Marketing Cost</Label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
+                    <Input
+                      id="marketingCost"
+                      type="number"
+                      placeholder="Enter amount"
+                      className="pl-7"
+                      value={formData.marketingCost}
+                      onChange={(e) => setFormData({ ...formData, marketingCost: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+
+                <div className="space-y-2">
+                  <Label htmlFor="installs">Installs</Label>
+                  <Input
+                    id="installs"
+                    type="number"
+                    placeholder="Enter number of installs"
+                    value={formData.installs}
+                    onChange={(e) => setFormData({ ...formData, installs: e.target.value })}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="rationales">Rationales</Label>
+                  <Textarea
+                    id="rationales"
+                    placeholder="Explain the reasoning behind your budget request..."
+                    rows={4}
+                    value={formData.rationales}
+                    onChange={(e) => setFormData({ ...formData, rationales: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="bg-muted/50 rounded-lg p-4 space-y-4">
+                  <h4 className="font-medium text-sm text-foreground">Calculated Metrics</h4>
+
+                  <div className="bg-card rounded-lg p-4 border">
+                    <p className="text-xs text-muted-foreground mb-1">CPI (Auto-calculated)</p>
+                    <p className="text-2xl font-bold text-accent">${calculatedCPI}</p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      vs ${previousMonthData.cpi.toFixed(2)} last month
+                    </p>
+                  </div>
+                </div>
+
+                <div className="bg-secondary/50 rounded-lg p-4 border border-dashed">
+                  <h4 className="font-medium text-sm mb-2">Submission Workflow</h4>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <span className="bg-primary text-primary-foreground px-2 py-1 rounded">You</span>
+                    <span>→</span>
+                    <span className="bg-warning/20 text-warning-foreground px-2 py-1 rounded">Finance</span>
+                    <span>→</span>
+                    <span className="bg-muted text-muted-foreground px-2 py-1 rounded">CEO (Notified)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end mt-6 pt-6 border-t">
+              <Button onClick={handleSubmit} size="lg" className="gap-2">
+                <SendIcon className="h-4 w-4" />
+                Submit Request
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // Finance/CEO Approval View
+  return (
+    <div className="space-y-6">
+      <FilterBar />
+
+      <Alert className="bg-blue-50 border-blue-200">
+        <EyeIcon className="h-4 w-4 text-blue-600" />
+        <AlertDescription className="text-blue-800">
+          <strong>{role === "finance" ? "Finance" : "CEO"} View:</strong> Review and approve initial budget requests from PMs.
+          {role === "ceo" && " You can also see requests pending Finance approval."}
+        </AlertDescription>
+      </Alert>
+
+      {/* Summary KPIs */}
+      <div>
+        <h3 className="text-sm font-medium text-muted-foreground mb-3">Previous Month Performance (Reference)</h3>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <KPICard
+            title="MKT Spending"
+            value={`$${previousMonthData.mktSpending.toLocaleString()}`}
+            icon={<TrendingUpIcon className="h-5 w-5 text-primary" />}
+          />
+          <KPICard
+            title="Installs"
+            value={previousMonthData.installs.toLocaleString()}
+            variant="accent"
+            icon={<PercentIcon className="h-5 w-5 text-accent" />}
+          />
+          <KPICard
+            title="CPI"
+            value={`$${previousMonthData.cpi.toFixed(2)}`}
+            variant="success"
+            icon={<CalculatorIcon className="h-5 w-5 text-success" />}
+          />
+        </div>
+      </div>
+
+      {/* Pending Approvals List */}
+      <PendingApprovalsList />
+    </div>
+  );
+};
+
+export default Phase1InitialApproval;
