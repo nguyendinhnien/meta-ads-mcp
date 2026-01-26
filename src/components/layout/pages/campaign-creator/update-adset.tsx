@@ -331,15 +331,15 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
             </div>
           </div>
 
-          <div className="grid grid-cols-4 items-start gap-2">
+          {/* <div className="grid grid-cols-4 items-start gap-2">
             <Label htmlFor="optimization_goal" className="text-right mt-3">
               Performance goal
             </Label>
             <Tabs defaultValue={"APP_INSTALLS"} onValueChange={(value) => setOptimizationGoal(value)} className="col-span-3 w-full">
               <TabsList className="">
-                <TabsTrigger value="APP_INSTALLS">MAI</TabsTrigger>
-                <TabsTrigger value="OFFSITE_CONVERSIONS">AEO</TabsTrigger>
-                <TabsTrigger value="VALUE">VO</TabsTrigger>
+                <TabsTrigger disabled value="APP_INSTALLS">MAI</TabsTrigger>
+                <TabsTrigger disabled value="OFFSITE_CONVERSIONS">AEO</TabsTrigger>
+                <TabsTrigger disabled value="VALUE">VO</TabsTrigger>
               </TabsList>
               <TabsContent value="APP_INSTALLS" className="text-sm">
                 Mobile App Installs
@@ -347,7 +347,7 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
               <TabsContent value="OFFSITE_CONVERSIONS" className="text-sm">App Event Optimization</TabsContent>
               <TabsContent value="VALUE" className="text-sm">Value Optimization</TabsContent>
             </Tabs>
-          </div>
+          </div> */}
           <div className="grid grid-cols-4 items-center gap-4">
             <Label
               htmlFor="budgets"

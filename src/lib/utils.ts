@@ -911,6 +911,36 @@ export async function collectLog({
   } finally {
   }
 }
+export async function collectErrorLog({
+  title = "",
+  message = "",
+  extra_1 = "",
+  extra_2 = "",
+  extra_3 = "",
+  extra_4 = "",
+  extra_5 = "",
+}) {
+  let url = generateBaseApiUrl() + "/v1/error";
+
+  const fields = {
+    title,
+    message,
+    extra_1,
+    extra_2,
+    extra_3,
+    extra_4,
+    extra_5,
+  };
+
+  try {
+    const response = await axiosInstance.post(url, fields, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+  } catch (error) {
+  }
+}
 
 function replaceParam(key: string, sourceURL: string, strReplace: string): string {
   let rtn = sourceURL.split("?")[0],
@@ -1897,3 +1927,4 @@ export const imageUrlToBase64 = (url: string): Promise<string> => {
     }
   });
 };
+
