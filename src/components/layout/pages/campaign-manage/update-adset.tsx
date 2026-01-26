@@ -9,6 +9,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,7 +38,7 @@ export const ButtonUpdateAdset = ({
 
   const handleUpdate = () => {
     const viewAdset = updateViewAdset();
-
+    console.log(viewAdset);
     handleData(viewAdset);
     setOpenDialogEdit(false);
   };
@@ -45,7 +47,8 @@ export const ButtonUpdateAdset = ({
     const dataUpdate = {
       name,
       deep_link: deepLink,
-      ...(budgetType == "adset" ? { daily_budget: viewAdset.daily_budget } : {}),
+      optimization_goal: viewAdset.optimization_goal,
+      ...(budgetType === "adset" ? { daily_budget: viewAdset.daily_budget } : {}),
     };
     setViewAdset(dataUpdate);
 
@@ -70,13 +73,13 @@ export const ButtonUpdateAdset = ({
         }}
       >
         <DialogHeader>
-          <DialogTitle>Adset Settings</DialogTitle>
+          <DialogTitle>Adset</DialogTitle>
           <DialogDescription>
             {/* Make changes to your adset here. Click save when you're done. */}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4">
-          <div className="grid grid-cols-3 items-center gap-4">
+          <div className="grid grid-cols-3 items-center gap-2">
             <Label htmlFor="adset_name" className="text-right">
               Adset Name
             </Label>
@@ -87,8 +90,33 @@ export const ButtonUpdateAdset = ({
               onChange={(e) => setName(e.target.value)}
             />
           </div>
+          {/* <div className="grid grid-cols-3 items-center gap-2">
+            <Label htmlFor="optimization_goal" className="text-right">
+              Performance goal
+            </Label>
+            {!viewAdset.id ? (
+              <Tabs defaultValue={viewAdset.optimization_goal ?? "APP_INSTALLS"} onValueChange={(value) => setViewAdset({ ...viewAdset, optimization_goal: value })} className="col-span-2 w-full">
+                <TabsList className="">
+                  <TabsTrigger disabled value="APP_INSTALLS">MAI</TabsTrigger>
+                  <TabsTrigger disabled value="OFFSITE_CONVERSIONS">AEO</TabsTrigger>
+                  <TabsTrigger disabled value="VALUE">VO</TabsTrigger>
+                </TabsList>
+                <TabsContent value="APP_INSTALLS" className="text-sm">
+                  Mobile App Installs
+                </TabsContent>
+                <TabsContent value="OFFSITE_CONVERSIONS" className="text-sm">App Event Optimization</TabsContent>
+                <TabsContent value="VALUE" className="text-sm">Value Optimization</TabsContent>
+              </Tabs>) : (
+              <Input
+                id="optimization_goal"
+                defaultValue={viewAdset.optimization_goal}
+                className="col-span-2"
+                disabled
+              />
+            )}
+          </div> */}
           {action != "edit" && (
-            <div className="grid grid-cols-3 items-center gap-4">
+            <div className="grid grid-cols-3 items-center gap-2">
               <Label htmlFor="deepLink" className="text-right">
                 Deep link
               </Label>
@@ -100,8 +128,8 @@ export const ButtonUpdateAdset = ({
               />
             </div>
           )}
-          {budgetType == "adset" && (
-            <div className="grid grid-cols-3 items-center gap-4">
+          {budgetType === "adset" && (
+            <div className="grid grid-cols-3 items-center gap-2">
               <Label htmlFor="daily_budget" className="text-right">
                 Daily Budget ($){" "}
               </Label>

@@ -705,22 +705,29 @@ function MainComponent() {
   const handleShowEditGroupAd = (index: number) => {
 
     setOpenEditGroupAd(true);
+
     setGroupAdIndex(index);
+    setDefaultAssetsSelected(dataConfig?.adGroupConfig?.groups[index]?.dataAssets ?? []);
     setGroupAd(dataConfig?.adGroupConfig?.groups[index]);
 
   }
-  const handleEditGroupAd = (updatedGroupAd: any) => {
+  const handleEditGroupAd = (updatedGroupAd: any, applyAll: boolean = false) => {
     if (!dataConfig) return;
 
     const prevGroups = dataConfig.adGroupConfig?.groups ?? [];
+
+    const { name, ...otherProps } = updatedGroupAd;
+
+    const groups = prevGroups.map((group: any, idx: number) => {
+      if (idx === groupAdIndex) return { ...group, ...otherProps, name };
+      return applyAll ? { ...group, ...otherProps } : group;
+    });
 
     const newData = {
       ...dataConfig,
       adGroupConfig: {
         ...dataConfig.adGroupConfig,
-        groups: prevGroups.map((group: any, idx: number) =>
-          idx === groupAdIndex ? updatedGroupAd : group
-        ),
+        groups,
       },
     };
     newData.campaigns = generateCampaigns(restructureMode, newData) ?? [];
@@ -941,7 +948,7 @@ function MainComponent() {
 
     const campaignDefault = {
       name: "",
-      objective: "OUTCOME_APP_PROMOTION",
+      objective: "OUTCOME_APP_PROMOTION", // https://developers.facebook.com/docs/marketing-api/reference/ad-campaign-group#odax-mapping
       status: "ACTIVE",
       special_ad_categories: [],
       is_skadnetwork_attribution: storeAppInfo?.platform === "iOS",
@@ -970,11 +977,11 @@ function MainComponent() {
             ...(adset.bid_strategy && { bid_strategy: "LOWEST_COST_WITHOUT_CAP" }),
             ...(adset.targeting && { targeting: adset.targeting }),
             ...(adset.saved_audience && { saved_audience: adset.saved_audience }),
+            ...(adset.optimization_goal && { optimization_goal: adset.optimization_goal }),
 
             ads: adset.adGroups.filter((adGroup: any) => adGroup.status == "ACTIVE").flatMap((adGroup: any) =>
               adGroup.assets.map((assetCode: string) => {
                 const asset = adGroup?.dataAssets?.find((asset: any) => asset.assetCode == assetCode);
-                console.log("adGroup", adGroup);
                 return {
                   zps_action: "create_ad",
                   name: asset.assetName,
@@ -1120,6 +1127,7 @@ function MainComponent() {
           status: "ACTIVE",
           adGroups: [],
           saved_audience: savedAudience,
+          optimization_goal: data?.adsetConfig?.optimizationGoal
         };
 
         if (data?.adsetConfig?.budgets?.length > 0) {
@@ -1457,6 +1465,7 @@ function MainComponent() {
             status: "ACTIVE",
             adGroups: [],
             saved_audience: savedAudience,
+            optimization_goal: data?.adsetConfig?.optimizationGoal,
             // ads: [],
           };
 
@@ -2270,6 +2279,8 @@ function MainComponent() {
           groupAd={groupAd}
           handleEditGroupAd={handleEditGroupAd}
           advantageCreatives={keys?.advantageCreatives}
+          defaultAssetsSelected={defaultAssetsSelected}
+          workspaceCode={workspaceCode}
         />
       )}
       {campaignIndex > -1 && (

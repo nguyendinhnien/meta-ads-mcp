@@ -22,6 +22,49 @@ This comprehensive guide outlines best practices, conventions, and standards for
 - **Data Sanitization**: DOMPurify
 - **Testing**: Jest + React Testing Library
 - **Code Quality**: Ultracite + TypeScript strict mode
+- **AI SKILL**: use "Vercel React Best Practices" skill for performance optimization
+
+## Code Optimization Standards
+
+### Mandatory Performance Optimization Protocol
+
+**CRITICAL**: When asked to optimize, review, refactor, or improve performance of any React/Next.js component or file, you MUST:
+
+1. **Always read and apply** the `vercel-react-best-practices` skill first
+2. **Apply rules in priority order**:
+   - ✅ **CRITICAL**: Eliminating Waterfalls (`async-*` rules)
+   - ✅ **CRITICAL**: Bundle Size Optimization (`bundle-*` rules)
+   - ✅ **HIGH**: Server-Side Performance (`server-*` rules)
+   - ✅ **MEDIUM-HIGH**: Client-Side Data Fetching (`client-*` rules)
+   - ✅ **MEDIUM**: Re-render Optimization (`rerender-*` rules)
+   - ✅ **MEDIUM**: Rendering Performance (`rendering-*` rules)
+   - ✅ **LOW-MEDIUM**: JavaScript Performance (`js-*` rules)
+3. **Document changes** by listing specific rules applied (e.g., "Applied `rerender-dependencies`, `bundle-dynamic-imports`")
+
+### Trigger Keywords
+
+Apply vercel-react-best-practices when user requests:
+
+- "optimize [this component/file/code]"
+- "improve performance"
+- "refactor for performance"
+- "review [React/Next.js] code"
+- "check performance issues"
+- "apply best practices"
+- "make this faster"
+- "reduce re-renders"
+- "optimize bundle size"
+- "fix [this component/file/code]"
+
+### Example Workflow
+
+```
+User: "optimize this file"
+→ 1. Read vercel-react-best-practices skill
+→ 2. Analyze code against all 45 rules
+→ 3. Apply fixes in priority order (CRITICAL first)
+→ 4. Report: "Applied: async-parallel, rerender-dependencies, bundle-dynamic-imports"
+```
 
 ## Project Structure
 
@@ -835,3 +878,8 @@ export const logger = {
 - [React Hook Form Documentation](https://react-hook-form.com/)
 - [Zod Documentation](https://zod.dev/)
 - [React Testing Library Documentation](https://testing-library.com/docs/react-testing-library/intro/)
+
+## Plan Mode
+
+- Make the plan extremely concise. Sacrifice grammar for the sake of concision.
+- At the end of each plan, give me a list of unresolved questions to answer, if any.

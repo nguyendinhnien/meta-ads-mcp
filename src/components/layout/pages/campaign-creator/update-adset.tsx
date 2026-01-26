@@ -38,7 +38,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 export interface ButtonUpdateAdsetModalRef {
   openModal: (open: boolean) => void;
 }
@@ -84,6 +84,7 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
 
   const [openBudgetsSelect, setOpenBudgetsSelect] = useState(false);
   const [openSavedAudiencesSelect, setOpenSavedAudiencesSelect] = useState(false);
+  const [optimizationGoal, setOptimizationGoal] = useState<string>("APP_INSTALLS");
 
   const handleAddBudget = () => {
     if (dailyBudget == 0) {
@@ -162,6 +163,7 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
       adsetConfig: {
         budgets: budgetsSelected.map(budget => budget * 100),
         savedAudiences: savedAudiencesSelected,
+        optimizationGoal,
       },
     });
     setOpen(false);
@@ -328,6 +330,24 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
               )}
             </div>
           </div>
+
+          {/* <div className="grid grid-cols-4 items-start gap-2">
+            <Label htmlFor="optimization_goal" className="text-right mt-3">
+              Performance goal
+            </Label>
+            <Tabs defaultValue={"APP_INSTALLS"} onValueChange={(value) => setOptimizationGoal(value)} className="col-span-3 w-full">
+              <TabsList className="">
+                <TabsTrigger disabled value="APP_INSTALLS">MAI</TabsTrigger>
+                <TabsTrigger disabled value="OFFSITE_CONVERSIONS">AEO</TabsTrigger>
+                <TabsTrigger disabled value="VALUE">VO</TabsTrigger>
+              </TabsList>
+              <TabsContent value="APP_INSTALLS" className="text-sm">
+                Mobile App Installs
+              </TabsContent>
+              <TabsContent value="OFFSITE_CONVERSIONS" className="text-sm">App Event Optimization</TabsContent>
+              <TabsContent value="VALUE" className="text-sm">Value Optimization</TabsContent>
+            </Tabs>
+          </div> */}
           <div className="grid grid-cols-4 items-center gap-4">
             <Label
               htmlFor="budgets"

@@ -203,6 +203,7 @@ export type SessionConfig = {
   brainstorms: any[];
   createdTime: string;
   username: string;
+  gameId: string;
 };
 export type ActivityConfig = {
   platform: string;
@@ -236,6 +237,8 @@ export type CountryConfig = {
 export type GameConfig = {
   appNameID: string;
   appName: string;
+  files: FileConfig[];
+  introduction: string;
 };
 
 export type QueueGroupConfig = {
@@ -307,7 +310,7 @@ export type FileAssetConfig = {
   metaData: any;
   assetCode: any;
 };
-/* export type FileConfig = {
+export type FileConfig = {
   fileCode: string;
   fileType: string;
   fileName: string;
@@ -318,7 +321,7 @@ export type FileAssetConfig = {
   imageSize: string;
   createdAt: number;
   metaData: any;
-}; */
+};
 export type AssetConfig = {
   assetCode: string;
   assetName: string;
@@ -380,4 +383,10 @@ export type WorkspaceConfig = {
   manageGames: string[];
   manageCountries: string[];
   telegramId: string;
+};
+
+export type UploadedImage = {
+  id: string;
+  base64: string;
+  name: string;
 };

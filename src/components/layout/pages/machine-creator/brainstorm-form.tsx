@@ -1,6 +1,14 @@
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { GameConfig } from "@/lib/types";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { InfoIcon } from "lucide-react";
 
 interface GameInfo {
   introduction: string;
@@ -11,9 +19,10 @@ interface GameInfo {
 interface BrainstormFormProps {
   gameInfo: GameInfo;
   handleChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
+  gameDetail?: GameConfig;
 }
 
-export function BrainstormForm({ gameInfo, handleChange }: BrainstormFormProps) {
+export function BrainstormForm({ gameInfo, handleChange, gameDetail }: BrainstormFormProps) {
   return (
     <div className="w-full border rounded-lg bg-white dark:bg-white/10 shadow-sm">
       <div className="p-4 pt-3 flex flex-col ">
@@ -26,8 +35,23 @@ export function BrainstormForm({ gameInfo, handleChange }: BrainstormFormProps) 
               value={gameInfo.introduction}
               onChange={handleChange}
               placeholder="Enter your main idea here..."
-              className="h-[100px]"
+              className="h-25"
             />
+            {gameDetail && gameDetail.introduction ? (
+              <div className="text-xs mt-1 mb-1 flex items-center gap-1.5">
+                <span>Included game introduction</span>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <InfoIcon className="w-3.5 h-3.5 text-muted-foreground cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-md">
+                      <p className="text-sm">{gameDetail.introduction}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </div>
+            ) : ""}
           </div>
         </div>
         {/* add 2 columns here */}
