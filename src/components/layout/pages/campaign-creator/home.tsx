@@ -705,22 +705,29 @@ function MainComponent() {
   const handleShowEditGroupAd = (index: number) => {
 
     setOpenEditGroupAd(true);
+
     setGroupAdIndex(index);
+    setDefaultAssetsSelected(dataConfig?.adGroupConfig?.groups[index]?.dataAssets ?? []);
     setGroupAd(dataConfig?.adGroupConfig?.groups[index]);
 
   }
-  const handleEditGroupAd = (updatedGroupAd: any) => {
+  const handleEditGroupAd = (updatedGroupAd: any, applyAll: boolean = false) => {
     if (!dataConfig) return;
 
     const prevGroups = dataConfig.adGroupConfig?.groups ?? [];
+
+    const { name, ...otherProps } = updatedGroupAd;
+
+    const groups = prevGroups.map((group: any, idx: number) => {
+      if (idx === groupAdIndex) return { ...group, ...otherProps, name };
+      return applyAll ? { ...group, ...otherProps } : group;
+    });
 
     const newData = {
       ...dataConfig,
       adGroupConfig: {
         ...dataConfig.adGroupConfig,
-        groups: prevGroups.map((group: any, idx: number) =>
-          idx === groupAdIndex ? updatedGroupAd : group
-        ),
+        groups,
       },
     };
     newData.campaigns = generateCampaigns(restructureMode, newData) ?? [];
@@ -975,7 +982,6 @@ function MainComponent() {
             ads: adset.adGroups.filter((adGroup: any) => adGroup.status == "ACTIVE").flatMap((adGroup: any) =>
               adGroup.assets.map((assetCode: string) => {
                 const asset = adGroup?.dataAssets?.find((asset: any) => asset.assetCode == assetCode);
-                console.log("adGroup", adGroup);
                 return {
                   zps_action: "create_ad",
                   name: asset.assetName,
@@ -2273,6 +2279,8 @@ function MainComponent() {
           groupAd={groupAd}
           handleEditGroupAd={handleEditGroupAd}
           advantageCreatives={keys?.advantageCreatives}
+          defaultAssetsSelected={defaultAssetsSelected}
+          workspaceCode={workspaceCode}
         />
       )}
       {campaignIndex > -1 && (
