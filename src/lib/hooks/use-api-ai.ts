@@ -269,6 +269,7 @@ export const useApiAI = () => {
       setIsLoadingBrainstorm(false);
     }
   };
+  
   const doAIMachineGenerateIdea = async ({
     customPrompt,
     images,
