@@ -9,6 +9,19 @@ import axiosInstance from "@/lib/axios-instance";
 import axios from "axios";
 import qs from "qs";
 
+// Wrap console_error locally so every error logged in this file
+// will also be sent to `collectErrorLog`. This ensures we don't
+// miss adding manual calls in every catch block.
+const console_error = (...args: any[]) => {
+  try {
+    const message =  typeof args[1] === "object" ? JSON.stringify(args[1], Object.getOwnPropertyNames(args[1])) : JSON.stringify(args);
+    const title = args[0];
+    collectErrorLog({ title, message });
+  } catch (e) {
+    // ignore
+  }
+};
+
 export async function signInApi(username: string, password: string, captcha: string) {
   const url = generateBaseApiUrl() + "/v1/auth/login/";
 
@@ -28,7 +41,8 @@ export async function signInApi(username: string, password: string, captcha: str
 
     return data;
   } catch (error) {
-    console.error("signInApi Error:", error);
+
+    console_error("signInApi", error);
     throw error;
   }
 }
@@ -51,7 +65,7 @@ export async function signInSocialApi(token: string, state: string, social: stri
 
     return data;
   } catch (error) {
-    console.error("signInApi Error:", error);
+    console_error("signInApi", error);
 
     throw error;
   }
@@ -77,11 +91,7 @@ export async function getUserInfoApi() {
     return data;
   } catch (error) {
 
-    // Collection Error logs
-    collectErrorLog({
-      title: 'getUserInfoApi',
-      message: JSON.stringify(error),
-    });
+    console_error("getUserInfoApi", error);
 
     if (axios.isAxiosError(error) && error.response) {
       return error.response.data;
@@ -109,11 +119,7 @@ export async function getGeneralDataApi(params?: { force: boolean }) {
 
     return data;
   } catch (error) {
-    // Collection Error logs
-    collectErrorLog({
-      title: 'getGeneralDataApi',
-      message: JSON.stringify(error),
-    });
+    console_error("getGeneralDataApi", error);
     if (axios.isAxiosError(error) && error.response) {
       return error.response.data;
     }
@@ -140,11 +146,7 @@ export async function getPromptsApi(params?: { force: boolean }) {
 
     return data;
   } catch (error) {
-    // Collection Error logs
-    collectErrorLog({
-      title: 'getPromptsApi',
-      message: JSON.stringify(error),
-    });
+    console_error("getPromptsApi", error);
     if (axios.isAxiosError(error) && error.response) {
       return error.response.data;
     }
@@ -171,11 +173,7 @@ export async function getGeneralDataGoogleApi() {
 
     return data;
   } catch (error) {
-    // Collection Error logs
-    collectErrorLog({
-      title: 'getGeneralDataGoogleApi',
-      message: JSON.stringify(error),
-    });
+    console_error("getGeneralDataGoogleApi", error);
     if (axios.isAxiosError(error) && error.response) {
       return error.response.data;
     }
@@ -201,11 +199,7 @@ export async function getLimitsApi() {
 
     return data;
   } catch (error) {
-    // Collection Error logs
-    collectErrorLog({
-      title: 'getLimitsApi',
-      message: JSON.stringify(error),
-    });
+    console_error("getLimitsApi", error);
     if (axios.isAxiosError(error) && error.response) {
       return error.response.data;
     }
@@ -283,13 +277,7 @@ export async function getListCampaignsApi({
 
     return data;
   } catch (error) {
-
-    // Collection Error logs
-    collectErrorLog({
-      title: 'getListCampaignsApi',
-      message: JSON.stringify(error),
-    });
-    console.error("getListCampaignsApi Error:", error);
+    console_error("getListCampaignsApi", error);
     throw error;
   }
 }
@@ -367,12 +355,7 @@ export async function getListAdsetsApi({
 
     return data;
   } catch (error) {
-    // Collection Error logs
-    collectErrorLog({
-      title: 'getListAdsetsApi',
-      message: JSON.stringify(error),
-    });
-    console.error("getListAdsetsApi Error:", error);
+    console_error("getListAdsetsApi", error);
     throw error;
   }
 }
@@ -450,12 +433,8 @@ export async function getListAdsApi({
 
     return data;
   } catch (error) {
-    // Collection Error logs
-    collectErrorLog({
-      title: 'getListAdsApi',
-      message: JSON.stringify(error),
-    });
-    console.error("getListAdsApi Error:", error);
+
+    console_error("getListAdsApi", error);
     throw error;
   }
 }
@@ -515,12 +494,7 @@ export async function getOverviewCampaignsApi({
 
     return data;
   } catch (error) {
-    // Collection Error logs
-    collectErrorLog({
-      title: 'getOverviewCampaignsApi',
-      message: JSON.stringify(error),
-    });
-    console.error("getOverviewCampaignsApi Error:", error);
+    console_error("getOverviewCampaignsApi", error);
     throw error;
   }
 }
@@ -545,12 +519,7 @@ export async function getListTagsByIdApi({ workspaceCode }: { workspaceCode: str
 
     return data;
   } catch (error) {
-    // Collection Error logs
-    collectErrorLog({
-      title: 'getListTagsByIdApi',
-      message: JSON.stringify(error),
-    });
-    console.error("getListTagsByIdApi Error:", error);
+    console_error("getListTagsByIdApi", error);
     throw error;
   }
 }
@@ -575,12 +544,7 @@ export async function getUsersApi(params: any) {
 
     return data;
   } catch (error) {
-    // Collection Error logs
-    collectErrorLog({
-      title: 'getUsersApi',
-      message: JSON.stringify(error),
-    });
-    console.error("getUsersApi Error:", error);
+    console_error("getUsersApi", error);
     throw error;
   }
 }
@@ -601,12 +565,7 @@ export async function createUserApi({ payload }: { payload: any }) {
 
     return data;
   } catch (error) {
-    // Collection Error logs
-    collectErrorLog({
-      title: 'createUserApi',
-      message: JSON.stringify(error),
-    });
-    console.error("createUserApi Error:", error);
+    console_error("createUserApi", error);
     throw error;
   }
 }
@@ -626,12 +585,7 @@ export async function updateUserApi({ payload }: { payload: any }) {
 
     return data;
   } catch (error) {
-    // Collection Error logs
-    collectErrorLog({
-      title: 'updateUserApi',
-      message: JSON.stringify(error),
-    });
-    console.error("updateUserApi Error:", error);
+    console_error("updateUserApi", error);
     throw error;
   }
 }
@@ -656,7 +610,7 @@ export async function updateUserPermissionApi({ payload }: { payload: any }) {
       title: 'updateUserPermissionApi',
       message: JSON.stringify(error),
     });
-    console.error("updateUserPermissionApi Error:", error);
+    console_error("updateUserPermissionApi", error);
     throw error;
   }
 }
@@ -676,12 +630,8 @@ export async function updateProfileApi({ payload }: { payload: any }) {
 
     return data;
   } catch (error) {
-    // Collection Error logs
-    collectErrorLog({
-      title: 'updateProfileApi',
-      message: JSON.stringify(error),
-    });
-    console.error("updateProfileApi Error:", error);
+
+    console_error("updateProfileApi", error);
     throw error;
   }
 }
@@ -738,12 +688,7 @@ export async function getListQueueByIdApi({
 
     return data;
   } catch (error) {
-    // Collection Error logs
-    collectErrorLog({
-      title: 'getListQueueByIdApi',
-      message: JSON.stringify(error),
-    });
-    console.error("getListQueueByIdApi Error:", error);
+    console_error("getListQueueByIdApi", error);
     throw error;
   }
 }
@@ -800,12 +745,8 @@ export async function getListQueueGroupApi({
 
     return data;
   } catch (error) {
-    // Collection Error logs
-    collectErrorLog({
-      title: 'getListQueueGroupApi',
-      message: JSON.stringify(error),
-    });
-    console.error("getListQueueGroupApi Error:", error);
+
+    console_error("getListQueueGroupApi", error);
     throw error;
   }
 }
@@ -825,12 +766,7 @@ export async function getQueueGroupApi({ idQueueGroup }: { idQueueGroup: number 
 
     return data;
   } catch (error) {
-    // Collection Error logs
-    collectErrorLog({
-      title: 'getQueueGroupApi',
-      message: JSON.stringify(error),
-    });
-    console.error("getQueueGroupApi Error:", error);
+    console_error("getQueueGroupApi", error);
     throw error;
   }
 }
@@ -890,12 +826,7 @@ export async function getListAssetsApi({
 
     return data;
   } catch (error) {
-    // Collection Error logs
-    collectErrorLog({
-      title: 'getListAssetsApi',
-      message: JSON.stringify(error),
-    });
-    console.error("getListAssetsApi Error:", error);
+    console_error("getListAssetsApi", error);
     throw error;
   }
 }
@@ -940,12 +871,7 @@ export async function getListWorkspacesApi({
 
     return data;
   } catch (error) {
-    // Collection Error logs
-    collectErrorLog({
-      title: 'getListWorkspacesApi',
-      message: JSON.stringify(error),
-    });
-    console.error("getListWorkspacesApi Error:", error);
+    console_error("getListWorkspacesApi", error);
     throw error;
   }
 }
@@ -968,12 +894,8 @@ export async function getStatsFacebookQueueByIdApi({ workspaceCode }: { workspac
 
     return data;
   } catch (error) {
-    // Collection Error logs
-    collectErrorLog({
-      title: 'getStatsFacebookQueueByIdApi',
-      message: JSON.stringify(error),
-    });
-    console.error("getStatsFacebookQueueByIdApi Error:", error);
+
+    console_error("getStatsFacebookQueueByIdApi", error);
     return [];
     // throw error;
   }
@@ -1003,13 +925,9 @@ export async function getFbListAdsetsApi({
 
     return data;
   } catch (error) {
-    // Collection Error logs
-    collectErrorLog({
-      title: 'getFbListAdsetsApi',
-      message: JSON.stringify(error),
-    });
+
+    console_error("getFbListAdsetsApi", error);
     if (axios.isAxiosError(error)) {
-      console.log(error);
       return { errorMessage: error.message };
     }
     throw error;
@@ -1047,12 +965,7 @@ export async function getFbListAdsApi({
 
     return data;
   } catch (error) {
-    // Collection Error logs
-    collectErrorLog({
-      title: 'getFbListAdsApi',
-      message: JSON.stringify(error),
-    });
-    console.error("getFbListAdsApi Error:", error);
+    console_error("getFbListAdsApi", error);
     throw error;
   }
 }
@@ -1079,7 +992,7 @@ export async function getFbAudiencesApi({
 
     return data;
   } catch (error) {
-    console.error("getFbAudiencesApi Error:", error);
+    console_error("getFbAudiencesApi", error);
     throw error;
   }
 }
@@ -1108,7 +1021,7 @@ export async function getFbSavedAudiencesApi({
 
     return data;
   } catch (error) {
-    console.error("getFbSavedAudiencesApi Error:", error);
+    console_error("getFbSavedAudiencesApi", error);
     throw error;
   }
 }
@@ -1138,7 +1051,7 @@ export async function getFbCampaignApi({
 
     return data;
   } catch (error) {
-    console.error("getFbCampaignApi Error:", error);
+    console_error("getFbCampaignApi", error);
     throw error;
   }
 }
@@ -1170,7 +1083,7 @@ export async function getFbCampaignCreatorApi({
 
     return data;
   } catch (error) {
-    console.error("getFbCampaignApi Error:", error);
+    console_error("getFbCampaignApi", error);
     throw error;
   }
 }
@@ -1196,7 +1109,7 @@ export async function getCampaignByCampaignIdApi({
 
     return data;
   } catch (error) {
-    console.error("getCampaignByCampaignIdApi Error:", error);
+    console_error("getCampaignByCampaignIdApi", error);
     throw error;
   }
 }
@@ -1216,7 +1129,7 @@ export async function getCampaignEvaluationApi({ id, fields }: { id: string; fie
 
     return data;
   } catch (error) {
-    console.error("getCampaignByCampaignIdApi Error:", error);
+    console_error("getCampaignByCampaignIdApi", error);
     throw error;
   }
 }
@@ -1245,7 +1158,7 @@ export async function doSyncCampaignApi({
 
     return data;
   } catch (error) {
-    console.error("doSyncCampaignApi Error:", error);
+    console_error("doSyncCampaignApi", error);
     throw error;
   }
 }
@@ -1272,7 +1185,7 @@ export async function createAssetApi({
 
     return data;
   } catch (error) {
-    console.error("createAssetApi Error:", error);
+    console_error("createAssetApi", error);
     throw error;
   }
 }
@@ -1294,7 +1207,7 @@ export async function getAssetApi({ asset_code }: { asset_code: string }) {
 
     return data;
   } catch (error) {
-    console.error("getListSessionsByIdApi Error:", error);
+    console_error("getListSessionsByIdApi", error);
     throw error;
   }
 }
@@ -1312,7 +1225,7 @@ export async function linkTagApi(payload: any) {
 
     return data;
   } catch (error) {
-    console.error("linkTagApi Error:", error);
+    console_error("linkTagApi", error);
     throw error;
   }
 }
@@ -1329,7 +1242,7 @@ export async function unLinkTagApi(payload: any) {
 
     return data;
   } catch (error) {
-    console.error("unLinkTagApi Error:", error);
+    console_error("unLinkTagApi", error);
     throw error;
   }
 }
@@ -1356,7 +1269,7 @@ export async function updateAssetApi({
 
     return data;
   } catch (error) {
-    console.error("updateAssetApi Error:", error);
+    console_error("updateAssetApi", error);
     throw error;
   }
 }
@@ -1373,7 +1286,7 @@ export async function removeAssetApi({ asset }: { asset: any }) {
 
     return data;
   } catch (error) {
-    console.error("removeAssetApi Error:", error);
+    console_error("removeAssetApi", error);
     throw error;
   }
 }
@@ -1393,7 +1306,7 @@ export async function createWorkspaceApi({ payload }: { payload: any }) {
 
     return data;
   } catch (error) {
-    console.error("createWorkspaceApi Error:", error);
+    console_error("createWorkspaceApi", error);
     throw error;
   }
 }
@@ -1413,7 +1326,7 @@ export async function updateWorkspaceApi({ payload }: { payload: any }) {
 
     return data;
   } catch (error) {
-    console.error("updateWorkspaceApi Error:", error);
+    console_error("updateWorkspaceApi", error);
     throw error;
   }
 }
@@ -1434,7 +1347,7 @@ export async function assignUserWorkspaceApi({ payload }: { payload: any }) {
 
     return data;
   } catch (error) {
-    console.error("assignUserWorkspaceApi Error:", error);
+    console_error("assignUserWorkspaceApi", error);
     throw error;
   }
 }
@@ -1453,7 +1366,7 @@ export async function deleteWorkspaceApi({ workspace }: { workspace: any }) {
 
     return data;
   } catch (error) {
-    console.error("deleteWorkspaceApi Error:", error);
+    console_error("deleteWorkspaceApi", error);
     throw error;
   }
 }
@@ -1496,7 +1409,7 @@ export async function doCreateQueueFacebookApi({
 
     return data;
   } catch (error) {
-    console.error("doCreateQueueFacebookApi Error:", error);
+    console_error("doCreateQueueFacebookApi", error);
     throw error;
   }
 }
@@ -1541,7 +1454,7 @@ export async function doCreateQueueFacebookLogApi({
 
     return data;
   } catch (error) {
-    console.error("doCreateQueueFacebookLogApi Error:", error);
+    console_error("doCreateQueueFacebookLogApi", error);
     throw error;
   }
 }
@@ -1577,7 +1490,7 @@ export async function doCreateQueueBulkFacebookApi({
 
     return data;
   } catch (error) {
-    console.error("doCreateQueueBulkFacebookApi Error:", error);
+    console_error("doCreateQueueBulkFacebookApi", error);
     throw error;
   }
 }
@@ -1596,7 +1509,7 @@ export async function runFacebookQueueApi() {
 
     return data;
   } catch (error) {
-    console.error("runFacebookQueueApi Error:", error);
+    console_error("runFacebookQueueApi", error);
     throw error;
   }
 }
@@ -1623,7 +1536,7 @@ export async function uploadFileApi({
     });
     return response;
   } catch (error) {
-    console.error("uploadFileApi Error:", error);
+    console_error("uploadFileApi", error);
     throw error;
   }
 }
@@ -1644,7 +1557,7 @@ export async function createAppApi({ app }: { app: any }) {
 
     return data;
   } catch (error) {
-    console.error("createAppApi Error:", error);
+    console_error("createAppApi", error);
     throw error;
   }
 }
@@ -1664,7 +1577,7 @@ export async function updateAppApi({ app }: { app: any }) {
 
     return data;
   } catch (error) {
-    console.error("updateAppApi Error:", error);
+    console_error("updateAppApi", error);
     throw error;
   }
 }
@@ -1682,7 +1595,7 @@ export async function deleteAppApi({ payload }: { payload: any }) {
 
     return data;
   } catch (error) {
-    console.error("deleteAppApi Error:", error);
+    console_error("deleteAppApi", error);
     throw error;
   }
 }
@@ -1727,7 +1640,7 @@ export async function getListAppsByIdApi({
 
     return data;
   } catch (error) {
-    console.error("getListAppsByIdApi Error:", error);
+    console_error("getListAppsByIdApi", error);
     throw error;
   }
 }
@@ -1749,7 +1662,7 @@ export async function createPageApi({ page }: { page: any }) {
 
     return data;
   } catch (error) {
-    console.error("createPageApi Error:", error);
+    console_error("createPageApi", error);
     throw error;
   }
 }
@@ -1769,7 +1682,7 @@ export async function updatePageApi({ page }: { page: any }) {
 
     return data;
   } catch (error) {
-    console.error("updatePageApi Error:", error);
+    console_error("updatePageApi", error);
     throw error;
   }
 }
@@ -1787,7 +1700,7 @@ export async function deletePageApi({ payload }: { payload: any }) {
 
     return data;
   } catch (error) {
-    console.error("deletePageApi Error:", error);
+    console_error("deletePageApi", error);
     throw error;
   }
 }
@@ -1829,7 +1742,7 @@ export async function getListPagesByIdApi({
 
     return data;
   } catch (error) {
-    console.error("getListPagesByIdApi Error:", error);
+    console_error("getListPagesByIdApi", error);
     throw error;
   }
 }
@@ -1851,7 +1764,7 @@ export async function createAdAccountApi({ adAccount }: { adAccount: any }) {
 
     return data;
   } catch (error) {
-    console.error("createAdAccountApi Error:", error);
+    console_error("createAdAccountApi", error);
     throw error;
   }
 }
@@ -1871,7 +1784,7 @@ export async function updateAdAccountApi({ adAccount }: { adAccount: any }) {
 
     return data;
   } catch (error) {
-    console.error("updateAdAccountApi Error:", error);
+    console_error("updateAdAccountApi", error);
     throw error;
   }
 }
@@ -1888,7 +1801,7 @@ export async function deleteAdAccountApi({ adAccount }: { adAccount: any }) {
 
     return data;
   } catch (error) {
-    console.error("deleteAdAccountApi Error:", error);
+    console_error("deleteAdAccountApi", error);
     throw error;
   }
 }
@@ -1930,7 +1843,7 @@ export async function getListAdAccountsByIdApi({
 
     return data;
   } catch (error) {
-    console.error("getListAdAccountsByIdApi Error:", error);
+    console_error("getListAdAccountsByIdApi", error);
     throw error;
   }
 }
@@ -2001,7 +1914,7 @@ export async function getListActivitiesByIdApi({
 
     return data;
   } catch (error) {
-    console.error("getListActivitiesByIdApi Error:", error);
+    console_error("getListActivitiesByIdApi", error);
     throw error;
   }
 }
@@ -2057,7 +1970,7 @@ export async function getTrackingSummaryApi({
 
     return data;
   } catch (error) {
-    console.error("getTrackingSummaryApi Error:", error);
+    console_error("getTrackingSummaryApi", error);
     throw error;
   }
 }
@@ -2126,7 +2039,7 @@ export async function getTrackingCampaignsApi({
 
     return data;
   } catch (error) {
-    console.error("getTrackingCampaignsApi Error:", error);
+    console_error("getTrackingCampaignsApi", error);
     throw error;
   }
 }
@@ -2190,7 +2103,7 @@ export async function getTrackingChartApi({
 
     return data;
   } catch (error) {
-    console.error("getTrackingChartApi Error:", error);
+    console_error("getTrackingChartApi", error);
     throw error;
   }
 }
@@ -2224,7 +2137,7 @@ export async function getLogActivitiesApi({
 
     return data;
   } catch (error) {
-    console.error("getTrackingChartApi Error:", error);
+    console_error("getTrackingChartApi", error);
     throw error;
   }
 }
@@ -2293,7 +2206,7 @@ export async function getAdsetHeadersApi(params: ListAdsetsParams) {
     });
     return res.data; // { items, total_items }
   } catch (error) {
-    console.error("getAdsetHeadersApi error:", error);
+    console_error("getAdsetHeadersApi error:", error);
     throw error;
   }
 }
@@ -2443,7 +2356,7 @@ export async function getCreativeMatrixApi({
     return res.data;
   } catch (error) {
     // keep your existing logging/handling strategy here
-    console.error("getCreativeMatrixApi error:", error);
+    console_error("getCreativeMatrixApi error:", error);
     throw error;
   }
 }
@@ -2485,7 +2398,7 @@ export async function getAdIdsFromCreativesApi({
     return response.data;
   } catch (error) {
     if (axios.isAxiosError(error)) {
-      console.error("getAdIdsFromCreativesApi Error:", error.response?.data || error.message);
+      console_error("getAdIdsFromCreativesApi Error:", error.response?.data || error.message);
       throw new Error(error.response?.data?.detail || "Failed to get ad IDs");
     }
     throw error;
@@ -2635,7 +2548,7 @@ export async function getDetailCampaign({ campaignId }: { campaignId?: string })
 
     return data;
   } catch (error) {
-    console.error("getDetailCampaign Error:", error);
+    console_error("getDetailCampaign", error);
     throw error;
   }
 }
@@ -2695,7 +2608,7 @@ export async function getListCampaigns({
     const data = response.data;
     return data;
   } catch (error) {
-    console.error("getListCampaigns Error:", error);
+    console_error("getListCampaigns", error);
     throw error;
   }
 }
@@ -2729,7 +2642,7 @@ export async function doActionQueueGroupApi({
 
     return data;
   } catch (error) {
-    console.error("updateAssetApi Error:", error);
+    console_error("updateAssetApi", error);
     throw error;
   }
 }
@@ -2757,7 +2670,7 @@ export async function doGroupQueueRetryFacebookApi({
 
     return data;
   } catch (error) {
-    console.error("updateAssetApi Error:", error);
+    console_error("updateAssetApi", error);
     throw error;
   }
 }
@@ -2778,7 +2691,7 @@ export async function enableSystemApi({ payload }: { payload: any }) {
 
     return data;
   } catch (error) {
-    console.error("updateUserApi Error:", error);
+    console_error("updateUserApi", error);
     throw error;
   }
 }
@@ -2799,7 +2712,7 @@ export async function updateLimitsApi({ payload }: { payload: any }) {
 
     return data;
   } catch (error) {
-    console.error("updateUserApi Error:", error);
+    console_error("updateUserApi", error);
     throw error;
   }
 }
@@ -2819,7 +2732,7 @@ export async function updatePromptsApi({ payload }: { payload: any }) {
 
     return data;
   } catch (error) {
-    console.error("updateUserApi Error:", error);
+    console_error("updateUserApi", error);
     throw error;
   }
 }
@@ -2849,7 +2762,7 @@ export async function getCheckAppPageApi({
 
     return data;
   } catch (error) {
-    console.error("getCheckAppPageApi Error:", error);
+    console_error("getCheckAppPageApi", error);
     throw error;
   }
 }
@@ -2904,7 +2817,7 @@ export async function doAIMachineGenerateApi({
 
     return data;
   } catch (error) {
-    console.error("doSyncCampaignApi Error:", error);
+    console_error("doSyncCampaignApi", error);
     throw error;
   }
 }
@@ -2940,7 +2853,7 @@ export async function doAIMachineGenerateTextApi({
 
     return data;
   } catch (error) {
-    console.error("doSyncCampaignApi Error:", error);
+    console_error("doSyncCampaignApi", error);
     throw error;
   }
 }
@@ -2989,7 +2902,7 @@ export async function doAIMachineGenerateIdeaTreeApi({
 
     return data;
   } catch (error) {
-    console.error("doSyncCampaignApi Error:", error);
+    console_error("doSyncCampaignApi", error);
     throw error;
   }
 }
@@ -3037,7 +2950,7 @@ export async function doAIMachineGenerateBrainstormApi({
 
     return data;
   } catch (error) {
-    console.error("doSyncCampaignApi Error:", error);
+    console_error("doSyncCampaignApi", error);
     throw error;
   }
 }
@@ -3067,7 +2980,7 @@ export async function doAIMachineGenerateIdeaApi({
 
     return data;
   } catch (error) {
-    console.error("doSyncCampaignApi Error:", error);
+    console_error("doSyncCampaignApi", error);
     throw error;
   }
 }
@@ -3130,7 +3043,7 @@ export async function doAIMachineGenerateFBCampaignApi({
 
     return data;
   } catch (error) {
-    console.error("doSyncCampaignApi Error:", error);
+    console_error("doSyncCampaignApi", error);
     throw error;
   }
 }
@@ -3153,7 +3066,7 @@ export async function createSessionApi({ payload }: { payload: any }) {
 
     return data;
   } catch (error) {
-    console.error("createSessionApi Error:", error);
+    console_error("createSessionApi", error);
     throw error;
   }
 }
@@ -3173,7 +3086,7 @@ export async function updateSessionApi({ payload }: { payload: any }) {
 
     return data;
   } catch (error) {
-    console.error("updateSessionApi Error:", error);
+    console_error("updateSessionApi", error);
     throw error;
   }
 }
@@ -3191,7 +3104,7 @@ export async function copySessionApi({ session_code }: { session_code: string })
 
     return data;
   } catch (error) {
-    console.error("createSessionApi Error:", error);
+    console_error("createSessionApi", error);
     throw error;
   }
 }
@@ -3209,7 +3122,7 @@ export async function deleteSessionApi({ payload }: { payload: any }) {
 
     return data;
   } catch (error) {
-    console.error("deleteSessionApi Error:", error);
+    console_error("deleteSessionApi", error);
     throw error;
   }
 }
@@ -3227,7 +3140,7 @@ export async function deleteSessionGalleryApi({ payload }: { payload: any }) {
 
     return data;
   } catch (error) {
-    console.error("deleteSessionApi Error:", error);
+    console_error("deleteSessionApi", error);
     throw error;
   }
 }
@@ -3272,7 +3185,7 @@ export async function getListSessionsByIdApi({
 
     return data;
   } catch (error) {
-    console.error("getListSessionsByIdApi Error:", error);
+    console_error("getListSessionsByIdApi", error);
     throw error;
   }
 }
@@ -3293,7 +3206,7 @@ export async function getSessionApi({ session_code }: { session_code: string }) 
 
     return data;
   } catch (error) {
-    console.error("getListSessionsByIdApi Error:", error);
+    console_error("getListSessionsByIdApi", error);
     throw error;
   }
 }
@@ -3318,7 +3231,7 @@ export async function exportQueueApi() {
 
     return { result: "success" };
   } catch (error) {
-    console.error("exportQueueApi Error:", error);
+    console_error("exportQueueApi", error);
     throw error;
   }
 }
@@ -3361,7 +3274,7 @@ export async function getListGamesByIdApi({
 
     return data;
   } catch (error) {
-    console.error("getListGamesByIdApi Error:", error);
+    console_error("getListGamesByIdApi", error);
     throw error;
   }
 }
@@ -3382,7 +3295,7 @@ export async function updateGameApi({ game }: { game: any }) {
 
     return data;
   } catch (error) {
-    console.error("updateGameApi Error:", error);
+    console_error("updateGameApi", error);
     throw error;
   }
 }
@@ -3404,7 +3317,7 @@ export async function getGameApi({ game_id }: { game_id: string }) {
 
     return data;
   } catch (error) {
-    console.error("getListSessionsByIdApi Error:", error);
+    console_error("getListSessionsByIdApi", error);
     throw error;
   }
 }

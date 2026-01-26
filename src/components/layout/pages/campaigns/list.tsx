@@ -55,6 +55,7 @@ import { ActionBar } from "./action-bar";
 import { FeaturesConst } from "@/constants/build-config";
 
 import CopyId from "@/components/custom/copy-id";
+import { toast } from "sonner";
 
 export const ListCampaigns = () => {
   const { keys } = useKeys();
@@ -198,7 +199,8 @@ export const ListCampaigns = () => {
       });
       if (responseData?.error) {
         // Force logout if error
-        document.location.href = "/login";
+        // document.location.href = "/login";
+        toast.error("Error fetching campaigns");
         return;
       }
       const campaigns = responseData?.campaigns ?? [];
