@@ -127,6 +127,23 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
     <SidebarGroup>
       <SidebarGroupLabel>Platform</SidebarGroupLabel>
       <SidebarMenu>
+
+        <Collapsible asChild>
+          <SidebarMenuItem>
+            <CollapsibleTrigger asChild>
+              <SidebarMenuButton tooltip="Dashboard">
+                <BarChart3Icon />
+                <Link
+                  href={`/dashboard/overview/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                  className="flex flex-nowrap gap-2"
+                >
+                  <span>Dashboard</span> <LoadingIndicator />
+                </Link>
+              </SidebarMenuButton>
+            </CollapsibleTrigger>
+          </SidebarMenuItem>
+        </Collapsible>
+
         {accountType === TABS.FACEBOOK && <Collapsible asChild
           open={openTabs.includes(TABS.FACEBOOK)}
           onOpenChange={open => handleOpenTab(TABS.FACEBOOK)}
@@ -703,6 +720,6 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
         ))} */}
 
       </SidebarMenu>
-    </SidebarGroup>
+    </SidebarGroup >
   );
 }
