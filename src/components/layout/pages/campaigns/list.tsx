@@ -255,8 +255,6 @@ export const ListCampaigns = () => {
     window.history.pushState({}, "", url.toString());
   }, [adAccountId, country, gameId, page, search, from, to, workspaceCode, limit, userInfo, selectedColumns]); */
 
-  console.log("Render ListCampaigns");
-
   const handlePage = (e: any, newPage: number) => {
     e.preventDefault();
 
