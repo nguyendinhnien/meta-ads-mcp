@@ -2949,96 +2949,7 @@ function MainComponent() {
               )} */}
               <CampaignsPreview campaigns={campaigns} assetsSelected={assetsSelected} />
 
-                      {!isSelectionMode && <div className="z-99 absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2"
 
-                      >
-                        <button
-                          // onClick={() => onPreview(img)}
-                          className="bg-white text-slate-900 p-2 rounded-full hover:bg-brand-400 transition-colors shadow-lg scale-95 hover:scale-105"
-                          {
-                          ...{
-                            'data-fancybox': 'gallery',
-                            'data-src': image.filePathFull || image.url,
-                            'data-caption': 'Image preview'
-                          }}
-                        >
-                          <Maximize2Icon size={16} />
-                        </button>
-                        <button
-                          onClick={(e) => handleDownload(e, image.fileCode || '', image.filePathFull || '')}
-                          className="bg-white z-99 text-slate-900 p-2 rounded-full hover:bg-brand-400 transition-colors shadow-lg scale-95 hover:scale-105"
-                          title="Tải về"
-                        >
-                          <DownloadIcon size={16} />
-                        </button>
-                      </div>}
-
-
-
-                      {image.assetCode && <div className="absolute top-2 right-2 text-white bg-black bg-opacity-50 px-2 py-1 rounded text-xs">Media</div>}
-                      {image.isLoading ? (
-                        <div className="absolute inset-0 flex items-center justify-center bg-gray-100 overflow-hidden">
-                          <div className="absolute inset-0 rounded-lg animate-rainbow-border" style={{
-                            background: 'linear-gradient(90deg, #FFB3BA, #FFDFBA, #FFFFBA, #BAFFC9, #BAE1FF, #E0BBE4, #FEC8D8, #FFB3BA)',
-                            backgroundSize: '400% 400%',
-                            animation: 'rainbow-move 3s linear infinite',
-                          }} />
-                          <div className="absolute inset-[3px] bg-gray-100 rounded-md flex items-center justify-center">
-                            <Loader2Icon className="w-6 h-6 text-gray-400 animate-spin" />
-                          </div>
-                        </div>
-                      ) :
-                        (<img
-                          src={image.url}
-                          alt={image.name || ""}
-                          className="w-full h-full object-cover"
-                          /* {...(!isSelectionMode && {
-                            'data-fancybox': 'gallery',
-                            'data-src': image.filePathFull || image.url,
-                            'data-caption': image.name || 'Image preview'
-                          })} */
-                          draggable={false}
-                          // crossOrigin="anonymous"
-                          onError={(e) => {
-                            console.warn(`Failed to load gallery image: ${image.url}`);
-                            // Fallback styling for failed images
-                            e.currentTarget.style.backgroundColor = '#f3f4f6';
-                            e.currentTarget.style.border = '2px dashed #d1d5db';
-                          }}
-                        />)}
-                      {!isSelectionMode && !image.isLoading && (
-                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-200 flex items-center justify-center pointer-events-none">
-                          <EyeIcon className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
-                        </div>
-                      )}
-                      {isSelectionMode && image.selected && (
-                        <div className="absolute inset-0 bg-blue-500/20 flex items-center justify-center">
-                          <CheckCircle2Icon className="w-6 h-6 text-blue-600" />
-                        </div>
-                      )}
-
-                    </div>
-                  </div>
-                ))}
-              </div>}
-
-
-              {/* Campaigns */}
-              {isLoadingBrainstorm && (
-                <div className="flex items-center justify-center py-10 text-muted-foreground text-center animate-in fade-in zoom-in duration-300">
-                  <AILoadingMessagesGenerate />
-                </div>
-              )}
-              {/* {creatorMode == 'modeA' && campaigns.length === 0 && !isLoadingGenerateAll && (
-                <div className="flex items-center justify-center h-full text-muted-foreground text-center">
-                  <p>No campaign generated yet<br />Click &quot;Generate&quot; to start</p>
-                </div>
-              )}
-
-              {/* {campaigns.length > 0 && (
-                <CampaignsPreview campaigns={campaigns} />
-              )} */}
-              <CampaignsPreview campaigns={campaigns} assetsSelected={assetsSelected} />
 
             </div>
           </div>
@@ -3084,3 +2995,5 @@ function MainComponent() {
     </>
   );
 }
+
+

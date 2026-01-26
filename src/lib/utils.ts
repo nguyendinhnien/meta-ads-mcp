@@ -920,7 +920,7 @@ export async function collectErrorLog({
   extra_4 = "",
   extra_5 = "",
 }) {
-  let url = generateBaseApiUrl() + "/v1/error";
+  const url = generateBaseApiUrl() + "/v1/error";
 
   const fields = {
     title,

@@ -38,7 +38,6 @@ export function InspectIdeaDialog({
 
   const { isLoadingGenerate, doAIMachineGenerateIdea } = useApiAI();
 
-
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (files) {
