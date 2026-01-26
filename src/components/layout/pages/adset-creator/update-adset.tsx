@@ -81,7 +81,7 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
   const [budgetsSelected, setBudgetsSelected] = useState<number[]>(dataConfig?.adsetConfig?.budgets?.map((budget: number) => budget / 100) ?? []);
   const [dailyBudget, setDailyBudget] = useState<number>(0);
 
-  const [optimizationGoal, setOptimizationGoal] = useState<string>("APP_INSTALLS");
+  // const [optimizationGoal, setOptimizationGoal] = useState<string>("APP_INSTALLS");
 
   const listBudgets = [5_00, 10_00, 25_00, 50_00, 100_00, 200_00, 300_00, 400_00, 500_00];
   const MAX_SAVED_AUDIENCES = 15;
@@ -177,7 +177,7 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
       adsetConfig: {
         budgets: isCampaignBudgetLevel ? [] : budgetsSelected.map(budget => budget * 100),
         savedAudiences: savedAudiencesSelected,
-        optimizationGoal,
+        // optimizationGoal,
       },
     });
     setOpen(false);
@@ -343,10 +343,11 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
           </div>
 
 
-          <div className="grid grid-cols-4 items-start gap-2">
-            <Label htmlFor="optimization_goal" className="text-right mt-3">
+          {/* <div className="grid grid-cols-4 items-between  gap-2">
+            <Label htmlFor="optimization_goal" className="text-right mt-1">
               Performance goal
             </Label>
+            <div className="col-span-3 w-full text-sm">Base on the campaign</div>
             <Tabs defaultValue={"APP_INSTALLS"} onValueChange={(value) => setOptimizationGoal(value)} className="col-span-3 w-full">
               <TabsList className="">
                 <TabsTrigger value="APP_INSTALLS">MAI</TabsTrigger>
@@ -359,7 +360,7 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
               <TabsContent value="OFFSITE_CONVERSIONS" className="text-sm">App Event Optimization</TabsContent>
               <TabsContent value="VALUE" className="text-sm">Value Optimization</TabsContent>
             </Tabs>
-          </div>
+          </div> */}
 
           <div className="grid grid-cols-4 items-center gap-4">
             <Label

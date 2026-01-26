@@ -11,7 +11,7 @@ import "@fancyapps/ui/dist/fancybox/fancybox.css";
 import "./zps_globals.css";
 import "./globals.css";
 import "./themes.scss";
-import { cn } from "@/lib/utils";
+import { cn, collectErrorLog } from "@/lib/utils";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",

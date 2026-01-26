@@ -873,24 +873,28 @@ function MainComponent() {
     setDefaultAssetsSelected(dataConfig?.adGroupConfig?.groups[index]?.dataAssets ?? []);
 
   }
-  const handleEditGroupAd = (updatedGroupAd: any) => {
+  const handleEditGroupAd = (updatedGroupAd: any, applyAll: boolean = false) => {
     if (!dataConfig) return;
 
     const prevGroups = dataConfig.adGroupConfig?.groups ?? [];
+
+    const { name, ...otherProps } = updatedGroupAd;
+
+    const groups = prevGroups.map((group: any, idx: number) => {
+      if (idx === groupAdIndex) return { ...group, ...otherProps, name };
+      return applyAll ? { ...group, ...otherProps } : group;
+    });
 
     const newData = {
       ...dataConfig,
       adGroupConfig: {
         ...dataConfig.adGroupConfig,
-        groups: prevGroups.map((group: any, idx: number) =>
-          idx === groupAdIndex ? updatedGroupAd : group
-        ),
+        groups,
       },
     };
     newData.campaigns = generateCampaigns(restructureMode, newData) ?? [];
 
     setDataConfig(newData);
-
 
     // save to local storage
     setKeys((prev) => ({
@@ -1184,24 +1188,26 @@ function MainComponent() {
             ...(adset.saved_audience && { saved_audience: adset.saved_audience }),
 
             ads: adset.adGroups.filter((adGroup: any) => adGroup.status == "ACTIVE").flatMap((adGroup: any) =>
-              adGroup.assets.map((assetCode: string) => {
+              adGroup.assets?.map((assetCode: string) => {
                 const asset = adGroup?.dataAssets?.find((asset: any) => asset.assetCode == assetCode);
-                return {
-                  zps_action: "create_ad",
-                  adset_id: adset.id ?? '',
-                  name: asset.assetName,
-                  creative: {
-                    asset_code: assetCode,
-                    zps_action: "create_creative",
-                    titles: adGroup.titles ?? [],
-                    bodies: adGroup.bodies ?? [],
-                    call_to_action: adGroup.callToAction ?? "",
-                    advantage_creative: adGroup.advantageCreative ?? [],
-                  },
+                if (asset) {
+                  return {
+                    zps_action: "create_ad",
+                    adset_id: adset.id ?? '',
+                    name: asset.assetName,
+                    creative: {
+                      asset_code: assetCode,
+                      zps_action: "create_creative",
+                      titles: adGroup.titles ?? [],
+                      bodies: adGroup.bodies ?? [],
+                      call_to_action: adGroup.callToAction ?? "",
+                      advantage_creative: adGroup.advantageCreative ?? [],
+                    },
+                  }
                 }
               }
               )
-            ),
+            ).filter((ad: any) => ad !== undefined),
           };
         }) ?? [],
 
