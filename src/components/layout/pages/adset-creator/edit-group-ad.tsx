@@ -13,7 +13,7 @@ import { CaseSensitiveIcon, Loader2Icon, WandSparklesIcon } from "lucide-react";
 import { PlusCircleIcon, XIcon, InfoIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { callToActionTypes } from "@/lib/data";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,12 +22,13 @@ import { AdvantageCreativeConfig, AssetConfig } from "@/lib/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { useApiAI } from "@/lib/hooks/use-api-ai";
 import ConfirmAlert from "@/components/custom/confirm-alert";
+import { toast } from "sonner";
 
 interface EditGroupAdProps {
   openEditGroupAd: boolean;
   setOpenEditGroupAd: (open: boolean) => void;
   groupAd: any;
-  handleEditGroupAd: (updatedGroupAd: any) => void;
+  handleEditGroupAd: (updatedGroupAd: any, applyAll?: boolean) => void;
   advantageCreatives?: AdvantageCreativeConfig[];
   defaultAssetsSelected?: AssetConfig[];
   workspaceCode: string;
@@ -42,6 +43,8 @@ export const EditGroupAd = ({
   defaultAssetsSelected,
   workspaceCode,
 }: EditGroupAdProps) => {
+
+  const customPromptRef = useRef<HTMLTextAreaElement | null>(null);
 
   const { isLoadingGenerate, doAIMachineGenerateText } = useApiAI();
 
@@ -125,6 +128,17 @@ export const EditGroupAd = ({
     });
     setOpenEditGroupAd(false);
   };
+  const handleSaveAll = () => {
+
+    handleEditGroupAd({
+      name,
+      titles: headlines,
+      bodies: primaryTexts,
+      callToAction,
+      advantageCreative: advantageCreative
+    }, true);
+    setOpenEditGroupAd(false);
+  };
 
   const handleChangeAdvantageCreative = (code: string, isEnabled: boolean) => {
     let newAdvantageCreative: AdvantageCreativeConfig[];
@@ -147,6 +161,12 @@ export const EditGroupAd = ({
   const [customPrompt, setCustomPrompt] = useState("");
 
   const handleAiGenerateText = () => {
+
+    if (!customPrompt || customPrompt.trim() === "") {
+      toast.error("Please enter a custom prompt to guide AI.");
+      customPromptRef.current?.focus();
+      return;
+    }
 
     if (primaryTexts.length > 0 || headlines.length > 0) {
       if (primaryTexts[0] !== "" || headlines[0] !== "") {
@@ -177,7 +197,7 @@ export const EditGroupAd = ({
       return;
     }
 
-    setName(responseData.name || "");
+    // setName(responseData.name || "");
     setPrimaryTexts(responseData.primaryTexts || []);
     setHeadlines(responseData.headlines || []);
     /* const name = responseData.name;
@@ -404,24 +424,27 @@ export const EditGroupAd = ({
                         </Select>
                       </div>
                     </div>
-                    {prompts.length > 0 && <div className="w-full">
+                    <div className="w-full">
                       <Card>
                         <CardContent className="p-4">
                           <div className=" mt-3 flex items-start justify-between">
                             <h4 className="text-lg font-semibold">AI generated</h4>
                           </div>
 
-                          <div className="rounded-md bg-gray-50 p-2 overflow-auto max-h-64 mt-4">
+                          {/* <div className="rounded-md bg-gray-50 p-2 overflow-auto max-h-64 mt-4">
                             {prompts.map((para: string, i: number) => (
                               <p key={`prompt-${i}`} className="mb-2 text-sm leading-6 text-gray-700">
                                 {para}
                               </p>
                             ))}
-                          </div>
+                          </div> */}
                           <div className="mt-4">
-                            <Input
+                            <Textarea
+                              ref={customPromptRef}
+                              rows={3}
                               name="customPrompt"
-                              placeholder="Enter a custom prompt to guide AI"
+                              required={true}
+                              placeholder="Enter a custom prompt to guide AI *"
                               className="w-full"
                               value={customPrompt}
                               onChange={(e) => setCustomPrompt(e.target.value)}
@@ -457,7 +480,6 @@ export const EditGroupAd = ({
                         </CardContent>
                       </Card>
                     </div>
-                    }
                   </div>
 
                 </div>
@@ -466,7 +488,10 @@ export const EditGroupAd = ({
                     Cancel
                   </Button>
                   <Button variant="default" onClick={handleSave}>
-                    Save changes
+                    Save
+                  </Button>
+                  <Button variant="default" onClick={handleSaveAll}>
+                    Apply All
                   </Button>
                 </div>
               </div>
@@ -587,7 +612,7 @@ export const EditGroupAd = ({
                     Cancel
                   </Button>
                   <Button variant="default" onClick={handleSave}>
-                    Save changes
+                    Save
                   </Button>
                 </div>
               </div>

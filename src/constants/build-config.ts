@@ -29,7 +29,7 @@ const defaultFeatures: FeatureFlags = {
   workspaceUsers: true,
   onOffAdset: true,
   advantageCreative: true,
-  aiAnalysisCampaign: false,
+  aiAnalysisCampaign: true,
   creatorMachine: false,
   adminExport: false,
 };
@@ -57,15 +57,12 @@ export const FeaturesBuildConst: Record<BuildVersion, FeatureFlags> = {
   },
   "1.5": {
     ...defaultFeatures,
-    aiAnalysisCampaign: true,
   },
   "1.6": {
     ...defaultFeatures,
-    aiAnalysisCampaign: true,
   },
   "1.7": {
     ...defaultFeatures,
-    aiAnalysisCampaign: true,
     creatorMachine: true,
     adminExport: true,
   },

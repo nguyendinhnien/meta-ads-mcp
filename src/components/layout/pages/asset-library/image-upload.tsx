@@ -11,7 +11,7 @@ import { useDropzone } from "react-dropzone";
 // import { formatFileAsset } from "@/lib/utils";
 import { toast } from "sonner";
 
-import { formatFileAsset } from "@/lib/utils";
+import { collectErrorLog, formatFileAsset } from "@/lib/utils";
 import { uploadFileApi } from "@/lib/api";
 
 interface FileUploadProgress {
@@ -270,6 +270,13 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
         );
         setSaving(false);
         setError(true);
+
+        // Collection Error logs
+        collectErrorLog({
+          title: 'upload-files',
+          message: JSON.stringify(error),
+        });
+
       }
     },
     [onSave],

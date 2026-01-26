@@ -245,7 +245,7 @@ export const EditCreative = ({
 
   const inputRefImage = useRef<HTMLInputElement | null>(null);
   const inputRefVideo = useRef<HTMLInputElement | null>(null);
-  const customPromptRef = useRef<HTMLInputElement | null>(null);
+  const customPromptRef = useRef<HTMLTextAreaElement | null>(null);
 
   const handleUpload = (
     e: React.MouseEvent<HTMLButtonElement, MouseEvent>,
@@ -379,11 +379,17 @@ export const EditCreative = ({
 
   const handleAiGenerateText = () => {
 
-    if (prompts.length === 0 && customPrompt.trim() === "") {
+    if (!customPrompt || customPrompt.trim() === "") {
       toast.error("Please enter a custom prompt to guide AI.");
       customPromptRef.current?.focus();
       return;
     }
+
+    /* if (prompts.length === 0 && customPrompt.trim() === "") {
+      toast.error("Please enter a custom prompt to guide AI.");
+      customPromptRef.current?.focus();
+      return;
+    } */
 
 
     if (primaryTexts.length > 0 || headlines.length > 0) {
@@ -645,19 +651,21 @@ export const EditCreative = ({
                             <h4 className="text-lg font-semibold">AI generated</h4>
                           </div>
 
-                          {prompts.length > 0 && <div className="rounded-md bg-gray-50 p-2 overflow-auto max-h-64 mt-4">
+                          {/* {prompts.length > 0 && <div className="rounded-md bg-gray-50 p-2 overflow-auto max-h-64 mt-4">
                             {prompts.map((para: string, i: number) => (
                               <p key={`prompt-${i}`} className="mb-2 text-sm leading-6 text-gray-700">
                                 {para}
                               </p>
                             ))}
-                          </div>}
+                          </div>} */}
                           <div className="mt-4">
-                            <Input
+                            <Textarea
                               ref={customPromptRef}
-                              required={prompts.length > 0 ? false : true}
+                              rows={3}
+                              // required={prompts.length > 0 ? false : true}
+                              required={true}
                               name="customPrompt"
-                              placeholder="Enter a custom prompt to guide AI"
+                              placeholder="Enter a custom prompt to guide AI *"
                               className="w-full"
                               value={customPrompt}
                               onChange={(e) => setCustomPrompt(e.target.value)}
