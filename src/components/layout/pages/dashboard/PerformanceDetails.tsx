@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -283,61 +283,62 @@ const PerformanceDetails = () => {
                   const dayData = generateDayByDayData();
 
                   return (
-                    <Collapsible key={item.id} open={isRowExpanded} onOpenChange={() => toggleRow(item.id)} asChild>
-                      <>
-                        <TableRow className="hover:bg-muted/30">
-                          <TableCell className="sticky left-0 bg-card z-10">
-                            <CollapsibleTrigger asChild>
-                              <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
-                                {isRowExpanded ? <ChevronUpIcon className="h-4 w-4" /> : <ChevronDownIcon className="h-4 w-4" />}
-                              </Button>
-                            </CollapsibleTrigger>
-                          </TableCell>
-                          <TableCell className="font-medium sticky left-10 bg-card z-10">{item.name}</TableCell>
-                          <TableCell>{getStatusBadge(item.status)}</TableCell>
-                          {metricPreset === 'cpi' ? (
-                            <>
-                              <TableCell className="text-right">{formatCurrency(item.spending)}</TableCell>
-                              <TableCell className="text-right">{formatCurrency(item.spending / item.installs)}</TableCell>
-                              <TableCell className="text-right">{formatCurrency((item.spending / item.impressions) * 1000)}</TableCell>
-                              <TableCell className="text-right">{((item.clicks / item.impressions) * 100).toFixed(2)}%</TableCell>
-                              <TableCell className="text-right">{((item.installs / item.clicks) * 100).toFixed(2)}%</TableCell>
-                            </>
-                          ) : (
-                            <>
-                              <TableCell className="text-right">{formatCurrency(item.spending)}</TableCell>
-                              <TableCell className="text-right">{formatCurrency(item.cpd)}</TableCell>
-                              <TableCell className="text-right">{formatPercent(item.roas0 || 0.12)}</TableCell>
-                              <TableCell className="text-right">{formatPercent(item.roas1 || 0.28)}</TableCell>
-                              <TableCell className="text-right">{formatPercent(item.roas3 || 0.45)}</TableCell>
-                              <TableCell className="text-right">{formatPercent(item.roas7)}</TableCell>
-                              <TableCell className="text-right text-muted-foreground">${(item.spending / (item.cv0 || 1000)).toFixed(2)}</TableCell>
-                              <TableCell className="text-right text-muted-foreground">${(item.spending / (item.cv7 || 500)).toFixed(2)}</TableCell>
-                              <TableCell className="text-right text-muted-foreground">${(item.spending / ((item.cv0 || 1000) * 0.3)).toFixed(2)}</TableCell>
-                              <TableCell className="text-right text-muted-foreground">${(item.spending / ((item.cv7 || 500) * 0.3)).toFixed(2)}</TableCell>
-                              <TableCell className="text-right text-muted-foreground">{formatNumber(item.cv0 || 1000)}</TableCell>
-                              <TableCell className="text-right text-muted-foreground">{formatNumber(Math.floor((item.cv0 || 1000) * 0.75))}</TableCell>
-                              <TableCell className="text-right text-muted-foreground">{formatNumber(Math.floor((item.cv7 || 500) * 1.2))}</TableCell>
-                              <TableCell className="text-right text-muted-foreground">{formatNumber(item.cv7 || 500)}</TableCell>
-                            </>
-                          )}
-                        </TableRow>
+                    <Fragment key={item.id}>
+                      <TableRow className="hover:bg-muted/30">
+                        <TableCell className="sticky left-0 bg-card z-10">
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="h-6 w-6 p-0"
+                            onClick={() => toggleRow(item.id)}
+                          >
+                            {isRowExpanded ? <ChevronUpIcon className="h-4 w-4" /> : <ChevronDownIcon className="h-4 w-4" />}
+                          </Button>
+                        </TableCell>
+                        <TableCell className="font-medium sticky left-10 bg-card z-10">{item.name}</TableCell>
+                        <TableCell>{getStatusBadge(item.status)}</TableCell>
+                        {metricPreset === 'cpi' ? (
+                          <>
+                            <TableCell className="text-right">{formatCurrency(item.spending)}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(item.spending / item.installs)}</TableCell>
+                            <TableCell className="text-right">{formatCurrency((item.spending / item.impressions) * 1000)}</TableCell>
+                            <TableCell className="text-right">{((item.clicks / item.impressions) * 100).toFixed(2)}%</TableCell>
+                            <TableCell className="text-right">{((item.installs / item.clicks) * 100).toFixed(2)}%</TableCell>
+                          </>
+                        ) : (
+                          <>
+                            <TableCell className="text-right">{formatCurrency(item.spending)}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(item.cpd)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(item.roas0 || 0.12)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(item.roas1 || 0.28)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(item.roas3 || 0.45)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(item.roas7)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">${(item.spending / (item.cv0 || 1000)).toFixed(2)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">${(item.spending / (item.cv7 || 500)).toFixed(2)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">${(item.spending / ((item.cv0 || 1000) * 0.3)).toFixed(2)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">${(item.spending / ((item.cv7 || 500) * 0.3)).toFixed(2)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatNumber(item.cv0 || 1000)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatNumber(Math.floor((item.cv0 || 1000) * 0.75))}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatNumber(Math.floor((item.cv7 || 500) * 1.2))}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatNumber(item.cv7 || 500)}</TableCell>
+                          </>
+                        )}
+                      </TableRow>
 
-                        {/* Day by day breakdown */}
-                        <CollapsibleContent asChild>
-                          <TableRow className="bg-muted/30">
-                            <TableCell colSpan={metricPreset === 'cpi' ? 8 : 17} className="p-0">
-                              <div className="p-4 border-t border-border">
-                                <p className="text-xs font-medium text-muted-foreground mb-2">Day by Day Performance</p>
-                                <div className="rounded-lg border border-border bg-card overflow-hidden">
-                                  {renderDayByDayTable(dayData)}
-                                </div>
+                      {/* Day by day breakdown */}
+                      {isRowExpanded && (
+                        <TableRow className="bg-muted/30">
+                          <TableCell colSpan={metricPreset === 'cpi' ? 8 : 17} className="p-0">
+                            <div className="p-4 border-t border-border">
+                              <p className="text-xs font-medium text-muted-foreground mb-2">Day by Day Performance</p>
+                              <div className="rounded-lg border border-border bg-card overflow-hidden">
+                                {renderDayByDayTable(dayData)}
                               </div>
-                            </TableCell>
-                          </TableRow>
-                        </CollapsibleContent>
-                      </>
-                    </Collapsible>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </Fragment>
                   );
                 })}
               </TableBody>

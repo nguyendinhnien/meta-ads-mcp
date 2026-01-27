@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { Fragment, useState, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -459,87 +459,88 @@ const TargetAudienceAnalysis = () => {
                   const dayData = generateDayByDayData();
 
                   return (
-                    <Collapsible key={audience.id} open={isRowExpanded} onOpenChange={() => toggleRow(audience.id)} asChild>
-                      <>
-                        <TableRow className="hover:bg-muted/30">
-                          <TableCell className="sticky left-0 bg-card z-10">
-                            <CollapsibleTrigger asChild>
-                              <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
-                                {isRowExpanded ? <ChevronUpIcon className="h-4 w-4" /> : <ChevronDownIcon className="h-4 w-4" />}
-                              </Button>
-                            </CollapsibleTrigger>
-                          </TableCell>
-                          <TableCell className="font-medium sticky left-10 bg-card z-10">{audience.name}</TableCell>
-                          <TableCell>{getStatusBadge(audience.status)}</TableCell>
-                          {metricPreset === 'cpi' ? (
-                            <>
-                              <TableCell className="text-right">{formatCurrency(audience.spending)}</TableCell>
-                              <TableCell className="text-right">{formatCurrency(audience.spending / audience.installs)}</TableCell>
-                              <TableCell className="text-right">{formatCurrency((audience.spending / audience.impressions) * 1000)}</TableCell>
-                              <TableCell className="text-right">{audience.ctr.toFixed(2)}%</TableCell>
-                              <TableCell className="text-right">{((audience.installs / audience.clicks) * 100).toFixed(2)}%</TableCell>
-                            </>
-                          ) : (
-                            <>
-                              <TableCell className="text-right">{formatCurrency(audience.spending)}</TableCell>
-                              <TableCell className="text-right">{formatCurrency(audience.cpd)}</TableCell>
-                              <TableCell className="text-right">{formatPercent(audience.roas0)}</TableCell>
-                              <TableCell className="text-right">{formatPercent(audience.roas1)}</TableCell>
-                              <TableCell className="text-right">{formatPercent(audience.roas3)}</TableCell>
-                              <TableCell className="text-right">{formatPercent(audience.roas7)}</TableCell>
-                              <TableCell className="text-right text-muted-foreground">${(audience.spending / (audience.cv7 * 1.5)).toFixed(2)}</TableCell>
-                              <TableCell className="text-right text-muted-foreground">${(audience.spending / audience.cv7).toFixed(2)}</TableCell>
-                              <TableCell className="text-right text-muted-foreground">{formatNumber(Math.floor(audience.cv7 * 1.5))}</TableCell>
-                              <TableCell className="text-right text-muted-foreground">{formatNumber(audience.cv7)}</TableCell>
-                            </>
-                          )}
-                          <TableCell>
-                            <Button variant="ghost" size="sm" onClick={() => setSelectedAudience(audience)}>
-                              <ExternalLinkIcon className="h-4 w-4" />
-                            </Button>
+                    <Fragment key={audience.id}>
+                      <TableRow className="hover:bg-muted/30">
+                        <TableCell className="sticky left-0 bg-card z-10">
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="h-6 w-6 p-0"
+                            onClick={() => toggleRow(audience.id)}
+                          >
+                            {isRowExpanded ? <ChevronUpIcon className="h-4 w-4" /> : <ChevronDownIcon className="h-4 w-4" />}
+                          </Button>
+                        </TableCell>
+                        <TableCell className="font-medium sticky left-10 bg-card z-10">{audience.name}</TableCell>
+                        <TableCell>{getStatusBadge(audience.status)}</TableCell>
+                        {metricPreset === 'cpi' ? (
+                          <>
+                            <TableCell className="text-right">{formatCurrency(audience.spending)}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(audience.spending / audience.installs)}</TableCell>
+                            <TableCell className="text-right">{formatCurrency((audience.spending / audience.impressions) * 1000)}</TableCell>
+                            <TableCell className="text-right">{audience.ctr.toFixed(2)}%</TableCell>
+                            <TableCell className="text-right">{((audience.installs / audience.clicks) * 100).toFixed(2)}%</TableCell>
+                          </>
+                        ) : (
+                          <>
+                            <TableCell className="text-right">{formatCurrency(audience.spending)}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(audience.cpd)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(audience.roas0)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(audience.roas1)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(audience.roas3)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(audience.roas7)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">${(audience.spending / (audience.cv7 * 1.5)).toFixed(2)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">${(audience.spending / audience.cv7).toFixed(2)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatNumber(Math.floor(audience.cv7 * 1.5))}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatNumber(audience.cv7)}</TableCell>
+                          </>
+                        )}
+                        <TableCell>
+                          <Button variant="ghost" size="sm" onClick={() => setSelectedAudience(audience)}>
+                            <ExternalLinkIcon className="h-4 w-4" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+
+                      {/* Day by day breakdown */}
+                      {isRowExpanded && (
+                        <TableRow className="bg-muted/30">
+                          <TableCell colSpan={metricPreset === 'cpi' ? 10 : 14} className="p-0">
+                            <div className="p-4 border-t border-border">
+                              <p className="text-xs font-medium text-muted-foreground mb-2">Day by Day Performance</p>
+                              <div className="rounded-lg border border-border bg-card overflow-hidden">
+                                <Table>
+                                  <TableHeader>
+                                    <TableRow className="hover:bg-transparent">
+                                      <TableHead className="text-xs">Date</TableHead>
+                                      <TableHead className="text-xs text-right">Spending</TableHead>
+                                      <TableHead className="text-xs text-right">CPD</TableHead>
+                                      <TableHead className="text-xs text-right">ROAS0</TableHead>
+                                      <TableHead className="text-xs text-right">ROAS1</TableHead>
+                                      <TableHead className="text-xs text-right">ROAS3</TableHead>
+                                      <TableHead className="text-xs text-right">ROAS7</TableHead>
+                                    </TableRow>
+                                  </TableHeader>
+                                  <TableBody>
+                                    {dayData.map(day => (
+                                      <TableRow key={day.date} className="hover:bg-muted/30">
+                                        <TableCell className="text-xs"><DateCellWithAction date={day.date} /></TableCell>
+                                        <TableCell className="text-xs text-right">{formatCurrency(day.spending)}</TableCell>
+                                        <TableCell className="text-xs text-right">{formatCurrency(day.cpd)}</TableCell>
+                                        <TableCell className="text-xs text-right">{formatPercent(day.roas0)}</TableCell>
+                                        <TableCell className="text-xs text-right">{formatPercent(day.roas1)}</TableCell>
+                                        <TableCell className="text-xs text-right">{formatPercent(day.roas3)}</TableCell>
+                                        <TableCell className="text-xs text-right">{formatPercent(day.roas7)}</TableCell>
+                                      </TableRow>
+                                    ))}
+                                  </TableBody>
+                                </Table>
+                              </div>
+                            </div>
                           </TableCell>
                         </TableRow>
-
-                        {/* Day by day breakdown */}
-                        <CollapsibleContent asChild>
-                          <TableRow className="bg-muted/30">
-                            <TableCell colSpan={metricPreset === 'cpi' ? 10 : 14} className="p-0">
-                              <div className="p-4 border-t border-border">
-                                <p className="text-xs font-medium text-muted-foreground mb-2">Day by Day Performance</p>
-                                <div className="rounded-lg border border-border bg-card overflow-hidden">
-                                  <Table>
-                                    <TableHeader>
-                                      <TableRow className="hover:bg-transparent">
-                                        <TableHead className="text-xs">Date</TableHead>
-                                        <TableHead className="text-xs text-right">Spending</TableHead>
-                                        <TableHead className="text-xs text-right">CPD</TableHead>
-                                        <TableHead className="text-xs text-right">ROAS0</TableHead>
-                                        <TableHead className="text-xs text-right">ROAS1</TableHead>
-                                        <TableHead className="text-xs text-right">ROAS3</TableHead>
-                                        <TableHead className="text-xs text-right">ROAS7</TableHead>
-                                      </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                      {dayData.map(day => (
-                                        <TableRow key={day.date} className="hover:bg-muted/30">
-                                          <TableCell className="text-xs"><DateCellWithAction date={day.date} /></TableCell>
-                                          <TableCell className="text-xs text-right">{formatCurrency(day.spending)}</TableCell>
-                                          <TableCell className="text-xs text-right">{formatCurrency(day.cpd)}</TableCell>
-                                          <TableCell className="text-xs text-right">{formatPercent(day.roas0)}</TableCell>
-                                          <TableCell className="text-xs text-right">{formatPercent(day.roas1)}</TableCell>
-                                          <TableCell className="text-xs text-right">{formatPercent(day.roas3)}</TableCell>
-                                          <TableCell className="text-xs text-right">{formatPercent(day.roas7)}</TableCell>
-                                        </TableRow>
-                                      ))}
-                                    </TableBody>
-                                  </Table>
-                                </div>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        </CollapsibleContent>
-                      </>
-                    </Collapsible>
+                      )}
+                    </Fragment>
                   );
                 })}
               </TableBody>
