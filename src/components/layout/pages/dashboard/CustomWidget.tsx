@@ -32,12 +32,11 @@ interface CustomWidgetProps {
 }
 
 const COLORS = [
-  'hsl(var(--chart-1))',
-  'hsl(var(--chart-2))',
-  'hsl(var(--chart-3))',
-  'hsl(var(--chart-4))',
-  'hsl(var(--chart-5))',
-  'hsl(var(--chart-6))',
+  'var(--chart-1)',
+  'var(--chart-2)',
+  'var(--chart-3)',
+  'var(--chart-4)',
+  'var(--chart-5)',
 ];
 
 const CustomWidget = ({ widget, onRemove }: CustomWidgetProps) => {
@@ -101,7 +100,7 @@ const CustomWidget = ({ widget, onRemove }: CustomWidgetProps) => {
           const isPositive = change >= 0;
 
           return (
-            <div key={metricId} className="text-center p-3 rounded-lg bg-secondary/30">
+            <div key={metricId} className="text-center p-3 rounded-lg border border-border bg-card">
               <p className="text-xs text-muted-foreground mb-1">{kpi.label}</p>
               <p className="text-lg font-semibold">
                 {kpi.format === 'currency' && '$'}
@@ -109,7 +108,7 @@ const CustomWidget = ({ widget, onRemove }: CustomWidgetProps) => {
                   ? `${(kpi.value * 100).toFixed(0)}%`
                   : kpi.value.toLocaleString()}
               </p>
-              <p className={`text-xs ${isPositive ? 'metric-positive' : 'metric-negative'}`}>
+              <p className={`text-xs ${isPositive ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}`}>
                 {isPositive ? '+' : ''}{change.toFixed(1)}%
               </p>
             </div>
@@ -150,41 +149,73 @@ const CustomWidget = ({ widget, onRemove }: CustomWidgetProps) => {
     );
   };
 
-  const renderLineChart = () => (
-    <ResponsiveContainer width="100%" height={180}>
-      <LineChart data={chartData} margin={{ left: 0, right: 10, top: 5, bottom: 5 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.5} />
-        <XAxis dataKey="date" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} />
-        <YAxis tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} />
-        <Tooltip
-          contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
-        />
-        <Legend wrapperStyle={{ fontSize: '10px' }} />
-        {segments.map((segment, idx) =>
-          widget.metrics.map((metric, mIdx) => (
-            <Line
-              key={`${segment}_${metric}`}
-              type="monotone"
-              dataKey={`${segment}_${metric}`}
-              name={`${segment} ${metric}`}
-              stroke={COLORS[(idx * widget.metrics.length + mIdx) % COLORS.length]}
-              strokeWidth={2}
-              dot={{ r: 2 }}
-            />
-          ))
-        )}
-      </LineChart>
-    </ResponsiveContainer>
-  );
+  const renderLineChart = () => {
+    if (!chartData || chartData.length === 0) {
+      return (
+        <div className="h-[180px] flex items-center justify-center text-muted-foreground text-sm">
+          No data available
+        </div>
+      );
+    }
+
+    return (
+      <ResponsiveContainer width="100%" height={180}>
+        <LineChart data={chartData} margin={{ left: 0, right: 10, top: 5, bottom: 5 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.5} />
+          <XAxis 
+            dataKey="date" 
+            tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
+          />
+          <YAxis 
+            tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
+          />
+          <Tooltip
+            contentStyle={{ 
+              backgroundColor: 'var(--card)', 
+              border: '1px solid var(--border)', 
+              borderRadius: '8px' 
+            }}
+          />
+          <Legend wrapperStyle={{ fontSize: '10px' }} />
+          {segments.length > 0 && widget.metrics.length > 0 && segments.map((segment, idx) =>
+            widget.metrics.map((metric, mIdx) => {
+              const dataKey = `${segment}_${metric}`;
+              return (
+                <Line
+                  key={dataKey}
+                  type="monotone"
+                  dataKey={dataKey}
+                  name={`${segment} ${metric}`}
+                  stroke={COLORS[(idx * widget.metrics.length + mIdx) % COLORS.length]}
+                  strokeWidth={2}
+                  dot={{ r: 2 }}
+                  isAnimationActive={false}
+                />
+              );
+            })
+          )}
+        </LineChart>
+      </ResponsiveContainer>
+    );
+  };
 
   const renderBarChart = () => (
     <ResponsiveContainer width="100%" height={180}>
       <BarChart data={chartData} margin={{ left: 0, right: 10, top: 5, bottom: 5 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.5} />
-        <XAxis dataKey="date" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} />
-        <YAxis tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} />
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.5} />
+        <XAxis 
+          dataKey="date" 
+          tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
+        />
+        <YAxis 
+          tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
+        />
         <Tooltip
-          contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
+          contentStyle={{ 
+            backgroundColor: 'var(--card)', 
+            border: '1px solid var(--border)', 
+            borderRadius: '8px' 
+          }}
         />
         <Legend wrapperStyle={{ fontSize: '10px' }} />
         {segments.map((segment, idx) =>
@@ -205,11 +236,20 @@ const CustomWidget = ({ widget, onRemove }: CustomWidgetProps) => {
   const renderAreaChart = () => (
     <ResponsiveContainer width="100%" height={180}>
       <AreaChart data={chartData} margin={{ left: 0, right: 10, top: 5, bottom: 5 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.5} />
-        <XAxis dataKey="date" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} />
-        <YAxis tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} />
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.5} />
+        <XAxis 
+          dataKey="date" 
+          tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
+        />
+        <YAxis 
+          tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
+        />
         <Tooltip
-          contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
+          contentStyle={{ 
+            backgroundColor: 'var(--card)', 
+            border: '1px solid var(--border)', 
+            borderRadius: '8px' 
+          }}
         />
         <Legend wrapperStyle={{ fontSize: '10px' }} />
         {segments.map((segment, idx) =>
@@ -232,11 +272,20 @@ const CustomWidget = ({ widget, onRemove }: CustomWidgetProps) => {
   const renderComboChart = () => (
     <ResponsiveContainer width="100%" height={180}>
       <ComposedChart data={chartData} margin={{ left: 0, right: 10, top: 5, bottom: 5 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.5} />
-        <XAxis dataKey="date" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} />
-        <YAxis tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} />
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.5} />
+        <XAxis 
+          dataKey="date" 
+          tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
+        />
+        <YAxis 
+          tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
+        />
         <Tooltip
-          contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
+          contentStyle={{ 
+            backgroundColor: 'var(--card)', 
+            border: '1px solid var(--border)', 
+            borderRadius: '8px' 
+          }}
         />
         <Legend wrapperStyle={{ fontSize: '10px' }} />
         {segments.map((segment, idx) =>
@@ -285,7 +334,7 @@ const CustomWidget = ({ widget, onRemove }: CustomWidgetProps) => {
   };
 
   return (
-    <div className="glass-card rounded-lg p-4 animate-slide-up">
+    <div className="rounded-lg border border-border bg-card p-4">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <GripVerticalIcon className="w-4 h-4 text-muted-foreground/50 cursor-grab" />

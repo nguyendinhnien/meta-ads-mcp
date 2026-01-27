@@ -34,8 +34,7 @@ const KPICard = ({ label, value, previousValue, format, delay = 0 }: KPICardProp
 
   return (
     <div
-      className="glass-card rounded-lg p-4 hover:border-primary/30 transition-all duration-300 group animate-slide-up"
-      style={{ animationDelay: `${delay}ms` }}
+      className="rounded-lg border border-border bg-card p-4 hover:border-primary/30 transition-all duration-300 group"
     >
       <div className="flex items-start justify-between mb-2">
         <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
@@ -53,7 +52,7 @@ const KPICard = ({ label, value, previousValue, format, delay = 0 }: KPICardProp
 
         <div className={cn(
           "flex items-center gap-1 text-xs font-medium pb-1",
-          effectivePositive ? "text-positive" : "text-negative"
+          effectivePositive ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
         )}>
           {isPositive ? (
             <TrendingUpIcon className="w-3 h-3" />

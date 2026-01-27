@@ -159,7 +159,7 @@ const DataTable = () => {
   );
 
   return (
-    <div className="glass-card rounded-lg p-5 animate-slide-up" style={{ animationDelay: '300ms' }}>
+    <div className="rounded-lg border border-border bg-card p-5">
       <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
         <div>
           <h3 className="font-semibold text-foreground/90">Performance Details</h3>

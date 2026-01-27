@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { cn } from '@/lib/utils';
-import { ChevronRightIcon, BarChart3Icon, BrainIcon, TrendingUpIcon, TableIcon, PaletteIcon, UsersIcon } from 'lucide-react';
+import { ChevronLeftIcon, BarChart3Icon, BrainIcon, TrendingUpIcon, TableIcon, PaletteIcon, UsersIcon } from 'lucide-react';
 
 interface Section {
   id: string;
@@ -53,14 +53,14 @@ const SectionNavigator = () => {
   return (
     <div
       className={cn(
-        "fixed left-0 top-1/2 -translate-y-1/2 z-50 transition-all duration-300 ease-in-out",
+        "fixed right-0 top-1/2 -translate-y-1/2 z-50 transition-all duration-300 ease-in-out",
         isExpanded ? "w-52" : "w-10"
       )}
       onMouseEnter={() => setIsExpanded(true)}
       onMouseLeave={() => setIsExpanded(false)}
     >
       <div className={cn(
-        "bg-card/95 backdrop-blur-xl border border-border/50 rounded-r-lg shadow-lg overflow-hidden",
+        "bg-card/95 backdrop-blur-xl border border-border/50 rounded-l-lg shadow-lg overflow-hidden",
         "transition-all duration-300"
       )}>
         {/* Toggle indicator */}
@@ -68,7 +68,7 @@ const SectionNavigator = () => {
           "flex items-center justify-center py-2 border-b border-border/50",
           "transition-all duration-300"
         )}>
-          <ChevronRightIcon className={cn(
+          <ChevronLeftIcon className={cn(
             "w-4 h-4 text-muted-foreground transition-transform duration-300",
             isExpanded && "rotate-180"
           )} />
@@ -84,8 +84,8 @@ const SectionNavigator = () => {
                 "w-full flex items-center gap-3 px-3 py-2.5 text-sm transition-all duration-200",
                 "hover:bg-secondary/50",
                 activeSection === section.id
-                  ? "text-primary bg-primary/10 border-l-2 border-primary"
-                  : "text-muted-foreground border-l-2 border-transparent"
+                  ? "text-primary bg-primary/10 border-r-2 border-primary"
+                  : "text-muted-foreground border-r-2 border-transparent"
               )}
             >
               <span className="flex-shrink-0">{section.icon}</span>

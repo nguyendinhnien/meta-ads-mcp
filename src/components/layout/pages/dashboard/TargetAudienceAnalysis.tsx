@@ -236,7 +236,7 @@ const TargetAudienceAnalysis = () => {
 
   return (
     <section id="target-audience" className="mb-8 scroll-mt-20">
-      <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
+      <Card className="border-border bg-card">
         <CardHeader>
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
@@ -502,36 +502,38 @@ const TargetAudienceAnalysis = () => {
 
                         {/* Day by day breakdown */}
                         <CollapsibleContent asChild>
-                          <TableRow className="bg-secondary/30">
+                          <TableRow className="bg-muted/30">
                             <TableCell colSpan={metricPreset === 'cpi' ? 10 : 14} className="p-0">
-                              <div className="p-4">
+                              <div className="p-4 border-t border-border">
                                 <p className="text-xs font-medium text-muted-foreground mb-2">Day by Day Performance</p>
-                                <Table>
-                                  <TableHeader>
-                                    <TableRow className="hover:bg-transparent">
-                                      <TableHead className="text-xs">Date</TableHead>
-                                      <TableHead className="text-xs text-right">Spending</TableHead>
-                                      <TableHead className="text-xs text-right">CPD</TableHead>
-                                      <TableHead className="text-xs text-right">ROAS0</TableHead>
-                                      <TableHead className="text-xs text-right">ROAS1</TableHead>
-                                      <TableHead className="text-xs text-right">ROAS3</TableHead>
-                                      <TableHead className="text-xs text-right">ROAS7</TableHead>
-                                    </TableRow>
-                                  </TableHeader>
-                                  <TableBody>
-                                    {dayData.map(day => (
-                                      <TableRow key={day.date} className="hover:bg-muted/30">
-                                        <TableCell className="text-xs"><DateCellWithAction date={day.date} /></TableCell>
-                                        <TableCell className="text-xs text-right">{formatCurrency(day.spending)}</TableCell>
-                                        <TableCell className="text-xs text-right">{formatCurrency(day.cpd)}</TableCell>
-                                        <TableCell className="text-xs text-right">{formatPercent(day.roas0)}</TableCell>
-                                        <TableCell className="text-xs text-right">{formatPercent(day.roas1)}</TableCell>
-                                        <TableCell className="text-xs text-right">{formatPercent(day.roas3)}</TableCell>
-                                        <TableCell className="text-xs text-right">{formatPercent(day.roas7)}</TableCell>
+                                <div className="rounded-lg border border-border bg-card overflow-hidden">
+                                  <Table>
+                                    <TableHeader>
+                                      <TableRow className="hover:bg-transparent">
+                                        <TableHead className="text-xs">Date</TableHead>
+                                        <TableHead className="text-xs text-right">Spending</TableHead>
+                                        <TableHead className="text-xs text-right">CPD</TableHead>
+                                        <TableHead className="text-xs text-right">ROAS0</TableHead>
+                                        <TableHead className="text-xs text-right">ROAS1</TableHead>
+                                        <TableHead className="text-xs text-right">ROAS3</TableHead>
+                                        <TableHead className="text-xs text-right">ROAS7</TableHead>
                                       </TableRow>
-                                    ))}
-                                  </TableBody>
-                                </Table>
+                                    </TableHeader>
+                                    <TableBody>
+                                      {dayData.map(day => (
+                                        <TableRow key={day.date} className="hover:bg-muted/30">
+                                          <TableCell className="text-xs"><DateCellWithAction date={day.date} /></TableCell>
+                                          <TableCell className="text-xs text-right">{formatCurrency(day.spending)}</TableCell>
+                                          <TableCell className="text-xs text-right">{formatCurrency(day.cpd)}</TableCell>
+                                          <TableCell className="text-xs text-right">{formatPercent(day.roas0)}</TableCell>
+                                          <TableCell className="text-xs text-right">{formatPercent(day.roas1)}</TableCell>
+                                          <TableCell className="text-xs text-right">{formatPercent(day.roas3)}</TableCell>
+                                          <TableCell className="text-xs text-right">{formatPercent(day.roas7)}</TableCell>
+                                        </TableRow>
+                                      ))}
+                                    </TableBody>
+                                  </Table>
+                                </div>
                               </div>
                             </TableCell>
                           </TableRow>
@@ -565,19 +567,19 @@ const TargetAudienceAnalysis = () => {
                 {getStatusBadge(selectedAudience.status)}
               </div>
               <div className="grid grid-cols-4 gap-4">
-                <div className="text-center p-3 bg-secondary/30 rounded-lg">
+                <div className="text-center p-3 border border-border bg-card rounded-lg">
                   <p className="text-2xl font-bold">{formatCurrency(selectedAudience.spending)}</p>
                   <p className="text-xs text-muted-foreground">Total Spend</p>
                 </div>
-                <div className="text-center p-3 bg-secondary/30 rounded-lg">
+                <div className="text-center p-3 border border-border bg-card rounded-lg">
                   <p className="text-2xl font-bold">{formatNumber(selectedAudience.installs)}</p>
                   <p className="text-xs text-muted-foreground">Installs</p>
                 </div>
-                <div className="text-center p-3 bg-secondary/30 rounded-lg">
+                <div className="text-center p-3 border border-border bg-card rounded-lg">
                   <p className="text-2xl font-bold">{formatPercent(selectedAudience.roas7)}</p>
                   <p className="text-xs text-muted-foreground">ROAS7</p>
                 </div>
-                <div className="text-center p-3 bg-secondary/30 rounded-lg">
+                <div className="text-center p-3 border border-border bg-card rounded-lg">
                   <p className="text-2xl font-bold">{formatCurrency(selectedAudience.cpd)}</p>
                   <p className="text-xs text-muted-foreground">CPD</p>
                 </div>

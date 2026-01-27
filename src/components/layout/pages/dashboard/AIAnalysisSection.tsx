@@ -247,34 +247,34 @@ const AIAnalysisSection = () => {
 
   const getInsightIcon = (type: Insight['type']) => {
     switch (type) {
-      case 'positive': return <TrendingUpIcon className="w-4 h-4 text-[hsl(var(--positive))]" />;
-      case 'negative': return <TrendingDownIcon className="w-4 h-4 text-[hsl(var(--negative))]" />;
-      case 'warning': return <AlertTriangleIcon className="w-4 h-4 text-[hsl(var(--spending))]" />;
-      case 'suggestion': return <LightbulbIcon className="w-4 h-4 text-[hsl(var(--primary))]" />;
+      case 'positive': return <TrendingUpIcon className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />;
+      case 'negative': return <TrendingDownIcon className="w-4 h-4 text-destructive" />;
+      case 'warning': return <AlertTriangleIcon className="w-4 h-4 text-amber-600 dark:text-amber-400" />;
+      case 'suggestion': return <LightbulbIcon className="w-4 h-4 text-primary" />;
     }
   };
 
   const getInsightBadge = (type: Insight['type']) => {
     const variants: Record<Insight['type'], string> = {
-      positive: 'bg-[hsl(var(--positive))]/10 text-[hsl(var(--positive))] border-[hsl(var(--positive))]/20',
-      negative: 'bg-[hsl(var(--negative))]/10 text-[hsl(var(--negative))] border-[hsl(var(--negative))]/20',
-      warning: 'bg-[hsl(var(--spending))]/10 text-[hsl(var(--spending))] border-[hsl(var(--spending))]/20',
-      suggestion: 'bg-[hsl(var(--primary))]/10 text-[hsl(var(--primary))] border-[hsl(var(--primary))]/20',
+      positive: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+      negative: 'bg-destructive/10 text-destructive border-destructive/20',
+      warning: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
+      suggestion: 'bg-primary/10 text-primary border-primary/20',
     };
     return variants[type];
   };
 
   return (
-    <div className="glass-card rounded-lg p-5 animate-slide-up" style={{ animationDelay: '350ms' }}>
+    <div className="rounded-lg border border-border bg-card p-5">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-gradient-to-br from-[hsl(var(--primary))]/20 to-[hsl(var(--accent))]/20">
-            <BrainIcon className="w-5 h-5 text-[hsl(var(--primary))]" />
+          <div className="p-2 rounded-lg bg-primary/10">
+            <BrainIcon className="w-5 h-5 text-primary" />
           </div>
           <div>
             <h3 className="font-semibold text-foreground/90 flex items-center gap-2">
               AI Performance Analysis
-              <SparklesIcon className="w-4 h-4 text-[hsl(var(--accent))]" />
+              <SparklesIcon className="w-4 h-4 text-primary" />
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">Powered by AI insights and recommendations</p>
           </div>
@@ -295,14 +295,14 @@ const AIAnalysisSection = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
         {isAnalyzing ? (
           <div className="col-span-2 flex items-center justify-center py-8">
-            <Loader2Icon className="w-6 h-6 animate-spin text-[hsl(var(--primary))]" />
+            <Loader2Icon className="w-6 h-6 animate-spin text-primary" />
             <span className="ml-2 text-sm text-muted-foreground">Analyzing performance data...</span>
           </div>
         ) : (
           insights.map((insight, idx) => (
             <div
               key={idx}
-              className="p-3 rounded-lg bg-secondary/30 border border-border/50 hover:border-border transition-colors"
+              className="p-3 rounded-lg border border-border bg-card hover:border-primary/30 transition-colors"
             >
               <div className="flex items-start gap-2">
                 {getInsightIcon(insight.type)}
@@ -315,7 +315,7 @@ const AIAnalysisSection = () => {
                   </div>
                   <p className="text-xs text-muted-foreground line-clamp-2">{insight.description}</p>
                   {insight.action && (
-                    <Button variant="link" size="sm" className="h-auto p-0 mt-1 text-xs text-[hsl(var(--primary))]">
+                    <Button variant="link" size="sm" className="h-auto p-0 mt-1 text-xs text-primary">
                       {insight.action} →
                     </Button>
                   )}
@@ -328,7 +328,7 @@ const AIAnalysisSection = () => {
 
       {/* Chat Interface */}
       {isExpanded && (
-        <div className="border-t border-border/50 pt-4">
+        <div className="border-t border-border pt-4">
           <ScrollArea className="h-[200px] pr-4 mb-3" ref={scrollRef}>
             {messages.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground text-sm">
@@ -344,8 +344,8 @@ const AIAnalysisSection = () => {
                   >
                     <div
                       className={`max-w-[80%] px-3 py-2 rounded-lg text-sm ${msg.role === 'user'
-                          ? 'bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]'
-                          : 'bg-secondary/50 text-foreground/90'
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-secondary text-secondary-foreground'
                         }`}
                     >
                       {msg.content || (isLoading && idx === messages.length - 1 && (

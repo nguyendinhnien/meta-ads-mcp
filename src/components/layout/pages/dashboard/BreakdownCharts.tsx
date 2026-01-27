@@ -28,12 +28,12 @@ type RoasMetric = 'roas0' | 'roas1' | 'roas3' | 'roas7' | 'roas15' | 'roas30';
 type MetricType = 'spending' | 'cpd' | 'roas';
 
 const COLORS = [
-  'hsl(var(--chart-1))',
-  'hsl(var(--chart-2))',
-  'hsl(var(--chart-3))',
-  'hsl(var(--chart-4))',
-  'hsl(var(--chart-5))',
-  'hsl(var(--chart-6))',
+  'var(--chart-1)',
+  'var(--chart-2)',
+  'var(--chart-3)',
+  'var(--chart-4)',
+  'var(--chart-5)',
+  'var(--chart-6)',
 ];
 
 const BreakdownCharts = () => {
@@ -98,7 +98,7 @@ const BreakdownCharts = () => {
   }, [timeSeriesData, segments, selectedRoas]);
 
   return (
-    <div className="glass-card rounded-lg p-5 animate-slide-up" style={{ animationDelay: '250ms' }}>
+    <div className="rounded-lg border border-border bg-card p-5">
       <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
         <div>
           <h3 className="font-semibold text-foreground/90">Breakdown Analysis</h3>
@@ -129,17 +129,17 @@ const BreakdownCharts = () => {
           <div className="h-[200px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={summaryData} layout="vertical" margin={{ left: 10, right: 10 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.5} horizontal={false} />
-                <XAxis type="number" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} tickFormatter={(v) => `${(v * 100).toFixed(0)}%`} />
-                <YAxis type="category" dataKey="name" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }} width={50} />
+                <CartesianGrid strokeDasharray="3 3" className="stroke-border" opacity={0.5} horizontal={false} />
+                <XAxis type="number" tick={{ fill: 'currentColor', fontSize: 10 }} className="text-muted-foreground" tickFormatter={(v) => `${(v * 100).toFixed(0)}%`} />
+                <YAxis type="category" dataKey="name" tick={{ fill: 'currentColor', fontSize: 11 }} className="text-muted-foreground" width={50} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
+                  contentStyle={{ backgroundColor: 'var(--card)', border: '1px solid var(--border)', borderRadius: '8px' }}
                   formatter={(value: number) => [`${(value * 100).toFixed(1)}%`]}
                 />
-                <Bar dataKey="roas0" fill="hsl(var(--roas-0))" radius={2} barSize={6} name="D0" />
-                <Bar dataKey="roas1" fill="hsl(var(--roas-1))" radius={2} barSize={6} name="D1" />
-                <Bar dataKey="roas3" fill="hsl(var(--roas-3))" radius={2} barSize={6} name="D3" />
-                <Bar dataKey="roas7" fill="hsl(var(--roas-7))" radius={2} barSize={6} name="D7" />
+                <Bar dataKey="roas0" fill="var(--chart-1)" radius={2} barSize={6} name="D0" />
+                <Bar dataKey="roas1" fill="var(--chart-2)" radius={2} barSize={6} name="D1" />
+                <Bar dataKey="roas3" fill="var(--chart-3)" radius={2} barSize={6} name="D3" />
+                <Bar dataKey="roas7" fill="var(--chart-4)" radius={2} barSize={6} name="D7" />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -151,11 +151,11 @@ const BreakdownCharts = () => {
           <div className="h-[200px]">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={transformedSpendingData} margin={{ left: 0, right: 10 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.5} />
-                <XAxis dataKey="date" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} />
-                <YAxis tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}K`} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.5} />
+                <XAxis dataKey="date" tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }} />
+                <YAxis tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}K`} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
+                  contentStyle={{ backgroundColor: 'var(--card)', border: '1px solid var(--border)', borderRadius: '8px' }}
                   formatter={(value: number) => [`$${value.toLocaleString()}`]}
                 />
                 <Legend wrapperStyle={{ fontSize: '10px' }} />
@@ -180,11 +180,11 @@ const BreakdownCharts = () => {
           <div className="h-[200px]">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={transformedCpdData} margin={{ left: 0, right: 10 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.5} />
-                <XAxis dataKey="date" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} />
-                <YAxis tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} tickFormatter={(v) => `$${v.toFixed(2)}`} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.5} />
+                <XAxis dataKey="date" tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }} />
+                <YAxis tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }} tickFormatter={(v) => `$${v.toFixed(2)}`} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
+                  contentStyle={{ backgroundColor: 'var(--card)', border: '1px solid var(--border)', borderRadius: '8px' }}
                   formatter={(value: number) => [`$${value.toFixed(2)}`, 'CPD']}
                 />
                 <Legend wrapperStyle={{ fontSize: '10px' }} />
@@ -224,11 +224,11 @@ const BreakdownCharts = () => {
           <div className="h-[200px]">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={transformedRoasData} margin={{ left: 0, right: 10 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.5} />
-                <XAxis dataKey="date" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} />
-                <YAxis tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} tickFormatter={(v) => `${(v * 100).toFixed(0)}%`} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.5} />
+                <XAxis dataKey="date" tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }} />
+                <YAxis tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }} tickFormatter={(v) => `${(v * 100).toFixed(0)}%`} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
+                  contentStyle={{ backgroundColor: 'var(--card)', border: '1px solid var(--border)', borderRadius: '8px' }}
                   formatter={(value: number) => [`${(value * 100).toFixed(1)}%`, selectedRoas.toUpperCase()]}
                 />
                 <Legend wrapperStyle={{ fontSize: '10px' }} />

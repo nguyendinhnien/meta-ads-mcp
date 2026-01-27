@@ -165,7 +165,7 @@ const PerformanceDetails = () => {
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="text-xs sticky left-0 bg-secondary/30 z-10">Date</TableHead>
+              <TableHead className="text-xs sticky left-0 bg-card z-10">Date</TableHead>
               <TableHead className="text-xs text-right">Spending</TableHead>
               <TableHead className="text-xs text-right">CPD</TableHead>
               <TableHead className="text-xs text-right">ROAS0</TableHead>
@@ -185,7 +185,7 @@ const PerformanceDetails = () => {
           <TableBody>
             {dayData.map((day) => (
               <TableRow key={day.date} className="hover:bg-muted/30">
-                <TableCell className="text-xs sticky left-0 bg-secondary/30 z-10"><DateCellWithAction date={day.date} /></TableCell>
+                <TableCell className="text-xs sticky left-0 bg-card z-10"><DateCellWithAction date={day.date} /></TableCell>
                 <TableCell className="text-xs text-right">{formatCurrency(day.spending)}</TableCell>
                 <TableCell className="text-xs text-right">{formatCurrency(day.cpd!)}</TableCell>
                 <TableCell className="text-xs text-right">{formatPercent(day.roas0!)}</TableCell>
@@ -211,7 +211,7 @@ const PerformanceDetails = () => {
 
   return (
     <section id="performance-details" className="mb-8 scroll-mt-20">
-      <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
+      <Card className="border-border bg-card">
         <CardHeader>
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
@@ -325,11 +325,13 @@ const PerformanceDetails = () => {
 
                         {/* Day by day breakdown */}
                         <CollapsibleContent asChild>
-                          <TableRow className="bg-secondary/30">
+                          <TableRow className="bg-muted/30">
                             <TableCell colSpan={metricPreset === 'cpi' ? 8 : 17} className="p-0">
-                              <div className="p-4">
+                              <div className="p-4 border-t border-border">
                                 <p className="text-xs font-medium text-muted-foreground mb-2">Day by Day Performance</p>
-                                {renderDayByDayTable(dayData)}
+                                <div className="rounded-lg border border-border bg-card overflow-hidden">
+                                  {renderDayByDayTable(dayData)}
+                                </div>
                               </div>
                             </TableCell>
                           </TableRow>

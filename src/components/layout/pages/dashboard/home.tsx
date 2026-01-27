@@ -38,7 +38,7 @@ const DashboardSection = () => {
       <Header />
       <SectionNavigator />
 
-      <main className="container py-6 px-6">
+      <main className="container mx-auto py-6 px-4">
         <FilterBar
           filters={filters}
           onFilterChange={handleFilterChange}

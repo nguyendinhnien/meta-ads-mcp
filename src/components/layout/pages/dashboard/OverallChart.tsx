@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 
 const OverallChart = () => {
   return (
-    <div className="glass-card rounded-lg p-5 animate-slide-up" style={{ animationDelay: '200ms' }}>
+    <div className="rounded-lg border border-border bg-card p-5">
       <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="font-semibold text-foreground/90">Spending & ROAS Overview</h3>
@@ -30,16 +30,18 @@ const OverallChart = () => {
       <div className="h-[320px]">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={overallChartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.5} />
+            <CartesianGrid strokeDasharray="3 3" className="stroke-border" opacity={0.5} />
             <XAxis
               dataKey="date"
-              tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
-              axisLine={{ stroke: 'hsl(var(--border))' }}
+              tick={{ fill: 'currentColor', fontSize: 11 }}
+              className="text-muted-foreground"
+              axisLine={{ stroke: 'currentColor' }}
               tickLine={false}
             />
             <YAxis
               yAxisId="left"
-              tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
+              tick={{ fill: 'currentColor', fontSize: 11 }}
+              className="text-muted-foreground"
               axisLine={false}
               tickLine={false}
               tickFormatter={(value) => `$${(value / 1000).toFixed(0)}K`}
@@ -47,19 +49,20 @@ const OverallChart = () => {
             <YAxis
               yAxisId="right"
               orientation="right"
-              tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
+              tick={{ fill: 'currentColor', fontSize: 11 }}
+              className="text-muted-foreground"
               axisLine={false}
               tickLine={false}
               tickFormatter={(value) => `${(value * 100).toFixed(0)}%`}
             />
             <Tooltip
               contentStyle={{
-                backgroundColor: 'hsl(var(--card))',
-                border: '1px solid hsl(var(--border))',
+                backgroundColor: 'var(--card)',
+                border: '1px solid var(--border)',
                 borderRadius: '8px',
                 boxShadow: '0 4px 12px rgba(0,0,0,0.3)'
               }}
-              labelStyle={{ color: 'hsl(var(--foreground))' }}
+              labelStyle={{ color: 'var(--foreground)' }}
               formatter={(value: number, name: string) => {
                 if (name === 'spending') return [`$${value.toLocaleString()}`, 'Spending'];
                 return [`${(value * 100).toFixed(1)}%`, name.toUpperCase()];
@@ -72,7 +75,7 @@ const OverallChart = () => {
             <Bar
               yAxisId="left"
               dataKey="spending"
-              fill="hsl(var(--spending))"
+              fill="var(--chart-4)"
               radius={[4, 4, 0, 0]}
               opacity={0.8}
             />
@@ -80,7 +83,7 @@ const OverallChart = () => {
               yAxisId="right"
               type="monotone"
               dataKey="roas0"
-              stroke="hsl(var(--roas-0))"
+              stroke="var(--chart-1)"
               strokeWidth={2}
               dot={false}
               activeDot={{ r: 4 }}
@@ -89,7 +92,7 @@ const OverallChart = () => {
               yAxisId="right"
               type="monotone"
               dataKey="roas1"
-              stroke="hsl(var(--roas-1))"
+              stroke="var(--chart-2)"
               strokeWidth={2}
               dot={false}
               activeDot={{ r: 4 }}
@@ -98,7 +101,7 @@ const OverallChart = () => {
               yAxisId="right"
               type="monotone"
               dataKey="roas3"
-              stroke="hsl(var(--roas-3))"
+              stroke="var(--chart-3)"
               strokeWidth={2}
               dot={false}
               activeDot={{ r: 4 }}
@@ -107,7 +110,7 @@ const OverallChart = () => {
               yAxisId="right"
               type="monotone"
               dataKey="roas7"
-              stroke="hsl(var(--roas-7))"
+              stroke="var(--chart-4)"
               strokeWidth={2}
               dot={false}
               activeDot={{ r: 4 }}

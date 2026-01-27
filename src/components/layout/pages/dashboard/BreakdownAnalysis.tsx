@@ -16,12 +16,12 @@ import {
 } from 'recharts';
 
 const chartColors = [
-  'hsl(var(--chart-1))',
-  'hsl(var(--chart-2))',
-  'hsl(var(--chart-3))',
-  'hsl(var(--chart-4))',
-  'hsl(var(--chart-5))',
-  'hsl(var(--chart-6))',
+  'var(--chart-1)',
+  'var(--chart-2)',
+  'var(--chart-3)',
+  'var(--chart-4)',
+  'var(--chart-5)',
+  'var(--chart-6)',
 ];
 
 type MetricType = 'spending' | 'cpd';
@@ -162,7 +162,7 @@ const BreakdownAnalysis = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Geo Spending/CPD */}
-        <Card className="glass-card animate-slide-up">
+        <Card>
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium">
@@ -178,14 +178,16 @@ const BreakdownAnalysis = () => {
             <div className="h-[280px]">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={geoData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.5} />
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-border" opacity={0.5} />
                   <XAxis
                     dataKey="date"
-                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }}
+                    tick={{ fill: 'currentColor', fontSize: 10 }}
+                    className="text-muted-foreground"
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }}
+                    tick={{ fill: 'currentColor', fontSize: 10 }}
+                    className="text-muted-foreground"
                     axisLine={false}
                     tickLine={false}
                     tickFormatter={(v) => geoMetric === 'spending' ? `$${(v / 1000).toFixed(0)}K` : `$${v.toFixed(2)}`}
@@ -212,7 +214,7 @@ const BreakdownAnalysis = () => {
         </Card>
 
         {/* Channel Spending/CPD */}
-        <Card className="glass-card animate-slide-up">
+        <Card>
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium">
@@ -228,14 +230,16 @@ const BreakdownAnalysis = () => {
             <div className="h-[280px]">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={channelData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.5} />
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-border" opacity={0.5} />
                   <XAxis
                     dataKey="date"
-                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }}
+                    tick={{ fill: 'currentColor', fontSize: 10 }}
+                    className="text-muted-foreground"
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }}
+                    tick={{ fill: 'currentColor', fontSize: 10 }}
+                    className="text-muted-foreground"
                     axisLine={false}
                     tickLine={false}
                     tickFormatter={(v) => channelMetric === 'spending' ? `$${(v / 1000).toFixed(0)}K` : `$${v.toFixed(2)}`}
@@ -262,7 +266,7 @@ const BreakdownAnalysis = () => {
         </Card>
 
         {/* Geo ROAS */}
-        <Card className="glass-card animate-slide-up">
+        <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium">ROAS by Geo</CardTitle>
           </CardHeader>
@@ -270,14 +274,16 @@ const BreakdownAnalysis = () => {
             <div className="h-[280px]">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={geoData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.5} />
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-border" opacity={0.5} />
                   <XAxis
                     dataKey="date"
-                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }}
+                    tick={{ fill: 'currentColor', fontSize: 10 }}
+                    className="text-muted-foreground"
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }}
+                    tick={{ fill: 'currentColor', fontSize: 10 }}
+                    className="text-muted-foreground"
                     axisLine={false}
                     tickLine={false}
                     tickFormatter={(v) => `${(v * 100).toFixed(0)}%`}
@@ -304,7 +310,7 @@ const BreakdownAnalysis = () => {
         </Card>
 
         {/* Channel ROAS */}
-        <Card className="glass-card animate-slide-up">
+        <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium">ROAS by Channel</CardTitle>
           </CardHeader>
@@ -312,14 +318,16 @@ const BreakdownAnalysis = () => {
             <div className="h-[280px]">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={channelData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.5} />
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-border" opacity={0.5} />
                   <XAxis
                     dataKey="date"
-                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }}
+                    tick={{ fill: 'currentColor', fontSize: 10 }}
+                    className="text-muted-foreground"
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }}
+                    tick={{ fill: 'currentColor', fontSize: 10 }}
+                    className="text-muted-foreground"
                     axisLine={false}
                     tickLine={false}
                     tickFormatter={(v) => `${(v * 100).toFixed(0)}%`}

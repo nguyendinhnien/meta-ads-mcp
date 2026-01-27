@@ -25,7 +25,7 @@ interface FilterBarProps {
 
 const FilterBar = ({ filters, onFilterChange, onRefresh }: FilterBarProps) => {
   return (
-    <div className="glass-card rounded-lg p-4 mb-6">
+    <div className="rounded-lg border border-border bg-card p-4 mb-6">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div className="flex items-center gap-3 flex-wrap">
           <FilterSelect
@@ -91,7 +91,7 @@ const FilterSelect = ({ label, value, options, onChange }: FilterSelectProps) =>
   <div className="flex items-center gap-2">
     <span className="text-xs text-muted-foreground font-medium">{label}</span>
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className="w-[130px] h-8 text-sm bg-secondary/50 border-border/50">
+      <SelectTrigger className="w-[130px] h-8 text-sm">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
