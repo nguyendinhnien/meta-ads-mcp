@@ -1,5 +1,7 @@
 "use client";
 import { useState } from 'react';
+import { DateRange } from 'react-day-picker';
+import { addDays } from 'date-fns';
 import Header from '@/components/layout/pages/dashboard/Header';
 import FilterBar from '@/components/layout/pages/dashboard/FilterBar';
 import SectionNavigator from '@/components/layout/pages/dashboard/SectionNavigator';
@@ -24,9 +26,19 @@ const DashboardSection = () => {
     ad: 'All',
   });
 
+  const [dateRange, setDateRange] = useState<DateRange | undefined>({
+    from: addDays(new Date(), -14),
+    to: new Date(),
+  });
+
   const handleFilterChange = (key: string, value: string) => {
     setFilters(prev => ({ ...prev, [key]: value }));
     toast.success(`Filter updated: ${key} → ${value}`);
+  };
+
+  const handleDateRangeChange = (range: DateRange | undefined) => {
+    setDateRange(range);
+    toast.success(`Date range updated`);
   };
 
   const handleRefresh = () => {
@@ -43,6 +55,8 @@ const DashboardSection = () => {
           filters={filters}
           onFilterChange={handleFilterChange}
           onRefresh={handleRefresh}
+          dateRange={dateRange}
+          onDateRangeChange={handleDateRangeChange}
         />
 
         <Tabs defaultValue="default" className="w-full">

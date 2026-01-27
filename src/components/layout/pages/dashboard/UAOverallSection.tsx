@@ -252,7 +252,7 @@ const UAOverallSection = () => {
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium">{currentConfig.label} by Date</CardTitle>
               <Select value={conversionMetric} onValueChange={(v: 'cv' | 'arpd' | 'arppd') => setConversionMetric(v)}>
-                <SelectTrigger className="w-[140px] h-8">
+                <SelectTrigger className="w-[160px] h-8">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
