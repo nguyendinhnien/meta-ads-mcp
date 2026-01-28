@@ -22,7 +22,7 @@ This comprehensive guide outlines best practices, conventions, and standards for
 - **Data Sanitization**: DOMPurify
 - **Testing**: Jest + React Testing Library
 - **Code Quality**: Ultracite + TypeScript strict mode
-- **AI SKILL**: MUST USE "Vercel React Best Practices" skill for performance optimization
+- **AI SKILL**: MUST USE "Vercel React Best Practices" and "Clean Code" skills for performance optimization
 
 ## Code Optimization Standards
 

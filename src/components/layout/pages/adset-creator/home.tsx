@@ -39,6 +39,8 @@ import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { EditAdset } from "./edit-adset";
 import { createHash } from 'crypto';
 import { useApiAsset } from "@/lib/hooks/use-api-asset";
+import { FeaturesConst } from "@/constants/build-config";
+import { ObjectiveBadge } from "@/components/custom/objective-badge";
 
 export const AdsetCreatorSection = () => {
   return (
@@ -318,6 +320,7 @@ function MainComponent() {
           instagramUserId: camp.fbInstagramUserId,
         },
         zps_action: "no_change",
+        optimization_goal: camp.optimizationGoal || "APP_INSTALLS",
       }
     });
 
@@ -1237,6 +1240,7 @@ function MainComponent() {
         }) ?? [],
 
         zps_action: "no_change",
+        optimization_goal: camp?.optimization_goal ?? "APP_INSTALLS",
       }
     });
     return campaigns;
@@ -1815,6 +1819,9 @@ function MainComponent() {
                                   {/* <span className="text-sm" dangerouslySetInnerHTML={{ __html: styleName(camp.name) }}></span> */}
                                   {/* <Badge variant="secondary">{camp.nameObj.country}</Badge> */}
                                   {/* <span className="text-sm font-medium">•</span> */}
+                                  {FeaturesConst.campaignAEO &&
+                                    <ObjectiveBadge value={camp.optimization_goal} />
+                                  }
                                   <div>
                                     {camp.storeAppInfo?.platform == "iOS" && <><AppleIcon size={18} /></>}
                                     {camp.storeAppInfo?.platform == "Android" && <><GoogleIcon size={16} /></>}

@@ -314,6 +314,7 @@ export const formatCampaign = (data: any) => {
     storeUrl: data.store_url,
     fbPageId: data.fb_page_id,
     fbInstagramUserId: data.fb_instagram_user_id,
+    optimizationGoal: data.optimization_goal,
   };
 
   return obj as CampaignConfig;
@@ -1233,6 +1234,7 @@ export const parseCampaignFacebook = (
     ...(overwriteCampaign.daily_budget && { daily_budget: overwriteCampaign.daily_budget }),
     ...(overwriteCampaign.bid_strategy && { bid_strategy: overwriteCampaign.bid_strategy }),
     zps_action: overwriteCampaign.zps_action,
+    optimization_goal: overwriteCampaign.optimization_goal??'',
   };
 
   return campaignDefault;
