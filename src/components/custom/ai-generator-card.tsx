@@ -43,6 +43,7 @@ export function AiGeneratorCard({
   const [generatedHeadlines, setGeneratedHeadlines] = useState<string[]>([])
   const [usedPrimaryTexts, setUsedPrimaryTexts] = useState<string[]>([])
   const [usedHeadlines, setUsedHeadlines] = useState<string[]>([])
+  const [openUseAllConfirm, setOpenUseAllConfirm] = useState(false)
 
   const handleUsePrimaryText = (text: string) => {
 
@@ -64,6 +65,31 @@ export function AiGeneratorCard({
       setHeadlines((prev) => (prev.length >= 5 ? prev : [...prev, text]));
     }
     setUsedHeadlines((prev) => (prev.includes(text) ? prev : [...prev, text]))
+  }
+
+  const hasExistingTexts = (texts: string[]) =>
+    texts.some((text) => text.trim() !== '')
+
+  const applyUseAll = () => {
+    const nextPrimaryTexts = generatedPrimaryTexts.slice(0, 5)
+    const nextHeadlines = generatedHeadlines.slice(0, 5)
+
+    setPrimaryTexts(nextPrimaryTexts)
+    setHeadlines(nextHeadlines)
+    setUsedPrimaryTexts(nextPrimaryTexts)
+    setUsedHeadlines(nextHeadlines)
+  }
+
+  const handleUseAll = () => {
+    const hasExisting =
+      hasExistingTexts(primaryTexts) || hasExistingTexts(headlines)
+
+    if (hasExisting) {
+      setOpenUseAllConfirm(true)
+      return
+    }
+
+    applyUseAll()
   }
 
   const processGenerateText = async () => {
@@ -174,8 +200,17 @@ export function AiGeneratorCard({
           </div>
           {generatedPrimaryTexts.length > 0 && (
             <div className="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-3">
-              <div className="mb-3 text-sm font-medium text-gray-700">
-                Generated texts
+              <div className="mb-3 flex items-center justify-between">
+                <div className="text-sm font-medium text-gray-700">
+                  Generated texts
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleUseAll}
+                >
+                  Use All
+                </Button>
               </div>
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
@@ -249,6 +284,14 @@ export function AiGeneratorCard({
         open={openConfirm}
         setOpen={setOpenConfirm}
         onConfirm={processGenerateText}
+        isLoading={false}
+      />
+      <ConfirmAlert
+        title="Overwrite existing texts?"
+        description="Use All will overwrite your current texts. Continue?"
+        open={openUseAllConfirm}
+        setOpen={setOpenUseAllConfirm}
+        onConfirm={applyUseAll}
         isLoading={false}
       />
     </>
