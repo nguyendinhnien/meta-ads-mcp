@@ -18,6 +18,8 @@ import { AssetBrowser } from "./../campaign-manage/asset-browser";
 import { CreateQueue } from "@/components/layout/pages/campaign-manage/create-queue";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import { useRouter } from "next/navigation";
+import { ObjectiveBadge } from "@/components/custom/objective-badge";
+
 
 import { toast } from "sonner";
 import {
@@ -308,7 +310,16 @@ function MainComponent() {
     };
 
     const campaigns = generateCampaigns(restructureMode, newData);
-    newData.campaigns = campaigns;
+
+    // Update optimizationGoal
+    const newCampaigns = campaigns.map((campaign: any) => ({
+      ...campaign,
+      optimization_goal: data.optimizationGoal || "APP_INSTALLS",
+    }));
+
+    // console.log("newCampaigns", newCampaigns);
+
+    newData.campaigns = newCampaigns;
     setDataConfig(newData);
 
     // save to local storage
@@ -960,6 +971,7 @@ function MainComponent() {
       storeAppInfo,
       pageInfo,
       zps_action: "create_campaign",
+      optimization_goal: dataConfig?.optimizationGoal || "APP_INSTALLS",
     };
 
     const campaigns = dataConfig?.campaigns?.filter(camp => camp.status == "ACTIVE").map((camp: any) => {
@@ -1809,6 +1821,10 @@ function MainComponent() {
                                     <Badge key={`budget-${indx}`} variant="secondary">{formatCurrency(budget, false)}</Badge>
                                   ))}
                                 </span>
+
+                              </div>
+                              <div className="flex  items-start gap-2">
+                                <ObjectiveBadge value={dataConfig?.optimizationGoal || ''} />
                               </div>
                             </div>
                             <div className="space-y-2">

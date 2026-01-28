@@ -11,6 +11,7 @@ export type DataConfigCreator = {
   adsetConfig: any;
   adGroupConfig: any;
   restructureMode: string;
+  optimizationGoal: string
 };
 export type DataConfigCreatorAdset = {
   campaigns: any[];
@@ -90,6 +91,7 @@ export type CampaignConfig = {
   storeUrl: string;
   fbPageId: string;
   fbInstagramUserId: string;
+  optimizationGoal: string;
 };
 export type CreativeConfig = {
   id: string;
@@ -390,3 +392,11 @@ export type UploadedImage = {
   base64: string;
   name: string;
 };
+
+
+export interface ObjectiveTypeOption {
+  code: string
+  value: string
+  label: string
+  color: string
+}
