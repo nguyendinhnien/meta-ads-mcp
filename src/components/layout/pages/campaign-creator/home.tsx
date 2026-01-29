@@ -41,6 +41,7 @@ import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { EditCampaign } from "./edit-campaign";
 import { EditAdset } from "./edit-adset";
 import HoverZoomImage from "@/components/custom/hover-zoom-image";
+import { FeaturesConst } from "@/constants/build-config";
 
 export const CampaignCreatorSection = () => {
   return (
@@ -1821,11 +1822,14 @@ function MainComponent() {
                                     <Badge key={`budget-${indx}`} variant="secondary">{formatCurrency(budget, false)}</Badge>
                                   ))}
                                 </span>
-
                               </div>
-                              <div className="flex  items-start gap-2">
-                                <ObjectiveBadge value={dataConfig?.optimizationGoal || ''} />
-                              </div>
+                              {FeaturesConst.campaignAEO && (<div className="flex  items-start gap-2">
+                                <span className="text-sm font-medium">•</span>
+                                <span className="text-sm font-medium">Objective:</span>
+                                <span className="text-sm text-gray-600 flex flex-wrap gap-1">
+                                  <ObjectiveBadge value={dataConfig?.optimizationGoal || ''} />
+                                </span>
+                              </div>)}
                             </div>
                             <div className="space-y-2">
                               <div className="flex items-start gap-2">

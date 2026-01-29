@@ -1,4 +1,4 @@
-export const BuildVersionConst = "1.6.1";
+export const BuildVersionConst = "1.6";
 
 type FeatureFlags = {
   approvalWorkflowDetail: boolean;

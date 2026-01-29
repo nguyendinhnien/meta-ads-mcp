@@ -19,7 +19,9 @@ const badgeClasses: Record<string, string> = {
 function ObjectiveBadgeComponent({ value }: ObjectiveBadgeProps) {
 
   const selectedOption = ObjectiveTypeOptions.find((option) => option.value === value)
-  if (!selectedOption) return null
+  if (!selectedOption) return <Badge className={cn('border px-2 py-0.5 text-xs ', 'border-red-200 bg-red-100 text-red-700')}>
+    Error
+  </Badge>
 
   const className = badgeClasses[selectedOption.color]
   return (

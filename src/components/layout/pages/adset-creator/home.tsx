@@ -1685,8 +1685,6 @@ function MainComponent() {
   if (!inited) return;
   if (!workspace) return;
 
-  console.log(dataConfig);
-
   return (
     <>
       {isLoading ? (
