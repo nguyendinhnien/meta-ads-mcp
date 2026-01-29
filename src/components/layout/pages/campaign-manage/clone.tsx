@@ -45,6 +45,9 @@ import {
   validSavedAudiences,
 } from "@/lib/utils";
 import { CreateQueue } from "./create-queue";
+// import OptimizationGoal from "@/components/custom/optimization-goal";
+import { ObjectiveBadge } from "@/components/custom/objective-badge";
+import { FeaturesConst } from "@/constants/build-config";
 
 export const Clone = ({
   campaign,
@@ -224,6 +227,7 @@ export const Clone = ({
         id: fbCampaign.id,
         // ...(action == "edit" && { id: fbCampaign.id }),
         ...(action == "create" && { daily_budget: 1000, bid_strategy: "LOWEST_COST_WITHOUT_CAP" }),
+        optimization_goal: fbCampaign.optimization_goal,
       },
       fbAdsets,
       fbAds,
@@ -231,6 +235,7 @@ export const Clone = ({
       keys.countries,
       keys.pages,
     );
+    console.log("newCampaign", newCampaign);
 
     newCampaign = {
       ...newCampaign,
@@ -238,7 +243,6 @@ export const Clone = ({
         const newAdset = {
           ...adset,
           zps_action: action == "edit" ? "no_change" : "create_adset",
-          optimization_goal: adset.optimization_goal ?? "APP_INSTALLS",
           ads: adset.ads.map((ad: any) => {
             return {
               ...ad,
@@ -285,7 +289,6 @@ export const Clone = ({
         const newAdset = {
           ...adset,
           zps_action: "create_adset",
-          optimization_goal: adset.optimization_goal ?? "APP_INSTALLS",
           ads: adset.ads.map((ad: any) => {
             return {
               ...ad,
@@ -429,7 +432,6 @@ export const Clone = ({
         ...adset,
         name: `${adset.name} - New Adset ${randomNumber}`,
         zps_action: "create_adset",
-        optimization_goal: adset.optimization_goal ?? "APP_INSTALLS",
         ads: [
           ...adset.ads.map((ad: any) => {
             return {
@@ -496,7 +498,6 @@ export const Clone = ({
     const adset = {
       name: `New Adset ${indx}`,
       zps_action: "create_adset",
-      optimization_goal: "APP_INSTALLS",
       ads: [],
     };
     copyAdset(indx, adset);
@@ -510,7 +511,6 @@ export const Clone = ({
       ...adset,
       name: `${adset.name} - Copy ${stt}`,
       zps_action: "create_adset",
-      optimization_goal: adset.optimization_goal ?? "APP_INSTALLS",
       ads: adset.ads.map((ad: any) => {
         return {
           ...ad,
@@ -859,7 +859,10 @@ export const Clone = ({
             <CardContent className="pt-6">
               <h2 className="mb-2 text-lg font-semibold">Original Campaign</h2>
               <div className="light:text-blue-600">{fbCampaign.name}</div>
-              <div className="mt-4 flex gap-2">
+              <div className="mt-2 flex gap-2">
+                {FeaturesConst.campaignAEO &&
+                  <ObjectiveBadge value={fbCampaign.optimization_goal} />
+                }
                 {/* <Button variant="outline" size="sm">
                 Truco ?
               </Button>
@@ -1023,7 +1026,10 @@ export const Clone = ({
                     </div>
                   </h3>
                   {camp.storeAppInfo && (
-                    <small className="mt-2 flex flex-row gap-2">
+                    <small className="mt-2 flex flex-row items-center gap-2">
+                      {FeaturesConst.campaignAEO &&
+                        <ObjectiveBadge value={camp.optimization_goal} />
+                      }
                       {camp.storeAppInfo?.platform == "iOS" ? (
                         <AppleIcon size={18} />
                       ) : (

@@ -108,7 +108,6 @@ export const useApiCampaign = () => {
       };
     } catch (error) {
       setIsError(true);
-      console.error("Error fetch:", error);
       return {
         error: "Failed to fetch campaigns",
       };
