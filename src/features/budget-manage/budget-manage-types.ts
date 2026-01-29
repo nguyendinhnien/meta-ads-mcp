@@ -24,68 +24,6 @@ export interface Phase1FormData {
   justification: string;
 }
 
-// Phase 3 - Tracking Data
-export interface TrackingData {
-  appName: string;
-  channel: string;
-  platform: string;
-  // Initial Approval
-  initialGrossRevenue: number;
-  initialMarketingCost: number;
-  initialMktGross: number;
-  initialInstalls: number;
-  initialCPI: number;
-  // Official Approval
-  officialGrossRevenue: number;
-  officialMarketingCost: number;
-  officialMktGross: number;
-  officialInstalls: number;
-  officialCPI: number;
-  // Official Approval 2 (revised)
-  official2GrossRevenue: number;
-  official2MarketingCost: number;
-  official2MktGross: number;
-  official2Installs: number;
-  official2CPI: number;
-  // Actual Performance
-  actualGrossRevenue: number;
-  actualMarketingCost: number;
-  actualMktGross: number;
-  actualInstalls: number;
-  actualCPI: number;
-  rationaleForAdjustment: string;
-  reviseStatus: "approved" | "pending";
-  alert: AlertType;
-}
-
-// Phase 3 - Tracking Totals
-export interface TrackingTotals {
-  initialGrossRevenue: number;
-  initialMarketingCost: number;
-  initialInstalls: number;
-  officialGrossRevenue: number;
-  officialMarketingCost: number;
-  officialInstalls: number;
-  official2GrossRevenue: number;
-  official2MarketingCost: number;
-  official2Installs: number;
-  actualGrossRevenue: number;
-  actualMarketingCost: number;
-  actualInstalls: number;
-}
-
-// Phase 3 - Tracking Total Calculations
-export interface TrackingTotalCalc {
-  initialMktGross: number;
-  initialCPI: number;
-  officialMktGross: number;
-  officialCPI: number;
-  official2MktGross: number;
-  official2CPI: number;
-  actualMktGross: number;
-  actualCPI: number;
-}
-
 // Phase 4 - Monthly Trend Data
 export interface MonthlyTrendData {
   month: string;
@@ -176,40 +114,15 @@ export interface ApiBudgetManageResponse<T> {
   message?: string;
 }
 
-// Previous month data for Phase 1
+// Phase 1- Previous month data for Phase 1
 export interface PreviousMonthData {
-  revenue: number;
-  mktSpending: number;
-  installs: number;
-  cpi: number;
-  mktGrossRev: number;
+  report_month: string;
+  total_cost: number;
+  total_install: number;
+  total_cpi: number;
 }
 
-// Current performance data for Phase 2
-export interface CurrentPerformanceData {
-  appName: string;
-  channel: string;
-  platform: string;
-  initialGrossRevenue: number;
-  initialMarketingCost: number;
-  initialMktGross: number;
-  initialInstalls: number;
-  initialCPI: number;
-  actualGrossRevenue: number;
-  actualMarketingCost: number;
-  actualMktGross: number;
-  actualInstalls: number;
-  actualCPI: number;
-  status: "approved" | "pending";
-  hasRevision: boolean;
-  revisedMarketingCost: number;
-  revisedForecast: number;
-  revisionStatus: RevisionStatus;
-  submittedBy: string;
-  submittedAt: string;
-}
-
-// Filter options response
+// Phase 1, 2, 3 - Previous month data for Phase 2
 export interface FilterOptions {
   months: string[];
   appNames: string[];
@@ -217,16 +130,121 @@ export interface FilterOptions {
   platforms: string[];
 }
 
-// Pending approval item
-export interface PendingApprovalItem {
-  id: string;
-  appName: string;
+// Phase 1, 2 - Pending approval channel item
+export interface PendingApprovalChannelItem {
   channel: string;
+  plan_cost: number;
+  plan_install: number;
+  plan_cpi: number;
+  rationales: string[];
+}
+
+// Phase 1, 2 - Pending approval item
+export interface PendingApprovalItem {
+  id: number;
+  report_month: string;
+  app_name: string;
   platform: string;
-  marketingCost: number;
-  forecastedRevenue: number;
-  installs: number;
-  submittedBy: string;
-  submittedAt: string;
-  status: "pending_finance" | "pending_ceo";
+  version: number;
+  is_init: boolean;
+  // user submit
+  created_by: string;
+  created_at: string;
+  // plan data
+  plan_total_cost: number;
+  plan_rev: number;
+  plan_total_install: number;
+  plan_total_cpi: number;
+  plan_channels: PendingApprovalChannelItem[];
+  // approval data
+  approval_status: "pending_finance" | "pending_ceo";
+  approved_by: string;
+  approved_at: string;
+  reject_reason: string;
+}
+
+// Phase 1, 2 - Approve Response
+export interface ApproveResponse {
+  success: boolean;
+  message: string;
+  update_item?: PendingApprovalItem;
+}
+
+// Phase 2 - Current Performance Data
+export interface CurrentPerformanceChannelItem {
+  channel: string;
+  run_rate: number;
+  init_cost: number;
+  actual_cost: number;
+  actual_cpi: number;
+}
+
+export interface CurrentPerformanceData {
+  report_month: string;
+  app_name: string;
+  platform: string;
+  channels: CurrentPerformanceChannelItem[];
+}
+
+// Phase 3 - Tracking channel item (merged data from init, official, and actual)
+export interface TrackingChannelItem {
+  channel: string; // Marketing channel (facebook/google/3rd/other)
+  // Init plan data
+  init_cost: number;
+  init_install: number;
+  init_cpi: number;
+  // Official plan data
+  official_cost: number;
+  official_install: number;
+  official_cpi: number;
+  // Actual data
+  actual_cost: number;
+  actual_install: number;
+  actual_cpi: number;
+}
+
+// Phase 3 - Tracking item (merged data from init, official, and actual)
+export interface TrackingChannelItemExtended extends TrackingChannelItem {
+  alert: AlertType;
+  run_rate_cost: number;
+  run_rate_install: number;
+}
+
+export interface TrackingItem {
+  report_month: string; // Report month in YYYY-MM format
+  app_name: string; // Tracker app name
+  platform: string; // Platform
+  version: number; // Version number (from official or init plan)
+  rev_plan_run_rate: number; // Revenue plan run rate
+  channels: TrackingChannelItem[]; // Merged channel data from init, official, and actual
+  status: string; // Plan status (from official plan, or 'no_plan' if no plan exists)
+}
+
+export interface TrackingItemExtended extends Omit<TrackingItem, "channels"> {
+  channels: TrackingChannelItemExtended[];
+}
+
+// Phase 3 - Tracking Totals
+export interface TrackingTotals {
+  init_cost: number;
+  init_install: number;
+  init_cpi: number;
+  official_cost: number;
+  official_install: number;
+  official_cpi: number;
+  actual_cost: number;
+  actual_install: number;
+  actual_cpi: number;
+}
+
+// Phase 3 - Tracking Total Calculations
+export interface TrackingTotalCalc {
+  initialMktGross: number;
+  initialCPI: number;
+  officialMktGross: number;
+  officialCPI: number;
+  official2MktGross: number;
+  official2CPI: number;
+  actualMktGross: number;
+  actualCPI: number;
 }

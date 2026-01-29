@@ -1,88 +1,94 @@
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ClockIcon, UserIcon } from "lucide-react";
+import { AlertCircleIcon, ClockIcon, UserIcon } from "lucide-react";
+import { useCallback, useState } from "react";
+import type { PendingApprovalItem } from "../../budget-manage-types";
 import { useRole } from "../../contexts/BudgetManageContext";
+import useApiBudgetManage from "../../hooks/use-api-budget-manage";
 import { ApprovalActions } from "./ApprovalActions";
 
-export interface PendingRequest {
-  id: string;
-  appName: string;
-  channel: string;
-  platform: string;
-  marketingCost: number;
-  forecastedRevenue: number;
-  installs: number;
-  cpi: number;
-  mktGross: number;
-  rationales: string;
-  submittedBy: string;
-  submittedAt: string;
-  status: "pending_finance" | "pending_ceo" | "approved" | "rejected" | "changes_requested";
+
+// Props interface
+interface PendingApprovalsListProps {
+  data: PendingApprovalItem[];
+  isLoading?: boolean;
+  isError?: boolean;
 }
 
-// Demo data for pending requests
-const pendingRequests: PendingRequest[] = [
-  {
-    id: "1",
-    appName: "Puzzle Quest",
-    channel: "Facebook",
-    platform: "iOS",
-    marketingCost: 25000,
-    forecastedRevenue: 75000,
-    installs: 20000,
-    cpi: 1.25,
-    mktGross: 33.3,
-    rationales: "Expanding user acquisition for holiday season. Expected ROAS of 3x based on historical data.",
-    submittedBy: "John PM",
-    submittedAt: "2025-01-15 09:30",
-    status: "pending_finance",
-  },
-  {
-    id: "2",
-    appName: "Dragon Strike",
-    channel: "Google",
-    platform: "Android",
-    marketingCost: 18000,
-    forecastedRevenue: 50000,
-    installs: 15000,
-    cpi: 1.20,
-    mktGross: 36.0,
-    rationales: "New game launch campaign. Aggressive user acquisition to build initial player base.",
-    submittedBy: "Sarah PM",
-    submittedAt: "2025-01-15 10:15",
-    status: "pending_finance",
-  },
-  {
-    id: "3",
-    appName: "Farm Heroes",
-    channel: "Facebook",
-    platform: "Android",
-    marketingCost: 12000,
-    forecastedRevenue: 40000,
-    installs: 10000,
-    cpi: 1.20,
-    mktGross: 30.0,
-    rationales: "Maintaining steady growth for mature title.",
-    submittedBy: "John PM",
-    submittedAt: "2025-01-14 14:00",
-    status: "pending_ceo",
-  },
-];
-
-export const PendingApprovalsList = () => {
+export const PendingApprovalsList = ({
+  data,
+  isLoading = false,
+  isError = false,
+}: PendingApprovalsListProps) => {
   const { role } = useRole();
+  const {
+    approveInitPlan
+  } = useApiBudgetManage();
 
-  // Filter requests based on role
-  const filteredRequests = pendingRequests.filter((req) => {
-    if (role === "finance") {
-      return req.status === "pending_finance";
+  // Track removed items locally
+  const [removedItemIds, setRemovedItemIds] = useState<Set<number>>(new Set());
+
+  // Filter requests based on role and remove approved/rejected items
+  const filteredRequests = data.filter((item) => {
+    // Filter out removed items
+    if (removedItemIds.has(item.id)) {
+      return false;
     }
-    if (role === "ceo") {
-      return req.status === "pending_ceo" || req.status === "pending_finance";
+    // Filter based on role
+    if (role === "finance" || role === "ceo") {
+      return true;
     }
     return false;
   });
+
+
+  // Handle approval
+  const handleApprove = useCallback(async (requestId: number) => {
+    const result = await approveInitPlan(requestId, "approve", "");
+    // Remove item from list if successful
+    if (!result.error) {
+      setRemovedItemIds(prev => new Set(prev).add(requestId));
+    }
+  }, [approveInitPlan]);
+
+  // Handle rejection
+  const handleReject = useCallback(async (requestId: number) => {
+    const result = await approveInitPlan(requestId, "reject", "");
+    // Remove item from list if successful
+    if (!result.error) {
+      setRemovedItemIds(prev => new Set(prev).add(requestId));
+    }
+  }, [approveInitPlan]);
+
+  // Loading state
+  if (isLoading) {
+    return (
+      <Card className="border shadow-sm">
+        <CardContent className="py-12 text-center">
+          <ClockIcon className="h-12 w-12 mx-auto text-muted-foreground mb-4 animate-pulse" />
+          <p className="text-muted-foreground">Loading pending approvals...</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // Error state
+  if (isError) {
+    return (
+      <Card className="border shadow-sm">
+        <CardContent className="py-12">
+          <Alert variant="destructive">
+            <AlertCircleIcon className="h-4 w-4" />
+            <AlertDescription>
+              Failed to load pending approvals. Please try again later.
+            </AlertDescription>
+          </Alert>
+        </CardContent>
+      </Card>
+    );
+  }
 
   if (filteredRequests.length === 0) {
     return (
@@ -121,8 +127,8 @@ export const PendingApprovalsList = () => {
           <TableHeader>
             <TableRow className="bg-slate-50">
               <TableHead>AppName</TableHead>
-              <TableHead>Channel</TableHead>
               <TableHead>Platform</TableHead>
+              <TableHead>Channel</TableHead>
               <TableHead className="text-right">Marketing Cost</TableHead>
               <TableHead className="text-right">CPI</TableHead>
               <TableHead>Submitted By</TableHead>
@@ -133,31 +139,52 @@ export const PendingApprovalsList = () => {
           <TableBody>
             {filteredRequests.map((request) => (
               <TableRow key={request.id} className="hover:bg-slate-50/50">
-                <TableCell className="font-medium">{request.appName}</TableCell>
-                <TableCell>{request.channel}</TableCell>
+                <TableCell className="font-medium">{request.app_name}</TableCell>
                 <TableCell>{request.platform}</TableCell>
-                <TableCell className="text-right font-mono">
-                  ${(request.marketingCost / 1000).toFixed(0)}K
+
+                {/* This container spans 3 header columns */}
+                <TableCell colSpan={3} className="p-0 align-top">
+                  {request.plan_channels.map((channel, idx) => (
+                    <div
+                      key={idx}
+                      className="grid grid-cols-[150px_120px_100px] gap-0 border-b last:border-0 py-3 px-4"
+                    >
+                      <span className="truncate">{channel.channel}</span>
+                      <span className="text-right">
+                        ${(channel.plan_cost / 1000).toFixed(0)}K
+                      </span>
+                      <span className="text-right">
+                        ${channel.plan_cpi.toFixed(2)}
+                      </span>
+                    </div>
+                  ))}
                 </TableCell>
-                <TableCell className="text-right font-mono">${request.cpi.toFixed(2)}</TableCell>
+
+                {/* <TableCell>{request.channels}</TableCell>
+                <TableCell className="text-right font-mono">
+                  ${(request.plan_total_cost / 1000).toFixed(0)}K
+                </TableCell>
+                <TableCell className="text-right font-mono">${request.cpi.toFixed(2)}</TableCell> */}
                 <TableCell>
                   <div className="flex items-center gap-2">
                     <UserIcon className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm">{request.submittedBy}</span>
+                    <span className="text-sm">{request.created_by}</span>
                   </div>
                 </TableCell>
                 <TableCell>
                   <Badge
-                    variant={request.status === "pending_ceo" ? "outline" : "secondary"}
+                    variant={request.approval_status === "pending_ceo" ? "outline" : "secondary"}
                     className="text-xs"
                   >
-                    {request.status === "pending_finance" ? "Pending Finance" : "Pending CEO"}
+                    {request.approval_status === "pending_finance" ? "Pending Finance" : "Pending CEO"}
                   </Badge>
                 </TableCell>
                 <TableCell>
                   <ApprovalActions
-                    itemName={request.appName}
+                    itemName={request.app_name}
                     showRequestChanges={role === "finance"}
+                    onApprove={() => handleApprove(request.id)}
+                    onReject={() => handleReject(request.id)}
                   />
                 </TableCell>
               </TableRow>

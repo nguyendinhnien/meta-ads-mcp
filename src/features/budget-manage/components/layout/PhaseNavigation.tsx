@@ -10,7 +10,7 @@ const phases = [
   { id: 1, label: "Initial Approval", icon: FileTextIcon, description: "Monthly budget request" },
   { id: 2, label: "Official Approval", icon: CheckCircleIcon, description: "Budget revision" },
   { id: 3, label: "Tracking", icon: BarChart3Icon, description: "Run-rate monitoring" },
-  { id: 4, label: "Reporting", icon: PieChartIcon, description: "Performance summary" },
+  // { id: 4, label: "Reporting", icon: PieChartIcon, description: "Performance summary" },
 ];
 
 export const PhaseNavigation = ({ activePhase, onPhaseChange }: PhaseNavigationProps) => {

@@ -1,4 +1,6 @@
 import ExcelJS from "exceljs";
+import jsPDF from "jspdf";
+import "jspdf-autotable";
 
 /**
  * Exports data to an Excel file using exceljs
@@ -90,4 +92,52 @@ export const exportDataFormatted = async (
   a.download = `${filename}.xlsx`;
   a.click();
   window.URL.revokeObjectURL(url);
+};
+
+// Extend jsPDF type
+declare module "jspdf" {
+  interface jsPDF {
+    autoTable: (options: unknown) => jsPDF;
+  }
+}
+
+export const exportToPDF = (
+  columns: string[],
+  rows: (string | number)[][],
+  filename: string,
+  title: string,
+) => {
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+
+  // Title
+  doc.setFontSize(16);
+  doc.setFont("helvetica", "bold");
+  doc.text(title, 14, 15);
+
+  // Date
+  doc.setFontSize(10);
+  doc.setFont("helvetica", "normal");
+  doc.text(`Generated: ${new Date().toLocaleDateString()}`, 14, 22);
+
+  // Table
+  doc.autoTable({
+    head: [columns],
+    body: rows,
+    startY: 28,
+    theme: "grid",
+    styles: {
+      fontSize: 7,
+      cellPadding: 2,
+    },
+    headStyles: {
+      fillColor: [41, 65, 114],
+      textColor: 255,
+      fontStyle: "bold",
+    },
+    alternateRowStyles: {
+      fillColor: [245, 247, 250],
+    },
+  });
+
+  doc.save(`${filename}.pdf`);
 };

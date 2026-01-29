@@ -1,22 +1,25 @@
-import { useState, useCallback, useMemo, useEffect } from "react";
-import { SendIcon, EyeIcon, ClockIcon, AlertCircleIcon, Loader2Icon } from "lucide-react";
-import { FilterBar } from "../filters/FilterBar";
-import { StatusBadge } from "../shared/StatusBadge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn, formatDateTime, formatNumberWithThousandSeparator, formatTimeAgo } from "@/lib/utils";
+import { AlertCircleIcon, ClockIcon, EyeIcon, SendIcon, UserIcon } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+import type { CurrentPerformanceData, PendingApprovalItem } from "../../budget-manage-types";
 import { useBudgetManage, useRole } from "../../contexts/BudgetManageContext";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ApprovalActions } from "../shared/ApprovalActions";
-import { Badge } from "@/components/ui/badge";
 import { useApiBudgetManage } from "../../hooks/use-api-budget-manage";
-import type { CurrentPerformanceData } from "../../budget-manage-types";
+import { getApprovalStatusLabel, getApprovalStatusVariant } from "../../utils/format-helpers";
+import { FilterBar } from "../filters/FilterBar";
+import { ApprovalActions } from "../shared/ApprovalActions";
 import { PhaseSkeleton } from "../shared/PhaseSkeleton";
+import { RationalesList } from "../shared/RationalesList";
+import { StatusBadge } from "../shared/StatusBadge";
 
 // Helper functions
 const getRunRate = (actual: number, target: number) => {
@@ -32,14 +35,15 @@ export const Phase2OfficialApproval = () => {
   const { filters } = useBudgetManage();
   const {
     getCurrentPerformanceData,
+    getPhase2PendingApprovals,
     submitRevision,
-    approveRevision,
-    rejectRevision,
+    approveOfficialPlan,
     isLoading,
     isError
   } = useApiBudgetManage();
 
   const [currentPerformance, setCurrentPerformance] = useState<CurrentPerformanceData[]>([]);
+  const [pendingRevisions, setPendingRevisions] = useState<PendingApprovalItem[]>([]);
   const [selectedGame, setSelectedGame] = useState<string | null>(null);
   const [revisionData, setRevisionData] = useState({
     revisedBudget: "",
@@ -59,25 +63,24 @@ export const Phase2OfficialApproval = () => {
     fetchData();
   }, [filters, getCurrentPerformanceData]);
 
-  // Calculate totals from current performance data
-  const totals = useMemo(() => ({
-    initialGrossRevenue: currentPerformance.reduce((sum, d) => sum + d.initialGrossRevenue, 0),
-    initialMarketingCost: currentPerformance.reduce((sum, d) => sum + d.initialMarketingCost, 0),
-    initialInstalls: currentPerformance.reduce((sum, d) => sum + d.initialInstalls, 0),
-    actualGrossRevenue: currentPerformance.reduce((sum, d) => sum + d.actualGrossRevenue, 0),
-    actualMarketingCost: currentPerformance.reduce((sum, d) => sum + d.actualMarketingCost, 0),
-    actualInstalls: currentPerformance.reduce((sum, d) => sum + d.actualInstalls, 0),
-  }), [currentPerformance]);
+  // Fetch pending revisions for finance/CEO roles
+  useEffect(() => {
+    const fetchPendingRevisions = async () => {
+      // Only fetch for finance/CEO roles
+      if (role !== "finance" && role !== "ceo") {
+        return;
+      }
 
-  const initialCPI = totals.initialInstalls > 0 ? totals.initialMarketingCost / totals.initialInstalls : 0;
-  const actualCPI = totals.actualInstalls > 0 ? totals.actualMarketingCost / totals.actualInstalls : 0;
+      const result = await getPhase2PendingApprovals(role, filters);
+      if (result.data) {
+        setPendingRevisions(result.data);
+      }
+    };
 
-  const totalCalc = useMemo(() => ({
-    initialMktGross: totals.initialGrossRevenue > 0 ? (totals.initialMarketingCost / totals.initialGrossRevenue) * 100 : 0,
-    initialCPI: initialCPI,
-    actualMktGross: totals.actualGrossRevenue > 0 ? (totals.actualMarketingCost / totals.actualGrossRevenue) * 100 : 0,
-    actualCPI: actualCPI,
-  }), [totals, initialCPI, actualCPI]);
+    fetchPendingRevisions();
+  }, [role, filters, getPhase2PendingApprovals]);
+
+
 
   const handleSubmit = useCallback(async () => {
     if (!selectedGame) return;
@@ -102,16 +105,32 @@ export const Phase2OfficialApproval = () => {
     }
   }, [selectedGame, revisionData, submitRevision, getCurrentPerformanceData, filters]);
 
-  // Get pending revisions for Finance/CEO
-  const pendingRevisions = currentPerformance.filter(item => {
-    if (role === "finance") {
-      return item.hasRevision && item.revisionStatus === "pending_finance";
+  // Refresh pending revisions data
+  const refreshPendingRevisions = useCallback(async () => {
+    if (role !== "finance" && role !== "ceo") {
+      return;
     }
-    if (role === "ceo") {
-      return item.hasRevision && (item.revisionStatus === "pending_ceo" || item.revisionStatus === "pending_finance");
+    const result = await getPhase2PendingApprovals(role, filters);
+    if (result.data) {
+      setPendingRevisions(result.data);
     }
-    return false;
-  });
+  }, [role, filters, getPhase2PendingApprovals]);
+
+  // Handle approval
+  const handleApprove = useCallback(async (requestId: number) => {
+    const result = await approveOfficialPlan(requestId, "approve", "");
+    if (!result.error) {
+      await refreshPendingRevisions();
+    }
+  }, [approveOfficialPlan, refreshPendingRevisions]);
+
+  // Handle rejection
+  const handleReject = useCallback(async (requestId: number) => {
+    const result = await approveOfficialPlan(requestId, "reject", "");
+    if (!result.error) {
+      await refreshPendingRevisions();
+    }
+  }, [approveOfficialPlan, refreshPendingRevisions]);
 
   // Loading state
   if (isLoading && currentPerformance.length === 0) {
@@ -154,52 +173,39 @@ export const Phase2OfficialApproval = () => {
               </div>
             </div>
           </CardHeader>
-          <CardContent className="p-0 overflow-x-auto">
-            <Table className="data-table min-w-[1000px]">
+          <CardContent className="p-0 overflow-x-auto max-h-[30vh] overflow-y-auto">
+            <Table className="data-table min-w-250">
               <TableHeader>
                 <TableRow className="bg-slate-50">
                   <TableHead className="font-bold">AppName</TableHead>
-                  <TableHead>Channel</TableHead>
                   <TableHead>Platform</TableHead>
+                  <TableHead>Channel</TableHead>
                   <TableHead className="text-right">Run Rate Gross Rev</TableHead>
                   <TableHead className="text-right">Initial MKT</TableHead>
                   <TableHead className="text-right">Actual MKT</TableHead>
-                  <TableHead className="text-right">CPI</TableHead>
+                  <TableHead className="text-right">Actual CPI</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {currentPerformance.map((item, index) => {
-                  const runRateGrossRevenue = getRunRate(item.actualGrossRevenue, item.initialGrossRevenue);
-                  return (
-                    <TableRow key={index} className="hover:bg-slate-50/50">
-                      <TableCell className="font-medium">{item.appName}</TableCell>
-                      <TableCell>{item.channel}</TableCell>
+                {currentPerformance.map((item) => {
+                  const channelCount = item.channels.length;
+                  return item.channels.map((channel, channelIndex) => (
+                    <TableRow key={`${item.app_name}-${item.platform}-${channelIndex}`}>
+                      <TableCell className="font-medium">{item.app_name}</TableCell>
                       <TableCell>{item.platform}</TableCell>
-                      <TableCell className="text-right">
-                        <span className={cn(
+                      <TableCell>{channel.channel}</TableCell>
+                      {channelIndex === 0 && (
+                        <TableCell rowSpan={channelCount} className={cn(
                           "text-xs font-medium px-1.5 py-0.5 rounded",
-                          runRateGrossRevenue >= 100 ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"
-                        )}>
-                          {runRateGrossRevenue.toFixed(1)}%
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-sm text-muted-foreground">
-                        ${(item.initialMarketingCost / 1000).toFixed(0)}K
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-sm font-semibold">
-                        ${(item.actualMarketingCost / 1000).toFixed(0)}K
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <span className={cn(
-                          "font-semibold text-sm",
-                          item.actualCPI <= 1.2 && "text-emerald-600",
-                          item.actualCPI > 1.5 && "text-red-600"
-                        )}>
-                          ${item.actualCPI.toFixed(2)}
-                        </span>
-                      </TableCell>
+                          channel.run_rate >= 100 ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700")}>
+                          {channel.run_rate.toFixed(1)}%
+                        </TableCell>
+                      )}
+                      <TableCell>{(channel.init_cost / 1000).toFixed(0)}K</TableCell>
+                      <TableCell>{(channel.actual_cost / 1000).toFixed(0)}K</TableCell>
+                      <TableCell>{channel.actual_cpi.toFixed(2)}</TableCell>
                     </TableRow>
-                  );
+                  ));
                 })}
               </TableBody>
             </Table>
@@ -217,7 +223,7 @@ export const Phase2OfficialApproval = () => {
                 <CardTitle className="text-lg">Pending Budget Revisions</CardTitle>
                 <CardDescription>
                   {role === "finance"
-                    ? "Review and approve/reject budget revisions from PMs"
+                    ? "Review and approve budget revisions before forwarding to CEO"
                     : "Final approval for budget revisions"}
                 </CardDescription>
               </div>
@@ -234,64 +240,96 @@ export const Phase2OfficialApproval = () => {
                 <p className="text-muted-foreground">All revisions have been processed.</p>
               </div>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-slate-50">
-                    <TableHead>AppName</TableHead>
-                    <TableHead>Channel</TableHead>
-                    <TableHead className="text-right">Initial MKT</TableHead>
-                    <TableHead className="text-right">Revised MKT</TableHead>
-                    <TableHead className="text-right">Change</TableHead>
-                    <TableHead>Submitted By</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {pendingRevisions.map((item, index) => {
-                    const mktChange = getVariance(item.revisedMarketingCost, item.initialMarketingCost);
-                    return (
-                      <TableRow key={index} className="hover:bg-slate-50/50">
-                        <TableCell className="font-medium">{item.appName}</TableCell>
-                        <TableCell>{item.channel}</TableCell>
-                        <TableCell className="text-right font-mono text-sm text-muted-foreground">
-                          ${(item.initialMarketingCost / 1000).toFixed(0)}K
+              <TooltipProvider>
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-slate-50">
+                      <TableHead>AppName</TableHead>
+                      <TableHead>Platform</TableHead>
+                      <TableHead>Channel</TableHead>
+                      <TableHead className="text-right">Revised MKT</TableHead>
+                      <TableHead className="text-right">Revised Installs</TableHead>
+                      <TableHead className="text-right">Revised CPI</TableHead>
+                      <TableHead>Rationales</TableHead>
+                      <TableHead>Submitted By</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {pendingRevisions.map((request) => (
+                      <TableRow key={request.id} className="hover:bg-slate-50/50">
+                        <TableCell className="font-medium">
+                          <div className="flex items-center gap-2">
+                            <span>{request.app_name}</span>
+                          </div>
                         </TableCell>
-                        <TableCell className="text-right font-mono text-sm font-semibold">
-                          ${(item.revisedMarketingCost / 1000).toFixed(0)}K
+                        <TableCell>{request.platform}</TableCell>
+
+                        {/* Channel, Revised data columns merged with colSpan */}
+                        <TableCell colSpan={5} className="p-0 align-top">
+                          {request.plan_channels.map((channel, idx) => (
+                            <div key={idx} className="flex items-center border-b last:border-0">
+                              <div className="flex-1 py-2 px-3 truncate text-sm">{channel.channel}</div>
+                              <div className="w-28 py-2 px-2 text-right font-mono text-sm">
+                                ${formatNumberWithThousandSeparator(channel.plan_cost / 1000, false)}K
+                              </div>
+                              <div className="w-24 py-2 px-2 text-right font-mono text-sm">
+                                {formatNumberWithThousandSeparator(channel.plan_install, false)}
+                              </div>
+                              <div className="w-20 py-2 px-2 text-right font-mono text-sm">
+                                ${channel.plan_cpi.toFixed(2)}
+                              </div>
+                              <div className="w-40 py-2 px-2">
+                                <RationalesList rationales={channel.rationales} maxVisible={2} />
+                              </div>
+                            </div>
+                          ))}
                         </TableCell>
-                        <TableCell className="text-right">
-                          <span className={cn(
-                            "text-xs font-medium px-1.5 py-0.5 rounded",
-                            mktChange <= 0 ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"
-                          )}>
-                            {mktChange >= 0 ? "+" : ""}{mktChange.toFixed(1)}%
-                          </span>
+
+                        <TableCell>
+                          <div className="flex flex-col gap-1">
+                            <div className="flex items-center gap-2">
+                              <UserIcon className="h-4 w-4 text-muted-foreground" />
+                              <span className="text-sm font-medium">{request.created_by}</span>
+                            </div>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className="text-xs text-muted-foreground cursor-help">
+                                  {formatTimeAgo(request.created_at)}
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>{formatDateTime(request.created_at)}</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </div>
                         </TableCell>
-                        <TableCell className="text-sm">{item.submittedBy}</TableCell>
                         <TableCell>
                           <Badge
-                            variant={item.revisionStatus === "pending_ceo" ? "outline" : "secondary"}
+                            variant={getApprovalStatusVariant(request.approval_status)}
                             className="text-xs"
                           >
-                            {item.revisionStatus === "pending_finance" ? "Pending Finance" : "Pending CEO"}
+                            {getApprovalStatusLabel(request.approval_status)}
                           </Badge>
                         </TableCell>
                         <TableCell>
                           <ApprovalActions
-                            itemName={item.appName}
+                            itemName={request.app_name}
                             showRequestChanges={role === "finance"}
+                            onApprove={() => handleApprove(request.id)}
+                            onReject={() => handleReject(request.id)}
                           />
                         </TableCell>
                       </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TooltipProvider>
             )}
           </CardContent>
         </Card>
-      </div>
+      </div >
     );
   }
 
@@ -311,154 +349,41 @@ export const Phase2OfficialApproval = () => {
             <StatusBadge status="pending" />
           </div>
         </CardHeader>
+
         <CardContent className="p-0 overflow-x-auto">
-          <Table className="data-table min-w-[1200px]">
+          <Table className="data-table min-w-[1000px]">
             <TableHeader>
               <TableRow className="bg-slate-50">
-                <TableHead rowSpan={2} className="align-bottom border-r font-bold">AppName</TableHead>
-                <TableHead rowSpan={2} className="align-bottom font-bold">Channel</TableHead>
-                <TableHead rowSpan={2} className="align-bottom border-r font-bold">Platform</TableHead>
-                <TableHead colSpan={3} className="text-center border-r bg-blue-50 font-bold">Initial Approval</TableHead>
-                <TableHead colSpan={3} className="text-center border-r bg-emerald-50 font-bold">Actual Performance</TableHead>
-                <TableHead colSpan={4} className="text-center border-r bg-amber-50 font-bold">% Variance</TableHead>
-                <TableHead rowSpan={2} className="align-bottom text-center font-bold">Action</TableHead>
-              </TableRow>
-              <TableRow className="bg-slate-50">
-                <TableHead className="text-right text-xs font-semibold">Marketing Cost</TableHead>
-                <TableHead className="text-right text-xs font-semibold">Installs</TableHead>
-                <TableHead className="text-right text-xs font-semibold border-r">CPI</TableHead>
-                <TableHead className="text-right text-xs font-semibold">Marketing Cost</TableHead>
-                <TableHead className="text-right text-xs font-semibold">Installs</TableHead>
-                <TableHead className="text-right text-xs font-semibold border-r">CPI</TableHead>
-                <TableHead className="text-right text-xs font-semibold">Run Rate Gross Rev</TableHead>
-                <TableHead className="text-right text-xs font-semibold">Marketing Cost</TableHead>
-                <TableHead className="text-right text-xs font-semibold">Installs</TableHead>
-                <TableHead className="text-right text-xs font-semibold border-r">CPI</TableHead>
+                <TableHead className="font-bold">AppName</TableHead>
+                <TableHead>Platform</TableHead>
+                <TableHead>Channel</TableHead>
+                <TableHead className="text-right">Run Rate Gross Rev</TableHead>
+                <TableHead className="text-right">Initial MKT</TableHead>
+                <TableHead className="text-right">Actual MKT</TableHead>
+                <TableHead className="text-right">Actual CPI</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {currentPerformance.map((item, index) => {
-                const runRateGrossRevenue = getRunRate(item.actualGrossRevenue, item.initialGrossRevenue);
-                const varMarketingCost = getVariance(item.actualMarketingCost, item.initialMarketingCost);
-                const varInstalls = getVariance(item.actualInstalls, item.initialInstalls);
-                const varCPI = getVariance(item.actualCPI, item.initialCPI);
-
-                return (
-                  <TableRow
-                    key={index}
-                    className={cn(
-                      "hover:bg-slate-50/50",
-                      varCPI > 30 && "bg-red-50/50"
+              {currentPerformance.map((item) => {
+                const channelCount = item.channels.length;
+                return item.channels.map((channel, channelIndex) => (
+                  <TableRow key={`${item.app_name}-${item.platform}-${channelIndex}`}>
+                    <TableCell className="font-medium">{item.app_name}</TableCell>
+                    <TableCell>{item.platform}</TableCell>
+                    <TableCell>{channel.channel}</TableCell>
+                    {channelIndex === 0 && (
+                      <TableCell rowSpan={channelCount} className={cn(
+                        "text-xs font-medium px-1.5 py-0.5 rounded",
+                        channel.run_rate >= 100 ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700")}>
+                        {channel.run_rate.toFixed(1)}%
+                      </TableCell>
                     )}
-                  >
-                    <TableCell className="font-medium border-r">{item.appName}</TableCell>
-                    <TableCell>{item.channel}</TableCell>
-                    <TableCell className="border-r">{item.platform}</TableCell>
-                    {/* Initial Approval */}
-                    <TableCell className="text-right font-mono text-sm text-muted-foreground">${(item.initialMarketingCost / 1000).toFixed(0)}K</TableCell>
-                    <TableCell className="text-right font-mono text-sm text-muted-foreground">{(item.initialInstalls / 1000).toFixed(1)}K</TableCell>
-                    <TableCell className="text-right font-mono text-sm text-muted-foreground border-r">${item.initialCPI.toFixed(2)}</TableCell>
-                    {/* Actual Performance */}
-                    <TableCell className="text-right font-mono text-sm font-semibold">${(item.actualMarketingCost / 1000).toFixed(0)}K</TableCell>
-                    <TableCell className="text-right font-mono text-sm font-semibold">{(item.actualInstalls / 1000).toFixed(1)}K</TableCell>
-                    <TableCell className="text-right border-r">
-                      <span className={cn(
-                        "font-semibold text-sm",
-                        item.actualCPI <= 1.2 && "text-emerald-600",
-                        item.actualCPI > 1.5 && "text-red-600"
-                      )}>
-                        ${item.actualCPI.toFixed(2)}
-                      </span>
-                    </TableCell>
-                    {/* Variance */}
-                    <TableCell className="text-right">
-                      <span className={cn(
-                        "text-xs font-medium px-1.5 py-0.5 rounded",
-                        runRateGrossRevenue >= 100 ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"
-                      )}>
-                        {runRateGrossRevenue.toFixed(1)}%
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <span className={cn(
-                        "text-xs font-medium px-1.5 py-0.5 rounded",
-                        varMarketingCost <= 0 ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"
-                      )}>
-                        {varMarketingCost >= 0 ? "+" : ""}{varMarketingCost.toFixed(1)}%
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <span className={cn(
-                        "text-xs font-medium px-1.5 py-0.5 rounded",
-                        varInstalls >= 0 ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"
-                      )}>
-                        {varInstalls >= 0 ? "+" : ""}{varInstalls.toFixed(1)}%
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-right border-r">
-                      <span className={cn(
-                        "text-xs font-medium px-1.5 py-0.5 rounded",
-                        varCPI <= 0 ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"
-                      )}>
-                        {varCPI >= 0 ? "+" : ""}{varCPI.toFixed(1)}%
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setSelectedGame(item.appName)}
-                        className="text-xs"
-                      >
-                        Revise
-                      </Button>
-                    </TableCell>
+                    <TableCell>{(channel.init_cost / 1000).toFixed(0)}K</TableCell>
+                    <TableCell>{(channel.actual_cost / 1000).toFixed(0)}K</TableCell>
+                    <TableCell>{channel.actual_cpi.toFixed(2)}</TableCell>
                   </TableRow>
-                );
+                ));
               })}
-              {/* Totals Row */}
-              <TableRow className="bg-slate-100 font-bold">
-                <TableCell className="border-r" colSpan={3}>Total</TableCell>
-                <TableCell className="text-right font-mono text-sm">${(totals.initialMarketingCost / 1000).toFixed(0)}K</TableCell>
-                <TableCell className="text-right font-mono text-sm">{(totals.initialInstalls / 1000).toFixed(1)}K</TableCell>
-                <TableCell className="text-right font-mono text-sm border-r">${totalCalc.initialCPI.toFixed(2)}</TableCell>
-                <TableCell className="text-right font-mono text-sm">${(totals.actualMarketingCost / 1000).toFixed(0)}K</TableCell>
-                <TableCell className="text-right font-mono text-sm">{(totals.actualInstalls / 1000).toFixed(1)}K</TableCell>
-                <TableCell className="text-right font-mono text-sm border-r">${totalCalc.actualCPI.toFixed(2)}</TableCell>
-                <TableCell className="text-right">
-                  <span className={cn(
-                    "text-xs font-medium px-1.5 py-0.5 rounded",
-                    getRunRate(totals.actualGrossRevenue, totals.initialGrossRevenue) >= 100 ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"
-                  )}>
-                    {getRunRate(totals.actualGrossRevenue, totals.initialGrossRevenue).toFixed(1)}%
-                  </span>
-                </TableCell>
-                <TableCell className="text-right">
-                  <span className={cn(
-                    "text-xs font-medium px-1.5 py-0.5 rounded",
-                    getVariance(totals.actualMarketingCost, totals.initialMarketingCost) <= 0 ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"
-                  )}>
-                    {getVariance(totals.actualMarketingCost, totals.initialMarketingCost) >= 0 ? "+" : ""}{getVariance(totals.actualMarketingCost, totals.initialMarketingCost).toFixed(1)}%
-                  </span>
-                </TableCell>
-                <TableCell className="text-right">
-                  <span className={cn(
-                    "text-xs font-medium px-1.5 py-0.5 rounded",
-                    getVariance(totals.actualInstalls, totals.initialInstalls) >= 0 ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"
-                  )}>
-                    {getVariance(totals.actualInstalls, totals.initialInstalls) >= 0 ? "+" : ""}{getVariance(totals.actualInstalls, totals.initialInstalls).toFixed(1)}%
-                  </span>
-                </TableCell>
-                <TableCell className="text-right border-r">
-                  <span className={cn(
-                    "text-xs font-medium px-1.5 py-0.5 rounded",
-                    getVariance(actualCPI, initialCPI) <= 0 ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"
-                  )}>
-                    {getVariance(actualCPI, initialCPI) >= 0 ? "+" : ""}{getVariance(actualCPI, initialCPI).toFixed(1)}%
-                  </span>
-                </TableCell>
-                <TableCell></TableCell>
-              </TableRow>
             </TableBody>
           </Table>
         </CardContent>

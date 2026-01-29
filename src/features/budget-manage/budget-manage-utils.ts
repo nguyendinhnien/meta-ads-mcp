@@ -2,17 +2,64 @@
 // Pure functions for calculations - easily memoizable
 
 import type {
-  TrackingData,
-  TrackingTotals,
-  TrackingTotalCalc,
+  AlertType,
+  CalculatedPerformanceData,
   PerformanceDataBase,
   PerformanceTotals,
-  CalculatedPerformanceData,
+  TrackingChannelItemExtended,
+  TrackingItem,
+  TrackingItemExtended,
+  TrackingTotals,
 } from "./budget-manage-types";
 
 // ============================================================================
 // Phase 3 - Tracking Calculations
 // ============================================================================
+
+/**
+ * Transform TrackingItem to add some extra properties
+ */
+export const transformTrackingItemsData = (items: TrackingItem[]): TrackingItemExtended[] => {
+  return items.map((item) => {
+    // Step A: Transform the nested channels first
+    const extendedChannels: TrackingChannelItemExtended[] = item.channels.map((channel) => {
+      // Calculate alert based on actual vs official budget variance
+      let alert: AlertType = null;
+      if (channel.official_cost > 0) {
+        const variance =
+          ((channel.actual_cost - channel.official_cost) / channel.official_cost) * 100;
+        if (variance > 10) {
+          alert = "over";
+        } else if (variance < -10) {
+          alert = "under";
+        }
+      }
+
+      // calculate run rate if official cost is not 0
+      let runRateCost = 0;
+      let runRateInstall = 0;
+      if (channel.official_cost > 0) {
+        runRateCost = (channel.actual_cost / channel.official_cost) * 100;
+      }
+      if (channel.official_install > 0) {
+        runRateInstall = (channel.actual_install / channel.official_install) * 100;
+      }
+
+      return {
+        ...channel,
+        alert: alert,
+        run_rate_cost: runRateCost,
+        run_rate_install: runRateInstall,
+      };
+    });
+
+    // Step B: Transform the parent item using the new channels
+    return {
+      ...item,
+      channels: extendedChannels,
+    };
+  });
+};
 
 /**
  * Calculate run rate percentage (actual vs target)
@@ -39,105 +86,39 @@ export const getDaysInMonth = (): number => {
 };
 
 /**
- * Calculate totals from tracking data
+ * Calculate totals from tracking data (nested TrackingItem structure)
  */
-export const calculateTrackingTotals = (data: TrackingData[]): TrackingTotals => {
-  return data.reduce(
-    (acc, item) => ({
-      initialGrossRevenue: acc.initialGrossRevenue + item.initialGrossRevenue,
-      initialMarketingCost: acc.initialMarketingCost + item.initialMarketingCost,
-      initialInstalls: acc.initialInstalls + item.initialInstalls,
-      officialGrossRevenue: acc.officialGrossRevenue + item.officialGrossRevenue,
-      officialMarketingCost: acc.officialMarketingCost + item.officialMarketingCost,
-      officialInstalls: acc.officialInstalls + item.officialInstalls,
-      official2GrossRevenue: acc.official2GrossRevenue + item.official2GrossRevenue,
-      official2MarketingCost: acc.official2MarketingCost + item.official2MarketingCost,
-      official2Installs: acc.official2Installs + item.official2Installs,
-      actualGrossRevenue: acc.actualGrossRevenue + item.actualGrossRevenue,
-      actualMarketingCost: acc.actualMarketingCost + item.actualMarketingCost,
-      actualInstalls: acc.actualInstalls + item.actualInstalls,
-    }),
-    {
-      initialGrossRevenue: 0,
-      initialMarketingCost: 0,
-      initialInstalls: 0,
-      officialGrossRevenue: 0,
-      officialMarketingCost: 0,
-      officialInstalls: 0,
-      official2GrossRevenue: 0,
-      official2MarketingCost: 0,
-      official2Installs: 0,
-      actualGrossRevenue: 0,
-      actualMarketingCost: 0,
-      actualInstalls: 0,
-    }
-  );
-};
-
-/**
- * Calculate derived totals (ratios, CPI) from tracking totals
- */
-export const calculateTrackingTotalCalc = (totals: TrackingTotals): TrackingTotalCalc => {
-  return {
-    initialMktGross:
-      totals.initialGrossRevenue > 0
-        ? (totals.initialMarketingCost / totals.initialGrossRevenue) * 100
-        : 0,
-    initialCPI:
-      totals.initialInstalls > 0 ? totals.initialMarketingCost / totals.initialInstalls : 0,
-    officialMktGross:
-      totals.officialGrossRevenue > 0
-        ? (totals.officialMarketingCost / totals.officialGrossRevenue) * 100
-        : 0,
-    officialCPI:
-      totals.officialInstalls > 0 ? totals.officialMarketingCost / totals.officialInstalls : 0,
-    official2MktGross:
-      totals.official2GrossRevenue > 0
-        ? (totals.official2MarketingCost / totals.official2GrossRevenue) * 100
-        : 0,
-    official2CPI:
-      totals.official2Installs > 0 ? totals.official2MarketingCost / totals.official2Installs : 0,
-    actualMktGross:
-      totals.actualGrossRevenue > 0
-        ? (totals.actualMarketingCost / totals.actualGrossRevenue) * 100
-        : 0,
-    actualCPI:
-      totals.actualInstalls > 0 ? totals.actualMarketingCost / totals.actualInstalls : 0,
+export const calculateTrackingTotals = (data: TrackingItem[]): TrackingTotals => {
+  const totals: TrackingTotals = {
+    init_cost: 0,
+    init_install: 0,
+    init_cpi: 0,
+    official_cost: 0,
+    official_install: 0,
+    official_cpi: 0,
+    actual_cost: 0,
+    actual_install: 0,
+    actual_cpi: 0,
   };
-};
 
-/**
- * Get comparison values based on selected version
- */
-export const getVersionComparisonValues = (
-  item: TrackingData,
-  selectedVersion: string
-): {
-  comparisonGrossRevenue: number;
-  comparisonMarketingCost: number;
-  comparisonInstalls: number;
-  comparisonCPI: number;
-  firstColMarketingCost: number;
-  firstColInstalls: number;
-  firstColCPI: number;
-  secondColMarketingCost: number;
-  secondColInstalls: number;
-  secondColCPI: number;
-} => {
-  const isV1 = selectedVersion === "v1";
+  // Iterate over items and their channels
+  data.forEach((item) => {
+    item.channels.forEach((channel) => {
+      totals.init_cost += channel.init_cost;
+      totals.init_install += channel.init_install;
+      totals.official_cost += channel.official_cost;
+      totals.official_install += channel.official_install;
+      totals.actual_cost += channel.actual_cost;
+      totals.actual_install += channel.actual_install;
+    });
+  });
 
-  return {
-    comparisonGrossRevenue: isV1 ? item.officialGrossRevenue : item.official2GrossRevenue,
-    comparisonMarketingCost: isV1 ? item.officialMarketingCost : item.official2MarketingCost,
-    comparisonInstalls: isV1 ? item.officialInstalls : item.official2Installs,
-    comparisonCPI: isV1 ? item.officialCPI : item.official2CPI,
-    firstColMarketingCost: isV1 ? item.initialMarketingCost : item.officialMarketingCost,
-    firstColInstalls: isV1 ? item.initialInstalls : item.officialInstalls,
-    firstColCPI: isV1 ? item.initialCPI : item.officialCPI,
-    secondColMarketingCost: isV1 ? item.officialMarketingCost : item.official2MarketingCost,
-    secondColInstalls: isV1 ? item.officialInstalls : item.official2Installs,
-    secondColCPI: isV1 ? item.officialCPI : item.official2CPI,
-  };
+  totals.init_cpi = totals.init_install > 0 ? totals.init_cost / totals.init_install : 0;
+  totals.official_cpi =
+    totals.official_install > 0 ? totals.official_cost / totals.official_install : 0;
+  totals.actual_cpi = totals.actual_install > 0 ? totals.actual_cost / totals.actual_install : 0;
+
+  return totals;
 };
 
 // ============================================================================
@@ -154,7 +135,9 @@ export const calculateGrossProfit = (revenue: number, mkt: number): number => {
 /**
  * Calculate derived performance data (MOM, YOY, ratios)
  */
-export const getCalculatedPerformanceData = (item: PerformanceDataBase): CalculatedPerformanceData => {
+export const getCalculatedPerformanceData = (
+  item: PerformanceDataBase,
+): CalculatedPerformanceData => {
   // Gross Profit
   const currentGrossProfit = item.currentMonthRevenue - item.currentMonthMkt;
   const prevGrossProfit = item.prevMonthRevenue - item.prevMonthMkt;
@@ -163,9 +146,7 @@ export const getCalculatedPerformanceData = (item: PerformanceDataBase): Calcula
 
   // MKT/Gross Revenue ratio
   const currentMktGross =
-    item.currentMonthRevenue > 0
-      ? (item.currentMonthMkt / item.currentMonthRevenue) * 100
-      : 0;
+    item.currentMonthRevenue > 0 ? (item.currentMonthMkt / item.currentMonthRevenue) * 100 : 0;
   const prevMktGross =
     item.prevMonthRevenue > 0 ? (item.prevMonthMkt / item.prevMonthRevenue) * 100 : 0;
   const ytdMktGross = item.ytdRevenue > 0 ? (item.ytdMkt / item.ytdRevenue) * 100 : 0;
@@ -180,9 +161,7 @@ export const getCalculatedPerformanceData = (item: PerformanceDataBase): Calcula
       ? ((item.currentMonthMkt - item.prevMonthMkt) / item.prevMonthMkt) * 100
       : 0;
   const momGrossProfit =
-    prevGrossProfit > 0
-      ? ((currentGrossProfit - prevGrossProfit) / prevGrossProfit) * 100
-      : 0;
+    prevGrossProfit > 0 ? ((currentGrossProfit - prevGrossProfit) / prevGrossProfit) * 100 : 0;
 
   // YOY (Year over Year)
   const yoyRevenue =
@@ -190,9 +169,7 @@ export const getCalculatedPerformanceData = (item: PerformanceDataBase): Calcula
       ? ((item.ytdRevenue - item.lastYearYtdRevenue) / item.lastYearYtdRevenue) * 100
       : 0;
   const yoyMkt =
-    item.lastYearYtdMkt > 0
-      ? ((item.ytdMkt - item.lastYearYtdMkt) / item.lastYearYtdMkt) * 100
-      : 0;
+    item.lastYearYtdMkt > 0 ? ((item.ytdMkt - item.lastYearYtdMkt) / item.lastYearYtdMkt) * 100 : 0;
   const yoyGrossProfit =
     lastYearYtdGrossProfit > 0
       ? ((ytdGrossProfit - lastYearYtdGrossProfit) / lastYearYtdGrossProfit) * 100
@@ -224,9 +201,7 @@ export const getCalculatedPerformanceData = (item: PerformanceDataBase): Calcula
 /**
  * Calculate performance totals from array of performance data
  */
-export const calculatePerformanceTotals = (
-  data: PerformanceDataBase[]
-): PerformanceTotals => {
+export const calculatePerformanceTotals = (data: PerformanceDataBase[]): PerformanceTotals => {
   return data.reduce(
     (acc, item) => ({
       name: acc.name,
@@ -251,7 +226,7 @@ export const calculatePerformanceTotals = (
       ytdMkt: 0,
       lastYearYtdMkt: 0,
       forecastedRevenue: 0,
-    }
+    },
   );
 };
 

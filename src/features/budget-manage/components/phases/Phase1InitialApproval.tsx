@@ -1,18 +1,18 @@
-import { useState, useEffect, useCallback } from "react";
-import { SendIcon, TrendingUpIcon, PercentIcon, CalculatorIcon, EyeIcon, AlertCircleIcon, Loader2Icon } from "lucide-react";
-import { FilterBar } from "../filters/FilterBar";
-import { KPICard } from "../shared/KPICard";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { AlertCircleIcon, CalculatorIcon, EyeIcon, Loader2Icon, PercentIcon, SendIcon, TrendingUpIcon } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import type { PendingApprovalItem, PreviousMonthData } from "../../budget-manage-types";
 import { useBudgetManage, useRole } from "../../contexts/BudgetManageContext";
-import { PendingApprovalsList } from "../shared/PendingApprovalsList";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useApiBudgetManage } from "../../hooks/use-api-budget-manage";
-import type { PreviousMonthData, PendingApprovalItem } from "../../budget-manage-types";
+import { FilterBar } from "../filters/FilterBar";
+import { KPICard } from "../shared/KPICard";
+import { PendingApprovalsList } from "../shared/PendingApprovalsList";
 import { PhaseSkeleton } from "../shared/PhaseSkeleton";
 
 export const Phase1InitialApproval = () => {
@@ -40,7 +40,7 @@ export const Phase1InitialApproval = () => {
     const fetchData = async () => {
       const [prevMonthResult, approvalsResult] = await Promise.all([
         getPreviousMonthData(filters),
-        role !== 'requester' ? getPendingApprovals(role) : Promise.resolve({ data: [] })
+        role !== 'requester' ? getPendingApprovals(role, filters) : Promise.resolve({ data: [] })
       ]);
 
       if (prevMonthResult.data) {
@@ -128,18 +128,18 @@ export const Phase1InitialApproval = () => {
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
             <KPICard
               title="MKT Spending"
-              value={`$${previousMonthData.mktSpending.toLocaleString()}`}
+              value={`$${previousMonthData.total_cost.toLocaleString()}`}
               icon={<TrendingUpIcon className="h-5 w-5 text-primary" />}
             />
             <KPICard
               title="Installs"
-              value={previousMonthData.installs.toLocaleString()}
+              value={previousMonthData.total_install.toLocaleString()}
               variant="accent"
               icon={<PercentIcon className="h-5 w-5 text-accent" />}
             />
             <KPICard
               title="CPI"
-              value={`$${previousMonthData.cpi.toFixed(2)}`}
+              value={`$${previousMonthData.total_cpi.toFixed(2)}`}
               variant="success"
               icon={<CalculatorIcon className="h-5 w-5 text-success" />}
             />
@@ -204,7 +204,7 @@ export const Phase1InitialApproval = () => {
                     <p className="text-xs text-muted-foreground mb-1">CPI (Auto-calculated)</p>
                     <p className="text-2xl font-bold text-accent">${calculatedCPI}</p>
                     <p className="text-xs text-muted-foreground mt-1">
-                      vs ${previousMonthData.cpi.toFixed(2)} last month
+                      vs ${previousMonthData.total_cpi.toFixed(2)} last month
                     </p>
                   </div>
                 </div>
@@ -262,18 +262,18 @@ export const Phase1InitialApproval = () => {
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           <KPICard
             title="MKT Spending"
-            value={`$${previousMonthData.mktSpending.toLocaleString()}`}
+            value={`$${previousMonthData.total_cost.toLocaleString()}`}
             icon={<TrendingUpIcon className="h-5 w-5 text-primary" />}
           />
           <KPICard
             title="Installs"
-            value={previousMonthData.installs.toLocaleString()}
+            value={previousMonthData.total_install.toLocaleString()}
             variant="accent"
             icon={<PercentIcon className="h-5 w-5 text-accent" />}
           />
           <KPICard
             title="CPI"
-            value={`$${previousMonthData.cpi.toFixed(2)}`}
+            value={`$${previousMonthData.total_cpi.toFixed(2)}`}
             variant="success"
             icon={<CalculatorIcon className="h-5 w-5 text-success" />}
           />
@@ -281,7 +281,11 @@ export const Phase1InitialApproval = () => {
       </div>
 
       {/* Pending Approvals List */}
-      <PendingApprovalsList />
+      <PendingApprovalsList
+        data={pendingApprovals}
+        isLoading={isLoading}
+        isError={isError}
+      />
     </div>
   );
 };

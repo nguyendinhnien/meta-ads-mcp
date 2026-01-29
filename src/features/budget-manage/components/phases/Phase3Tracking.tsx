@@ -4,22 +4,19 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
-import { AlertCircleIcon, AlertTriangleIcon, CheckCircle2Icon, ClockIcon, DownloadIcon, FileSpreadsheetIcon, FileTextIcon, InfoIcon, LayersIcon, Loader2Icon } from "lucide-react";
+import { AlertCircleIcon, DownloadIcon, FileSpreadsheetIcon, FileTextIcon, InfoIcon, LayersIcon, Loader2Icon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   APPROVAL_VERSIONS,
 } from "../../budget-manage-constants";
-import type { TrackingData } from "../../budget-manage-types";
+import type { TrackingItemExtended } from "../../budget-manage-types";
 import {
-  calculateTrackingTotalCalc,
   calculateTrackingTotals,
   getDaysInMonth,
-  getRunRate,
 } from "../../budget-manage-utils";
 import { useBudgetManage } from "../../contexts/BudgetManageContext";
 import { useApiBudgetManage } from "../../hooks/use-api-budget-manage";
-import { exportToExcel } from "../../utils/exportUtils";
+import { exportToExcel, exportToPDF } from "../../utils/exportUtils";
 import { FilterBar } from "../filters/FilterBar";
 import { PhaseSkeleton } from "../shared/PhaseSkeleton";
 
@@ -27,93 +24,89 @@ export const Phase3Tracking = () => {
   const { filters } = useBudgetManage();
   const { getTrackingData, isLoading, isError } = useApiBudgetManage();
 
-  const [selectedVersion, setSelectedVersion] = useState("v1");
-  const [trackingData, setTrackingData] = useState<TrackingData[]>([]);
+  const [selectedVersion, setSelectedVersion] = useState("1");
+  const [trackingData, setTrackingData] = useState<TrackingItemExtended[]>([]);
 
   // Fetch tracking data when filters change
   useEffect(() => {
     const fetchData = async () => {
-      const result = await getTrackingData(filters);
+      const result = await getTrackingData(filters, selectedVersion);
       if (result.data) {
         setTrackingData(result.data);
       }
     };
 
     fetchData();
-  }, [filters, getTrackingData]);
+  }, [filters, selectedVersion, getTrackingData]);
 
   // Memoized calculations (performance optimization)
   const daysInMonth = useMemo(() => getDaysInMonth(), []);
 
-  const totals = useMemo(() => calculateTrackingTotals(trackingData), []);
+  const totals = useMemo(() => calculateTrackingTotals(trackingData), [trackingData]);
 
-  const totalCalc = useMemo(() => calculateTrackingTotalCalc(totals), [totals]);
-
-  const totalActualMarketing = totals.actualMarketingCost;
-  const totalOfficialMarketing = totals.officialMarketingCost;
+  const totalActualMarketing = totals.actual_cost;
+  const totalOfficialMarketing = totals.official_cost;
 
   const gamesOverBudget = useMemo(
-    () => trackingData.filter((d) => d.alert === "over").length,
-    []
+    () => trackingData.filter((d) => d.channels.some((c) => c.alert === "over")).length,
+    [trackingData]
   );
 
   // Memoized export handlers (useCallback for performance)
   const handleExportExcel = useCallback(() => {
-    const exportData = trackingData.map(item => {
-      const runRateGrossRevenue = getRunRate(item.actualGrossRevenue, item.officialGrossRevenue);
-      const runRateMarketingCost = getRunRate(item.actualMarketingCost, item.officialMarketingCost);
-      const runRateInstalls = getRunRate(item.actualInstalls, item.officialInstalls);
-
-      return {
-        'AppName': item.appName,
-        'Channel': item.channel,
+    const exportData = trackingData.flatMap(item =>
+      item.channels.map(channel => ({
+        'AppName': item.app_name,
         'Platform': item.platform,
-        'Initial Marketing Cost': item.initialMarketingCost,
-        'Initial Installs': item.initialInstalls,
-        'Initial CPI': item.initialCPI.toFixed(2),
-        'Official Marketing Cost': item.officialMarketingCost,
-        'Official Installs': item.officialInstalls,
-        'Official CPI': item.officialCPI.toFixed(2),
-        'Actual Marketing Cost': item.actualMarketingCost,
-        'Actual Installs': item.actualInstalls,
-        'Actual CPI': item.actualCPI.toFixed(2),
-        'Run Rate Gross Revenue': `${runRateGrossRevenue.toFixed(1)}%`,
-        'Run Rate Marketing Cost': `${runRateMarketingCost.toFixed(1)}%`,
-        'Run Rate Installs': `${runRateInstalls.toFixed(1)}%`,
-        'Rationale': item.rationaleForAdjustment,
-        'Revise Status': item.reviseStatus,
-        'Alert': item.alert || '-',
-      };
-    });
+        'Channel': channel.channel,
+        'Initial Marketing Cost': channel.init_cost,
+        'Initial Installs': channel.init_install,
+        'Initial CPI': channel.init_cpi.toFixed(2),
+        'Official Marketing Cost': channel.official_cost,
+        'Official Installs': channel.official_install,
+        'Official CPI': channel.official_cpi.toFixed(2),
+        'Actual Marketing Cost': channel.actual_cost,
+        'Actual Installs': channel.actual_install,
+        'Actual CPI': channel.actual_cpi.toFixed(2),
+        'Run Rate Marketing Cost': `${channel.run_rate_cost.toFixed(1)}%`,
+        'Run Rate Installs': `${channel.run_rate_install.toFixed(1)}%`,
+        'Alert': channel.alert || '-',
+      }))
+    );
     exportToExcel(exportData, 'Phase3_Budget_Tracking', 'Tracking');
-  }, []);
+  }, [trackingData]);
 
   const handleExportPDF = useCallback(() => {
     const columns = [
-      'AppName', 'Channel', 'Platform',
-      'Official MKT', 'Actual MKT', 'Run Rate MKT',
-      'Actual CPI', 'Run Rate Installs',
-      'Revise Status', 'Alert'
+      'AppName', 'Platform', 'Channel',
+      'Init Cost', 'Init Installs', 'Init CPI',
+      'Official Cost', 'Official Installs', 'Official CPI',
+      'Actual Cost', 'Actual Installs', 'Actual CPI',
+      'Run Rate Cost', 'Run Rate Installs', 'Alert'
     ];
-    const rows = trackingData.map(item => {
-      const runRateMarketingCost = getRunRate(item.actualMarketingCost, item.officialMarketingCost);
-      const runRateInstalls = getRunRate(item.actualInstalls, item.officialInstalls);
 
-      return [
-        item.appName,
-        item.channel,
+    const rows = trackingData.flatMap(item =>
+      item.channels.map(channel => [
+        item.app_name,
         item.platform,
-        `$${(item.officialMarketingCost / 1000).toFixed(0)}K`,
-        `$${(item.actualMarketingCost / 1000).toFixed(0)}K`,
-        `${runRateMarketingCost.toFixed(1)}%`,
-        `$${item.actualCPI.toFixed(2)}`,
-        `${runRateInstalls.toFixed(1)}%`,
-        item.reviseStatus === 'approved' ? 'Approved' : 'Pending',
-        item.alert || '-',
-      ];
-    });
-    //exportToPDF(columns, rows, 'Phase3_Budget_Tracking', 'Budget & Performance Tracking Report');
-  }, []);
+        channel.channel,
+        `$${(channel.init_cost / 1000).toFixed(0)}K`,
+        (channel.init_install / 1000).toFixed(1) + 'K',
+        `$${channel.init_cpi.toFixed(2)}`,
+        `$${(channel.official_cost / 1000).toFixed(0)}K`,
+        (channel.official_install / 1000).toFixed(1) + 'K',
+        `$${channel.official_cpi.toFixed(2)}`,
+        `$${(channel.actual_cost / 1000).toFixed(0)}K`,
+        (channel.actual_install / 1000).toFixed(1) + 'K',
+        `$${channel.actual_cpi.toFixed(2)}`,
+        `${channel.run_rate_cost.toFixed(1)}%`,
+        `${channel.run_rate_install.toFixed(1)}%`,
+        channel.alert || '-',
+      ])
+    );
+
+    exportToPDF(columns, rows, 'Phase3_Budget_Tracking', 'Budget & Performance Tracking Report');
+  }, [trackingData]);
 
   // Loading state
   if (isLoading && trackingData.length === 0) {
@@ -152,7 +145,7 @@ export const Phase3Tracking = () => {
             <span className="font-medium text-sm">Approval Version</span>
           </div>
           <Select value={selectedVersion} onValueChange={setSelectedVersion}>
-            <SelectTrigger className="w-[280px] bg-background">
+            <SelectTrigger className="w-70 bg-background">
               <SelectValue placeholder="Select Version" />
             </SelectTrigger>
             <SelectContent>
@@ -232,26 +225,28 @@ export const Phase3Tracking = () => {
             </DropdownMenu>
           </div>
         </CardHeader>
-        <CardContent className="p-0 overflow-x-auto">
-          <Table className="min-w-[2600px]">
+        <CardContent className="w-full p-0 overflow-x-auto">
+          <Table className="min-w-200">
             <TableHeader>
               <TableRow className="bg-slate-100 border-b border-slate-200">
-                <TableHead rowSpan={2} className="align-bottom border-r border-slate-200 font-bold text-slate-700">AppName</TableHead>
-                <TableHead rowSpan={2} className="align-bottom font-bold text-slate-700">Channel</TableHead>
-                <TableHead rowSpan={2} className="align-bottom border-r border-slate-200 font-bold text-slate-700">Platform</TableHead>
-                <TableHead colSpan={3} className="text-center border-r border-slate-200 bg-slate-200/50 font-bold text-slate-700">
-                  {selectedVersion === "v1" ? "Initial Approval" : "Official Approval"}
+                {/* AppName, Platform, Channel */}
+                <TableHead rowSpan={2} className="w-1/18 align-bottom border-r border-slate-200 font-bold text-slate-700">AppName</TableHead>
+                <TableHead rowSpan={2} className="w-1/18 align-bottom border-r border-slate-200 font-bold text-slate-700">Platform</TableHead>
+                <TableHead rowSpan={2} className="w-1/18 align-bottom font-bold text-slate-700">Channel</TableHead>
+                {/* Init Plan, Official Plan, Actual by channel */}
+                <TableHead colSpan={3} className="w-1/6 text-center border-r border-slate-200 bg-blue-50 font-bold text-blue-800">
+                  {"Initial Approval"}
                 </TableHead>
-                <TableHead colSpan={3} className="text-center border-r border-slate-200 bg-blue-50 font-bold text-blue-800">
-                  {selectedVersion === "v1" ? "Official Approval" : "Official Approval 2"}
+                <TableHead colSpan={3} className="w-1/6 text-center border-r border-slate-200 bg-blue-50 font-bold text-blue-800">
+                  {"Official Approval"}
                 </TableHead>
-                <TableHead colSpan={4} className="text-center border-r border-slate-200 bg-teal-50 font-bold text-teal-800">Actual Performance</TableHead>
-                <TableHead colSpan={3} className="text-center border-r border-slate-200 bg-amber-50 font-bold text-amber-800">
-                  Run Rate % (Actual vs {selectedVersion === "v1" ? "Official" : "Official 2"})
+                <TableHead colSpan={4} className="w-1/6 text-center border-r border-slate-200 bg-teal-50 font-bold text-teal-800">Actual Performance</TableHead>
+                <TableHead colSpan={3} className="w-1/6 text-center border-r border-slate-200 bg-amber-50 font-bold text-amber-800">
+                  Run Rate % (Actual vs Official)
                 </TableHead>
-                <TableHead rowSpan={2} className="align-bottom font-bold text-slate-700 max-w-[150px]">Rationale</TableHead>
-                <TableHead rowSpan={2} className="align-bottom font-bold text-slate-700">Status</TableHead>
-                <TableHead rowSpan={2} className="align-bottom font-bold text-slate-700">Alert</TableHead>
+                <TableHead rowSpan={2} className="w-1/18 align-bottom font-bold text-slate-700">Rationale</TableHead>
+                <TableHead rowSpan={2} className="w-1/18 align-bottom font-bold text-slate-700">Status</TableHead>
+                <TableHead rowSpan={2} className="w-1/18 align-bottom font-bold text-slate-700">Alert</TableHead>
               </TableRow>
               <TableRow className="bg-slate-100 border-b border-slate-200">
                 <TableHead className="text-right text-xs font-semibold text-slate-600">MKT Cost</TableHead>
@@ -264,182 +259,81 @@ export const Phase3Tracking = () => {
                 <TableHead className="text-right text-xs font-semibold text-teal-700">Daily MKT</TableHead>
                 <TableHead className="text-right text-xs font-semibold text-teal-700">Installs</TableHead>
                 <TableHead className="text-right text-xs font-semibold text-teal-700 border-r border-slate-200">CPI</TableHead>
-                <TableHead className="text-right text-xs font-semibold text-amber-700">Gross Rev</TableHead>
+                <TableHead className="text-right text-xs font-semibold text-amber-700">Rev</TableHead>
                 <TableHead className="text-right text-xs font-semibold text-amber-700">MKT Cost</TableHead>
                 <TableHead className="text-right text-xs font-semibold text-amber-700 border-r border-slate-200">Installs</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {trackingData.map((item, index) => {
-                // Get comparison values based on version
-                const comparisonGrossRevenue = selectedVersion === "v1" ? item.officialGrossRevenue : item.official2GrossRevenue;
-                const comparisonMarketingCost = selectedVersion === "v1" ? item.officialMarketingCost : item.official2MarketingCost;
-                const comparisonInstalls = selectedVersion === "v1" ? item.officialInstalls : item.official2Installs;
-                const comparisonCPI = selectedVersion === "v1" ? item.officialCPI : item.official2CPI;
+              {trackingData.map((item) => {
+                const channelCount = item.channels.length;
 
-                // First column data (Initial for v1, Official for v2)
-                const firstColMarketingCost = selectedVersion === "v1" ? item.initialMarketingCost : item.officialMarketingCost;
-                const firstColInstalls = selectedVersion === "v1" ? item.initialInstalls : item.officialInstalls;
-                const firstColCPI = selectedVersion === "v1" ? item.initialCPI : item.officialCPI;
-
-                // Second column data (Official for v1, Official2 for v2)
-                const secondColMarketingCost = selectedVersion === "v1" ? item.officialMarketingCost : item.official2MarketingCost;
-                const secondColInstalls = selectedVersion === "v1" ? item.officialInstalls : item.official2Installs;
-                const secondColCPI = selectedVersion === "v1" ? item.officialCPI : item.official2CPI;
-
-                const runRateGrossRevenue = getRunRate(item.actualGrossRevenue, comparisonGrossRevenue);
-                const runRateMarketingCost = getRunRate(item.actualMarketingCost, comparisonMarketingCost);
-                const runRateInstalls = getRunRate(item.actualInstalls, comparisonInstalls);
-
-                return (
-                  <TableRow
-                    key={index}
-                    className={cn(
-                      "border-b border-slate-100 hover:bg-slate-50/50",
-                      item.alert === "over" && "bg-red-50/40",
-                      item.alert === "under" && "bg-teal-50/30"
+                return item.channels.map((channel, channelIndex) => (
+                  <TableRow key={`${item.app_name}-${item.platform}-${channelIndex}`}>
+                    {channelIndex === 0 && (
+                      <>
+                        <TableCell rowSpan={channelCount} className="border-r">
+                          {item.app_name}
+                        </TableCell>
+                        <TableCell rowSpan={channelCount} className="border-r">
+                          {item.platform}
+                        </TableCell>
+                      </>
                     )}
-                  >
-                    <TableCell className="font-medium border-r border-slate-100 text-slate-800">{item.appName}</TableCell>
-                    <TableCell className="text-slate-600">{item.channel}</TableCell>
-                    <TableCell className="border-r border-slate-100 text-slate-600">{item.platform}</TableCell>
-                    {/* First Approval Column (Initial for v1, Official for v2) */}
-                    <TableCell className="text-right font-mono text-xs text-slate-400">${(firstColMarketingCost / 1000).toFixed(0)}K</TableCell>
-                    <TableCell className="text-right font-mono text-xs text-slate-400">{(firstColInstalls / 1000).toFixed(1)}K</TableCell>
-                    <TableCell className="text-right font-mono text-xs text-slate-400 border-r border-slate-100">${firstColCPI.toFixed(2)}</TableCell>
-                    {/* Second Approval Column (Official for v1, Official2 for v2) */}
-                    <TableCell className="text-right font-mono text-xs text-slate-600">${(secondColMarketingCost / 1000).toFixed(0)}K</TableCell>
-                    <TableCell className="text-right font-mono text-xs text-slate-600">{(secondColInstalls / 1000).toFixed(1)}K</TableCell>
-                    <TableCell className="text-right font-mono text-xs text-slate-600 border-r border-slate-100">${secondColCPI.toFixed(2)}</TableCell>
-                    {/* Actual Performance */}
-                    <TableCell className="text-right font-mono text-xs font-semibold text-slate-800">${(item.actualMarketingCost / 1000).toFixed(0)}K</TableCell>
-                    <TableCell className="text-right font-mono text-xs font-semibold text-slate-600">${(item.actualMarketingCost / daysInMonth / 1000).toFixed(2)}K</TableCell>
-                    <TableCell className="text-right font-mono text-xs font-semibold text-slate-800">{(item.actualInstalls / 1000).toFixed(1)}K</TableCell>
-                    <TableCell className="text-right border-r border-slate-100">
-                      <span className={cn(
-                        "font-semibold text-xs font-mono",
-                        item.actualCPI <= 1.2 && "text-teal-700",
-                        item.actualCPI > 1.5 && "text-red-600"
-                      )}>
-                        ${item.actualCPI.toFixed(2)}
-                      </span>
+
+                    {/* Every row: render channel data */}
+                    <TableCell className="border border-slate-200"> {channel.channel}</TableCell>
+                    <TableCell className="border border-slate-200 text-right">{channel.init_cost}</TableCell>
+                    <TableCell className="border border-slate-200 text-right">{channel.init_install}</TableCell>
+                    <TableCell className="border border-slate-200 text-right">{channel.init_cpi}</TableCell>
+                    <TableCell className="border border-slate-200 text-right">{channel.official_cost}</TableCell>
+                    <TableCell className="border border-slate-200 text-right">{channel.official_install}</TableCell>
+                    <TableCell className="border border-slate-200 text-right">{channel.official_cpi}</TableCell>
+                    <TableCell className="border border-slate-200 text-right">{channel.actual_cost}</TableCell>
+                    <TableCell className="border border-slate-200 text-right">{channel.actual_cost}</TableCell>
+                    <TableCell className="border border-slate-200 text-right">{channel.actual_install}</TableCell>
+                    <TableCell className="border border-slate-200 text-right">{channel.actual_cpi}</TableCell>
+
+                    {/* Run rate % */}
+                    {channelIndex === 0 && (
+                      <TableCell rowSpan={channelCount} className="border border-slate-200 text-right">{item.rev_plan_run_rate.toFixed(1)}%</TableCell>
+                    )}
+                    <TableCell className="border border-slate-200 text-right">{channel.run_rate_cost.toFixed(1)}%</TableCell>
+                    <TableCell className="border border-slate-200 text-right">{channel.run_rate_install.toFixed(1)}%</TableCell>
+
+                    <TableCell className="border border-slate-200 align-top">
+                      {item.status}
                     </TableCell>
-                    {/* Run Rate */}
-                    <TableCell className="text-right">
-                      <span className={cn(
-                        "text-xs font-medium px-2 py-0.5 rounded-full",
-                        runRateGrossRevenue >= 100 ? "bg-teal-100 text-teal-700" : "bg-amber-100 text-amber-700"
-                      )}>
-                        {runRateGrossRevenue.toFixed(1)}%
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <span className={cn(
-                        "text-xs font-medium px-2 py-0.5 rounded-full",
-                        runRateMarketingCost <= 100 ? "bg-teal-100 text-teal-700" : "bg-red-100 text-red-700"
-                      )}>
-                        {runRateMarketingCost.toFixed(1)}%
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-right border-r border-slate-100">
-                      <span className={cn(
-                        "text-xs font-medium px-2 py-0.5 rounded-full",
-                        runRateInstalls >= 100 ? "bg-teal-100 text-teal-700" : "bg-amber-100 text-amber-700"
-                      )}>
-                        {runRateInstalls.toFixed(1)}%
-                      </span>
-                    </TableCell>
-                    {/* Rationale */}
-                    <TableCell className="text-xs max-w-[150px] truncate text-slate-600" title={item.rationaleForAdjustment}>
-                      {item.rationaleForAdjustment}
-                    </TableCell>
-                    {/* Status - Shows whether budget revision is approved or pending */}
-                    <TableCell>
-                      <span className={cn(
-                        "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full",
-                        item.reviseStatus === "approved" && "bg-teal-100 text-teal-700",
-                        item.reviseStatus === "pending" && "bg-amber-100 text-amber-700"
-                      )}>
-                        {item.reviseStatus === "approved" ? (
-                          <CheckCircle2Icon className="h-3 w-3" />
-                        ) : (
-                          <ClockIcon className="h-3 w-3" />
-                        )}
-                        {item.reviseStatus === "approved" ? "Approved" : "Pending"}
-                      </span>
-                    </TableCell>
-                    {/* Alert */}
-                    <TableCell>
-                      {item.alert && (
-                        <span className={cn(
-                          "inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium",
-                          item.alert === "over" && "bg-red-100 text-red-700",
-                          item.alert === "under" && "bg-amber-100 text-amber-700"
-                        )}>
-                          <AlertTriangleIcon className="h-3 w-3" />
-                          {item.alert === "over" ? "Over" : "Under"}
-                        </span>
-                      )}
+                    {channelIndex === 0 && (
+                      <>
+                        <TableCell rowSpan={channelCount} className="border border-slate-200">
+                          {item.status}
+                        </TableCell>
+                      </>
+                    )}
+                    <TableCell className="border border-slate-200 align-top">
+                      {channel.alert}
                     </TableCell>
                   </TableRow>
-                );
+                ));
               })}
+
               {/* Totals Row */}
               {(() => {
-                // Get totals comparison values based on version
-                const totalCompGross = selectedVersion === "v1" ? totals.officialGrossRevenue : totals.official2GrossRevenue;
-                const totalCompMkt = selectedVersion === "v1" ? totals.officialMarketingCost : totals.official2MarketingCost;
-                const totalCompInstalls = selectedVersion === "v1" ? totals.officialInstalls : totals.official2Installs;
-                const totalCompCPI = selectedVersion === "v1" ? totalCalc.officialCPI : totalCalc.official2CPI;
-
-                // First column totals
-                const firstColTotalMkt = selectedVersion === "v1" ? totals.initialMarketingCost : totals.officialMarketingCost;
-                const firstColTotalInstalls = selectedVersion === "v1" ? totals.initialInstalls : totals.officialInstalls;
-                const firstColTotalCPI = selectedVersion === "v1" ? totalCalc.initialCPI : totalCalc.officialCPI;
-
-                // Second column totals
-                const secondColTotalMkt = selectedVersion === "v1" ? totals.officialMarketingCost : totals.official2MarketingCost;
-                const secondColTotalInstalls = selectedVersion === "v1" ? totals.officialInstalls : totals.official2Installs;
-                const secondColTotalCPI = selectedVersion === "v1" ? totalCalc.officialCPI : totalCalc.official2CPI;
 
                 return (
                   <TableRow className="bg-slate-100 font-bold border-t-2 border-slate-300">
                     <TableCell className="border-r border-slate-200 text-slate-800" colSpan={3}>Total</TableCell>
-                    <TableCell className="text-right font-mono text-xs text-slate-600">${(firstColTotalMkt / 1000).toFixed(0)}K</TableCell>
-                    <TableCell className="text-right font-mono text-xs text-slate-600">{(firstColTotalInstalls / 1000).toFixed(1)}K</TableCell>
-                    <TableCell className="text-right font-mono text-xs border-r border-slate-200 text-slate-600">${firstColTotalCPI.toFixed(2)}</TableCell>
-                    <TableCell className="text-right font-mono text-xs text-slate-700">${(secondColTotalMkt / 1000).toFixed(0)}K</TableCell>
-                    <TableCell className="text-right font-mono text-xs text-slate-700">{(secondColTotalInstalls / 1000).toFixed(1)}K</TableCell>
-                    <TableCell className="text-right font-mono text-xs border-r border-slate-200 text-slate-700">${secondColTotalCPI.toFixed(2)}</TableCell>
-                    <TableCell className="text-right font-mono text-xs text-slate-800">${(totals.actualMarketingCost / 1000).toFixed(0)}K</TableCell>
-                    <TableCell className="text-right font-mono text-xs text-slate-600">${(totals.actualMarketingCost / daysInMonth / 1000).toFixed(2)}K</TableCell>
-                    <TableCell className="text-right font-mono text-xs text-slate-800">{(totals.actualInstalls / 1000).toFixed(1)}K</TableCell>
-                    <TableCell className="text-right font-mono text-xs border-r border-slate-200 text-slate-800">${totalCalc.actualCPI.toFixed(2)}</TableCell>
-                    <TableCell className="text-right">
-                      <span className={cn(
-                        "text-xs font-medium px-2 py-0.5 rounded-full",
-                        getRunRate(totals.actualGrossRevenue, totalCompGross) >= 100 ? "bg-teal-100 text-teal-700" : "bg-amber-100 text-amber-700"
-                      )}>
-                        {getRunRate(totals.actualGrossRevenue, totalCompGross).toFixed(1)}%
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <span className={cn(
-                        "text-xs font-medium px-2 py-0.5 rounded-full",
-                        getRunRate(totals.actualMarketingCost, totalCompMkt) <= 100 ? "bg-teal-100 text-teal-700" : "bg-red-100 text-red-700"
-                      )}>
-                        {getRunRate(totals.actualMarketingCost, totalCompMkt).toFixed(1)}%
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-right border-r border-slate-200">
-                      <span className={cn(
-                        "text-xs font-medium px-2 py-0.5 rounded-full",
-                        getRunRate(totals.actualInstalls, totalCompInstalls) >= 100 ? "bg-teal-100 text-teal-700" : "bg-amber-100 text-amber-700"
-                      )}>
-                        {getRunRate(totals.actualInstalls, totalCompInstalls).toFixed(1)}%
-                      </span>
-                    </TableCell>
-                    <TableCell colSpan={3}></TableCell>
+                    <TableCell className="text-right font-mono text-xs text-slate-600">${(totals.init_cost / 1000).toFixed(0)}K</TableCell>
+                    <TableCell className="text-right font-mono text-xs text-slate-600">{(totals.init_install / 1000).toFixed(1)}K</TableCell>
+                    <TableCell className="text-right font-mono text-xs border-r border-slate-200 text-slate-600">${totals.init_cpi.toFixed(2)}</TableCell>
+                    <TableCell className="text-right font-mono text-xs text-slate-700">${(totals.official_cost / 1000).toFixed(0)}K</TableCell>
+                    <TableCell className="text-right font-mono text-xs text-slate-700">{(totals.official_install / 1000).toFixed(1)}K</TableCell>
+                    <TableCell className="text-right font-mono text-xs border-r border-slate-200 text-slate-700">${totals.official_cpi.toFixed(2)}</TableCell>
+                    <TableCell className="text-right font-mono text-xs text-slate-800">${(totals.actual_cost / 1000).toFixed(0)}K</TableCell>
+                    <TableCell className="text-right font-mono text-xs text-slate-800">${(totals.actual_cost / 1000).toFixed(0)}K</TableCell>
+                    <TableCell className="text-right font-mono text-xs text-slate-600">${(totals.actual_cost / daysInMonth / 1000).toFixed(2)}K</TableCell>
+                    <TableCell className="text-right font-mono text-xs border-r border-slate-200 text-slate-700">{(totals.actual_cpi / 1000).toFixed(2)}</TableCell>
                   </TableRow>
                 );
               })()}

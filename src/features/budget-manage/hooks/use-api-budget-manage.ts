@@ -1,36 +1,59 @@
 // Budget Manage API Hook
-// Returns mock data with setTimeout delays to simulate API calls
-// Later, when backend is ready, update methods to call real APIs
 
 import { useCallback, useState } from "react";
 
 import type {
-  FilterState,
-  TrackingData,
-  MonthlyTrendData,
-  DashboardKPIs,
-  UniversalAppNamesData,
-  AppNamesData,
-  Phase1FormData,
-  UserRole,
-  PreviousMonthData,
-  CurrentPerformanceData,
-  FilterOptions,
-  PendingApprovalItem,
   ApiBudgetManageResponse,
+  AppNamesData,
+  ApproveResponse,
+  CurrentPerformanceData,
+  DashboardKPIs,
+  FilterOptions,
+  FilterState,
+  MonthlyTrendData,
+  PendingApprovalItem,
+  Phase1FormData,
+  PreviousMonthData,
+  TrackingItem,
+  TrackingItemExtended,
+  UniversalAppNamesData,
+  UserRole,
 } from "../budget-manage-types";
 
 import {
-  MOCK_TRACKING_DATA,
-  MOCK_MONTHLY_TREND_DATA,
-  MOCK_DASHBOARD_KPIS,
-  MOCK_UNIVERSAL_APP_NAMES_DATA,
   MOCK_APP_NAMES_DATA,
-  MOCK_PREVIOUS_MONTH_DATA,
   MOCK_CURRENT_PERFORMANCE_DATA,
+  MOCK_DASHBOARD_KPIS,
   MOCK_FILTER_OPTIONS,
-  MOCK_PENDING_APPROVALS_DATA,
+  MOCK_MONTHLY_TREND_DATA,
+  MOCK_UNIVERSAL_APP_NAMES_DATA,
 } from "../budget-manage-constants";
+import { transformTrackingItemsData } from "../budget-manage-utils";
+import { generateBaseOptimizerUrl } from "@/lib/utils";
+import axiosInstance from "@/lib/axios-instance";
+
+const FEATURE_API_URL = `${generateBaseOptimizerUrl()}/ua-budget`;
+
+const transformFilters = (filters: FilterState | undefined): Record<string, string> => {
+  const transformedFilters: Record<string, string> = {};
+
+  if (!filters) return transformedFilters;
+
+  if (filters.month) {
+    transformedFilters.report_month = filters.month;
+  }
+  if (filters.appName) {
+    transformedFilters.app_name = filters.appName;
+  }
+  if (filters.channel) {
+    transformedFilters.channel = filters.channel;
+  }
+  if (filters.platform) {
+    transformedFilters.platform = filters.platform;
+  }
+
+  return transformedFilters;
+};
 
 /**
  * Custom hook for Budget Manage API operations
@@ -53,9 +76,14 @@ export const useApiBudgetManage = () => {
       setIsError(false);
 
       try {
-        // Simulate API delay
-        await new Promise((resolve) => setTimeout(resolve, 300));
-        return { data: MOCK_PREVIOUS_MONTH_DATA };
+        const queryParams = transformFilters(filters);
+        const response = await axiosInstance.get(
+          `${FEATURE_API_URL}/init-plan/last-month-summary`,
+          {
+            params: queryParams,
+          },
+        );
+        return { data: response.data };
       } catch (error: any) {
         setIsError(true);
         console.error("Error fetching previous month data:", error);
@@ -64,20 +92,26 @@ export const useApiBudgetManage = () => {
         setIsLoading(false);
       }
     },
-    []
+    [],
   );
 
   /**
    * Get pending approvals for finance/CEO roles
    */
   const getPendingApprovals = useCallback(
-    async (role: UserRole): Promise<ApiBudgetManageResponse<PendingApprovalItem[]>> => {
+    async (
+      role: UserRole,
+      filters?: FilterState,
+    ): Promise<ApiBudgetManageResponse<PendingApprovalItem[]>> => {
       setIsLoading(true);
       setIsError(false);
 
       try {
-        await new Promise((resolve) => setTimeout(resolve, 300));
-        return { data: MOCK_PENDING_APPROVALS_DATA };
+        const queryParams = transformFilters(filters);
+        const response = await axiosInstance.get(`${FEATURE_API_URL}/init-plan`, {
+          params: queryParams,
+        });
+        return { data: response.data.items };
       } catch (error: any) {
         setIsError(true);
         console.error("Error fetching pending approvals:", error);
@@ -86,7 +120,7 @@ export const useApiBudgetManage = () => {
         setIsLoading(false);
       }
     },
-    []
+    [],
   );
 
   /**
@@ -109,7 +143,7 @@ export const useApiBudgetManage = () => {
         setIsLoading(false);
       }
     },
-    []
+    [],
   );
 
   // ============================================================================
@@ -120,29 +154,65 @@ export const useApiBudgetManage = () => {
    * Get current performance data compared to initial approval
    */
   const getCurrentPerformanceData = useCallback(
-    async (filters?: FilterState): Promise<ApiBudgetManageResponse<CurrentPerformanceData[]>> => {
+    async (filters: FilterState): Promise<ApiBudgetManageResponse<CurrentPerformanceData[]>> => {
       setIsLoading(true);
       setIsError(false);
 
       try {
-        await new Promise((resolve) => setTimeout(resolve, 300));
-        return { data: MOCK_CURRENT_PERFORMANCE_DATA };
+        const queryParams = transformFilters(filters);
+        const response = await axiosInstance.get(`${FEATURE_API_URL}/official-plan/performance`, {
+          params: queryParams,
+        });
+        return { data: response.data.items };
       } catch (error: any) {
         setIsError(true);
         console.error("Error fetching current performance data:", error);
-        return { error: error.response?.data?.message || "Failed to fetch current performance data" };
+        return {
+          error: error.response?.data?.message || "Failed to fetch current performance data",
+        };
       } finally {
         setIsLoading(false);
       }
     },
-    []
+    [],
+  );
+
+  /**
+   * Get pending approvals for finance/CEO roles in phase 2
+   */
+  const getPhase2PendingApprovals = useCallback(
+    async (
+      role: UserRole,
+      filters?: FilterState,
+    ): Promise<ApiBudgetManageResponse<PendingApprovalItem[]>> => {
+      setIsLoading(true);
+      setIsError(false);
+
+      try {
+        const queryParams = transformFilters(filters);
+        const response = await axiosInstance.get(`${FEATURE_API_URL}/official-plan`, {
+          params: queryParams,
+        });
+        return { data: response.data.items };
+      } catch (error: any) {
+        setIsError(true);
+        console.error("Error fetching pending approvals:", error);
+        return { error: error.response?.data?.message || "Failed to fetch pending approvals" };
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [],
   );
 
   /**
    * Submit revision for approval
    */
   const submitRevision = useCallback(
-    async (appName: string, revisionData: Record<string, unknown>): Promise<ApiBudgetManageResponse<void>> => {
+    async (
+      appName: string,
+      revisionData: Record<string, unknown>,
+    ): Promise<ApiBudgetManageResponse<void>> => {
       setIsLoading(true);
       setIsError(false);
 
@@ -158,21 +228,27 @@ export const useApiBudgetManage = () => {
         setIsLoading(false);
       }
     },
-    []
+    [],
   );
 
   /**
-   * Approve revision
+   * Approve revision phase 1
    */
-  const approveRevision = useCallback(
-    async (id: string, role: UserRole): Promise<ApiBudgetManageResponse<void>> => {
+  const approveInitPlan = useCallback(
+    async (
+      id: number,
+      action: string,
+      reasone: string,
+    ): Promise<ApiBudgetManageResponse<ApproveResponse>> => {
       setIsLoading(true);
       setIsError(false);
 
       try {
-        console.log("Approving revision (mock):", id, role);
-        await new Promise((resolve) => setTimeout(resolve, 500));
-        return { data: undefined };
+        const response = await axiosInstance.post(`${FEATURE_API_URL}/init-plan/${id}/approve`, {
+          action: action,
+          reject_reason: reasone,
+        });
+        return response.data;
       } catch (error: any) {
         setIsError(true);
         console.error("Error approving revision:", error);
@@ -181,30 +257,39 @@ export const useApiBudgetManage = () => {
         setIsLoading(false);
       }
     },
-    []
+    [],
   );
 
   /**
-   * Reject revision
+   * Approve revision phase 2
    */
-  const rejectRevision = useCallback(
-    async (id: string, reason: string, role: UserRole): Promise<ApiBudgetManageResponse<void>> => {
+  const approveOfficialPlan = useCallback(
+    async (
+      id: number,
+      action: string,
+      reasone: string,
+    ): Promise<ApiBudgetManageResponse<ApproveResponse>> => {
       setIsLoading(true);
       setIsError(false);
 
       try {
-        console.log("Rejecting revision (mock):", id, reason, role);
-        await new Promise((resolve) => setTimeout(resolve, 500));
-        return { data: undefined };
+        const response = await axiosInstance.post(
+          `${FEATURE_API_URL}/official-plan/${id}/approve`,
+          {
+            action: action,
+            reject_reason: reasone,
+          },
+        );
+        return response.data;
       } catch (error: any) {
         setIsError(true);
-        console.error("Error rejecting revision:", error);
-        return { error: error.response?.data?.message || "Failed to reject revision" };
+        console.error("Error approving revision:", error);
+        return { error: error.response?.data?.message || "Failed to approve revision" };
       } finally {
         setIsLoading(false);
       }
     },
-    []
+    [],
   );
 
   // ============================================================================
@@ -215,28 +300,23 @@ export const useApiBudgetManage = () => {
    * Get tracking data with optional filters
    */
   const getTrackingData = useCallback(
-    async (filters?: FilterState): Promise<ApiBudgetManageResponse<TrackingData[]>> => {
+    async (
+      filters: FilterState,
+      selectedVersion: string,
+    ): Promise<ApiBudgetManageResponse<TrackingItemExtended[]>> => {
       setIsLoading(true);
       setIsError(false);
 
       try {
-        console.log("Fetching tracking data (mock) with filters:", filters);
-        await new Promise((resolve) => setTimeout(resolve, 300));
+        const queryParams = transformFilters(filters);
+        queryParams.version = selectedVersion;
+        const response = await axiosInstance.get(`${FEATURE_API_URL}/tracking`, {
+          params: queryParams,
+        });
 
-        // Filter mock data client-side
-        let data = [...MOCK_TRACKING_DATA];
-        if (filters) {
-          if (filters.appName && filters.appName !== "All") {
-            data = data.filter((item) => item.appName === filters.appName);
-          }
-          if (filters.channel && filters.channel !== "All") {
-            data = data.filter((item) => item.channel === filters.channel);
-          }
-          if (filters.platform && filters.platform !== "All") {
-            data = data.filter((item) => item.platform === filters.platform);
-          }
-        }
-        return { data };
+        const trackingItems: TrackingItem[] = response.data.items;
+        // Return TrackingItem[] directly - no transformation
+        return { data: transformTrackingItemsData(trackingItems) };
       } catch (error: any) {
         setIsError(true);
         console.error("Error fetching tracking data:", error);
@@ -245,7 +325,7 @@ export const useApiBudgetManage = () => {
         setIsLoading(false);
       }
     },
-    []
+    [],
   );
 
   // ============================================================================
@@ -255,90 +335,86 @@ export const useApiBudgetManage = () => {
   /**
    * Get monthly trend data for charts
    */
-  const getMonthlyTrendData = useCallback(
-    async (): Promise<ApiBudgetManageResponse<MonthlyTrendData[]>> => {
-      setIsLoading(true);
-      setIsError(false);
+  const getMonthlyTrendData = useCallback(async (): Promise<
+    ApiBudgetManageResponse<MonthlyTrendData[]>
+  > => {
+    setIsLoading(true);
+    setIsError(false);
 
-      try {
-        await new Promise((resolve) => setTimeout(resolve, 300));
-        return { data: MOCK_MONTHLY_TREND_DATA };
-      } catch (error: any) {
-        setIsError(true);
-        console.error("Error fetching monthly trend data:", error);
-        return { error: error.response?.data?.message || "Failed to fetch monthly trend data" };
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    []
-  );
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return { data: MOCK_MONTHLY_TREND_DATA };
+    } catch (error: any) {
+      setIsError(true);
+      console.error("Error fetching monthly trend data:", error);
+      return { error: error.response?.data?.message || "Failed to fetch monthly trend data" };
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   /**
    * Get dashboard KPIs
    */
-  const getDashboardKPIs = useCallback(
-    async (): Promise<ApiBudgetManageResponse<DashboardKPIs>> => {
-      setIsLoading(true);
-      setIsError(false);
+  const getDashboardKPIs = useCallback(async (): Promise<
+    ApiBudgetManageResponse<DashboardKPIs>
+  > => {
+    setIsLoading(true);
+    setIsError(false);
 
-      try {
-        await new Promise((resolve) => setTimeout(resolve, 300));
-        return { data: MOCK_DASHBOARD_KPIS };
-      } catch (error: any) {
-        setIsError(true);
-        console.error("Error fetching dashboard KPIs:", error);
-        return { error: error.response?.data?.message || "Failed to fetch dashboard KPIs" };
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    []
-  );
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return { data: MOCK_DASHBOARD_KPIS };
+    } catch (error: any) {
+      setIsError(true);
+      console.error("Error fetching dashboard KPIs:", error);
+      return { error: error.response?.data?.message || "Failed to fetch dashboard KPIs" };
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   /**
    * Get universal app names data
    */
-  const getUniversalAppNamesData = useCallback(
-    async (): Promise<ApiBudgetManageResponse<UniversalAppNamesData[]>> => {
-      setIsLoading(true);
-      setIsError(false);
+  const getUniversalAppNamesData = useCallback(async (): Promise<
+    ApiBudgetManageResponse<UniversalAppNamesData[]>
+  > => {
+    setIsLoading(true);
+    setIsError(false);
 
-      try {
-        await new Promise((resolve) => setTimeout(resolve, 300));
-        return { data: MOCK_UNIVERSAL_APP_NAMES_DATA };
-      } catch (error: any) {
-        setIsError(true);
-        console.error("Error fetching universal app names data:", error);
-        return { error: error.response?.data?.message || "Failed to fetch universal app names data" };
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    []
-  );
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return { data: MOCK_UNIVERSAL_APP_NAMES_DATA };
+    } catch (error: any) {
+      setIsError(true);
+      console.error("Error fetching universal app names data:", error);
+      return { error: error.response?.data?.message || "Failed to fetch universal app names data" };
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   /**
    * Get individual app names data
    */
-  const getAppNamesData = useCallback(
-    async (): Promise<ApiBudgetManageResponse<AppNamesData[]>> => {
-      setIsLoading(true);
-      setIsError(false);
+  const getAppNamesData = useCallback(async (): Promise<
+    ApiBudgetManageResponse<AppNamesData[]>
+  > => {
+    setIsLoading(true);
+    setIsError(false);
 
-      try {
-        await new Promise((resolve) => setTimeout(resolve, 300));
-        return { data: MOCK_APP_NAMES_DATA };
-      } catch (error: any) {
-        setIsError(true);
-        console.error("Error fetching app names data:", error);
-        return { error: error.response?.data?.message || "Failed to fetch app names data" };
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    []
-  );
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return { data: MOCK_APP_NAMES_DATA };
+    } catch (error: any) {
+      setIsError(true);
+      console.error("Error fetching app names data:", error);
+      return { error: error.response?.data?.message || "Failed to fetch app names data" };
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   // ============================================================================
   // Filter Options
@@ -347,25 +423,24 @@ export const useApiBudgetManage = () => {
   /**
    * Get filter options for FilterBar
    */
-  const getFilterOptions = useCallback(
-    async (): Promise<ApiBudgetManageResponse<FilterOptions>> => {
-      setIsLoading(true);
-      setIsError(false);
+  const getFilterOptions = useCallback(async (): Promise<
+    ApiBudgetManageResponse<FilterOptions>
+  > => {
+    setIsLoading(true);
+    setIsError(false);
 
-      try {
-        await new Promise((resolve) => setTimeout(resolve, 300));
-        return { data: MOCK_FILTER_OPTIONS };
-      } catch (error: any) {
-        setIsError(true);
-        console.error("Error fetching filter options:", error);
-        // Fallback to mock data on error
-        return { data: MOCK_FILTER_OPTIONS };
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    []
-  );
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return { data: MOCK_FILTER_OPTIONS };
+    } catch (error: any) {
+      setIsError(true);
+      console.error("Error fetching filter options:", error);
+      // Fallback to mock data on error
+      return { data: MOCK_FILTER_OPTIONS };
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   return {
     isLoading,
@@ -374,11 +449,12 @@ export const useApiBudgetManage = () => {
     getPreviousMonthData,
     getPendingApprovals,
     submitBudgetRequest,
+    approveInitPlan,
     // Phase 2
     getCurrentPerformanceData,
+    getPhase2PendingApprovals,
     submitRevision,
-    approveRevision,
-    rejectRevision,
+    approveOfficialPlan,
     // Phase 3
     getTrackingData,
     // Phase 4

@@ -97,12 +97,12 @@ function MainComponent() {
             <Phase3Tracking />
           </Suspense>
         );
-      case 4:
-        return (
-          <Suspense fallback={<PhaseSkeleton />}>
-            <Phase4Reporting />
-          </Suspense>
-        );
+      // case 4:
+      //   return (
+      //     <Suspense fallback={<PhaseSkeleton />}>
+      //       <Phase4Reporting />
+      //     </Suspense>
+      //   );
       default:
         return (
           <Suspense fallback={<PhaseSkeleton />}>

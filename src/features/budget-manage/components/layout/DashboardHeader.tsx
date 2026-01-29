@@ -27,16 +27,16 @@ export const DashboardHeader = () => {
       <div className="flex items-center gap-2">
         <RoleSwitcher />
 
-        <Button variant="ghost" size="icon" className="relative">
+        {/* <Button variant="ghost" size="icon" className="relative">
           <BellIcon className="h-5 w-5 text-muted-foreground" />
           <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-destructive rounded-full" />
         </Button>
 
         <Button variant="ghost" size="icon">
           <SettingsIcon className="h-5 w-5 text-muted-foreground" />
-        </Button>
+        </Button> */}
 
-        <DropdownMenu>
+        {/* <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="gap-2 px-2">
               <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center">
@@ -50,7 +50,7 @@ export const DashboardHeader = () => {
             <DropdownMenuItem>Settings</DropdownMenuItem>
             <DropdownMenuItem>Logout</DropdownMenuItem>
           </DropdownMenuContent>
-        </DropdownMenu>
+        </DropdownMenu> */}
       </div>
     </header>
   );

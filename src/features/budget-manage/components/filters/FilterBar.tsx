@@ -8,10 +8,10 @@ import {
 } from "@/components/ui/select";
 import { CalendarIcon, FilterIcon } from "lucide-react";
 import { useEffect, useState } from "react";
+import { MOCK_FILTER_OPTIONS } from "../../budget-manage-constants";
+import type { FilterOptions } from "../../budget-manage-types";
 import { useBudgetManage } from "../../contexts/BudgetManageContext";
 import { useApiBudgetManage } from "../../hooks/use-api-budget-manage";
-import type { FilterOptions } from "../../budget-manage-types";
-import { MOCK_FILTER_OPTIONS } from "../../budget-manage-constants";
 
 interface FilterBarProps {
   onFilter?: () => void;
@@ -79,21 +79,6 @@ export const FilterBar = ({ onFilter }: FilterBarProps) => {
         </Select>
 
         <Select
-          value={filters.channel}
-          onValueChange={(value) => setFilters({ ...filters, channel: value })}
-        >
-          <SelectTrigger className="bg-background">
-            <SelectValue placeholder="All Channels" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="All">All Channels</SelectItem>
-            {filterOptions.channels.map((channel) => (
-              <SelectItem key={channel} value={channel}>{channel}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select
           value={filters.platform}
           onValueChange={(value) => setFilters({ ...filters, platform: value })}
         >
@@ -104,6 +89,21 @@ export const FilterBar = ({ onFilter }: FilterBarProps) => {
             <SelectItem value="All">All Platforms</SelectItem>
             {filterOptions.platforms.map((platform) => (
               <SelectItem key={platform} value={platform}>{platform}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select
+          value={filters.channel}
+          onValueChange={(value) => setFilters({ ...filters, channel: value })}
+        >
+          <SelectTrigger className="bg-background">
+            <SelectValue placeholder="All Channels" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="All">All Channels</SelectItem>
+            {filterOptions.channels.map((channel) => (
+              <SelectItem key={channel} value={channel}>{channel}</SelectItem>
             ))}
           </SelectContent>
         </Select>
