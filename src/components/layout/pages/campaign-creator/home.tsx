@@ -18,6 +18,8 @@ import { AssetBrowser } from "./../campaign-manage/asset-browser";
 import { CreateQueue } from "@/components/layout/pages/campaign-manage/create-queue";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import { useRouter } from "next/navigation";
+import { ObjectiveBadge } from "@/components/custom/objective-badge";
+
 
 import { toast } from "sonner";
 import {
@@ -39,6 +41,7 @@ import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { EditCampaign } from "./edit-campaign";
 import { EditAdset } from "./edit-adset";
 import HoverZoomImage from "@/components/custom/hover-zoom-image";
+import { FeaturesConst } from "@/constants/build-config";
 
 export const CampaignCreatorSection = () => {
   return (
@@ -308,7 +311,16 @@ function MainComponent() {
     };
 
     const campaigns = generateCampaigns(restructureMode, newData);
-    newData.campaigns = campaigns;
+
+    // Update optimizationGoal
+    const newCampaigns = campaigns.map((campaign: any) => ({
+      ...campaign,
+      optimization_goal: data.optimizationGoal || "APP_INSTALLS",
+    }));
+
+    // console.log("newCampaigns", newCampaigns);
+
+    newData.campaigns = newCampaigns;
     setDataConfig(newData);
 
     // save to local storage
@@ -960,6 +972,7 @@ function MainComponent() {
       storeAppInfo,
       pageInfo,
       zps_action: "create_campaign",
+      optimization_goal: dataConfig?.optimizationGoal || "APP_INSTALLS",
     };
 
     const campaigns = dataConfig?.campaigns?.filter(camp => camp.status == "ACTIVE").map((camp: any) => {
@@ -1810,6 +1823,13 @@ function MainComponent() {
                                   ))}
                                 </span>
                               </div>
+                              {FeaturesConst.campaignAEO && (<div className="flex  items-start gap-2">
+                                <span className="text-sm font-medium">•</span>
+                                <span className="text-sm font-medium">Objective:</span>
+                                <span className="text-sm text-gray-600 flex flex-wrap gap-1">
+                                  <ObjectiveBadge value={dataConfig?.optimizationGoal || ''} />
+                                </span>
+                              </div>)}
                             </div>
                             <div className="space-y-2">
                               <div className="flex items-start gap-2">

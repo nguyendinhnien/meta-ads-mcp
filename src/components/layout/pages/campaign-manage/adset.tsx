@@ -242,7 +242,7 @@ export const Adset = ({
               {/* Daily Budget:  */}{formatCurrency(adset.daily_budget)}
             </small>
           )}
-          <OptimizationGoal optimization_goal={adset.optimization_goal} />
+          {/* <OptimizationGoal optimization_goal={adset.optimization_goal} /> */}
           {/* <Select defaultValue="brazil">
             <SelectTrigger className="w-[120px]">
               <SelectValue placeholder="Brazil" />

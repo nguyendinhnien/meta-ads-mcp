@@ -1,3 +1,5 @@
+import { ObjectiveTypeOption } from "@/lib/types";
+
 export const QueueActionConst = [
   { value: "create_campaign", label: "Create Campaign" },
   { value: "create_adset", label: "Create Ad Set" },
@@ -109,3 +111,24 @@ export const EnhancesConst = [
     type: "all",
   },
 ];
+
+export const ObjectiveTypeOptions: ObjectiveTypeOption[] = [
+  {
+    code: 'MAI',
+    value: 'APP_INSTALLS',
+    label: 'Optimize for app install',
+    color: 'blue',
+  },
+  {
+    code: 'AEO',
+    value: 'OFFSITE_CONVERSIONS',
+    label: 'Optimize for in-app events',
+    color: 'green',
+  },
+  {
+    code: 'VO',
+    value: 'VALUE',
+    label: 'Optimize for purchase value',
+    color: 'purple',
+  },
+]
