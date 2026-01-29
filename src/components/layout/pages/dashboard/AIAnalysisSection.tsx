@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -17,133 +17,66 @@ import {
   Loader2Icon
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { kpiMetrics, campaignTableData } from '@/lib/mockData';
+import { getUaAiAnalysisApi, buildUaDashboardRequest } from '@/lib/api-dashboard';
+import { useKeys } from '@/providers/keys-provider';
+import { campaignTableData, kpiMetrics } from '@/lib/mockData';
+import type { UaDashboardAiAnalysisInsight } from '@/lib/type-dashboard';
+import type { DateRange } from 'react-day-picker';
+import type { DashboardFilters } from '@/lib/api-dashboard';
 
 interface Message {
   role: 'user' | 'assistant';
   content: string;
 }
 
-interface Insight {
-  type: 'positive' | 'negative' | 'warning' | 'suggestion';
-  title: string;
-  description: string;
-  action?: string;
+interface AIAnalysisSectionProps {
+  filters: DashboardFilters;
+  dateRange: DateRange | undefined;
 }
 
-// const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ua-ai-analysis`; // Commented out - not available in this project
-
-const AIAnalysisSection = () => {
+const AIAnalysisSection = ({ filters, dateRange }: AIAnalysisSectionProps) => {
+  const { keys } = useKeys();
   const [isExpanded, setIsExpanded] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [insights, setInsights] = useState<Insight[]>([]);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [insights, setInsights] = useState<UaDashboardAiAnalysisInsight[]>([]);
+  const [isAnalyzing, setIsAnalyzing] = useState(true);
+  const [insightError, setInsightError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // Generate insights on mount
+  const request = useMemo(
+    () =>
+      buildUaDashboardRequest(
+        filters,
+        dateRange,
+        keys.workspace?.workspaceCode ?? '',
+        keys.adAccounts?.[0]?.adAccountId ?? ''
+      ),
+    [filters, dateRange, keys.workspace?.workspaceCode, keys.adAccounts]
+  );
+
   useEffect(() => {
-    generateInsights();
-  }, []);
-
-  const generateInsights = async () => {
+    let cancelled = false;
     setIsAnalyzing(true);
-
-    // Prepare performance data summary
-    const performanceData = {
-      kpis: kpiMetrics.map(k => ({
-        label: k.label,
-        value: k.value,
-        change: ((k.value - k.previousValue) / k.previousValue * 100).toFixed(1)
-      })),
-      topCampaign: campaignTableData.reduce((a, b) => a.roas7 > b.roas7 ? a : b),
-      worstCampaign: campaignTableData.reduce((a, b) => a.roas7 < b.roas7 ? a : b),
+    setInsightError(null);
+    getUaAiAnalysisApi(request)
+      .then((res) => {
+        if (!cancelled) setInsights(res.insights ?? []);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setInsightError(err?.message ?? 'Failed to load AI insights');
+          setInsights([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsAnalyzing(false);
+      });
+    return () => {
+      cancelled = true;
     };
-
-    try {
-      // Supabase integration not available - using fallback
-      // const response = await fetch(CHAT_URL, {
-      //   method: 'POST',
-      //   headers: {
-      //     'Content-Type': 'application/json',
-      //     'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-      //   },
-      //   body: JSON.stringify({
-      //     type: 'insights',
-      //     performanceData
-      //   }),
-      // });
-
-      // if (!response.ok) {
-      //   throw new Error('Failed to get insights');
-      // }
-
-      // const data = await response.json();
-      // if (data.insights) {
-      //   setInsights(data.insights);
-      // }
-
-      // Fallback to static insights
-      setInsights([
-        {
-          type: 'positive',
-          title: 'Strong ROAS 7 Performance',
-          description: 'Your D7 ROAS increased by 9.7% compared to last period, indicating improved user monetization.',
-          action: 'Consider scaling high-performing campaigns'
-        },
-        {
-          type: 'negative',
-          title: 'Rising CPD in Germany',
-          description: 'Cost per device in DE market increased by 12% while ROAS remained flat.',
-          action: 'Review DE targeting and creative strategy'
-        },
-        {
-          type: 'warning',
-          title: 'Brand Awareness Campaign Paused',
-          description: 'This campaign had the lowest ROAS but contributed to overall brand visibility.',
-          action: 'Evaluate long-term impact before permanent pause'
-        },
-        {
-          type: 'suggestion',
-          title: 'Optimize TikTok Spend',
-          description: 'TikTok shows the lowest CPD ($1.95) with decent ROAS. Potential for efficient scaling.',
-          action: 'Increase TikTok budget by 20-30%'
-        }
-      ]);
-    } catch (error) {
-      console.error('Error generating insights:', error);
-      // Fallback to static insights
-      setInsights([
-        {
-          type: 'positive',
-          title: 'Strong ROAS 7 Performance',
-          description: 'Your D7 ROAS increased by 9.7% compared to last period, indicating improved user monetization.',
-          action: 'Consider scaling high-performing campaigns'
-        },
-        {
-          type: 'negative',
-          title: 'Rising CPD in Germany',
-          description: 'Cost per device in DE market increased by 12% while ROAS remained flat.',
-          action: 'Review DE targeting and creative strategy'
-        },
-        {
-          type: 'warning',
-          title: 'Brand Awareness Campaign Paused',
-          description: 'This campaign had the lowest ROAS but contributed to overall brand visibility.',
-          action: 'Evaluate long-term impact before permanent pause'
-        },
-        {
-          type: 'suggestion',
-          title: 'Optimize TikTok Spend',
-          description: 'TikTok shows the lowest CPD ($1.95) with decent ROAS. Potential for efficient scaling.',
-          action: 'Increase TikTok budget by 20-30%'
-        }
-      ]);
-    } finally {
-      setIsAnalyzing(false);
-    }
-  };
+  }, [request]);
 
   const handleSendMessage = async () => {
     if (!inputValue.trim() || isLoading) return;
@@ -245,7 +178,7 @@ const AIAnalysisSection = () => {
     }
   };
 
-  const getInsightIcon = (type: Insight['type']) => {
+  const getInsightIcon = (type: UaDashboardAiAnalysisInsight['type']) => {
     switch (type) {
       case 'positive': return <TrendingUpIcon className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />;
       case 'negative': return <TrendingDownIcon className="w-4 h-4 text-destructive" />;
@@ -254,8 +187,8 @@ const AIAnalysisSection = () => {
     }
   };
 
-  const getInsightBadge = (type: Insight['type']) => {
-    const variants: Record<Insight['type'], string> = {
+  const getInsightBadge = (type: UaDashboardAiAnalysisInsight['type']) => {
+    const variants: Record<UaDashboardAiAnalysisInsight['type'], string> = {
       positive: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
       negative: 'bg-destructive/10 text-destructive border-destructive/20',
       warning: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
@@ -293,6 +226,11 @@ const AIAnalysisSection = () => {
 
       {/* Insights Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
+        {insightError && (
+          <div className="col-span-2 rounded-lg border border-border bg-card p-3 text-destructive text-sm">
+            {insightError}
+          </div>
+        )}
         {isAnalyzing ? (
           <div className="col-span-2 flex items-center justify-center py-8">
             <Loader2Icon className="w-6 h-6 animate-spin text-primary" />

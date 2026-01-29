@@ -102,6 +102,11 @@ export const generateBaseApiUrl = () => {
   return process.env.NEXT_PUBLIC_URL_API;
 };
 
+export const generateBaseDashboardApiUrl = () => {
+  return process.env.NEXT_PUBLIC_URL_API;
+  // return process.env.NEXT_PUBLIC_URL_DASHBOARD_API;
+};
+
 export const generateBaseOptimizerUrl = (version: "v1" | "v2" = "v1") => {
   return `${process.env.NEXT_PUBLIC_URL_OPTIMIZER_API}/api/${version}`;
 };

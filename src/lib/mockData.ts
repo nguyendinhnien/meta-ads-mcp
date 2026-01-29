@@ -49,6 +49,33 @@ export const overallChartData = [
   { date: 'Jan 14', spending: 9900, roas0: 0.11, roas1: 0.26, roas3: 0.43, roas7: 0.65 },
 ];
 
+export const aiAnalysisInsights = [
+  {
+    type: 'positive',
+    title: 'Strong ROAS 7 Performance',
+    description: 'Your D7 ROAS increased by 9.7% compared to last period, indicating improved user monetization.',
+    action: 'Consider scaling high-performing campaigns'
+  },
+  {
+    type: 'negative',
+    title: 'Rising CPD in Germany',
+    description: 'Cost per device in DE market increased by 12% while ROAS remained flat.',
+    action: 'Review DE targeting and creative strategy'
+  },
+  {
+    type: 'warning',
+    title: 'Brand Awareness Campaign Paused',
+    description: 'This campaign had the lowest ROAS but contributed to overall brand visibility.',
+    action: 'Evaluate long-term impact before permanent pause'
+  },
+  {
+    type: 'suggestion',
+    title: 'Optimize TikTok Spend',
+    description: 'TikTok shows the lowest CPD ($1.95) with decent ROAS. Potential for efficient scaling.',
+    action: 'Increase TikTok budget by 20-30%'
+  }
+];
+
 // Time series breakdown data - each segment has daily data
 export const timeSeriesBreakdownByGeo: Record<string, Array<{ date: string; spending: number; cpd: number; roas0: number; roas1: number; roas3: number; roas7: number; roas15: number; roas30: number }>> = {
   US: [
@@ -209,6 +236,39 @@ export const adTableData = [
   { id: 'ad2', name: 'Playable Ad v2', adSet: 'Lookalike 1% - US', status: 'active', spending: 14200, installs: 5600, cpd: 2.54, roas7: 0.69, cv7: 300 },
   { id: 'ad3', name: 'Static Banner - Blue', adSet: 'Interest Gaming', status: 'active', spending: 12800, installs: 5000, cpd: 2.56, roas7: 0.66, cv7: 270 },
   { id: 'ad4', name: 'Carousel - Features', adSet: 'Broad Audience', status: 'paused', spending: 10400, installs: 4200, cpd: 2.48, roas7: 0.63, cv7: 220 },
+];
+
+// Target audience (for UA dashboard API mock)
+export interface AudienceData {
+  id: string;
+  name: string;
+  type: 'custom_audience' | 'lookalike';
+  geo: string;
+  channel: string;
+  campaign: string;
+  spending: number;
+  impressions: number;
+  clicks: number;
+  ctr: number;
+  installs: number;
+  cpd: number;
+  roas0: number;
+  roas1: number;
+  roas3: number;
+  roas7: number;
+  cv7: number;
+  status: 'top_performer' | 'average' | 'underperformer';
+}
+
+export const audienceTableData: AudienceData[] = [
+  { id: 'aud1', name: 'High Value Purchasers', type: 'custom_audience', geo: 'US', channel: 'Facebook', campaign: 'Summer Sale 2024', spending: 42500, impressions: 1850000, clicks: 92500, ctr: 5.0, installs: 17000, cpd: 2.50, roas0: 0.14, roas1: 0.31, roas3: 0.48, roas7: 0.76, cv7: 1020, status: 'top_performer' },
+  { id: 'aud2', name: 'Lookalike 1% - Purchasers', type: 'lookalike', geo: 'US', channel: 'Facebook', campaign: 'Holiday Push', spending: 38200, impressions: 2100000, clicks: 84000, ctr: 4.0, installs: 14350, cpd: 2.66, roas0: 0.12, roas1: 0.28, roas3: 0.44, roas7: 0.68, cv7: 861, status: 'average' },
+  { id: 'aud3', name: 'Lookalike 3% - Installers', type: 'lookalike', geo: 'UK', channel: 'Google', campaign: 'Brand Awareness', spending: 28900, impressions: 1450000, clicks: 50750, ctr: 3.5, installs: 9630, cpd: 3.00, roas0: 0.10, roas1: 0.24, roas3: 0.39, roas7: 0.58, cv7: 578, status: 'underperformer' },
+  { id: 'aud4', name: 'Engaged Users 30D', type: 'custom_audience', geo: 'JP', channel: 'TikTok', campaign: 'Retargeting Q4', spending: 35600, impressions: 1620000, clicks: 89100, ctr: 5.5, installs: 15230, cpd: 2.34, roas0: 0.15, roas1: 0.33, roas3: 0.51, roas7: 0.79, cv7: 914, status: 'top_performer' },
+  { id: 'aud5', name: 'Lookalike 2% - Revenue', type: 'lookalike', geo: 'DE', channel: 'Facebook', campaign: 'Summer Sale 2024', spending: 31400, impressions: 1380000, clicks: 55200, ctr: 4.0, installs: 11220, cpd: 2.80, roas0: 0.11, roas1: 0.26, roas3: 0.42, roas7: 0.64, cv7: 673, status: 'average' },
+  { id: 'aud6', name: 'Inactive Users 60D', type: 'custom_audience', geo: 'KR', channel: 'Google', campaign: 'Holiday Push', spending: 18200, impressions: 780000, clicks: 23400, ctr: 3.0, installs: 5460, cpd: 3.33, roas0: 0.08, roas1: 0.19, roas3: 0.31, roas7: 0.48, cv7: 328, status: 'underperformer' },
+  { id: 'aud7', name: 'Lookalike 5% - Broad', type: 'lookalike', geo: 'BR', channel: 'TikTok', campaign: 'Brand Awareness', spending: 22800, impressions: 1920000, clicks: 67200, ctr: 3.5, installs: 11400, cpd: 2.00, roas0: 0.12, roas1: 0.27, roas3: 0.43, roas7: 0.66, cv7: 684, status: 'average' },
+  { id: 'aud8', name: 'Cart Abandoners', type: 'custom_audience', geo: 'US', channel: 'ASA', campaign: 'Retargeting Q4', spending: 26300, impressions: 920000, clicks: 55200, ctr: 6.0, installs: 12580, cpd: 2.09, roas0: 0.16, roas1: 0.35, roas3: 0.54, roas7: 0.84, cv7: 755, status: 'top_performer' },
 ];
 
 // Creative analysis data

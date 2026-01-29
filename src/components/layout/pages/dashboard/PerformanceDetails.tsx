@@ -1,13 +1,16 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useState, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { campaignTableData, adSetTableData, adTableData } from '@/lib/mockData';
 import { getActionsForDate, hasActionsForDate } from '@/lib/uaActions';
+import { getUaPerformanceDetailApi, buildUaDashboardRequest } from '@/lib/api-dashboard';
+import { useKeys } from '@/providers/keys-provider';
+import type { UaDashboardPerformanceDetailResponseDto } from '@/lib/type-dashboard';
+import type { DateRange } from 'react-day-picker';
+import type { DashboardFilters } from '@/lib/api-dashboard';
 import { ChevronDownIcon, ChevronUpIcon, FlagIcon } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
@@ -89,10 +92,49 @@ const DateCellWithAction = ({ date }: { date: string }) => {
   );
 };
 
-const PerformanceDetails = () => {
+interface PerformanceDetailsProps {
+  filters: DashboardFilters;
+  dateRange: DateRange | undefined;
+}
+
+const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => {
+  const { keys } = useKeys();
   const [viewType, setViewType] = useState<ViewType>('campaign');
   const [metricPreset, setMetricPreset] = useState<MetricPreset>('roas');
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
+  const [data, setData] = useState<UaDashboardPerformanceDetailResponseDto | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const request = useMemo(
+    () =>
+      buildUaDashboardRequest(
+        filters,
+        dateRange,
+        keys.workspace?.workspaceCode ?? '',
+        keys.adAccounts?.[0]?.adAccountId ?? ''
+      ),
+    [filters, dateRange, keys.workspace?.workspaceCode, keys.adAccounts]
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    getUaPerformanceDetailApi(request)
+      .then((res) => {
+        if (!cancelled) setData(res);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err?.message ?? 'Failed to load performance detail');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [request]);
 
   const toggleRow = (id: string) => {
     const newExpanded = new Set(expandedRows);
@@ -122,10 +164,11 @@ const PerformanceDetails = () => {
   const formatNumber = (num: number) => num.toLocaleString();
 
   const getData = () => {
+    if (!data) return [];
     switch (viewType) {
-      case 'campaign': return campaignTableData;
-      case 'adset': return adSetTableData;
-      case 'ad': return adTableData;
+      case 'campaign': return data.campaigns;
+      case 'adset': return data.adSets;
+      case 'ad': return data.ads;
     }
   };
 
@@ -209,6 +252,39 @@ const PerformanceDetails = () => {
     );
   };
 
+  if (loading) {
+    return (
+      <section id="performance-details" className="mb-8 scroll-mt-20">
+        <Card className="border-border bg-card">
+          <CardHeader>
+            <CardTitle className="text-lg">Performance Details</CardTitle>
+            <CardDescription>Detailed analytics with expandable day-by-day breakdown</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-center py-12 text-muted-foreground">
+              Loading performance detail...
+            </div>
+          </CardContent>
+        </Card>
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section id="performance-details" className="mb-8 scroll-mt-20">
+        <Card className="border-border bg-card">
+          <CardHeader>
+            <CardTitle className="text-lg">Performance Details</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="rounded-lg border border-border p-4 text-destructive">{error}</div>
+          </CardContent>
+        </Card>
+      </section>
+    );
+  }
+
   return (
     <section id="performance-details" className="mb-8 scroll-mt-20">
       <Card className="border-border bg-card">
@@ -286,9 +362,9 @@ const PerformanceDetails = () => {
                     <Fragment key={item.id}>
                       <TableRow className="hover:bg-muted/30">
                         <TableCell className="sticky left-0 bg-card z-10">
-                          <Button 
-                            variant="ghost" 
-                            size="sm" 
+                          <Button
+                            variant="ghost"
+                            size="sm"
                             className="h-6 w-6 p-0"
                             onClick={() => toggleRow(item.id)}
                           >

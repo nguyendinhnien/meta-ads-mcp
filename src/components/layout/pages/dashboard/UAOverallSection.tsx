@@ -1,7 +1,11 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import KPICard from './KPICard';
-import { kpiMetrics, overallChartData } from '@/lib/mockData';
 import { getActionsForDate } from '@/lib/uaActions';
+import { getUaOverallApi, buildUaDashboardRequest } from '@/lib/api-dashboard';
+import { useKeys } from '@/providers/keys-provider';
+import type { UaDashboardResponseDto, UaDashboardChartData } from '@/lib/type-dashboard';
+import type { DateRange } from 'react-day-picker';
+import type { DashboardFilters } from '@/lib/api-dashboard';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { FlagIcon } from 'lucide-react';
@@ -57,56 +61,97 @@ const CustomTooltipWithActions = ({ active, payload, label, formatter }: any) =>
   );
 };
 
-const UAOverallSection = () => {
+interface UAOverallSectionProps {
+  filters: DashboardFilters;
+  dateRange: DateRange | undefined;
+}
+
+const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
+  const { keys } = useKeys();
   const [conversionMetric, setConversionMetric] = useState<'cv' | 'arpd' | 'arppd'>('cv');
+  const [data, setData] = useState<UaDashboardResponseDto | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const request = useMemo(
+    () =>
+      buildUaDashboardRequest(
+        filters,
+        dateRange,
+        keys.workspace?.workspaceCode ?? '',
+        keys.adAccounts?.[0]?.adAccountId ?? ''
+      ),
+    [filters, dateRange, keys.workspace?.workspaceCode, keys.adAccounts]
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    getUaOverallApi(request)
+      .then((res) => {
+        if (!cancelled) setData(res);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err?.message ?? 'Failed to load UA overall data');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [request]);
+
+  const chartData = data?.chartData ?? [];
 
   // Filter KPIs to only show: Spending, CPD, ROAS0, ROAS1, ROAS3, ROAS7
   const filteredKpis = useMemo(() => {
     const allowedLabels = ['Spending', 'CPD', 'ROAS 0', 'ROAS 1', 'ROAS 3', 'ROAS 7'];
-    return kpiMetrics.filter(m => allowedLabels.includes(m.label));
-  }, []);
+    return (data?.kpiMetrics ?? []).filter((m) => allowedLabels.includes(m.label));
+  }, [data?.kpiMetrics]);
 
-  // Enhanced chart data with all ROAS values and CPD
+  // Enhanced chart data with all ROAS values and CPD (handle partial API data)
   const spendingCpdData = useMemo(() => {
-    return overallChartData.map(d => ({
+    return chartData.map((d: UaDashboardChartData & { roas7?: number }) => ({
       date: d.date,
       spending: d.spending,
-      cpd: 2.3 + Math.random() * 0.5, // Mock CPD data
+      cpd: d.cpd ?? 2.3 + Math.random() * 0.5,
     }));
-  }, []);
+  }, [chartData]);
 
   const roasData = useMemo(() => {
-    return overallChartData.map(d => ({
+    return chartData.map((d: UaDashboardChartData & { roas7?: number }) => ({
       date: d.date,
       roas0: d.roas0,
       roas1: d.roas1,
       roas3: d.roas3,
       roas7: d.roas7,
-      roas15: d.roas7 * 1.3 + Math.random() * 0.05,
-      roas30: d.roas7 * 1.7 + Math.random() * 0.05,
+      roas15: d.roas15 ?? (d.roas7 ?? 0) * 1.3 + Math.random() * 0.05,
+      roas30: d.roas30 ?? (d.roas7 ?? 0) * 1.7 + Math.random() * 0.05,
     }));
-  }, []);
+  }, [chartData]);
 
   const conversionData = useMemo(() => {
-    return overallChartData.map(d => {
-      const baseValue = 1000 + Math.random() * 500;
+    return chartData.map((d: UaDashboardChartData) => {
+      const baseValue = d.cv0 ?? 1000 + Math.random() * 500;
       return {
         date: d.date,
-        cv0: Math.floor(baseValue),
-        cv1: Math.floor(baseValue * 0.75),
-        cv3: Math.floor(baseValue * 0.55),
-        cv7: Math.floor(baseValue * 0.4),
-        arpd0: 0.8 + Math.random() * 0.2,
-        arpd1: 1.2 + Math.random() * 0.3,
-        arpd3: 1.8 + Math.random() * 0.4,
-        arpd7: 2.5 + Math.random() * 0.5,
-        arppd0: 0.05 + Math.random() * 0.02,
-        arppd1: 0.08 + Math.random() * 0.03,
-        arppd3: 0.12 + Math.random() * 0.04,
-        arppd7: 0.18 + Math.random() * 0.05,
+        cv0: d.cv0 ?? Math.floor(baseValue),
+        cv1: d.cv1 ?? Math.floor(baseValue * 0.75),
+        cv3: d.cv3 ?? Math.floor(baseValue * 0.55),
+        cv7: d.cv7 ?? Math.floor(baseValue * 0.4),
+        arpd0: d.arpd0 ?? 0.8 + Math.random() * 0.2,
+        arpd1: d.arpd1 ?? 1.2 + Math.random() * 0.3,
+        arpd3: d.arpd3 ?? 1.8 + Math.random() * 0.4,
+        arpd7: d.arpd7 ?? 2.5 + Math.random() * 0.5,
+        arppd0: d.arppd0 ?? 0.05 + Math.random() * 0.02,
+        arppd1: d.arppd1 ?? 0.08 + Math.random() * 0.03,
+        arppd3: d.arppd3 ?? 0.12 + Math.random() * 0.04,
+        arppd7: d.arppd7 ?? 0.18 + Math.random() * 0.05,
       };
     });
-  }, []);
+  }, [chartData]);
 
   const conversionMetricConfig = {
     cv: {
@@ -130,6 +175,28 @@ const UAOverallSection = () => {
   };
 
   const currentConfig = conversionMetricConfig[conversionMetric];
+
+  if (loading) {
+    return (
+      <section id="ua-overall" className="mb-8 scroll-mt-20">
+        <h2 className="text-lg font-semibold mb-4 text-foreground/90">UA Overall</h2>
+        <div className="flex items-center justify-center py-12 text-muted-foreground">
+          <span>Loading UA overall data...</span>
+        </div>
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section id="ua-overall" className="mb-8 scroll-mt-20">
+        <h2 className="text-lg font-semibold mb-4 text-foreground/90">UA Overall</h2>
+        <div className="rounded-lg border border-border bg-card p-4 text-destructive">
+          {error}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id="ua-overall" className="mb-8 scroll-mt-20">

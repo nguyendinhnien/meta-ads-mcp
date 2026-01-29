@@ -1,8 +1,12 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { timeSeriesBreakdownByGeo, timeSeriesBreakdownByChannel } from '@/lib/mockData';
 import { getActionsForDate } from '@/lib/uaActions';
+import { getUaBreakdownAnalysisApi, buildUaDashboardRequest } from '@/lib/api-dashboard';
+import { useKeys } from '@/providers/keys-provider';
+import type { UaDashboardBreakdownAnalysisResponseDto } from '@/lib/type-dashboard';
+import type { DateRange } from 'react-day-picker';
+import type { DashboardFilters } from '@/lib/api-dashboard';
 import { FlagIcon } from 'lucide-react';
 import {
   LineChart,
@@ -105,16 +109,60 @@ const RoasTooltip = ({ active, payload, label }: any) => {
   );
 };
 
-const BreakdownAnalysis = () => {
+interface BreakdownAnalysisProps {
+  filters: DashboardFilters;
+  dateRange: DateRange | undefined;
+}
+
+const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
+  const { keys } = useKeys();
   const [geoMetric, setGeoMetric] = useState<MetricType>('spending');
   const [channelMetric, setChannelMetric] = useState<MetricType>('spending');
+  const [data, setData] = useState<UaDashboardBreakdownAnalysisResponseDto | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const request = useMemo(
+    () =>
+      buildUaDashboardRequest(
+        filters,
+        dateRange,
+        keys.workspace?.workspaceCode ?? '',
+        keys.adAccounts?.[0]?.adAccountId ?? ''
+      ),
+    [filters, dateRange, keys.workspace?.workspaceCode, keys.adAccounts]
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    getUaBreakdownAnalysisApi(request)
+      .then((res) => {
+        if (!cancelled) setData(res);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err?.message ?? 'Failed to load breakdown data');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [request]);
+
+  const timeSeriesBreakdownByGeo = data?.geo ?? {};
+  const timeSeriesBreakdownByChannel = data?.channel ?? {};
 
   // Transform geo data
   const geoData = useMemo(() => {
-    const dates = timeSeriesBreakdownByGeo.US.map(d => d.date);
+    const firstGeo = Object.keys(timeSeriesBreakdownByGeo)[0];
+    const series = firstGeo ? timeSeriesBreakdownByGeo[firstGeo] : [];
+    const dates = series.map((d) => d.date);
     return dates.map((date, idx) => {
-      const row: Record<string, any> = { date };
-      Object.keys(timeSeriesBreakdownByGeo).forEach(geo => {
+      const row: Record<string, unknown> = { date };
+      Object.keys(timeSeriesBreakdownByGeo).forEach((geo) => {
         const dayData = timeSeriesBreakdownByGeo[geo][idx];
         if (dayData) {
           row[`${geo}_spending`] = dayData.spending;
@@ -129,14 +177,16 @@ const BreakdownAnalysis = () => {
       });
       return row;
     });
-  }, []);
+  }, [timeSeriesBreakdownByGeo]);
 
   // Transform channel data
   const channelData = useMemo(() => {
-    const dates = timeSeriesBreakdownByChannel.Facebook.map(d => d.date);
+    const firstChannel = Object.keys(timeSeriesBreakdownByChannel)[0];
+    const series = firstChannel ? timeSeriesBreakdownByChannel[firstChannel] : [];
+    const dates = series.map((d) => d.date);
     return dates.map((date, idx) => {
-      const row: Record<string, any> = { date };
-      Object.keys(timeSeriesBreakdownByChannel).forEach(channel => {
+      const row: Record<string, unknown> = { date };
+      Object.keys(timeSeriesBreakdownByChannel).forEach((channel) => {
         const dayData = timeSeriesBreakdownByChannel[channel][idx];
         if (dayData) {
           row[`${channel}_spending`] = dayData.spending;
@@ -151,10 +201,32 @@ const BreakdownAnalysis = () => {
       });
       return row;
     });
-  }, []);
+  }, [timeSeriesBreakdownByChannel]);
 
   const geoKeys = Object.keys(timeSeriesBreakdownByGeo);
   const channelKeys = Object.keys(timeSeriesBreakdownByChannel);
+
+  if (loading) {
+    return (
+      <section id="breakdown-analysis" className="mb-8 scroll-mt-20">
+        <h2 className="text-lg font-semibold mb-4 text-foreground/90">Breakdown Analysis</h2>
+        <div className="flex items-center justify-center py-12 text-muted-foreground">
+          <span>Loading breakdown data...</span>
+        </div>
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section id="breakdown-analysis" className="mb-8 scroll-mt-20">
+        <h2 className="text-lg font-semibold mb-4 text-foreground/90">Breakdown Analysis</h2>
+        <div className="rounded-lg border border-border bg-card p-4 text-destructive">
+          {error}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id="breakdown-analysis" className="mb-8 scroll-mt-20">

@@ -73,26 +73,26 @@ const DashboardSection = () => {
 
           <TabsContent value="default" className="space-y-6">
             {/* Section 1: UA Overall */}
-            <UAOverallSection />
+            <UAOverallSection filters={filters} dateRange={dateRange} />
 
             {/* Section 2: AI Analysis */}
             <div id="ai-analysis" className="scroll-mt-20">
-              <AIAnalysisSection />
+              <AIAnalysisSection filters={filters} dateRange={dateRange} />
             </div>
 
             {/* Section 3: Breakdown Analysis */}
-            <BreakdownAnalysis />
+            <BreakdownAnalysis filters={filters} dateRange={dateRange} />
 
             {/* Section 4: Performance Details */}
-            <PerformanceDetails />
+            <PerformanceDetails filters={filters} dateRange={dateRange} />
 
             {/* Section 5: Creative Analysis */}
             <div id="creative-analysis" className="scroll-mt-20">
-              <CreativeAnalysis />
+              <CreativeAnalysis filters={filters} dateRange={dateRange} />
             </div>
 
             {/* Section 6: Target Audience Analysis */}
-            <TargetAudienceAnalysis />
+            <TargetAudienceAnalysis filters={filters} dateRange={dateRange} />
           </TabsContent>
 
           <TabsContent value="custom">

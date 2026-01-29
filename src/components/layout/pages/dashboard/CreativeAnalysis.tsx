@@ -6,10 +6,15 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { creativeTableData, geoOptions, channelOptions, campaignOptions, CreativeData } from '@/lib/mockData';
+import { geoOptions, channelOptions, campaignOptions } from '@/lib/mockData';
+import type { CreativeData } from '@/lib/mockData';
+import { getUaCreativeAnalysisApi, buildUaDashboardRequest } from '@/lib/api-dashboard';
+import { useKeys } from '@/providers/keys-provider';
+import type { UaDashboardCreativeItem } from '@/lib/type-dashboard';
+import type { DateRange } from 'react-day-picker';
+import type { DashboardFilters } from '@/lib/api-dashboard';
 import { ExternalLinkIcon, TrendingUpIcon, TrendingDownIcon, MinusIcon, SparklesIcon, LightbulbIcon, AlertTriangleIcon, ArrowRightIcon, Loader2Icon, ChevronDownIcon, ChevronUpIcon, CheckCircle2Icon, PlayIcon } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-// import { supabase } from '@/integrations/supabase/client'; // Commented out - not available in this project
 
 interface CampaignBreakdown {
   campaign: string;
@@ -25,7 +30,7 @@ interface CampaignBreakdown {
 type MetricPreset = 'cpi' | 'roas';
 type GroupBy = 'ad_name' | 'adset_name' | 'campaign_name';
 
-const generateCampaignBreakdown = (creative: CreativeData): CampaignBreakdown[] => {
+const generateCampaignBreakdown = (creative: CreativeData | UaDashboardCreativeItem): CampaignBreakdown[] => {
   const campaigns = ['Summer Blast 2024', 'Retargeting Q1', 'New Users Push', 'Holiday Special', 'Brand Awareness'];
   return campaigns.slice(0, 3 + Math.floor(Math.random() * 3)).map(campaign => ({
     campaign,
@@ -40,9 +45,8 @@ const generateCampaignBreakdown = (creative: CreativeData): CampaignBreakdown[] 
 };
 
 // Group creatives by similar name pattern
-const groupCreatives = (data: CreativeData[], groupBy: GroupBy): CreativeData[] => {
-  // For demo, we'll aggregate creatives with similar base names
-  const grouped = new Map<string, CreativeData[]>();
+const groupCreatives = (data: (CreativeData | UaDashboardCreativeItem)[], groupBy: GroupBy): (CreativeData | UaDashboardCreativeItem)[] => {
+  const grouped = new Map<string, (CreativeData | UaDashboardCreativeItem)[]>();
 
   data.forEach(creative => {
     // Extract base name by removing common suffixes
@@ -64,7 +68,6 @@ const groupCreatives = (data: CreativeData[], groupBy: GroupBy): CreativeData[] 
   return Array.from(grouped.entries()).map(([baseName, creatives]) => {
     if (creatives.length === 1) return creatives[0];
 
-    // Aggregate metrics
     const totalImpressions = creatives.reduce((sum, c) => sum + c.impressions, 0);
     const totalClicks = creatives.reduce((sum, c) => sum + c.clicks, 0);
     const totalInstalls = creatives.reduce((sum, c) => sum + c.installs, 0);
@@ -78,7 +81,7 @@ const groupCreatives = (data: CreativeData[], groupBy: GroupBy): CreativeData[] 
       name: `${baseName} (${creatives.length} variants)`,
       impressions: totalImpressions,
       clicks: totalClicks,
-      ctr: (totalClicks / totalImpressions) * 100,
+      ctr: totalImpressions > 0 ? (totalClicks / totalImpressions) * 100 : 0,
       installs: totalInstalls,
       cpd: avgCpd,
       roas7: avgRoas7,
@@ -87,29 +90,70 @@ const groupCreatives = (data: CreativeData[], groupBy: GroupBy): CreativeData[] 
   });
 };
 
-const CreativeAnalysis = () => {
+interface CreativeAnalysisProps {
+  filters: DashboardFilters;
+  dateRange: DateRange | undefined;
+}
+
+const CreativeAnalysis = ({ filters, dateRange }: CreativeAnalysisProps) => {
+  const { keys } = useKeys();
   const [geoFilter, setGeoFilter] = useState('All');
   const [channelFilter, setChannelFilter] = useState('All');
   const [campaignFilter, setCampaignFilter] = useState('All');
   const [metricPreset, setMetricPreset] = useState<MetricPreset>('roas');
   const [groupBy, setGroupBy] = useState<GroupBy>('ad_name');
-  const [selectedCreative, setSelectedCreative] = useState<CreativeData | null>(null);
+  const [selectedCreative, setSelectedCreative] = useState<CreativeData | UaDashboardCreativeItem | null>(null);
   const [campaignBreakdown, setCampaignBreakdown] = useState<CampaignBreakdown[]>([]);
   const [aiSummary, setAiSummary] = useState<string>('');
   const [aiLoading, setAiLoading] = useState(false);
+  const [creatives, setCreatives] = useState<UaDashboardCreativeItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const request = useMemo(
+    () =>
+      buildUaDashboardRequest(
+        filters,
+        dateRange,
+        keys.workspace?.workspaceCode ?? '',
+        keys.adAccounts?.[0]?.adAccountId ?? ''
+      ),
+    [filters, dateRange, keys.workspace?.workspaceCode, keys.adAccounts]
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    getUaCreativeAnalysisApi(request)
+      .then((res) => {
+        if (!cancelled) setCreatives(res.creatives ?? []);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err?.message ?? 'Failed to load creative analysis');
+          setCreatives([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [request]);
 
   const filteredData = useMemo(() => {
-    let data = creativeTableData.filter(creative => {
+    let list = creatives.filter(creative => {
       if (geoFilter !== 'All' && creative.geo !== geoFilter) return false;
       if (channelFilter !== 'All' && creative.channel !== channelFilter) return false;
       if (campaignFilter !== 'All' && creative.campaign !== campaignFilter) return false;
       return true;
     });
+    return groupCreatives(list, groupBy);
+  }, [creatives, geoFilter, channelFilter, campaignFilter, groupBy]);
 
-    return groupCreatives(data, groupBy);
-  }, [geoFilter, channelFilter, campaignFilter, groupBy]);
-
-  const handleViewCreative = async (creative: CreativeData) => {
+  const handleViewCreative = async (creative: CreativeData | UaDashboardCreativeItem) => {
     setSelectedCreative(creative);
     setCampaignBreakdown(generateCampaignBreakdown(creative));
     setAiSummary('');
@@ -145,7 +189,7 @@ const CreativeAnalysis = () => {
     }
   };
 
-  const generateFallbackSummary = (creative: CreativeData): string => {
+  const generateFallbackSummary = (creative: CreativeData | UaDashboardCreativeItem): string => {
     const status = creative.status;
     if (status === 'top_performer') {
       return `**What's Working:** This creative shows strong performance with ${creative.ctr.toFixed(1)}% CTR and ${(creative.roas7 * 100).toFixed(0)}% ROAS. It resonates well with users.\n\n**Recommendation:** Scale spend on this creative across more campaigns. Consider creating variations with similar hooks and pacing.`;
@@ -168,15 +212,17 @@ const CreativeAnalysis = () => {
   const [expandedCard, setExpandedCard] = useState<'working' | 'churning' | 'direction' | null>(null);
 
   useEffect(() => {
-    generateOverallAiSummary();
-  }, []);
+    if (creatives.length > 0 || !loading) {
+      generateOverallAiSummary();
+    }
+  }, [creatives, loading]);
 
   const generateOverallAiSummary = async () => {
     setOverallAiLoading(true);
     // Fallback summary
     setOverallAiSummary({
       working: `Strong hook-based creatives are driving the best CTR. Full videos with gameplay demonstrations show highest ROAS, particularly in US and UK markets.`,
-      churning: `${creativeTableData.filter(c => c.status === 'underperformer').length} creatives are underperforming, primarily older content with outdated messaging. Facebook channel shows declining performance across multiple creatives.`,
+      churning: `${creatives.filter(c => c.status === 'underperformer').length} creatives are underperforming, primarily older content with outdated messaging. Facebook channel shows declining performance across multiple creatives.`,
       direction: `Double down on gameplay-focused hooks with clear value props. Test new variations with stronger CTAs. Consider refreshing content with recent game updates and seasonal themes.`,
       workingActions: [
         'Increase budget 20% on top-performing hooks in US market',
@@ -228,6 +274,35 @@ const CreativeAnalysis = () => {
   const formatNumber = (num: number) => num.toLocaleString();
   const formatCurrency = (num: number) => `$${num.toFixed(2)}`;
   const formatPercent = (num: number) => `${(num * 100).toFixed(1)}%`;
+
+  if (loading) {
+    return (
+      <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
+        <CardHeader>
+          <CardTitle className="text-lg">Creative Analysis</CardTitle>
+          <CardDescription>Breakdown of creative performance across dimensions</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-center py-12 text-muted-foreground">
+            Loading creative analysis...
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
+        <CardHeader>
+          <CardTitle className="text-lg">Creative Analysis</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="rounded-lg border border-border p-4 text-destructive">{error}</div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <>
