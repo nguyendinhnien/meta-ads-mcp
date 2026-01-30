@@ -130,8 +130,13 @@ export const EditGroupAd = ({
     });
     setOpenEditGroupAd(false);
   };
-  const handleSaveAll = () => {
+  const [openConfirmApplyAll, setOpenConfirmApplyAll] = useState(false);
 
+  const handleSaveAll = () => {
+    setOpenConfirmApplyAll(true);
+  };
+
+  const confirmSaveAll = () => {
     handleEditGroupAd({
       name,
       titles: headlines,
@@ -139,6 +144,7 @@ export const EditGroupAd = ({
       callToAction,
       advantageCreative: advantageCreative
     }, true);
+    setOpenConfirmApplyAll(false);
     setOpenEditGroupAd(false);
   };
 
@@ -587,6 +593,14 @@ export const EditGroupAd = ({
         onConfirm={() => {
           processGenerateText();
         }}
+        isLoading={false}
+      />
+      <ConfirmAlert
+        title="Apply to all ads?"
+        description="Apply this text to all ads? This will replace the current text on all ads."
+        open={openConfirmApplyAll}
+        setOpen={setOpenConfirmApplyAll}
+        onConfirm={confirmSaveAll}
         isLoading={false}
       />
     </div>
