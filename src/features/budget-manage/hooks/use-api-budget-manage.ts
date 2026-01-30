@@ -6,9 +6,9 @@ import type {
   ApiBudgetManageResponse,
   AppNamesData,
   ApproveResponse,
+  BudgetManageMetadata,
   CurrentPerformanceData,
   DashboardKPIs,
-  FilterOptions,
   FilterState,
   MonthlyTrendData,
   PendingApprovalItem,
@@ -22,9 +22,7 @@ import type {
 
 import {
   MOCK_APP_NAMES_DATA,
-  MOCK_CURRENT_PERFORMANCE_DATA,
   MOCK_DASHBOARD_KPIS,
-  MOCK_FILTER_OPTIONS,
   MOCK_MONTHLY_TREND_DATA,
   MOCK_UNIVERSAL_APP_NAMES_DATA,
 } from "../budget-manage-constants";
@@ -62,6 +60,26 @@ const transformFilters = (filters: FilterState | undefined): Record<string, stri
 export const useApiBudgetManage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
+
+  // Budget metadata
+  const getMetadata = useCallback(async (): Promise<
+    ApiBudgetManageResponse<BudgetManageMetadata>
+  > => {
+    setIsLoading(true);
+    setIsError(false);
+
+    try {
+      const response = await axiosInstance.get(`${FEATURE_API_URL}/metadata`);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return { data: response.data };
+    } catch (error: any) {
+      setIsError(true);
+      console.error("Error fetching budget metadata:", error);
+      return { error: error.response?.data?.message || "Failed to fetch budget metadata" };
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   // ============================================================================
   // Phase 1 - Initial Approval
@@ -416,35 +434,10 @@ export const useApiBudgetManage = () => {
     }
   }, []);
 
-  // ============================================================================
-  // Filter Options
-  // ============================================================================
-
-  /**
-   * Get filter options for FilterBar
-   */
-  const getFilterOptions = useCallback(async (): Promise<
-    ApiBudgetManageResponse<FilterOptions>
-  > => {
-    setIsLoading(true);
-    setIsError(false);
-
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      return { data: MOCK_FILTER_OPTIONS };
-    } catch (error: any) {
-      setIsError(true);
-      console.error("Error fetching filter options:", error);
-      // Fallback to mock data on error
-      return { data: MOCK_FILTER_OPTIONS };
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
   return {
     isLoading,
     isError,
+    getMetadata,
     // Phase 1
     getPreviousMonthData,
     getPendingApprovals,
@@ -462,8 +455,6 @@ export const useApiBudgetManage = () => {
     getDashboardKPIs,
     getUniversalAppNamesData,
     getAppNamesData,
-    // Filters
-    getFilterOptions,
   };
 };
 

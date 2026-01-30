@@ -526,9 +526,9 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/budget-manage/budget-projection")}>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/budget-report/budget-projection")}>
                     <Link
-                      href={`/budget-manage/budget-projection?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      href={`/budget-report/budget-projection?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
                       className="flex flex-nowrap gap-2"
                     >
                       <span>Budget Projection</span>
@@ -536,9 +536,9 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/budget-manage/run-rate-analysis")}>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/budget-report/run-rate-analysis")}>
                     <Link
-                      href={`/budget-manage/run-rate-analysis?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      href={`/budget-report/run-rate-analysis?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
                       className="flex flex-nowrap gap-2"
                     >
                       <span>Run Rate Analysis</span>

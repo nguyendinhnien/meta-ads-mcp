@@ -17,6 +17,8 @@ export default function RootLayout({
   const router = useRouter();
   const { getUserInfo } = useApiAuthentication();
 
+  const userInfo = keys?.userInfo;
+
   useEffect(() => {
     // Redirect if not authenticated
     const userInfo = keys?.userInfo;
@@ -24,16 +26,6 @@ export default function RootLayout({
       router.push("/login");
     }
   }, [router, keys]);
-
-  /* useEffect(() => {
-    const fetchInfo = async () => {
-      const userInfo = await getUserInfo();
-      if (!userInfo) {
-        router.push("/login");
-      }
-    };
-    fetchInfo();
-  }, []); */
 
   useEffectOnce({
     callback: () => {
@@ -52,8 +44,8 @@ export default function RootLayout({
   return (
     <>
       <SidebarProvider>
-        <AppSidebar />
-        <SidebarInset className="w-full overflow-x-auto m-0!">{children}</SidebarInset>
+        <AppSidebar userInfo={userInfo} />
+        <SidebarInset className="flex flex-col flex-1 min-h-svh min-w-0">{children}</SidebarInset>
       </SidebarProvider>
     </>
   );

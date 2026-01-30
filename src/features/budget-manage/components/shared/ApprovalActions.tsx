@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { CheckIcon, MessageSquareIcon, SendIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { useRole } from "../../contexts/BudgetManageContext";
+import { useBudgetRole } from "../../contexts/BudgetManageContext";
 
 interface ApprovalActionsProps {
   itemName: string;
@@ -29,7 +29,7 @@ export const ApprovalActions = ({
   onRequestChanges,
   showRequestChanges = true,
 }: ApprovalActionsProps) => {
-  const { role, getRoleLabel } = useRole();
+  const { role, getRoleLabel } = useBudgetRole();
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [changesDialogOpen, setChangesDialogOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");

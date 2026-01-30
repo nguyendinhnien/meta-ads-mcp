@@ -247,8 +247,6 @@ export const Phase4Reporting = () => {
 
   return (
     <div className="space-y-6">
-      <FilterBar />
-
       {/* KPI Dashboard - 6 Cards Layout as per template */}
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
         {/* Actual Gross Revenue Card */}

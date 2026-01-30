@@ -7,34 +7,27 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { CalendarIcon, FilterIcon } from "lucide-react";
-import { useEffect, useState } from "react";
-import { MOCK_FILTER_OPTIONS } from "../../budget-manage-constants";
-import type { FilterOptions } from "../../budget-manage-types";
+import { useMemo } from "react";
+import type { BudgetManageFilterOptions, BudgetManageMetadata } from "../../budget-manage-types";
 import { useBudgetManage } from "../../contexts/BudgetManageContext";
-import { useApiBudgetManage } from "../../hooks/use-api-budget-manage";
 
 interface FilterBarProps {
+  metadata: BudgetManageMetadata;
   onFilter?: () => void;
 }
 
-export const FilterBar = ({ onFilter }: FilterBarProps) => {
+export const FilterBar = ({ metadata, onFilter }: FilterBarProps) => {
   const { filters, setFilters } = useBudgetManage();
-  const { getFilterOptions } = useApiBudgetManage();
 
-  const [filterOptions, setFilterOptions] = useState<FilterOptions>(MOCK_FILTER_OPTIONS);
-
-  // Fetch filter options on mount
-  useEffect(() => {
-    const fetchOptions = async () => {
-      const result = await getFilterOptions();
-      if (result.data) {
-        setFilterOptions(result.data);
-      }
-      // Fallback to mock data is handled in the API hook
+  const filterOptions: BudgetManageFilterOptions = useMemo(() => {
+    return {
+      report_months: metadata.report_months.map(report_month => ({ value: report_month, label: report_month })),
+      app_names: metadata.app_names.map(app_name => ({ value: app_name, label: app_name })),
+      platforms: metadata.platforms.map(platform => ({ value: platform.key, label: platform.display_name })),
+      channels: metadata.channels.map(channel => ({ value: channel.key, label: channel.display_name })),
     };
+  }, [metadata]);
 
-    fetchOptions();
-  }, [getFilterOptions]);
 
   const handleApplyFilters = () => {
     onFilter?.();
@@ -57,8 +50,8 @@ export const FilterBar = ({ onFilter }: FilterBarProps) => {
             <SelectValue placeholder="Select Month" />
           </SelectTrigger>
           <SelectContent>
-            {filterOptions.months.map((month) => (
-              <SelectItem key={month} value={month}>{month}</SelectItem>
+            {filterOptions.report_months.map((month) => (
+              <SelectItem key={month.value} value={month.value}>{month.label}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -72,8 +65,8 @@ export const FilterBar = ({ onFilter }: FilterBarProps) => {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="All">All AppNames</SelectItem>
-            {filterOptions.appNames.map((appName) => (
-              <SelectItem key={appName} value={appName}>{appName}</SelectItem>
+            {filterOptions.app_names.map((appName) => (
+              <SelectItem key={appName.value} value={appName.value}>{appName.label}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -88,7 +81,7 @@ export const FilterBar = ({ onFilter }: FilterBarProps) => {
           <SelectContent>
             <SelectItem value="All">All Platforms</SelectItem>
             {filterOptions.platforms.map((platform) => (
-              <SelectItem key={platform} value={platform}>{platform}</SelectItem>
+              <SelectItem key={platform.value} value={platform.value}>{platform.label}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -103,7 +96,7 @@ export const FilterBar = ({ onFilter }: FilterBarProps) => {
           <SelectContent>
             <SelectItem value="All">All Channels</SelectItem>
             {filterOptions.channels.map((channel) => (
-              <SelectItem key={channel} value={channel}>{channel}</SelectItem>
+              <SelectItem key={channel.value} value={channel.value}>{channel.label}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -115,3 +108,4 @@ export const FilterBar = ({ onFilter }: FilterBarProps) => {
     </div>
   );
 };
+

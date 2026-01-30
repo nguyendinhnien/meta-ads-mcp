@@ -12,7 +12,7 @@ import { AlertCircleIcon, ClockIcon, EyeIcon, SendIcon, UserIcon } from "lucide-
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { CurrentPerformanceData, PendingApprovalItem } from "../../budget-manage-types";
-import { useBudgetManage, useRole } from "../../contexts/BudgetManageContext";
+import { useBudgetManage, useBudgetRole } from "../../contexts/BudgetManageContext";
 import { useApiBudgetManage } from "../../hooks/use-api-budget-manage";
 import { getApprovalStatusLabel, getApprovalStatusVariant } from "../../utils/format-helpers";
 import { FilterBar } from "../filters/FilterBar";
@@ -31,7 +31,7 @@ const getVariance = (actual: number, initial: number) => {
 };
 
 export const Phase2OfficialApproval = () => {
-  const { role } = useRole();
+  const { role } = useBudgetRole();
   const { filters } = useBudgetManage();
   const {
     getCurrentPerformanceData,
@@ -153,7 +153,6 @@ export const Phase2OfficialApproval = () => {
   if (role === "finance" || role === "ceo") {
     return (
       <div className="space-y-6">
-        <FilterBar />
 
         <Alert className="bg-blue-50 border-blue-200">
           <EyeIcon className="h-4 w-4 text-blue-600" />
@@ -336,8 +335,6 @@ export const Phase2OfficialApproval = () => {
   // Requester View (original view)
   return (
     <div className="space-y-6">
-      <FilterBar />
-
       {/* Current Month Performance */}
       <Card className="border shadow-sm">
         <CardHeader className="border-b bg-muted/30">

@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { AlertCircleIcon, ClockIcon, UserIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 import type { PendingApprovalItem } from "../../budget-manage-types";
-import { useRole } from "../../contexts/BudgetManageContext";
+import { useBudgetRole } from "../../contexts/BudgetManageContext";
 import useApiBudgetManage from "../../hooks/use-api-budget-manage";
 import { ApprovalActions } from "./ApprovalActions";
 
@@ -22,7 +22,7 @@ export const PendingApprovalsList = ({
   isLoading = false,
   isError = false,
 }: PendingApprovalsListProps) => {
-  const { role } = useRole();
+  const { role } = useBudgetRole();
   const {
     approveInitPlan
   } = useApiBudgetManage();

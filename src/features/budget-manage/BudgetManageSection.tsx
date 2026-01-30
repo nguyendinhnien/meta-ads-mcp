@@ -1,14 +1,16 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Suspense, useCallback, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 
+import { Separator } from "@/components/ui/separator";
 import { PHASE_DESCRIPTIONS, PHASE_LABELS } from "./budget-manage-constants";
-import type { PhaseNumber } from "./budget-manage-types";
+import type { BudgetManageMetadata, PhaseNumber } from "./budget-manage-types";
+import { FilterBar } from "./components/filters/FilterBar";
 import { DashboardHeader } from "./components/layout/DashboardHeader";
-import { PhaseNavigation } from "./components/layout/PhaseNavigation";
-import { BudgetManageSkeleton, PhaseSkeleton } from "./components/shared/PhaseSkeleton";
-import { BudgetManageProvider } from "./contexts/BudgetManageContext";
+import { PhaseSkeleton } from "./components/shared/PhaseSkeleton";
+import { BudgetManageProvider, useBudgetManage } from "./contexts/BudgetManageContext";
+import useApiBudgetManage from "./hooks/use-api-budget-manage";
 
 // Dynamic imports for code splitting (bundle-dynamic-imports)
 // Each phase loads only when needed
@@ -50,7 +52,7 @@ const Phase4Reporting = dynamic(
  */
 export const BudgetManageSection = () => {
   return (
-    <Suspense fallback={<BudgetManageSkeleton />}>
+    <Suspense >
       <BudgetManageProvider>
         <MainComponent />
       </BudgetManageProvider>
@@ -62,6 +64,13 @@ export const BudgetManageSection = () => {
  * Main component with phase navigation and rendering
  */
 function MainComponent() {
+  // API hooks
+  const {
+    getMetadata,
+  } = useApiBudgetManage();
+
+  const { filters, setFilters, resetFilters } = useBudgetManage();
+  const [metadata, setMetadata] = useState<BudgetManageMetadata | null>(null);
   // State with lazy initialization (rerender-lazy-state-init)
   const [activePhase, setActivePhase] = useState<PhaseNumber>(() => 1);
 
@@ -80,23 +89,11 @@ function MainComponent() {
   const renderPhase = useMemo(() => {
     switch (activePhase) {
       case 1:
-        return (
-          <Suspense fallback={<PhaseSkeleton />}>
-            <Phase1InitialApproval />
-          </Suspense>
-        );
+        return <Phase1InitialApproval />
       case 2:
-        return (
-          <Suspense fallback={<PhaseSkeleton />}>
-            <Phase2OfficialApproval />
-          </Suspense>
-        );
+        return <Phase2OfficialApproval />
       case 3:
-        return (
-          <Suspense fallback={<PhaseSkeleton />}>
-            <Phase3Tracking />
-          </Suspense>
-        );
+        return <Phase3Tracking />
       // case 4:
       //   return (
       //     <Suspense fallback={<PhaseSkeleton />}>
@@ -104,33 +101,48 @@ function MainComponent() {
       //     </Suspense>
       //   );
       default:
-        return (
-          <Suspense fallback={<PhaseSkeleton />}>
-            <Phase1InitialApproval />
-          </Suspense>
-        );
+        return <Phase1InitialApproval />
     }
   }, [activePhase]);
 
+  const fetchMetadata = useCallback(async () => {
+    try {
+      const meta = await getMetadata();
+      setMetadata(meta?.data || null);
+    } catch (error) {
+      console.error("Failed to fetch metadata:", error);
+    }
+  }, [getMetadata]);
+
+  // Fetch metadata on mount
+  useEffect(() => {
+    fetchMetadata();
+  }, [fetchMetadata]);
+
+  console.log("BudgetManageSection", "BudgetManageSection rendered");
+
+  if (!metadata) return <PhaseSkeleton />;
+
   return (
-    <div className="min-h-screen bg-background">
-      <DashboardHeader />
-      <PhaseNavigation activePhase={activePhase} onPhaseChange={handlePhaseChange} />
+    <div className="flex flex-col h-full">
+      <DashboardHeader activePhase={activePhase} onPhaseChange={handlePhaseChange} />
+      <Separator className="my-2" />
 
-      <main className="p-6">
-        <div className="max-w-400 mx-auto">
-          <div className="mb-6">
-            <h2 className="text-2xl font-bold text-foreground">
-              Phase {activePhase}: {phaseLabel}
-            </h2>
-            <p className="text-muted-foreground mt-1">{phaseDescription}</p>
-          </div>
+      <div className="px-4 mb-6">
+        <h2 className="text-2xl font-bold text-foreground">
+          Phase {activePhase}: {phaseLabel}
+        </h2>
+        <p className="text-muted-foreground mt-1">{phaseDescription}</p>
+      </div >
 
-          {renderPhase}
-        </div>
-      </main>
+      {/* Stick filters */}
+      <div className="px-4 sticky top-0 z-20 bg-background backdrop-blur">
+        <FilterBar metadata={metadata} />
+      </div>
+      <Separator className="my-2" />
+      < div className="px-4 w-full overflow-x-auto" >
+        {renderPhase}
+      </div>
     </div>
   );
 }
-
-export default BudgetManageSection;

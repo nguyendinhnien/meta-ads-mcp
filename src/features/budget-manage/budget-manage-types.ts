@@ -7,10 +7,38 @@ export type PhaseNumber = 1 | 2 | 3 | 4;
 
 // Filter state for the feature
 export interface FilterState {
-  month: string;
-  appName: string;
-  channel: string;
-  platform: string;
+  month?: string;
+  appName?: string;
+  platform?: string;
+  channel?: string;
+}
+
+// All phase metadata
+export type BudgetManageMetadata = {
+  report_months: string[];
+  app_names: string[];
+  platforms: Array<{
+    key: string;
+    display_name: string;
+  }>;
+  channels: Array<{
+    key: string;
+    display_name: string;
+  }>;
+  official_versions_by_month: Record<string, string[]>;
+};
+
+// Phase 1, 2, 3 - Previous month data for Phase 2
+export interface BudgetManageFilterOption {
+  value: string;
+  label: string;
+}
+
+export interface BudgetManageFilterOptions {
+  report_months: BudgetManageFilterOption[];
+  app_names: BudgetManageFilterOption[];
+  platforms: BudgetManageFilterOption[];
+  channels: BudgetManageFilterOption[];
 }
 
 // Phase 1 - Initial Approval Form Data
@@ -120,14 +148,6 @@ export interface PreviousMonthData {
   total_cost: number;
   total_install: number;
   total_cpi: number;
-}
-
-// Phase 1, 2, 3 - Previous month data for Phase 2
-export interface FilterOptions {
-  months: string[];
-  appNames: string[];
-  channels: string[];
-  platforms: string[];
 }
 
 // Phase 1, 2 - Pending approval channel item

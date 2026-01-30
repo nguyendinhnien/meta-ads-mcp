@@ -8,7 +8,7 @@ import { AlertCircleIcon, CalculatorIcon, EyeIcon, Loader2Icon, PercentIcon, Sen
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { PendingApprovalItem, PreviousMonthData } from "../../budget-manage-types";
-import { useBudgetManage, useRole } from "../../contexts/BudgetManageContext";
+import { useBudgetManage, useBudgetRole } from "../../contexts/BudgetManageContext";
 import { useApiBudgetManage } from "../../hooks/use-api-budget-manage";
 import { FilterBar } from "../filters/FilterBar";
 import { KPICard } from "../shared/KPICard";
@@ -16,7 +16,7 @@ import { PendingApprovalsList } from "../shared/PendingApprovalsList";
 import { PhaseSkeleton } from "../shared/PhaseSkeleton";
 
 export const Phase1InitialApproval = () => {
-  const { role } = useRole();
+  const { role } = useBudgetRole();
   const { filters } = useBudgetManage();
   const {
     getPreviousMonthData,
@@ -120,8 +120,6 @@ export const Phase1InitialApproval = () => {
   if (role === "requester") {
     return (
       <div className="space-y-6">
-        <FilterBar />
-
         {/* Previous Month Comparison */}
         <div>
           <h3 className="text-sm font-medium text-muted-foreground mb-3">Previous Month Performance (January 2025)</h3>
@@ -246,7 +244,6 @@ export const Phase1InitialApproval = () => {
   // Finance/CEO Approval View
   return (
     <div className="space-y-6">
-      <FilterBar />
 
       <Alert className="bg-blue-50 border-blue-200">
         <EyeIcon className="h-4 w-4 text-blue-600" />

@@ -1,5 +1,5 @@
-import { cn } from "@/lib/utils";
-import { BarChart3Icon, CheckCircleIcon, FileTextIcon, PieChartIcon } from "lucide-react";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { BarChart3Icon, CheckCircleIcon, FileTextIcon } from "lucide-react";
 
 interface PhaseNavigationProps {
   activePhase: number;
@@ -15,43 +15,24 @@ const phases = [
 
 export const PhaseNavigation = ({ activePhase, onPhaseChange }: PhaseNavigationProps) => {
   return (
-    <nav className="bg-card border-b px-6 py-3">
-      <div className="flex items-center gap-1">
-        {phases.map((phase, index) => {
-          const Icon = phase.icon;
-          const isActive = activePhase === phase.id;
-
+    <Tabs
+      value={activePhase.toString()}
+      onValueChange={(value) => onPhaseChange(Number(value))}
+      className="w-fit justify-start bg-card border rounded-lg"
+    >
+      <TabsList className="bg-card border shadow-sm h-12 p-1">
+        {phases.map((phase) => {
           return (
-            <button
+            <TabsTrigger
               key={phase.id}
-              onClick={() => onPhaseChange(phase.id)}
-              className={cn(
-                "flex items-center gap-2 px-4 py-2.5 rounded-lg transition-all duration-200",
-                "hover:bg-secondary/80",
-                isActive && "bg-primary text-primary-foreground shadow-md",
-                !isActive && "text-muted-foreground"
-              )}
+              value={phase.id.toString()}
+              className=" rounded-lg transition-all duration-200 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground px-6 py-2"
             >
-              <div className={cn(
-                "flex items-center justify-center w-6 h-6 rounded-full text-xs font-semibold",
-                isActive ? "bg-primary-foreground/20" : "bg-secondary"
-              )}>
-                {phase.id}
-              </div>
-              <Icon className="h-4 w-4" />
-              <div className="text-left hidden lg:block">
-                <p className="text-sm font-medium">{phase.label}</p>
-              </div>
-              {index < phases.length - 1 && (
-                <div className={cn(
-                  "hidden md:block w-8 h-0.5 ml-2",
-                  phase.id < activePhase ? "bg-primary" : "bg-border"
-                )} />
-              )}
-            </button>
+              Phase {phase.id}: {phase.label}
+            </TabsTrigger>
           );
         })}
-      </div>
-    </nav>
+      </TabsList>
+    </Tabs>
   );
 };

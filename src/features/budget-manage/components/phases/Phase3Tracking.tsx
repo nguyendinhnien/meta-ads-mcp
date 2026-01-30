@@ -135,8 +135,6 @@ export const Phase3Tracking = () => {
         </div>
       )}
 
-      <FilterBar />
-
       {/* Version Layer Filter */}
       <div className="bg-card rounded-xl border p-4 shadow-sm">
         <div className="flex items-center gap-4">
