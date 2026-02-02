@@ -63,7 +63,7 @@ build-prod:
   script:
     - /kaniko/executor
       --context "${CI_PROJECT_DIR}"
-      --dockerfile "${CI_PROJECT_DIR}/Dockerfile"
+      --dockerfile "${CI_PROJECT_DIR}/Dockerfile.production"
       --destination "${CI_REGISTRY_IMAGE}:${BRANCH_PROD}-${CI_COMMIT_SHORT_SHA}"
       --destination "${CI_REGISTRY_IMAGE}:${BRANCH_PROD}"
       --cache=true
@@ -72,7 +72,7 @@ build-prod:
   rules:
     - if: $CI_COMMIT_BRANCH == "production"
       exists:
-        - Dockerfile
+        - Dockerfile.production
   needs: []
   tags:
     - the-creator
@@ -93,7 +93,7 @@ build-prod2:
   script:
     - /kaniko/executor
       --context "${CI_PROJECT_DIR}"
-      --dockerfile "${CI_PROJECT_DIR}/Dockerfile"
+      --dockerfile "${CI_PROJECT_DIR}/Dockerfile.production"
       --destination "zcr.zingplay.com/ua-booster/the-creator:${CI_COMMIT_TAG:-${CI_COMMIT_SHORT_SHA}}"
       --destination "zcr.zingplay.com/ua-booster/the-creator:latest"
       --cache=true
@@ -102,7 +102,7 @@ build-prod2:
   rules:
     - if: $CI_COMMIT_BRANCH == "production"
       exists:
-        - Dockerfile
+        - Dockerfile.production
   needs: []
   tags:
     - the-creator
@@ -123,13 +123,13 @@ build-qc:
   script:
     - /kaniko/executor
       --context "${CI_PROJECT_DIR}"
-      --dockerfile "${CI_PROJECT_DIR}/Dockerfile"
+      --dockerfile "${CI_PROJECT_DIR}/Dockerfile.qc"
       --destination "${CI_REGISTRY_IMAGE}:${BRANCH_QC}-${CI_COMMIT_SHORT_SHA}"
       --destination "${CI_REGISTRY_IMAGE}:${BRANCH_QC}"
   rules:
     - if: $CI_COMMIT_BRANCH == "qc"
       exists:
-        - Dockerfile
+        - Dockerfile.qc
   needs: []
 
 # Deploy job for qc branch
