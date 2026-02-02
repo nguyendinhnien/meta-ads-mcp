@@ -39,6 +39,8 @@ import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { EditAdset } from "./edit-adset";
 import { createHash } from 'crypto';
 import { useApiAsset } from "@/lib/hooks/use-api-asset";
+import { FeaturesConst } from "@/constants/build-config";
+import { ObjectiveBadge } from "@/components/custom/objective-badge";
 
 export const AdsetCreatorSection = () => {
   return (
@@ -318,6 +320,7 @@ function MainComponent() {
           instagramUserId: camp.fbInstagramUserId,
         },
         zps_action: "no_change",
+        optimization_goal: camp.optimizationGoal || "APP_INSTALLS",
       }
     });
 
@@ -882,24 +885,28 @@ function MainComponent() {
     setDefaultAssetsSelected(dataConfig?.adGroupConfig?.groups[index]?.dataAssets ?? []);
 
   }
-  const handleEditGroupAd = (updatedGroupAd: any) => {
+  const handleEditGroupAd = (updatedGroupAd: any, applyAll: boolean = false) => {
     if (!dataConfig) return;
 
     const prevGroups = dataConfig.adGroupConfig?.groups ?? [];
+
+    const { name, ...otherProps } = updatedGroupAd;
+
+    const groups = prevGroups.map((group: any, idx: number) => {
+      if (idx === groupAdIndex) return { ...group, ...otherProps, name };
+      return applyAll ? { ...group, ...otherProps } : group;
+    });
 
     const newData = {
       ...dataConfig,
       adGroupConfig: {
         ...dataConfig.adGroupConfig,
-        groups: prevGroups.map((group: any, idx: number) =>
-          idx === groupAdIndex ? updatedGroupAd : group
-        ),
+        groups,
       },
     };
     newData.campaigns = generateCampaigns(restructureMode, newData) ?? [];
 
     setDataConfig(newData);
-
 
     // save to local storage
     setKeys((prev) => ({
@@ -1209,9 +1216,10 @@ function MainComponent() {
             ...(adset.bid_strategy && { bid_strategy: "LOWEST_COST_WITHOUT_CAP" }),
             ...(adset.targeting && { targeting: adset.targeting }),
             ...(adset.saved_audience && { saved_audience: adset.saved_audience }),
+            ...(adset.optimization_goal && { optimization_goal: adset.optimization_goal }),
 
             ads: adset.adGroups.filter((adGroup: any) => adGroup.status == "ACTIVE").flatMap((adGroup: any) =>
-              adGroup.assets.map((assetCode: string) => {
+              adGroup.assets?.map((assetCode: string) => {
                 const asset = adGroup?.dataAssets?.find((asset: any) => asset.assetCode == assetCode);
                 return {
                   zps_action: "create_ad",
@@ -1227,11 +1235,12 @@ function MainComponent() {
                 }
               }
               )
-            ),
+            ).filter((ad: any) => ad !== undefined),
           };
         }) ?? [],
 
         zps_action: "no_change",
+        optimization_goal: camp?.optimization_goal ?? "APP_INSTALLS",
       }
     });
     return campaigns;
@@ -1573,6 +1582,7 @@ function MainComponent() {
             status: "ACTIVE",
             adGroups: [],
             saved_audience: savedAudience,
+            optimization_goal: data?.adsetConfig?.optimizationGoal
             // ads: [],
           };
 
@@ -1674,8 +1684,6 @@ function MainComponent() {
 
   if (!inited) return;
   if (!workspace) return;
-
-  console.log(dataConfig);
 
   return (
     <>
@@ -1809,6 +1817,9 @@ function MainComponent() {
                                   {/* <span className="text-sm" dangerouslySetInnerHTML={{ __html: styleName(camp.name) }}></span> */}
                                   {/* <Badge variant="secondary">{camp.nameObj.country}</Badge> */}
                                   {/* <span className="text-sm font-medium">•</span> */}
+                                  {FeaturesConst.campaignAEO &&
+                                    <ObjectiveBadge value={camp.optimization_goal} />
+                                  }
                                   <div>
                                     {camp.storeAppInfo?.platform == "iOS" && <><AppleIcon size={18} /></>}
                                     {camp.storeAppInfo?.platform == "Android" && <><GoogleIcon size={16} /></>}

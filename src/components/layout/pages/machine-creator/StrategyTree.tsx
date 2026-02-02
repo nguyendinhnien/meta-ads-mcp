@@ -107,7 +107,6 @@ const ResultCard = memo<{
 
     setTimeout(() => {
       const fancyboxElements = document.querySelectorAll('[data-fancybox="gallery"]');
-      // console.log('🔍 Found', fancyboxElements.length, 'elements with data-fancybox="gallery"');
 
       Fancybox.bind('[data-fancybox="gallery"]', {
         Toolbar: {
@@ -160,7 +159,7 @@ const ResultCard = memo<{
               }} />
               <div className="absolute inset-[3px] bg-white dark:bg-slate-900 rounded-md flex flex-col items-center justify-center">
                 <Loader2Icon className="animate-spin mb-2" size={24} />
-                <span className="text-xs font-medium">Generate...</span>
+                {/* <span className="text-xs font-medium">Generate...</span> */}
               </div>
             </div>
           )}

@@ -29,6 +29,7 @@ import { useEffectOnce } from "@/lib/hooks/use-general";
 import { CampaignConfig, CountryConfig } from "@/lib/types";
 import { Switch } from "@/components/ui/switch";
 import { FeaturesConst } from "@/constants/build-config";
+import OptimizationGoal from "@/components/custom/optimization-goal";
 
 export const Adset = ({
   indx,
@@ -238,9 +239,10 @@ export const Adset = ({
         <div className="flex items-center gap-2">
           {adset.daily_budget > 0 && (
             <small className="text-gray-500">
-              Daily Budget: {formatCurrency(adset.daily_budget)}
+              {/* Daily Budget:  */}{formatCurrency(adset.daily_budget)}
             </small>
           )}
+          {/* <OptimizationGoal optimization_goal={adset.optimization_goal} /> */}
           {/* <Select defaultValue="brazil">
             <SelectTrigger className="w-[120px]">
               <SelectValue placeholder="Brazil" />
@@ -254,7 +256,7 @@ export const Adset = ({
           <Popover open={openSavedAudienceSelect} onOpenChange={setOpenSavedAudienceSelect}>
             <PopoverTrigger asChild>
               <Button variant="outline" role="combobox" className="col-span-1">
-                <div className="w-[200px] truncate">
+                <div className="w-50 truncate">
                   {savedAudienceSelected
                     ? `${savedAudienceSelected.name}`
                     : "Change saved audience"}
@@ -315,7 +317,7 @@ export const Adset = ({
                 <MoreHorizontalIcon />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-[150px]">
+            <DropdownMenuContent align="end" className="w-37.5">
               <DropdownMenuGroup>
                 <DropdownMenuItem onClick={() => setOpenDialogEdit(true)}>
                   <EditIcon />

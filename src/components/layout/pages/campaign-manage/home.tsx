@@ -30,13 +30,13 @@ function BoardComponent() {
     getFbSavedAudiences,
   } = useApiCampaign();
   const { keys } = useKeys();
-  const searchParams = useSearchParams();
+  const params = useSearchParams();
 
-  const [params, setParams] = useState(new URLSearchParams(searchParams));
-  // Sync state with URL on external changes (e.g., browser back button)
-  useEffect(() => {
-    setParams(new URLSearchParams(searchParams));
-  }, [searchParams]);
+  /*  const [params, setParams] = useState(new URLSearchParams(searchParams));
+   // Sync state with URL on external changes (e.g., browser back button)
+    useEffect(() => {
+      setParams(new URLSearchParams(searchParams));
+   }, [searchParams]); */
 
   const campaignCode = params.get("campaignCode") ?? "";
   const workspaceCode = params.get("workspaceCode") ?? "";
@@ -128,6 +128,24 @@ function BoardComponent() {
       setFbAdsets(fbAdsetsData);
 
       setGatherValue(60);
+
+      // Update optimization_goal in fbCampaign
+      const optimizationGoalLists = Array.isArray(fbAdsetsData)
+        ? fbAdsetsData.map((adset: Record<string, any>) => adset.optimization_goal)
+        : [];
+      // get unique values
+      const uniqueOptimizationGoals = Array.from(new Set(optimizationGoalLists));
+      if (uniqueOptimizationGoals.length === 1) {
+        setFbCampaign((prev) => ({
+          ...prev,
+          optimization_goal: uniqueOptimizationGoals[0],
+        }));
+      } else {
+        setFbCampaign((prev) => ({
+          ...prev,
+          optimization_goal: "",
+        }));
+      }
 
       // Get ads
       const fbAdsResponse = await getFbListAds({

@@ -21,6 +21,7 @@ import { CountrySelector } from "@/components/custom/country-selector";
 import { GameSelector } from "@/components/custom/game-selector";
 
 import { DateRange } from "react-day-picker";
+
 import { addDays, format } from "date-fns";
 
 import DatePickerWithRange from "@/components/custom/date-picker-with-range";
@@ -31,12 +32,12 @@ import { useRouter } from "next/navigation"; // For Client
 export const Header = () => {
   const { keys } = useKeys();
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  const params = useSearchParams();
+  /* const [params, setParams] = useState(new URLSearchParams(searchParams));
   // Sync state with URL on external changes (e.g., browser back button)
   useEffect(() => {
     setParams(new URLSearchParams(searchParams));
-  }, [searchParams]);
+  }, [searchParams]); */
 
   const { isLoading, doSyncCampaign } = useApiCampaign();
 

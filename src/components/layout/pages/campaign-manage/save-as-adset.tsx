@@ -101,13 +101,12 @@ export const DialogSaveAsAdset = ({
 
   const handleDuplicate = () => {
     handleCopy(selectedOption, numberOfCopies, savedCampaignsSelected);
-
     setOpenDialogSaveAs(false);
   };
   const handleSavedCampaignSelect = (currentValue: string) => {
     const savedCampaign = campaigns.find(
       (campaign: CampaignConfig) =>
-        campaign.campaignName + " - " + campaign.campaignCode === currentValue,
+        campaign.campaignName + " - " + campaign.campaignCode + " - " + campaign.campaignPlatformId === currentValue,
     );
 
     if (savedCampaign) {
@@ -201,7 +200,7 @@ export const DialogSaveAsAdset = ({
                     className="w-[500px] p-0"
                   >
                     <Command>
-                      <CommandInput placeholder="Search campaign..." />
+                      <CommandInput placeholder="Search campaign..." autoFocus={true} />
                       <CommandList>
                         <CommandEmpty>No campaign found.</CommandEmpty>
 
@@ -209,7 +208,7 @@ export const DialogSaveAsAdset = ({
                           {campaigns.map((campaign: CampaignConfig) => (
                             <CommandItem
                               key={campaign.campaignCode}
-                              value={campaign.campaignName + " - " + campaign.campaignCode}
+                              value={campaign.campaignName + " - " + campaign.campaignCode + " - " + campaign.campaignPlatformId}
                               onSelect={handleSavedCampaignSelect}
                             >
                               <div
@@ -226,7 +225,7 @@ export const DialogSaveAsAdset = ({
                                   (item) => item.campaignCode === campaign.campaignCode,
                                 ) && <CheckIcon className="h-3 w-3" />}
                               </div>{" "}
-                              {campaign.campaignName}
+                              {campaign.campaignName} #{campaign.campaignPlatformId}
                               {/* <CheckIcon
                                 className={cn(
                                   "ml-auto",

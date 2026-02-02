@@ -45,16 +45,16 @@ export const ListUsers = ({
 
   const { isLoading, isError, getUsers, updateUser } = useApiUser();
   const {
-      isLoading: workspaceLoading,
-      assignUserWorkspace,
-    } = useApiWorkspace();
+    isLoading: workspaceLoading,
+    assignUserWorkspace,
+  } = useApiWorkspace();
 
-  const searchParams = useSearchParams();
-  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  const params = useSearchParams();
+  /* const [params, setParams] = useState(new URLSearchParams(searchParams));
   // Sync state with URL on external changes (e.g., browser back button)
   useEffect(() => {
     setParams(new URLSearchParams(searchParams));
-  }, [searchParams]);
+  }, [searchParams]); */
 
   const page = parseInt(params.get("page") ?? "1");
   const search = params.get("search") ?? "";
@@ -183,7 +183,7 @@ export const ListUsers = ({
       return "Approver L2";
     } else if (userRole === "operator") {
       return "Operator";
-    } else  {
+    } else {
       return "Unknown";
     }
   }

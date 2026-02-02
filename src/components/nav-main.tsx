@@ -80,12 +80,12 @@ function getActiveTab(path: string) {
 }
 
 export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
-  const searchParams = useSearchParams();
-  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  const params = useSearchParams();
+  /* const [params, setParams] = useState(new URLSearchParams(searchParams));
   // Sync state with URL on external changes (e.g., browser back button)
   useEffect(() => {
     setParams(new URLSearchParams(searchParams));
-  }, [searchParams]);
+  }, [searchParams]); */
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
   const pathname = usePathname();
@@ -580,6 +580,17 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
                       className="flex flex-nowrap gap-2"
                     >
                       <span>Session</span>
+                    </Link>
+                  </SidebarMenuSubButton>
+                  <SidebarMenuSubButton
+                    asChild
+                    isActive={pathname.startsWith("/machine/automation")}
+                  >
+                    <Link
+                      href={`/machine/automation?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      className="flex flex-nowrap gap-2"
+                    >
+                      <span>Automation</span>
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>

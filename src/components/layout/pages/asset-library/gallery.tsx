@@ -75,12 +75,12 @@ export const GalleryAsset = ({
     unLinkTag,
   } = useApiTag();
 
-  const searchParams = useSearchParams();
-  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  const params = useSearchParams();
+  /* const [params, setParams] = useState(new URLSearchParams(searchParams));
   // Sync state with URL on external changes (e.g., browser back button)
   useEffect(() => {
     setParams(new URLSearchParams(searchParams));
-  }, [searchParams]);
+  }, [searchParams]); */
 
   const page = parseInt(params.get("page") ?? "1");
   const workspaceCode = params.get("workspaceCode") ?? "";
@@ -91,7 +91,7 @@ export const GalleryAsset = ({
   const to = params.get("to") ?? "";
   const rand = params.get("rand") ?? "";
   const includeStatus = isBrowser ? "done,new" : "";
-  const view = searchParams.get("view") ?? "personal";
+  const view = params.get("view") ?? "personal";
   // const assetCodes = (params.get("assetCodes") ?? "").split(",").filter(code => code !== "");
 
   const userInfo = keys.userInfo;
@@ -520,6 +520,7 @@ export const GalleryAsset = ({
                     assetsSelected={assetsSelected}
                     handleSelectAd={handleSelectAd}
                     assetCodes={assetCodes}
+                    isBrowser={isBrowser}
 
                   />
                 ))}

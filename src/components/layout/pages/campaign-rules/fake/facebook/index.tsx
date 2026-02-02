@@ -41,12 +41,12 @@ type TargetType = 'campaign' | 'adset' | 'ad';
 type TargetHierarchical = FakeCampaign | FakeAdset | FakeAd;
 
 export default function FakeFacebookSection() {
-  const searchParams = useSearchParams();
-  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  const params = useSearchParams();
+  /* const [params, setParams] = useState(new URLSearchParams(searchParams));
   // Sync state with URL on external changes (e.g., browser back button)
   useEffect(() => {
     setParams(new URLSearchParams(searchParams));
-  }, [searchParams]);
+  }, [searchParams]); */
   const workspaceId = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
 

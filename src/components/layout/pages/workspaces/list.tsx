@@ -63,12 +63,12 @@ export const ListWorkspaces = ({
     assignUserWorkspace,
   } = useApiWorkspace();
 
-  const searchParams = useSearchParams();
-  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  const params = useSearchParams();
+  /* const [params, setParams] = useState(new URLSearchParams(searchParams));
   // Sync state with URL on external changes (e.g., browser back button)
   useEffect(() => {
     setParams(new URLSearchParams(searchParams));
-  }, [searchParams]);
+  }, [searchParams]); */
 
   const page = parseInt(params.get("page") ?? "1");
   const search = params.get("search") ?? "";

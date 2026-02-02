@@ -34,6 +34,8 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { SkeletonOverviewLoading } from "./SkeletonOverviewLoading";
 import { toast } from "sonner";
+import { FeaturesConst } from "@/constants/build-config";
+import { ObjectiveBadge } from "@/components/custom/objective-badge";
 interface SelectCampaignModalProps {
   isOpen: boolean;
   onSelect: (campaignIds: string[]) => void;
@@ -157,12 +159,12 @@ export default function SelectCampaignModal({
     };
   }
 
-  const searchParams = useSearchParams();
-  const [params, setParams] = useState(new URLSearchParams(searchParams));
+  const params = useSearchParams();
+  /* const [params, setParams] = useState(new URLSearchParams(searchParams));
   // Sync state with URL on external changes (e.g., browser back button)
   useEffect(() => {
     setParams(new URLSearchParams(searchParams));
-  }, [searchParams]);
+  }, [searchParams]); */
 
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
@@ -443,6 +445,7 @@ export default function SelectCampaignModal({
                           </div>
                         </TableHead>
                         <TableHead>Game</TableHead>
+                        {FeaturesConst.campaignAEO && (<TableHead></TableHead>)}
                         <TableHead>Campaign ({campaigns.length})</TableHead>
                         <TableHead>Platform</TableHead>
                         <TableHead>Country</TableHead>
@@ -497,7 +500,11 @@ export default function SelectCampaignModal({
                                 onCheckedChange={() => handleToggleSelection(campaign)}
                               />
                             </TableCell>
-                            <TableCell>{getGameNameByCode(games, campaign.campaignNameObj.appCode)}</TableCell>
+                            <TableCell>
+                              {getGameNameByCode(games, campaign.campaignNameObj.appCode)}</TableCell>
+                            {FeaturesConst.campaignAEO && (<TableCell className="mt-4">
+                              <ObjectiveBadge value={campaign.optimizationGoal} />
+                            </TableCell>)}
                             <TableCell>
                               <NameIdCell name={campaign.campaignName} id={campaign.campaignPlatformId} />
                             </TableCell>

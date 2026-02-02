@@ -23,6 +23,7 @@ interface GameSelectorProps extends PopoverProps {
   handleChangeGameName?: (gameName: string) => void;
   defaultGameId: string;
   isActive?: boolean;
+  allGamesTxt?: string;
 }
 
 export function GameSelector({
@@ -31,6 +32,7 @@ export function GameSelector({
   handleChangeGameName,
   defaultGameId,
   isActive = false,
+  allGamesTxt = "All games",
   ...props
 }: GameSelectorProps) {
   const [open, setOpen] = React.useState(false);
@@ -73,22 +75,22 @@ export function GameSelector({
           role="combobox"
           aria-label="Load a account..."
           aria-expanded={open}
-          className={cn("flex-1 justify-between md:max-w-[100px] lg:max-w-[300px]", isActive ? "bg-white dark:bg-slate-800" : "")}
+          className={cn("flex-1 justify-between md:max-w-25 lg:max-w-75", isActive ? "bg-white dark:bg-slate-800" : "")}
         >
-          <span className="w-[80px] truncate text-left">
-            {selectedGame ? `${selectedGame.appNameID} - ${selectedGame.appName}` : "All games"}
+          <span className="max-w-[80%] truncate text-left">
+            {selectedGame ? `${selectedGame.appNameID} - ${selectedGame.appName}` : allGamesTxt}
           </span>
           <ChevronsUpDownIcon className="opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[200px] p-0">
+      <PopoverContent className="w-50 p-0">
         <Command>
           <CommandInput placeholder="Search games..." />
           <CommandList>
             <CommandEmpty>No games found.</CommandEmpty>
             <CommandGroup heading="Games">
               <CommandItem onSelect={handleClear}>
-                All games
+                {allGamesTxt}
                 <CheckIcon className={cn("ml-auto", !selectedGame ? "opacity-100" : "opacity-0")} />
               </CommandItem>
               {games.map((game) => (

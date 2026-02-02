@@ -1,4 +1,3 @@
-// use-open-ai.ts
 import { formatUser } from "@/lib/utils";
 import { useState } from "react";
 

@@ -7,14 +7,16 @@ import { useSearchParams } from "next/navigation";
 import { Header } from "./header";
 import { PromptForm } from './prompt-form';
 import { CreativeForm } from './creative-form';
+import { BrainstormForm } from './brainstorm-form';
 import { GenerateBar } from './generate-bar';
 import { EyeIcon, PlusIcon, Loader2Icon, CheckCircle2Icon, DatabaseIcon, Trash2Icon, ImageIcon, SaveIcon, UploadIcon, SendIcon, FilePlus2Icon, CopyIcon, Maximize2Icon, DownloadIcon } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Badge } from "@/components/ui/badge"
-import { cn, generateBaseApiUrl, debounce } from "@/lib/utils"
+import { cn, generateBaseApiUrl, debounce, validateBlobUrl, imageUrlToBase64 } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import StrategyTree from './StrategyTree';
-import { UploadedElement, GalleryImage, ProjectOptions, CreativeNode, GameInfo, ProjectSaveData } from "./types";
+import BrainstormTree from './BrainstormTree';
+import { UploadedElement, GalleryImage, ProjectOptions, CreativeNode, BrainstormNode, GameInfo, ProjectSaveData } from "./types";
 import { PreviewModal } from "./preview-modal";
 import { useApiSession } from "@/lib/hooks/use-api-session";
 import { useApiUpload } from "@/lib/hooks/use-api-upload";
@@ -46,6 +48,8 @@ import { Input } from "@/components/ui/input";
 import { GameSelector } from "@/components/custom/game-selector";
 import { AILoadingMessages } from "./ai-loading-messages";
 import { AILoadingMessagesGenerate } from "./ai-loading-messages-gallery";
+import { useApiGame } from "@/lib/hooks/use-api-game";
+import { GameConfig } from "@/lib/types";
 
 export const MachineCreatorSection = () => {
   return (
@@ -66,10 +70,13 @@ function MainComponent() {
   const [openAssetBrowser, setOpenAssetBrowser] = useState(false);
   const [assetCodes, setAssetCodes] = useState([] as string[]);
 
-  const { isLoadingIdeaTree, isLoadingGenerate, doAIMachineGenerate, doAIMachineGenerateIdeaTree } = useApiAI();
+  const { isLoadingBrainstorm, isLoadingIdeaTree, isLoadingGenerate, doAIMachineGenerate, doAIMachineGenerateIdeaTree, doAIMachineGenerateBrainstorm } = useApiAI();
 
   const { isLoading, isError, createSession, updateSession, deleteSessionGallery, viewSession, copySession } = useApiSession();
   const { isError: isErrorUpload, isLoading: isLoadingUpload, doUploadFile } = useApiUpload();
+  const { isLoading: isLoadingGame, isError: isErrorGame, viewGame } = useApiGame();
+
+  // viewGameInfo
 
   // Upload state - Reference style images
   const [uploadedElements, setUploadedElements] = useState<UploadedElement[]>([]);
@@ -90,10 +97,15 @@ function MainComponent() {
     introduction: '',
     interest: '',
     location: '',
+    gameId: ''
   });
+  const [gameDetail, setGameDetail] = useState<GameConfig>();
   const [creativeTree, setCreativeTree] = useState<CreativeNode[]>([]);
   const [isProcessingQueue, setIsProcessingQueue] = useState(false);
+  const [showGameImages, setShowGameImages] = useState(false);
   const [creativeTrees, setCreativeTrees] = useState<CreativeNode[][]>([]);
+  const [brainstorms, setBrainstorms] = useState<BrainstormNode[][]>([]);
+  const [brainstorm, setBrainstorm] = useState<BrainstormNode[]>([]);
 
   // Refs to track latest creative tree state for async operations
   // const creativeTreeRef = useRef<CreativeNode[]>([]);
@@ -326,10 +338,26 @@ function MainComponent() {
   }, [games, workspace?.manageGames, userManageGames]);
 
   const handleChangeGame = (gameId: string) => {
-    // change state address bar
-    const url = new URL(window.location.href);
-    url.searchParams.set("gameId", gameId);
-    window.history.pushState({}, "", url.toString());
+    setGameInfo(prev => ({
+      ...prev,
+      gameId: gameId,
+    }));
+    setShowGameImages(false);
+
+    fetchGameInfo(gameId);
+
+  };
+  const fetchGameInfo = async (gameId: string) => {
+    if (!gameId) {
+      setGameDetail(undefined);
+      return;
+    }
+    const responseData = await viewGame({
+      gameId
+    });
+    if (!responseData.game) return;
+    setGameDetail(responseData.game);
+
   };
 
   useEffect(() => {
@@ -353,6 +381,7 @@ function MainComponent() {
         introduction: session.creativeIntroduction,
         interest: session.creativeInterest,
         location: session.creativeLocation,
+        gameId: session.gameId,
       });
       setSessionTitle(session.sessionTitle);
       setUserTextInput(session.latestTaskPrompt);
@@ -364,9 +393,15 @@ function MainComponent() {
       if (session.creativeTrees && session.creativeTrees.length > 0) {
         setCreativeTree(session.creativeTrees[0] || [])
       }
+      setBrainstorms(session.brainstorms || []);
+      if (session.brainstorms && session.brainstorms.length > 0) {
+        setBrainstorm(session.brainstorms[0] || [])
+      }
       setPromptGallery(session.promptGallery);
 
       setHasUnsavedChanges(false);
+
+      fetchGameInfo(session.gameId);
 
       // toast.success('Project loaded successfully!');
     };
@@ -758,13 +793,14 @@ function MainComponent() {
 
 
   // Save/Load handlers
-  const handleSaveProject = async (galleryOverride?: GalleryImage[], creativeTreesOverride?: CreativeNode[][]) => {
+  const handleSaveProject = async (galleryOverride?: GalleryImage[], creativeTreesOverride?: CreativeNode[][], brainstormOverride?: BrainstormNode[][]) => {
     if (isSaving || savingRef.current || isLoading || !sessionTitle) return false;
 
     // Use provided gallery or fall back to current state
     const galleryToSave = galleryOverride ?? promptGallery;
     // Use provided creativeTrees or fall back to ref (latest state) then current state
     const creativeTreesToSave = creativeTreesOverride ?? creativeTrees;
+    const brainstormToSave = brainstormOverride ?? brainstorms;
 
     try {
       setIsSaving(true);
@@ -793,6 +829,7 @@ function MainComponent() {
           options,
           typeStyles,
           creativeTrees: creativeTreesToSave,
+          brainstorms: brainstormToSave,
           version: '1.0',
           savedAt: new Date().toISOString()
         };
@@ -826,13 +863,15 @@ function MainComponent() {
         creativeIntroduction: gameInfo.introduction,
         creativeInterest: gameInfo.interest,
         creativeLocation: gameInfo.location,
+        gameId: gameInfo.gameId,
         promptInstruction,
         latestTaskPrompt: userTextInput,
         promptTags: selectedTags,
         refImages: validElements.filter(el => el.fileCode).map(el => el.fileCode),
         refIdentityImages: validIdentityElements.filter(el => el.fileCode).map(el => el.fileCode),
         promptGallery: galleryToSave,
-        creativeTrees: creativeTreesToSave
+        creativeTrees: creativeTreesToSave,
+        brainstorms: brainstormToSave,
       };
 
       let response;
@@ -947,6 +986,10 @@ function MainComponent() {
     setCreativeTrees(prevTrees =>
       prevTrees.map(tree => clearSelectionRecursive(tree))
     );
+    setBrainstorm(prev => clearSelectionRecursive(prev));
+    setBrainstorms(prevTrees =>
+      prevTrees.map(tree => clearSelectionRecursive(tree))
+    );
 
     setIsSelectionMode(false);
   };
@@ -1013,8 +1056,8 @@ function MainComponent() {
 
   // Get selected images
   const selectedImages = promptGallery.filter(img => img.selected);
-  const selectedImagesCreative: GalleryImage[] = creativeTrees.flatMap(tree => {
-    const findSelectedNodes = (nodes: CreativeNode[]): GalleryImage[] => {
+  const selectedImagesGallery: GalleryImage[] = [...creativeTrees, ...brainstorms].flatMap(tree => {
+    const findSelectedNodes = (nodes: CreativeNode[] | BrainstormNode[]): GalleryImage[] => {
       const selected: GalleryImage[] = [];
       nodes.forEach(node => {
         if (node.selected && node.generatedImage) {
@@ -1037,8 +1080,8 @@ function MainComponent() {
     return findSelectedNodes(tree);
   });
 
-  const totalSelectedImages = selectedImages.length + selectedImagesCreative.length;
-  const allSelectedImages = [...selectedImages, ...selectedImagesCreative];
+  const totalSelectedImages = selectedImages.length + selectedImagesGallery.length;
+  const allSelectedImages = [...selectedImages, ...selectedImagesGallery];
 
   const handleTemplateSelectedImages = () => {
 
@@ -1172,6 +1215,7 @@ function MainComponent() {
           customPrompt: userTextInput,
           options,
           ratio: aspectRatios[0] || '1:1',
+          gameId: gameInfo.gameId,
         })
       });
 
@@ -1251,8 +1295,8 @@ function MainComponent() {
   useEffect(() => {
     if (!sessionCode) return;
 
-    handleSaveProject(promptGallery, creativeTrees);
-  }, [promptGallery, creativeTrees, uploadedElements, uploadedIdentityElements]);
+    handleSaveProject(promptGallery, creativeTrees, brainstorms);
+  }, [promptGallery, creativeTrees, brainstorms, uploadedElements, uploadedIdentityElements]);
   // Generate handlers
   const handleGenerateCreative = async () => {
 
@@ -1344,18 +1388,94 @@ function MainComponent() {
       toast.error('Failed to process generate');
     }
   };
+  const handleGenerateBrainstorm = async () => {
+
+    // validate
+    if (gameInfo.introduction.trim().length === 0) {
+      toast.error('Please enter an introduction for generation');
+      return;
+    }
+    try {
+
+      const images = uploadedElements.map(img => img.fileCode).filter((fileCode): fileCode is string => (fileCode !== undefined && fileCode !== ""));
+
+      const creativeIntroductionWithOptions = gameInfo.introduction.trim();
+
+      console.log('User text input:', userTextInput);
+      console.log('Instruction:', creativeIntroductionWithOptions);
+
+      // Remove all images have isLoading = true before adding new placeholders
+      // setPromptGallery((prev) => prev.filter(item => !item.isLoading));
+      // setCreativeGallery((prev) => prev.filter(item => !item.isLoading));
+
+      // Call API to create prompts based on creative inputs
+      const responseData = await doAIMachineGenerateBrainstorm({
+        workspaceCode,
+        adAccountId,
+        treeDepth: 2,
+        interest: gameInfo.interest,
+        location: gameInfo.location.trim(),
+        introduction: creativeIntroductionWithOptions,
+        customPrompt: userTextInput.trim(),
+        images,
+        options,
+      });
+      if (responseData?.error) {
+        return;
+      }
+
+      const tree = responseData.idea_tree as BrainstormNode[];
+
+      const logRecursive = (nodes: BrainstormNode[]) => {
+        nodes.forEach(node => {
+          if (node.type === 'leaf' && node.visualPrompt) {
+            console.groupCollapsed(`%cLeaf: ${node.title}`, "color: #fbbf24");
+            console.log(`%cPrompt:`, "font-weight: bold;", node.visualPrompt);
+            console.log(`%cHeadline:`, "font-weight: bold;", node.recommendedText);
+            console.groupEnd();
+          }
+          if (node.children) {
+            logRecursive(node.children);
+          }
+        });
+      };
+      logRecursive(tree);
+
+      // 1. Generate Strategy Tree (Root nodes)
+      const rootNodes = tree;
+      // 2. Set initial status to 'waiting' for all leaves
+      const initializedNodes = initializeTreeStatus(rootNodes);
+
+      setBrainstorm(initializedNodes);
+
+      // 3. Add the new tree to creativeTrees array (as an array of trees)
+      setBrainstorms(prev => [initializedNodes, ...prev]);
+
+    } catch (error) {
+      console.error('Error processing generate:', error);
+      toast.error('Failed to process generate');
+    }
+  };
 
   // Queue Processor: Watch for changes in tree or processing state
   // STRICT SERIAL PROCESSING to avoid 429 Resource Exhausted
   useEffect(() => {
     const processQueue = async () => {
-      console.log('🚦 Checking creative tree queue...', isProcessingQueue);
+      console.log('🚦 Checking queue...', isProcessingQueue);
       if (isProcessingQueue) return;
 
-      // Find 10 waiting node
-      const batch = findWaitingNodes(creativeTree, 10);
+      const tree = creatorMode === 'brainstorm' ? brainstorm : creativeTree;
+      if (tree.length === 0) return;
 
+      // Find 10 waiting node
+      const batch = findWaitingNodes(tree, 10);
       if (batch.length === 0) return; // Nothing to do
+
+      // Debug
+      /* if (1 == 1) {
+        console.log(`🚀 Processing batch of ${batch.length} nodes:`, batch.map(n => n.id));
+        return;
+      } */
 
       setIsProcessingQueue(true);
 
@@ -1477,7 +1597,7 @@ function MainComponent() {
     processQueue();
     // We do NOT put a cleanup function that toggles isMounted here,
     // because we want the async closure to persist across re-renders if it's holding the queue lock.
-  }, [creativeTree, promptGallery, isProcessingQueue, gameInfo]);
+  }, [creativeTree, brainstorm, promptGallery, isProcessingQueue, gameInfo]);
 
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -1490,10 +1610,10 @@ function MainComponent() {
   };
 
   // Helper to find waiting nodes (Up to limit)
-  const findWaitingNodes = (nodes: CreativeNode[], limit: number): CreativeNode[] => {
-    const found: CreativeNode[] = [];
+  const findWaitingNodes = (nodes: CreativeNode[] | BrainstormNode[], limit: number): CreativeNode[] | BrainstormNode[] => {
+    const found: CreativeNode[] | BrainstormNode[] = [];
 
-    const traverse = (currentNodes: CreativeNode[]) => {
+    const traverse = (currentNodes: CreativeNode[] | BrainstormNode[]) => {
       for (const node of currentNodes) {
         if (found.length >= limit) return;
 
@@ -1511,7 +1631,7 @@ function MainComponent() {
     return found;
   };
   // Helper to initialize tree with 'waiting' status and retryCount
-  const initializeTreeStatus = (nodes: CreativeNode[]): CreativeNode[] => {
+  const initializeTreeStatus = (nodes: CreativeNode[] | BrainstormNode[]): CreativeNode[] | BrainstormNode[] => {
     return nodes.map(node => {
       if (node.type === 'leaf') {
         return { ...node, status: 'waiting', retryCount: 0, selected: false };
@@ -1522,7 +1642,7 @@ function MainComponent() {
       return node;
     });
   };
-  const updateNodeStatus = (id: string, status: CreativeNode['status']) => {
+  const updateNodeStatus = (id: string, status: CreativeNode['status'] | BrainstormNode['status']) => {
     setCreativeTree(prev => updateTreeRecursive(prev, id, (n) => ({ ...n, status })));
     // update the creativeTrees array as well
     setCreativeTrees(prevTrees =>
@@ -1530,8 +1650,16 @@ function MainComponent() {
         updateTreeRecursive(tree, id, (n) => ({ ...n, status }))
       )
     );
+
+    setBrainstorm(prev => updateTreeRecursive(prev, id, (n) => ({ ...n, status })));
+    // update the Brainstorms array as well
+    setBrainstorms(prevTrees =>
+      prevTrees.map(tree =>
+        updateTreeRecursive(tree, id, (n) => ({ ...n, status }))
+      )
+    );
   };
-  const updateNodeData = useCallback((id: string, data: Partial<CreativeNode>) => {
+  const updateNodeData = useCallback((id: string, data: Partial<CreativeNode> | Partial<BrainstormNode>) => {
 
     setCreativeTree(prev => updateTreeRecursive(prev, id, (n) => ({ ...n, ...data })));
     // update the creativeTrees array as well
@@ -1540,9 +1668,17 @@ function MainComponent() {
         updateTreeRecursive(tree, id, (n) => ({ ...n, ...data }))
       )
     );
+
+    setBrainstorm(prev => updateTreeRecursive(prev, id, (n) => ({ ...n, ...data })));
+    // update the brainstorms array as well
+    setBrainstorms(prevTrees =>
+      prevTrees.map(tree =>
+        updateTreeRecursive(tree, id, (n) => ({ ...n, ...data }))
+      )
+    );
   }, []);
   // Helper to update a node deep in the tree
-  const updateTreeRecursive = (nodes: CreativeNode[], id: string, updater: (n: CreativeNode) => CreativeNode): CreativeNode[] => {
+  const updateTreeRecursive = (nodes: CreativeNode[] | BrainstormNode[], id: string, updater: (n: CreativeNode | BrainstormNode) => CreativeNode | BrainstormNode): CreativeNode[] | BrainstormNode[] => {
     return nodes.map(node => {
       //  && node.status !== 'success'
       if (node.id === id) {
@@ -1711,6 +1847,7 @@ function MainComponent() {
             introduction: (saveData as any).creativeIntroduction || '',
             interest: (saveData as any).creativeInterest || '',
             location: (saveData as any).creativeLocation || '',
+            gameId: (saveData as any).gameId || '',
           });
           setSessionTitle(saveData.sessionTitle || '');
           setUserTextInput(saveData.userTextInput || '');
@@ -1765,6 +1902,7 @@ function MainComponent() {
           introduction: '',
           interest: '',
           location: '',
+          gameId: '',
         });
         setUserTextInput('');
         setOptions({ referenceExtractCanvasLayout: false });
@@ -1792,7 +1930,7 @@ function MainComponent() {
 
 
   const handleChangeCreatorMode = (v: string) => {
-    setCreatorMode(v as 'prompt' | 'creative');
+    setCreatorMode(v as 'prompt' | 'creative' | 'brainstorm');
     clearAllSelections();
   };
 
@@ -1925,7 +2063,7 @@ function MainComponent() {
           })
         );
 
-        const autoSaveData: ProjectSaveData = {
+        /* const autoSaveData: ProjectSaveData = {
           uploadedElements: uploadedElementsForAutoSave,
           uploadedIdentityElements: uploadedIdentityElementsForAutoSave,
           promptGallery,
@@ -1939,11 +2077,12 @@ function MainComponent() {
           options,
           typeStyles,
           creativeTrees,
+          brainstorms,
           version: '1.0',
           savedAt: new Date().toISOString()
         };
 
-        // localStorage.setItem('project-autosave', JSON.stringify(autoSaveData));
+        localStorage.setItem('project-autosave', JSON.stringify(autoSaveData)); */
         setLastAutoSave(new Date());
       } catch (error) {
         console.error('Auto-save failed:', error);
@@ -2003,6 +2142,7 @@ function MainComponent() {
               introduction: (saveData as any).creativeIntroduction || '',
               interest: (saveData as any).creativeInterest || '',
               location: (saveData as any).creativeLocation || '',
+              gameId: (saveData as any).gameId || '',
             });
             setSessionTitle(saveData.sessionTitle || '');
             setUserTextInput(saveData.userTextInput || '');
@@ -2010,6 +2150,7 @@ function MainComponent() {
             setAspectRatios(saveData.aspectRatios || ['1:1']);
             setOptions(saveData.options || { referenceExtractCanvasLayout: false });
             setCreativeTrees(saveData.creativeTrees || []);
+            setBrainstorms(saveData.brainstorms || []);
             setIsProcessingQueue(false);
             // setTypeStyles(saveData.typeStyles || 'random'); // Load typeStyles with default fallback
             setLastAutoSave(autoSaveDate);
@@ -2023,8 +2164,6 @@ function MainComponent() {
   }, [inited]);
 
   if (!inited) return null;
-
-  console.log('Rendered CreatorPage');
 
   return (
     <>
@@ -2120,8 +2259,7 @@ function MainComponent() {
 
               <div className="">
                 <Label htmlFor="session-title">Title <span className="text-destructive">*</span></Label>
-                <div>
-                  {/* <GameSelector games={filteredGames} handleChangeGame={handleChangeGame} defaultGameId={gameId} /> */}
+                <div className="flex flex-col gap-2">
                   <Input
                     name="sessionTitle"
                     value={sessionTitle}
@@ -2130,6 +2268,8 @@ function MainComponent() {
                     placeholder="Title of your creation"
                     required
                   />
+                  <GameSelector allGamesTxt={"No game selected"} games={filteredGames} handleChangeGame={handleChangeGame} defaultGameId={gameInfo.gameId} />
+
                 </div>
               </div>
 
@@ -2138,7 +2278,8 @@ function MainComponent() {
                 onDragLeave={uploadedElements.length < 4 ? handleDragLeave : undefined}
                 onDrop={uploadedElements.length < 4 ? handleDrop : undefined}
               >
-                <Label htmlFor="session-title" className="col-span-5">Reference style image</Label>
+                <Label htmlFor="session-title" className="col-span-5">Reference style images</Label>
+                {/* {gameDetail && gameDetail?.files.length > 0 ? <div className="text-sm mb-1">(included {gameDetail.files.length} game images)</div> : ""} */}
                 <div className="grid grid-cols-5 gap-4 w-full">
                   {/* Upload Button */}
                   {uploadedElements.length < 4 && (
@@ -2171,6 +2312,37 @@ function MainComponent() {
 
                     </>
                   )}
+
+                  {gameDetail && gameDetail?.files.length > 0 && !showGameImages && <div className={cn("col-span-2")}>
+                    <label
+                      className={cn(
+                        "flex flex-col items-center justify-center w-full h-full border-1 border-dashed rounded-lg cursor-pointer transition-all duration-200 ease-in-out",
+                        "border-primary/50 hover:bg-primary/5 hover:border-primary bg-muted/30"
+                      )}
+                    >
+                      <div className="flex flex-col items-center justify-center" onClick={() => setShowGameImages(prev => !prev)}>
+                        <span className="text-xs text-muted-foreground">
+                          {gameDetail?.files.length} game<br />images
+                        </span>
+                      </div>
+                    </label>
+                  </div>}
+                  {gameDetail && gameDetail?.files.length > 0 && showGameImages && gameDetail?.files.map((file) => (
+                    <div key={file.fileCode} className="group relative aspect-square bg-background rounded-lg border overflow-hidden shadow-sm hover:shadow-md transition-all">
+                      <img
+                        src={file.thumbPathFull}
+                        // src={element.path ? generateBaseApiUrl() + "/v1/file?path=" + element.path : element.url}
+                        alt={file.fileCode}
+                        className="w-full h-full object-cover cursor-pointer"
+                        {
+                        ...{
+                          'data-fancybox': 'gallery',
+                          'data-src': file.filePathFull,
+                          'data-caption': 'Image preview'
+                        }}
+                      />
+                    </div>
+                  ))}
 
                   {/* Uploaded Elements */}
                   {!isDragging && uploadedElements.map((element) => (
@@ -2273,7 +2445,8 @@ function MainComponent() {
               <Tabs value={creatorMode} onValueChange={handleChangeCreatorMode} className="w-full mt-2">
                 <TabsList>
                   <TabsTrigger value="prompt">Prompt</TabsTrigger>
-                  <TabsTrigger value="creative">Creative</TabsTrigger>
+                  <TabsTrigger value="creative">Creative Tree</TabsTrigger>
+                  <TabsTrigger value="brainstorm">Brainstorm</TabsTrigger>
                 </TabsList>
                 <TabsContent value="prompt">
                   <PromptForm
@@ -2284,12 +2457,21 @@ function MainComponent() {
                     handleTagToggle={handleTagToggle}
                     handleClearAllTags={handleClearAllTags}
                     setHasUnsavedChanges={setHasUnsavedChanges}
+                    gameDetail={gameDetail}
                   />
                 </TabsContent>
                 <TabsContent value="creative">
                   <CreativeForm
                     gameInfo={gameInfo}
                     handleChange={handleChange}
+                    gameDetail={gameDetail}
+                  />
+                </TabsContent>
+                <TabsContent value="brainstorm">
+                  <BrainstormForm
+                    gameInfo={gameInfo}
+                    handleChange={handleChange}
+                    gameDetail={gameDetail}
                   />
                 </TabsContent>
               </Tabs>
@@ -2368,6 +2550,11 @@ function MainComponent() {
             </div>
 
             <div className="p-4 h-[400px] grow overflow-auto ">
+              {creatorMode == 'brainstorm' && isLoadingBrainstorm && (
+                <div className="flex items-center justify-center py-10 text-muted-foreground text-center animate-in fade-in zoom-in duration-300">
+                  <AILoadingMessages />
+                </div>
+              )}
               {creatorMode == 'creative' && isLoadingIdeaTree && (
                 <div className="flex items-center justify-center py-10 text-muted-foreground text-center animate-in fade-in zoom-in duration-300">
                   <AILoadingMessages />
@@ -2398,9 +2585,31 @@ function MainComponent() {
                   ))}
                 </div>
               )}
+              {creatorMode == 'brainstorm' && brainstorms.length > 0 && (
+                <div className="space-y-8">
+                  {brainstorms.map((tree, index) => (
+                    <div key={index} className="border rounded-lg p-4 bg-white/5">
+                      <BrainstormTree
+                        roots={tree}
+                        onNodeUpdate={updateNodeData}
+                        isSelectionMode={isSelectionMode}
+                      // overlayFrame={selectedFrame}
+                      // frameLibrary={frameLibrary}
+                      // onAddToLibrary={handleAddToLibrary}
+                      // onSelectFrame={setSelectedFrame}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
               {creatorMode == 'creative' && creativeTrees.length === 0 && !isLoadingIdeaTree && (
                 <div className="flex items-center justify-center h-full text-muted-foreground text-center">
                   <p>No creative trees generated yet<br />Click &quot;Generate Ideas&quot; to start</p>
+                </div>
+              )}
+              {creatorMode == 'brainstorm' && brainstorms.length === 0 && !isLoadingBrainstorm && (
+                <div className="flex items-center justify-center h-full text-muted-foreground text-center">
+                  <p>No brainstorms generated yet<br />Click &quot;Brainstorm&quot; to start</p>
                 </div>
               )}
 
@@ -2526,10 +2735,11 @@ function MainComponent() {
           imageCount={imageCount}
           setImageCount={setImageCount}
           creatorMode={creatorMode}
-          isLoading={isLoadingIdeaTree}
+          isLoading={isLoadingIdeaTree || isLoadingBrainstorm}
           isDisabled={promptInstruction.trim().length === 0 && gameInfo.introduction.trim().length === 0}
           onGeneratePrompt={handleGeneratePrompt}
           onGenerateCreative={handleGenerateCreative}
+          onGenerateBrainstorm={handleGenerateBrainstorm}
         />
       </div>
 
@@ -2567,6 +2777,7 @@ function MainComponent() {
         workspaceCode={workspaceCode}
         adAccountId={adAccountId}
         creativeTrees={creativeTrees}
+        brainstorms={brainstorms}
         onNodeUpdate={updateNodeData}
         handleShowBrowserMedia={handleShowBrowserMedia}
       />
@@ -2583,146 +2794,5 @@ function MainComponent() {
 
 
 
-// Utility function to validate if a blob URL is still accessible
-const validateBlobUrl = async (url: string): Promise<boolean> => {
-  try {
-    // For blob URLs, we can't use HEAD method - use GET with a small range or just try to fetch
-    const response = await fetch(url);
-    return response.ok;
-  } catch (error) {
-    return false;
-  }
-};
 
-// Utility function to convert image URL to base64
-const imageUrlToBase64 = (url: string): Promise<string> => {
-  return new Promise((resolve, reject) => {
-    if (!url || url.trim().length === 0) {
-      reject(new Error('Empty or invalid URL provided'));
-      return;
-    }
-
-    // For blob URLs, we can directly convert them
-    if (url.startsWith('https:')) {
-      resolve("");
-    } else if (url.startsWith('blob:')) {
-      // console.log(`Converting blob URL: ${url}`);
-      fetch(url)
-        .then(response => {
-          console.log(`Fetch response status: ${response.status}`);
-          if (!response.ok) {
-            throw new Error(`Failed to fetch blob: ${response.status} ${response.statusText}`);
-          }
-          return response.blob();
-        })
-        .then(blob => {
-          // console.log(`Blob received: type=${blob.type}, size=${blob.size}`);
-          if (!blob.type.startsWith('image/')) {
-            throw new Error(`Invalid image type: ${blob.type}`);
-          }
-
-          const reader = new FileReader();
-          reader.onloadend = () => {
-            const result = reader.result as string;
-            // console.log(`FileReader result: ${result ? result.substring(0, 50) + '...' : 'null'}`);
-            if (result && result.startsWith('data:image/')) {
-              resolve(result);
-            } else {
-              reject(new Error('Failed to convert blob to base64'));
-            }
-          };
-          reader.onerror = (error) => {
-            console.error('FileReader error:', error);
-            reject(new Error('FileReader error'));
-          };
-          reader.readAsDataURL(blob);
-        })
-        .catch(error => {
-          console.error('Blob conversion error:', error);
-          reject(error);
-        });
-    } else {
-      // For external URLs, create a canvas to convert to base64
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-
-      const timeout = setTimeout(() => {
-        reject(new Error('Image load timeout'));
-      }, 10000); // 10 second timeout
-
-      img.onload = () => {
-        clearTimeout(timeout);
-        try {
-          const canvas = document.createElement('canvas');
-          const ctx = canvas.getContext('2d');
-          if (!ctx) {
-            reject(new Error('Failed to get canvas context'));
-            return;
-          }
-
-          // Set canvas size to image size
-          canvas.width = img.naturalWidth || img.width;
-          canvas.height = img.naturalHeight || img.height;
-
-          // Draw image to canvas
-          ctx.drawImage(img, 0, 0);
-
-          // Convert to base64
-          const base64 = canvas.toDataURL('image/png', 0.9);
-          if (base64 && base64.startsWith('data:image/')) {
-            resolve(base64);
-          } else {
-            reject(new Error('Failed to convert canvas to base64'));
-          }
-        } catch (error) {
-          reject(new Error(`Canvas conversion error: ${error}`));
-        }
-      };
-
-      img.onerror = () => {
-        clearTimeout(timeout);
-        // Try again without CORS for localhost development if the first attempt fails
-        if (img.crossOrigin === 'anonymous') {
-          console.warn(`CORS failed for ${url}, retrying without CORS...`);
-          const imgFallback = new Image();
-          imgFallback.onload = () => {
-            try {
-              const canvas = document.createElement('canvas');
-              const ctx = canvas.getContext('2d');
-              if (!ctx) {
-                reject(new Error('Failed to get canvas context'));
-                return;
-              }
-
-              // Set canvas size to image size
-              canvas.width = imgFallback.naturalWidth || imgFallback.width;
-              canvas.height = imgFallback.naturalHeight || imgFallback.height;
-
-              // Draw image to canvas
-              ctx.drawImage(imgFallback, 0, 0);
-
-              // Convert to base64
-              const base64 = canvas.toDataURL('image/png', 0.9);
-              if (base64 && base64.startsWith('data:image/')) {
-                resolve(base64);
-              } else {
-                reject(new Error('Failed to convert canvas to base64 (fallback)'));
-              }
-            } catch (error) {
-              reject(new Error(`Canvas conversion error (fallback): ${error}`));
-            }
-          };
-          imgFallback.onerror = () => {
-            reject(new Error('Failed to load image - both CORS and non-CORS attempts failed'));
-          };
-          imgFallback.src = url;
-        } else {
-          reject(new Error('Failed to load image - check URL and CORS settings'));
-        }
-      };
-
-      img.src = url;
-    }
-  });
-};
 

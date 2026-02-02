@@ -11,6 +11,7 @@ export type DataConfigCreator = {
   adsetConfig: any;
   adGroupConfig: any;
   restructureMode: string;
+  optimizationGoal: string
 };
 export type DataConfigCreatorAdset = {
   campaigns: any[];
@@ -90,6 +91,7 @@ export type CampaignConfig = {
   storeUrl: string;
   fbPageId: string;
   fbInstagramUserId: string;
+  optimizationGoal: string;
 };
 export type CreativeConfig = {
   id: string;
@@ -200,8 +202,10 @@ export type SessionConfig = {
   options: any;
   promptGallery: any[];
   creativeTrees: any[];
+  brainstorms: any[];
   createdTime: string;
   username: string;
+  gameId: string;
 };
 export type ActivityConfig = {
   platform: string;
@@ -235,6 +239,8 @@ export type CountryConfig = {
 export type GameConfig = {
   appNameID: string;
   appName: string;
+  files: FileConfig[];
+  introduction: string;
 };
 
 export type QueueGroupConfig = {
@@ -306,7 +312,7 @@ export type FileAssetConfig = {
   metaData: any;
   assetCode: any;
 };
-/* export type FileConfig = {
+export type FileConfig = {
   fileCode: string;
   fileType: string;
   fileName: string;
@@ -317,7 +323,7 @@ export type FileAssetConfig = {
   imageSize: string;
   createdAt: number;
   metaData: any;
-}; */
+};
 export type AssetConfig = {
   assetCode: string;
   assetName: string;
@@ -380,3 +386,17 @@ export type WorkspaceConfig = {
   manageCountries: string[];
   telegramId: string;
 };
+
+export type UploadedImage = {
+  id: string;
+  base64: string;
+  name: string;
+};
+
+
+export interface ObjectiveTypeOption {
+  code: string
+  value: string
+  label: string
+  color: string
+}

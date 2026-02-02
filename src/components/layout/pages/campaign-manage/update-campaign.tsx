@@ -10,6 +10,7 @@ import {
   DialogTrigger,
   DialogClose,
 } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
 import {
   Command,
@@ -27,7 +28,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Separator } from "@/components/ui/separator";
+import { FeaturesConst } from "@/constants/build-config";
 
 import {
   Table,
@@ -44,6 +45,7 @@ import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { OptimizationGoalSelect } from "@/components/custom/optimization-goal-select";
 import { name } from "node_modules/@azure/msal-browser/dist/packageMetadata";
 
 export const ButtonUpdateCampaign = ({
@@ -102,12 +104,17 @@ export const ButtonUpdateCampaign = ({
   const [pageSelected, setPageSelected] = useState(campaign?.pageInfo ?? null);
   const [gameSelected, setGameSelected] = useState(foundGame ?? null);
   const [countrySelected, setCountrySelected] = useState<{ code: string, name: string } | null>(foundCountry ?? null);
+  const rawOptimizationGoal = campaign?.optimization_goal?.trim() ?? '';
+  const defaultOptimizationGoal = rawOptimizationGoal === '' ? 'APP_INSTALLS' : rawOptimizationGoal;
+  const [optimizationGoal, setOptimizationGoal] = useState<string>(defaultOptimizationGoal);
+
   const handleUpdate = () => {
     const viewCampaign = updateViewCampaign(appSelected, countrySelected, pageSelected, gameSelected);
 
     handleUpdateCampaign(indx, viewCampaign);
     setOpen(false);
   };
+
 
   /* const handleUpdateApp = (appId: string) => {
     setApplicationId(appId);
@@ -183,6 +190,7 @@ export const ButtonUpdateCampaign = ({
       nameObj,
       name: joinNameCampaign(nameObj, 0),
       zps_action: action === "edit" ? "update_campaign" : "create_campaign",
+      ...(optimizationGoal && { optimization_goal: optimizationGoal }),
     };
 
     // Change Adset with appSelected
@@ -424,6 +432,11 @@ export const ButtonUpdateCampaign = ({
     return { allow, message };
   }
 
+  const handleOptimizationGoalChange = (currentValue: string) => {
+    setOptimizationGoal(currentValue);
+    updateViewCampaign(appSelected, countrySelected, pageSelected, gameSelected);
+  };
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {/* <DialogTrigger asChild>
@@ -530,6 +543,13 @@ export const ButtonUpdateCampaign = ({
               </PopoverContent>
             </Popover>
           </div>
+          {FeaturesConst.campaignAEO && (
+            <OptimizationGoalSelect
+              value={optimizationGoal}
+              onChange={handleOptimizationGoalChange}
+              disabled={action == "edit"}
+            />
+          )}
           <div className="grid grid-cols-4 items-center gap-4">
             <Label
               htmlFor="game"
@@ -659,7 +679,7 @@ export const ButtonUpdateCampaign = ({
             </Popover>
 
           </div>
-          {!campaign.storeAppInfo && campaign.promoted_object && (
+          {!campaign.storeAppInfo && campaign.promoted_object && campaign.promoted_object?.application_id && (
             <div className="grid grid-cols-4 items-center gap-4">
               <div className="text-sm text-red-500 col-span-3 col-start-2">
                 App not found for Application ID: {campaign.promoted_object.application_id}
@@ -856,7 +876,7 @@ export const ButtonUpdateCampaign = ({
         <DialogFooter className="items-center">
           <span className="text-sm text-red-500">{allowSaveCampaign().message}</span>
           <Button disabled={!allowSaveCampaign().allow} onClick={handleUpdate}>
-            Save changes
+            Save
           </Button>
         </DialogFooter>
       </DialogContent>
