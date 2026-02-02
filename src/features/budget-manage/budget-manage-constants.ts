@@ -3,7 +3,7 @@
 import type {
   AppNamesData,
   ApprovalVersion,
-  CurrentPerformanceData,
+  MonthOverviewData,
   DashboardKPIs,
   FilterOptions,
   MonthlyTrendData,
@@ -220,7 +220,7 @@ export const MOCK_PREVIOUS_MONTH_DATA: PreviousMonthData = {
 };
 
 // Phase 2 - Current performance data with initial approval data
-export const MOCK_CURRENT_PERFORMANCE_DATA: CurrentPerformanceData[] = [
+export const MOCK_CURRENT_PERFORMANCE_DATA: MonthOverviewData[] = [
   {
     appName: "Puzzle Quest",
     channel: "Facebook",

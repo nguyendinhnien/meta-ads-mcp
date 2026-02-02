@@ -191,19 +191,20 @@ export interface ApproveResponse {
 }
 
 // Phase 2 - Current Performance Data
-export interface CurrentPerformanceChannelItem {
+export interface MonthChannelOverviewData {
   channel: string;
   run_rate: number;
   init_cost: number;
   actual_cost: number;
+  actual_install: number;
   actual_cpi: number;
 }
 
-export interface CurrentPerformanceData {
+export interface MonthOverviewData {
   report_month: string;
   app_name: string;
   platform: string;
-  channels: CurrentPerformanceChannelItem[];
+  channels: MonthChannelOverviewData[];
 }
 
 // Phase 3 - Tracking channel item (merged data from init, official, and actual)

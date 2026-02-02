@@ -11,11 +11,10 @@ import { cn, formatDateTime, formatNumberWithThousandSeparator, formatTimeAgo } 
 import { AlertCircleIcon, ClockIcon, EyeIcon, SendIcon, UserIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import type { CurrentPerformanceData, PendingApprovalItem } from "../../budget-manage-types";
+import type { MonthOverviewData, PendingApprovalItem } from "../../budget-manage-types";
 import { useBudgetManage, useBudgetRole } from "../../contexts/BudgetManageContext";
 import { useApiBudgetManage } from "../../hooks/use-api-budget-manage";
 import { getApprovalStatusLabel, getApprovalStatusVariant } from "../../utils/format-helpers";
-import { FilterBar } from "../filters/FilterBar";
 import { ApprovalActions } from "../shared/ApprovalActions";
 import { PhaseSkeleton } from "../shared/PhaseSkeleton";
 import { RationalesList } from "../shared/RationalesList";
@@ -34,7 +33,7 @@ export const Phase2OfficialApproval = () => {
   const { role } = useBudgetRole();
   const { filters } = useBudgetManage();
   const {
-    getCurrentPerformanceData,
+    getCurMonthOverview,
     getPhase2PendingApprovals,
     submitRevision,
     approveOfficialPlan,
@@ -42,7 +41,7 @@ export const Phase2OfficialApproval = () => {
     isError
   } = useApiBudgetManage();
 
-  const [currentPerformance, setCurrentPerformance] = useState<CurrentPerformanceData[]>([]);
+  const [currentPerformance, setCurrentPerformance] = useState<MonthOverviewData[]>([]);
   const [pendingRevisions, setPendingRevisions] = useState<PendingApprovalItem[]>([]);
   const [selectedGame, setSelectedGame] = useState<string | null>(null);
   const [revisionData, setRevisionData] = useState({
@@ -54,14 +53,14 @@ export const Phase2OfficialApproval = () => {
   // Fetch performance data when filters change
   useEffect(() => {
     const fetchData = async () => {
-      const result = await getCurrentPerformanceData(filters);
+      const result = await getCurMonthOverview(filters);
       if (result.data) {
         setCurrentPerformance(result.data);
       }
     };
 
     fetchData();
-  }, [filters, getCurrentPerformanceData]);
+  }, [filters, getCurMonthOverview]);
 
   // Fetch pending revisions for finance/CEO roles
   useEffect(() => {
@@ -71,7 +70,7 @@ export const Phase2OfficialApproval = () => {
         return;
       }
 
-      const result = await getPhase2PendingApprovals(role, filters);
+      const result = await getPhase2PendingApprovals(filters);
       if (result.data) {
         setPendingRevisions(result.data);
       }
@@ -98,19 +97,19 @@ export const Phase2OfficialApproval = () => {
       setSelectedGame(null);
       setRevisionData({ revisedBudget: "", revisedForecast: "", justification: "" });
       // Refresh data
-      const refreshResult = await getCurrentPerformanceData(filters);
+      const refreshResult = await getCurMonthOverview(filters);
       if (refreshResult.data) {
         setCurrentPerformance(refreshResult.data);
       }
     }
-  }, [selectedGame, revisionData, submitRevision, getCurrentPerformanceData, filters]);
+  }, [selectedGame, revisionData, submitRevision, getCurMonthOverview, filters]);
 
   // Refresh pending revisions data
   const refreshPendingRevisions = useCallback(async () => {
     if (role !== "finance" && role !== "ceo") {
       return;
     }
-    const result = await getPhase2PendingApprovals(role, filters);
+    const result = await getPhase2PendingApprovals(filters);
     if (result.data) {
       setPendingRevisions(result.data);
     }

@@ -7,17 +7,15 @@ import type {
   AppNamesData,
   ApproveResponse,
   BudgetManageMetadata,
-  CurrentPerformanceData,
   DashboardKPIs,
   FilterState,
   MonthlyTrendData,
+  MonthOverviewData,
   PendingApprovalItem,
   Phase1FormData,
-  PreviousMonthData,
   TrackingItem,
   TrackingItemExtended,
   UniversalAppNamesData,
-  UserRole,
 } from "../budget-manage-types";
 
 import {
@@ -26,8 +24,10 @@ import {
   MOCK_MONTHLY_TREND_DATA,
   MOCK_UNIVERSAL_APP_NAMES_DATA,
 } from "../budget-manage-constants";
+import { BUDGET_REPORT_MANAGER_WORKSPACE_CODE } from "@/features/budget-report/budget-report-constants";
 import { transformTrackingItemsData } from "../budget-manage-utils";
 import { generateBaseOptimizerUrl } from "@/lib/utils";
+import { useKeys } from "@/providers/keys-provider";
 import axiosInstance from "@/lib/axios-instance";
 
 const FEATURE_API_URL = `${generateBaseOptimizerUrl()}/ua-budget`;
@@ -58,6 +58,11 @@ const transformFilters = (filters: FilterState | undefined): Record<string, stri
  * Currently returns mock data - will be updated to call real APIs when backend is ready
  */
 export const useApiBudgetManage = () => {
+  const { keys } = useKeys();
+  const role =
+    keys.userInfo?.workspaces?.find((w) => w.workspaceCode === BUDGET_REPORT_MANAGER_WORKSPACE_CODE)
+      ?.role ?? "";
+
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
 
@@ -69,7 +74,9 @@ export const useApiBudgetManage = () => {
     setIsError(false);
 
     try {
-      const response = await axiosInstance.get(`${FEATURE_API_URL}/metadata`);
+      const response = await axiosInstance.get(`${FEATURE_API_URL}/metadata`, {
+        params: { role },
+      });
       await new Promise((resolve) => setTimeout(resolve, 300));
       return { data: response.data };
     } catch (error: any) {
@@ -79,7 +86,7 @@ export const useApiBudgetManage = () => {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [role]);
 
   // ============================================================================
   // Phase 1 - Initial Approval
@@ -88,20 +95,21 @@ export const useApiBudgetManage = () => {
   /**
    * Get previous month performance data
    */
-  const getPreviousMonthData = useCallback(
-    async (filters?: FilterState): Promise<ApiBudgetManageResponse<PreviousMonthData>> => {
+  const getLastMonthOverview = useCallback(
+    async (filters?: FilterState): Promise<ApiBudgetManageResponse<MonthOverviewData[]>> => {
       setIsLoading(true);
       setIsError(false);
 
       try {
         const queryParams = transformFilters(filters);
+        queryParams.role = role;
         const response = await axiosInstance.get(
-          `${FEATURE_API_URL}/init-plan/last-month-summary`,
+          `${FEATURE_API_URL}/init-plan/last-month-overview`,
           {
             params: queryParams,
           },
         );
-        return { data: response.data };
+        return { data: response.data.items };
       } catch (error: any) {
         setIsError(true);
         console.error("Error fetching previous month data:", error);
@@ -110,22 +118,20 @@ export const useApiBudgetManage = () => {
         setIsLoading(false);
       }
     },
-    [],
+    [role],
   );
 
   /**
    * Get pending approvals for finance/CEO roles
    */
   const getPendingApprovals = useCallback(
-    async (
-      role: UserRole,
-      filters?: FilterState,
-    ): Promise<ApiBudgetManageResponse<PendingApprovalItem[]>> => {
+    async (filters?: FilterState): Promise<ApiBudgetManageResponse<PendingApprovalItem[]>> => {
       setIsLoading(true);
       setIsError(false);
 
       try {
         const queryParams = transformFilters(filters);
+        queryParams.role = role;
         const response = await axiosInstance.get(`${FEATURE_API_URL}/init-plan`, {
           params: queryParams,
         });
@@ -138,7 +144,7 @@ export const useApiBudgetManage = () => {
         setIsLoading(false);
       }
     },
-    [],
+    [role],
   );
 
   /**
@@ -171,14 +177,15 @@ export const useApiBudgetManage = () => {
   /**
    * Get current performance data compared to initial approval
    */
-  const getCurrentPerformanceData = useCallback(
-    async (filters: FilterState): Promise<ApiBudgetManageResponse<CurrentPerformanceData[]>> => {
+  const getCurMonthOverview = useCallback(
+    async (filters: FilterState): Promise<ApiBudgetManageResponse<MonthOverviewData[]>> => {
       setIsLoading(true);
       setIsError(false);
 
       try {
         const queryParams = transformFilters(filters);
-        const response = await axiosInstance.get(`${FEATURE_API_URL}/official-plan/performance`, {
+        queryParams.role = role;
+        const response = await axiosInstance.get(`${FEATURE_API_URL}/official-plan/overview`, {
           params: queryParams,
         });
         return { data: response.data.items };
@@ -192,22 +199,20 @@ export const useApiBudgetManage = () => {
         setIsLoading(false);
       }
     },
-    [],
+    [role],
   );
 
   /**
    * Get pending approvals for finance/CEO roles in phase 2
    */
   const getPhase2PendingApprovals = useCallback(
-    async (
-      role: UserRole,
-      filters?: FilterState,
-    ): Promise<ApiBudgetManageResponse<PendingApprovalItem[]>> => {
+    async (filters?: FilterState): Promise<ApiBudgetManageResponse<PendingApprovalItem[]>> => {
       setIsLoading(true);
       setIsError(false);
 
       try {
         const queryParams = transformFilters(filters);
+        queryParams.role = role;
         const response = await axiosInstance.get(`${FEATURE_API_URL}/official-plan`, {
           params: queryParams,
         });
@@ -220,7 +225,7 @@ export const useApiBudgetManage = () => {
         setIsLoading(false);
       }
     },
-    [],
+    [role],
   );
 
   /**
@@ -265,6 +270,7 @@ export const useApiBudgetManage = () => {
         const response = await axiosInstance.post(`${FEATURE_API_URL}/init-plan/${id}/approve`, {
           action: action,
           reject_reason: reasone,
+          role: role,
         });
         return response.data;
       } catch (error: any) {
@@ -275,7 +281,7 @@ export const useApiBudgetManage = () => {
         setIsLoading(false);
       }
     },
-    [],
+    [role],
   );
 
   /**
@@ -296,6 +302,7 @@ export const useApiBudgetManage = () => {
           {
             action: action,
             reject_reason: reasone,
+            role: role,
           },
         );
         return response.data;
@@ -307,7 +314,7 @@ export const useApiBudgetManage = () => {
         setIsLoading(false);
       }
     },
-    [],
+    [role],
   );
 
   // ============================================================================
@@ -327,6 +334,7 @@ export const useApiBudgetManage = () => {
 
       try {
         const queryParams = transformFilters(filters);
+        queryParams.role = role;
         queryParams.version = selectedVersion;
         const response = await axiosInstance.get(`${FEATURE_API_URL}/tracking`, {
           params: queryParams,
@@ -343,7 +351,7 @@ export const useApiBudgetManage = () => {
         setIsLoading(false);
       }
     },
-    [],
+    [role],
   );
 
   // ============================================================================
@@ -439,12 +447,12 @@ export const useApiBudgetManage = () => {
     isError,
     getMetadata,
     // Phase 1
-    getPreviousMonthData,
+    getLastMonthOverview,
     getPendingApprovals,
     submitBudgetRequest,
     approveInitPlan,
     // Phase 2
-    getCurrentPerformanceData,
+    getCurMonthOverview,
     getPhase2PendingApprovals,
     submitRevision,
     approveOfficialPlan,
