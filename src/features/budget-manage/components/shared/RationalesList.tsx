@@ -1,6 +1,5 @@
-import React from "react";
-import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import React from "react";
 
 interface RationalesListProps {
   rationales: string[];
@@ -13,49 +12,29 @@ interface RationalesListProps {
  */
 export const RationalesList: React.FC<RationalesListProps> = ({
   rationales,
-  maxVisible = 2,
 }) => {
   // Handle empty rationales
   if (!rationales || rationales.length === 0) {
-    return <span className="text-xs text-muted-foreground">-</span>;
+    return <span className="text-muted-foreground">-</span>;
   }
 
-  // Get visible and hidden rationales
-  const visibleRationales = rationales.slice(0, maxVisible);
-  const hiddenRationales = rationales.slice(maxVisible);
-  const hasMore = hiddenRationales.length > 0;
+  const displayValue = rationales.join(", ");
+
 
   return (
-    <div className="flex flex-wrap gap-1 items-center">
-      {visibleRationales.map((rationale, index) => (
-        <Badge
-          key={index}
-          variant="secondary"
-          className="text-xs max-w-[140px] truncate"
-          title={rationale}
-        >
-          {rationale}
-        </Badge>
-      ))}
-      {hasMore && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Badge variant="outline" className="text-xs cursor-help">
-              +{hiddenRationales.length} more
-            </Badge>
-          </TooltipTrigger>
-          <TooltipContent side="top" className="max-w-xs">
-            <div className="space-y-1">
-              <p className="font-semibold text-xs">Additional rationales:</p>
-              <ul className="list-disc list-inside text-xs space-y-0.5">
-                {hiddenRationales.map((rationale, index) => (
-                  <li key={index}>{rationale}</li>
-                ))}
-              </ul>
-            </div>
-          </TooltipContent>
-        </Tooltip>
-      )}
-    </div>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <div className="group cursor-help ">
+          <p className="text-md line-clamp-2 leading-relaxed wrap-break-word">
+            {displayValue}
+          </p>
+        </div>
+      </TooltipTrigger>
+      <TooltipContent side="top" className="max-w-xs p-3">
+        <p className="text-lg leading-relaxed">
+          {rationales.join(", ")}
+        </p>
+      </TooltipContent>
+    </Tooltip>
   );
 };

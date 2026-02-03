@@ -1,28 +1,46 @@
 "use client";
 
 import { providerFactory } from "@/lib/provider-factory";
-import { useCallback, useState } from "react";
-import { ROLE_LABELS } from "../budget-manage-constants";
-import type { FilterState, UserRole } from "../budget-manage-types";
+import { useKeys } from "@/providers/keys-provider";
+import { useCallback, useEffect, useState } from "react";
+import { BUDGET_MANAGE_MANAGER_WORKSPACE_CODE, BUDGET_MANAGE_ROLE_CEO, BUDGET_MANAGE_ROLE_FINANCE, BUDGET_MANAGE_ROLE_REQUESTER, ROLE_LABELS } from "../budget-manage-constants";
+import type { UserRole } from "../budget-manage-types";
+import { useBudgetFilters } from "../hooks/use-budget-filters";
+import { useBudgetPhase } from "../hooks/use-budget-phase";
 
-// Default filter state
-const createDefaultFilters = (): FilterState => ({
-  month: "",
-  appName: "",
-  channel: "",
-  platform: "",
-});
 
 /**
  * Provider for Budget Manage feature-wide state
  * Includes role management and filters
  */
 function useBudgetManageState() {
-  // Role state
-  const [role, setRole] = useState<UserRole>("finance");
+  const { keys } = useKeys();
+  const userInfo = keys?.userInfo;
+  // const allCountries = keys?.countries ?? [];
+  const workspace_role = userInfo?.workspaces?.find(
+    (w) => w.workspaceCode === BUDGET_MANAGE_MANAGER_WORKSPACE_CODE
+  )?.role;
 
-  // Filter state with lazy initialization
-  const [filters, setFilters] = useState<FilterState>(() => createDefaultFilters());
+  // Role state
+  const [role, setRole] = useState<UserRole>(BUDGET_MANAGE_ROLE_REQUESTER);
+
+  useEffect(() => {
+    if (workspace_role) {
+      const derived = (() => {
+        switch (workspace_role) {
+          case "approverL2": return BUDGET_MANAGE_ROLE_CEO;
+          case "approverL1": return BUDGET_MANAGE_ROLE_FINANCE;
+          case "operator": return BUDGET_MANAGE_ROLE_REQUESTER;
+          default: return BUDGET_MANAGE_ROLE_REQUESTER;
+        }
+      })();
+      setRole(derived);
+    }
+  }, [workspace_role]);
+
+
+  const { budgetFilters, setBudgetFilters } = useBudgetFilters();
+  const { phase, setPhase } = useBudgetPhase();
 
   // Memoized role label getter
   const getRoleLabel = useCallback((role: UserRole): string => {
@@ -31,16 +49,23 @@ function useBudgetManageState() {
 
   // Memoized filter reset
   const resetFilters = useCallback(() => {
-    setFilters(createDefaultFilters());
-  }, []);
+    setBudgetFilters({
+      month: "",
+      appName: "",
+      channel: "",
+      platform: "",
+    });
+  }, [setBudgetFilters]);
 
   return {
     role,
     setRole,
     getRoleLabel,
-    filters,
-    setFilters,
+    filters: budgetFilters,
+    setFilters: setBudgetFilters,
     resetFilters,
+    phase,
+    setPhase,
   };
 }
 

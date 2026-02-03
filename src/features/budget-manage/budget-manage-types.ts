@@ -2,8 +2,8 @@
 
 export type UserRole = "requester" | "finance" | "ceo";
 export type RevisionStatus = "none" | "pending_finance" | "pending_ceo" | "approved" | "pending";
-export type AlertType = "over" | "under" | null;
-export type PhaseNumber = 1 | 2 | 3 | 4;
+export type AlertType = "over" | "high" | "under" | "normal" | null;
+export type PhaseNumber = 1 | 2 | 3;
 
 // Filter state for the feature
 export interface FilterState {
@@ -16,7 +16,10 @@ export interface FilterState {
 // All phase metadata
 export type BudgetManageMetadata = {
   report_months: string[];
-  app_names: string[];
+  app_names: Array<{
+    key: string;
+    display_name: string;
+  }>;
   platforms: Array<{
     key: string;
     display_name: string;
@@ -177,7 +180,7 @@ export interface PendingApprovalItem {
   plan_total_cpi: number;
   plan_channels: PendingApprovalChannelItem[];
   // approval data
-  approval_status: "pending_finance" | "pending_ceo";
+  approval_status: string;
   approved_by: string;
   approved_at: string;
   reject_reason: string;
@@ -207,6 +210,14 @@ export interface MonthOverviewData {
   channels: MonthChannelOverviewData[];
 }
 
+// Phase 1 - Last Month Overview Totals
+export interface MonthOverviewTotals {
+  init_cost: number;
+  actual_cost: number;
+  actual_install: number;
+  actual_cpi: number;
+}
+
 // Phase 3 - Tracking channel item (merged data from init, official, and actual)
 export interface TrackingChannelItem {
   channel: string; // Marketing channel (facebook/google/3rd/other)
@@ -222,10 +233,15 @@ export interface TrackingChannelItem {
   actual_cost: number;
   actual_install: number;
   actual_cpi: number;
+  // Rationale
+  rationale: string;
 }
 
 // Phase 3 - Tracking item (merged data from init, official, and actual)
 export interface TrackingChannelItemExtended extends TrackingChannelItem {
+  adjust_cost: number;
+  adjust_install: number;
+  adjust_cpi: number;
   alert: AlertType;
   run_rate_cost: number;
   run_rate_install: number;
@@ -250,6 +266,9 @@ export interface TrackingTotals {
   init_cost: number;
   init_install: number;
   init_cpi: number;
+  adjust_cost: number;
+  adjust_install: number;
+  adjust_cpi: number;
   official_cost: number;
   official_install: number;
   official_cpi: number;

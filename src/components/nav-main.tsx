@@ -525,26 +525,6 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
-                <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/budget-report/budget-projection")}>
-                    <Link
-                      href={`/budget-report/budget-projection?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                      className="flex flex-nowrap gap-2"
-                    >
-                      <span>Budget Projection</span>
-                    </Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
-                <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/budget-report/run-rate-analysis")}>
-                    <Link
-                      href={`/budget-report/run-rate-analysis?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                      className="flex flex-nowrap gap-2"
-                    >
-                      <span>Run Rate Analysis</span>
-                    </Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
               </SidebarMenuSub>
             </CollapsibleContent>
           </SidebarMenuItem>

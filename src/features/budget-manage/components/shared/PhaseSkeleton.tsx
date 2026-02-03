@@ -68,7 +68,7 @@ export const BudgetManageSkeleton = memo(function BudgetManageSkeleton() {
 
       {/* Content skeleton */}
       <main className="p-6">
-        <div className="max-w-[1600px] mx-auto">
+        <div className="max-w-400 mx-auto">
           <div className="mb-6">
             <Skeleton className="h-8 w-64 mb-2" />
             <Skeleton className="h-5 w-96" />

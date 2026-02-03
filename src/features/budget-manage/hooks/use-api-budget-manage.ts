@@ -12,20 +12,13 @@ import type {
   MonthlyTrendData,
   MonthOverviewData,
   PendingApprovalItem,
-  Phase1FormData,
   TrackingItem,
   TrackingItemExtended,
   UniversalAppNamesData,
 } from "../budget-manage-types";
 
-import {
-  MOCK_APP_NAMES_DATA,
-  MOCK_DASHBOARD_KPIS,
-  MOCK_MONTHLY_TREND_DATA,
-  MOCK_UNIVERSAL_APP_NAMES_DATA,
-} from "../budget-manage-constants";
-import { BUDGET_REPORT_MANAGER_WORKSPACE_CODE } from "@/features/budget-report/budget-report-constants";
-import { transformTrackingItemsData } from "../budget-manage-utils";
+import { BUDGET_MANAGE_MANAGER_WORKSPACE_CODE } from "../budget-manage-constants";
+import { transformTrackingItemsData } from "../utils/common-utils";
 import { generateBaseOptimizerUrl } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import axiosInstance from "@/lib/axios-instance";
@@ -60,7 +53,7 @@ const transformFilters = (filters: FilterState | undefined): Record<string, stri
 export const useApiBudgetManage = () => {
   const { keys } = useKeys();
   const role =
-    keys.userInfo?.workspaces?.find((w) => w.workspaceCode === BUDGET_REPORT_MANAGER_WORKSPACE_CODE)
+    keys.userInfo?.workspaces?.find((w) => w.workspaceCode === BUDGET_MANAGE_MANAGER_WORKSPACE_CODE)
       ?.role ?? "";
 
   const [isLoading, setIsLoading] = useState(false);
@@ -147,29 +140,6 @@ export const useApiBudgetManage = () => {
     [role],
   );
 
-  /**
-   * Submit budget request for initial approval
-   */
-  const submitBudgetRequest = useCallback(
-    async (data: Phase1FormData): Promise<ApiBudgetManageResponse<void>> => {
-      setIsLoading(true);
-      setIsError(false);
-
-      try {
-        console.log("Submitting budget request (mock):", data);
-        await new Promise((resolve) => setTimeout(resolve, 500));
-        return { data: undefined };
-      } catch (error: any) {
-        setIsError(true);
-        console.error("Error submitting budget request:", error);
-        return { error: error.response?.data?.message || "Failed to submit budget request" };
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    [],
-  );
-
   // ============================================================================
   // Phase 2 - Official Approval
   // ============================================================================
@@ -229,32 +199,6 @@ export const useApiBudgetManage = () => {
   );
 
   /**
-   * Submit revision for approval
-   */
-  const submitRevision = useCallback(
-    async (
-      appName: string,
-      revisionData: Record<string, unknown>,
-    ): Promise<ApiBudgetManageResponse<void>> => {
-      setIsLoading(true);
-      setIsError(false);
-
-      try {
-        console.log("Submitting revision (mock):", appName, revisionData);
-        await new Promise((resolve) => setTimeout(resolve, 500));
-        return { data: undefined };
-      } catch (error: any) {
-        setIsError(true);
-        console.error("Error submitting revision:", error);
-        return { error: error.response?.data?.message || "Failed to submit revision" };
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    [],
-  );
-
-  /**
    * Approve revision phase 1
    */
   const approveInitPlan = useCallback(
@@ -267,11 +211,16 @@ export const useApiBudgetManage = () => {
       setIsError(false);
 
       try {
-        const response = await axiosInstance.post(`${FEATURE_API_URL}/init-plan/${id}/approve`, {
-          action: action,
-          reject_reason: reasone,
-          role: role,
-        });
+        const response = await axiosInstance.post(
+          `${FEATURE_API_URL}/init-plan/${id}/approve`,
+          {
+            action: action,
+            reject_reason: reasone,
+          },
+          {
+            params: { role },
+          },
+        );
         return response.data;
       } catch (error: any) {
         setIsError(true);
@@ -302,7 +251,33 @@ export const useApiBudgetManage = () => {
           {
             action: action,
             reject_reason: reasone,
-            role: role,
+          },
+          {
+            params: { role },
+          },
+        );
+        return response.data;
+      } catch (error: any) {
+        setIsError(true);
+        console.error("Error approving revision:", error);
+        return { error: error.response?.data?.message || "Failed to approve revision" };
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [role],
+  );
+
+  const requestPlanChange = useCallback(
+    async (id: number, reasone: string): Promise<ApiBudgetManageResponse<ApproveResponse>> => {
+      setIsLoading(true);
+      setIsError(false);
+      try {
+        const response = await axiosInstance.post(
+          `${FEATURE_API_URL}/webhooks/${id}/request-change`,
+          { reason: reasone },
+          {
+            params: { role },
           },
         );
         return response.data;
@@ -325,17 +300,13 @@ export const useApiBudgetManage = () => {
    * Get tracking data with optional filters
    */
   const getTrackingData = useCallback(
-    async (
-      filters: FilterState,
-      selectedVersion: string,
-    ): Promise<ApiBudgetManageResponse<TrackingItemExtended[]>> => {
+    async (filters: FilterState): Promise<ApiBudgetManageResponse<TrackingItemExtended[]>> => {
       setIsLoading(true);
       setIsError(false);
 
       try {
         const queryParams = transformFilters(filters);
         queryParams.role = role;
-        queryParams.version = selectedVersion;
         const response = await axiosInstance.get(`${FEATURE_API_URL}/tracking`, {
           params: queryParams,
         });
@@ -369,7 +340,7 @@ export const useApiBudgetManage = () => {
 
     try {
       await new Promise((resolve) => setTimeout(resolve, 300));
-      return { data: MOCK_MONTHLY_TREND_DATA };
+      return { data: [] };
     } catch (error: any) {
       setIsError(true);
       console.error("Error fetching monthly trend data:", error);
@@ -390,7 +361,7 @@ export const useApiBudgetManage = () => {
 
     try {
       await new Promise((resolve) => setTimeout(resolve, 300));
-      return { data: MOCK_DASHBOARD_KPIS };
+      return {};
     } catch (error: any) {
       setIsError(true);
       console.error("Error fetching dashboard KPIs:", error);
@@ -411,7 +382,7 @@ export const useApiBudgetManage = () => {
 
     try {
       await new Promise((resolve) => setTimeout(resolve, 300));
-      return { data: MOCK_UNIVERSAL_APP_NAMES_DATA };
+      return { data: [] };
     } catch (error: any) {
       setIsError(true);
       console.error("Error fetching universal app names data:", error);
@@ -432,7 +403,7 @@ export const useApiBudgetManage = () => {
 
     try {
       await new Promise((resolve) => setTimeout(resolve, 300));
-      return { data: MOCK_APP_NAMES_DATA };
+      return { data: [] };
     } catch (error: any) {
       setIsError(true);
       console.error("Error fetching app names data:", error);
@@ -449,13 +420,12 @@ export const useApiBudgetManage = () => {
     // Phase 1
     getLastMonthOverview,
     getPendingApprovals,
-    submitBudgetRequest,
     approveInitPlan,
     // Phase 2
     getCurMonthOverview,
     getPhase2PendingApprovals,
-    submitRevision,
     approveOfficialPlan,
+    requestPlanChange,
     // Phase 3
     getTrackingData,
     // Phase 4

@@ -1,19 +1,16 @@
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Textarea } from "@/components/ui/textarea";
-import { AlertCircleIcon, CalculatorIcon, EyeIcon, Loader2Icon, PercentIcon, SendIcon, TrendingUpIcon } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-import { toast } from "sonner";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { AlertCircleIcon, EyeIcon } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import type { MonthOverviewData, PendingApprovalItem } from "../../budget-manage-types";
 import { useBudgetManage, useBudgetRole } from "../../contexts/BudgetManageContext";
 import { useApiBudgetManage } from "../../hooks/use-api-budget-manage";
-import { KPICard } from "../shared/KPICard";
+import { calculatePhase1Totals } from "../../utils/common-utils";
+import { getRoleDescription } from "../../utils/description-helper";
+import { formatMonthLabel, formatPageCurrency, formatPageNumber } from "../../utils/format-utils";
 import { PendingApprovalsList } from "../shared/PendingApprovalsList";
 import { PhaseSkeleton } from "../shared/PhaseSkeleton";
+import { RoleBasedAlert } from "../shared/RoleBasedAlert";
 
 export const Phase1InitialApproval = () => {
   const { role } = useBudgetRole();
@@ -21,165 +18,168 @@ export const Phase1InitialApproval = () => {
   const {
     getLastMonthOverview,
     getPendingApprovals,
-    submitBudgetRequest,
     isLoading,
     isError
   } = useApiBudgetManage();
-  const [formData, setFormData] = useState({
-    marketingCost: "",
-    forecastedRevenue: "",
-    installs: "",
-    rationales: "",
-  });
 
-  const [previousMonthData, setPreviousMonthData] = useState<MonthOverviewData[]>([]);
-  const [pendingApprovals, setPendingApprovals] = useState<PendingApprovalItem[]>([]);
+
+  const [monthOverviewData, setMonthOverviewData] = useState<MonthOverviewData[]>([]);
+  const [pendindPlans, setPendingPlans] = useState<PendingApprovalItem[]>([]);
+  const [lastMonth, setLastMonth] = useState<string>('');
 
   // Fetch data on mount and when filters change
   useEffect(() => {
     const fetchData = async () => {
       const result = await getLastMonthOverview(filters);
       if (result.data) {
-        setPreviousMonthData(result.data);
+        setMonthOverviewData(result.data);
+        setLastMonth(result?.data?.[0]?.report_month ?? '');
       }
     };
 
     fetchData();
   }, [filters, getLastMonthOverview]);
+
+  // Calculate totals with memoization
+  const totals = useMemo(
+    () => calculatePhase1Totals(monthOverviewData),
+    [monthOverviewData]
+  );
+
   useEffect(() => {
     const fetchData = async () => {
-      const approvalsResult = await getPendingApprovals(filters);
+      const result = await getPendingApprovals(filters);
 
-      if (approvalsResult.data) {
-        setPendingApprovals(approvalsResult.data);
+      if (result.data) {
+        setPendingPlans(result.data);
       }
     };
 
     fetchData();
   }, [filters, role, getPendingApprovals]);
 
-  const calculatedCPI = formData.marketingCost && formData.installs
-    ? (parseFloat(formData.marketingCost) / parseFloat(formData.installs)).toFixed(2)
-    : "0.00";
-
-  const handleSubmit = useCallback(async () => {
-    const result = await submitBudgetRequest({
-      appName: filters.appName || "",
-      channel: filters.channel || "",
-      platform: filters.platform || "",
-      expectedGrossRevenue: formData.forecastedRevenue,
-      marketingCost: formData.marketingCost,
-      installs: formData.installs,
-      justification: formData.rationales,
-    });
-
-    if (result.error) {
-      toast.error("Submission Failed", {
-        description: result.error,
-      });
-    } else {
-      toast.success("Request Submitted", {
-        description: "Your budget request has been sent to Finance for approval. CEO has been notified.",
-      });
-      // Reset form
-      setFormData({
-        marketingCost: "",
-        forecastedRevenue: "",
-        installs: "",
-        rationales: "",
-      });
-    }
-  }, [formData, filters, submitBudgetRequest]);
-
   // Loading state
-  if (isLoading && !previousMonthData) {
+  if (isLoading && !monthOverviewData) {
     return <PhaseSkeleton />;
   }
 
   // Error state
   if (isError) {
     return (
-      <Alert variant="destructive">
-        <AlertCircleIcon className="h-4 w-4" />
-        <AlertDescription>
-          Failed to load data. Please try again later.
-        </AlertDescription>
-      </Alert>
+      <RoleBasedAlert
+        staticContent="Failed to load data. Please try again later."
+        icon={AlertCircleIcon}
+        variant="destructive"
+      />
     );
   }
-
-  // No data state
-  if (!previousMonthData) {
-    return (
-      <Alert>
-        <AlertCircleIcon className="h-4 w-4" />
-        <AlertDescription>
-          No previous month data available.
-        </AlertDescription>
-      </Alert>
-    );
-  }
-
-  // Requester View
-  <Card className="border shadow-sm">
-    <CardHeader className="border-b bg-muted/30">
-      <div className="flex items-center justify-between">
-        <div>
-          <CardTitle className="text-lg">Previous Month Actual Overview</CardTitle>
-          <CardDescription>Reference data for approval decisions</CardDescription>
-        </div>
-      </div>
-    </CardHeader>
-    <CardContent className="p-0 overflow-x-auto max-h-[30vh] overflow-y-auto">
-      <Table className="data-table min-w-250">
-        <TableHeader>
-          <TableRow className="bg-slate-50">
-            <TableHead className="font-bold">AppName</TableHead>
-            <TableHead>Platform</TableHead>
-            <TableHead>Channel</TableHead>
-            <TableHead className="text-right">Actual MKT</TableHead>
-            <TableHead className="text-right">Actual Install</TableHead>
-            <TableHead className="text-right">Actual CPI</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {previousMonthData.map((item) => {
-            const channelCount = item.channels.length;
-            return item.channels.map((channel, channelIndex) => (
-              <TableRow key={`${item.app_name}-${item.platform}-${channelIndex}`}>
-                <TableCell className="font-medium">{item.app_name}</TableCell>
-                <TableCell>{item.platform}</TableCell>
-                <TableCell>{channel.channel}</TableCell>
-                <TableCell>{(channel.actual_cost / 1000).toFixed(0)}K</TableCell>
-                <TableCell>{(channel.actual_install / 1000).toFixed(0)}K</TableCell>
-                <TableCell>{channel.actual_cpi.toFixed(2)}</TableCell>
-              </TableRow>
-            ));
-          })}
-        </TableBody>
-      </Table>
-    </CardContent>
-  </Card>
 
   // Finance/CEO Approval View
   return (
     <div className="space-y-6">
 
-      <Alert className="bg-blue-50 border-blue-200">
-        <EyeIcon className="h-4 w-4 text-blue-600" />
-        <AlertDescription className="text-blue-800">
-          <strong>{role === "finance" ? "Finance" : "CEO"} View:</strong> Review and approve initial budget requests from PMs.
-          {role === "ceo" && " You can also see requests pending Finance approval."}
-        </AlertDescription>
-      </Alert>
+      <RoleBasedAlert
+        roleContent={{
+          requester: {
+            content: (
+              <>
+                <strong>Requester View:</strong> {getRoleDescription(role, 1, "role")}
+              </>
+            ),
+          },
+          finance: {
+            content: (
+              <>
+                <strong>Finance View:</strong> {getRoleDescription(role, 1, "role")}
+              </>
+            ),
+          },
+          ceo: {
+            content: (
+              <>
+                <strong>CEO View:</strong> {getRoleDescription(role, 1, "role")}
+              </>
+            ),
+          }
+        }}
+        icon={EyeIcon}
+        className="bg-cyan-50 border-cyan-200 text-cyan-800"
+      />
+      <div>
+        {(!monthOverviewData || monthOverviewData.length === 0) && (
+          <RoleBasedAlert
+            staticContent="No previous month data available."
+            icon={AlertCircleIcon}
+          />
+        )}
+
+        {/* // Requester View */}
+        <Card className="border overflow-hidden shadow-sm">
+          <CardHeader className="border-b bg-accent">
+            <CardTitle className="text-lg">
+              Previous Month Actual Overview
+              {lastMonth?.length > 0 && ` (Reference - ${formatMonthLabel(lastMonth)})`}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-0 overflow-x-auto max-h-[30vh] overflow-y-auto">
+            <Table className="data-table min-w-250" wrapperClassName="">
+              <TableHeader className="bg-accent sticky top-0 z-20">
+                <TableRow>
+                  <TableHead className="w-1/6 font-bold text-accent-foreground">AppName</TableHead>
+                  <TableHead className="w-1/6 font-bold text-accent-foreground">Platform</TableHead>
+                  <TableHead className="w-1/6 font-bold text-accent-foreground">Channel</TableHead>
+                  <TableHead className="w-1/6 font-bold text-accent-foreground text-right">Actual MKT</TableHead>
+                  <TableHead className="w-1/6 font-bold text-accent-foreground text-right">Actual Install</TableHead>
+                  <TableHead className="w-1/6 font-bold text-accent-foreground text-right">Actual CPI</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="[&_tr:nth-child(even)]:bg-muted/50">
+                {monthOverviewData.map((item) => {
+                  return item.channels.map((channel, channelIndex) => (
+                    <TableRow
+                      key={`${item.app_name}-${item.platform}-${channelIndex}`}
+
+                    >
+                      <TableCell>{item.app_name}</TableCell>
+                      <TableCell>{item.platform}</TableCell>
+                      <TableCell>{channel.channel}</TableCell>
+                      <TableCell className="text-right">{formatPageCurrency(channel.actual_cost)}</TableCell>
+                      <TableCell className="text-right">{formatPageNumber(channel.actual_install)}</TableCell>
+                      <TableCell className="text-right">{formatPageCurrency(channel.actual_cpi)}</TableCell>
+                    </TableRow>
+                  ));
+                })}
+              </TableBody>
+
+              {/* Sticky Total Row */}
+              <TableFooter className="bg-accent sticky bottom-0 z-20">
+                <TableRow>
+                  <TableCell className="font-bold text-accent-foreground" colSpan={3}>
+                    Total
+                  </TableCell>
+                  <TableCell className="font-bold text-accent-foreground text-right">
+                    {formatPageCurrency(totals.actual_cost)}
+                  </TableCell>
+                  <TableCell className="font-bold text-accent-foreground text-right">
+                    {formatPageNumber(totals.actual_install)}
+                  </TableCell>
+                  <TableCell className="font-bold text-accent-foreground text-right">
+                    {formatPageCurrency(totals.actual_cpi)}
+                  </TableCell>
+                </TableRow>
+              </TableFooter>
+            </Table>
+          </CardContent>
+        </Card>
+      </div>
 
 
-
-      {/* Pending Approvals List */}
+      {/* Pending Init Plans List */}
       <PendingApprovalsList
-        data={pendingApprovals}
+        data={pendindPlans}
         isLoading={isLoading}
         isError={isError}
+        phase={1}
       />
     </div>
   );

@@ -12,24 +12,26 @@ import { Textarea } from "@/components/ui/textarea";
 import { CheckIcon, MessageSquareIcon, SendIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { UserRole } from "../../budget-manage-types";
 import { useBudgetRole } from "../../contexts/BudgetManageContext";
+import { BUDGET_MANAGE_ROLE_FINANCE } from "../../budget-manage-constants";
 
 interface ApprovalActionsProps {
   itemName: string;
+  role: UserRole;
   onApprove?: () => void;
-  onReject?: () => void;
-  onRequestChanges?: () => void;
-  showRequestChanges?: boolean;
+  onReject?: (reason: string) => void;
+  onRequestChanges?: (reason: string) => void;
 }
 
 export const ApprovalActions = ({
   itemName,
+  role,
   onApprove,
   onReject,
   onRequestChanges,
-  showRequestChanges = true,
 }: ApprovalActionsProps) => {
-  const { role, getRoleLabel } = useBudgetRole();
+  const { getRoleLabel } = useBudgetRole();
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [changesDialogOpen, setChangesDialogOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
@@ -48,7 +50,7 @@ export const ApprovalActions = ({
     toast.success(`${itemName} has been rejected by ${getRoleLabel(role)}.`);
     setRejectDialogOpen(false);
     setRejectReason("");
-    onReject?.();
+    onReject?.(rejectReason);
   };
 
   const handleRequestChanges = () => {
@@ -59,41 +61,47 @@ export const ApprovalActions = ({
     toast.success(`Changes requested for ${itemName}. Requester has been notified.`);
     setChangesDialogOpen(false);
     setChangesRequested("");
-    onRequestChanges?.();
+    onRequestChanges?.(changesRequested);
   };
 
   return (
     <>
-      <div className="flex items-center gap-2">
-        <Button
-          size="sm"
-          variant="default"
-          onClick={handleApprove}
-          className="gap-1 bg-emerald-600 hover:bg-emerald-700"
-        >
-          <CheckIcon className="h-3.5 w-3.5" />
-          Approve
-        </Button>
-        <Button
-          size="sm"
-          variant="destructive"
-          onClick={() => setRejectDialogOpen(true)}
-          className="gap-1"
-        >
-          <XIcon className="h-3.5 w-3.5" />
-          Reject
-        </Button>
-        {showRequestChanges && (
+      <div className="flex flex-col gap-2">
+        <div hidden={role === BUDGET_MANAGE_ROLE_FINANCE} >
+          Awaiting Finance
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="default"
+            onClick={handleApprove}
+            disabled={role !== BUDGET_MANAGE_ROLE_FINANCE}
+            className="gap-1 bg-emerald-600 hover:bg-emerald-700"
+          >
+            <CheckIcon className="h-3.5 w-3.5" />
+            Approve
+          </Button>
           <Button
             size="sm"
             variant="outline"
             onClick={() => setChangesDialogOpen(true)}
-            className="gap-1"
+            disabled={role !== BUDGET_MANAGE_ROLE_FINANCE}
+            className="gap-1 text-amber-500 hover:text-amber-700  border-amber-500"
           >
             <MessageSquareIcon className="h-3.5 w-3.5" />
-            Request Changes
+            Change
           </Button>
-        )}
+          <Button
+            size="sm"
+            variant="default"
+            onClick={() => setRejectDialogOpen(true)}
+            disabled={role !== BUDGET_MANAGE_ROLE_FINANCE}
+            className="gap-1 bg-rose-600 hover:bg-rose-700"
+          >
+            <XIcon className="h-3.5 w-3.5" />
+            Reject
+          </Button>
+        </div>
       </div>
 
       {/* Reject Dialog */}

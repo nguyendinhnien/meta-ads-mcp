@@ -4,13 +4,15 @@
 import type {
   AlertType,
   CalculatedPerformanceData,
+  MonthOverviewData,
+  MonthOverviewTotals,
   PerformanceDataBase,
   PerformanceTotals,
   TrackingChannelItemExtended,
   TrackingItem,
   TrackingItemExtended,
   TrackingTotals,
-} from "./budget-manage-types";
+} from "../budget-manage-types";
 
 // ============================================================================
 // Phase 3 - Tracking Calculations
@@ -24,15 +26,15 @@ export const transformTrackingItemsData = (items: TrackingItem[]): TrackingItemE
     // Step A: Transform the nested channels first
     const extendedChannels: TrackingChannelItemExtended[] = item.channels.map((channel) => {
       // Calculate alert based on actual vs official budget variance
-      let alert: AlertType = null;
+      let alert: AlertType = "normal";
       if (channel.official_cost > 0) {
-        const variance =
-          ((channel.actual_cost - channel.official_cost) / channel.official_cost) * 100;
-        if (variance > 10) {
+        if (channel.actual_cost > channel.official_cost) {
           alert = "over";
-        } else if (variance < -10) {
-          alert = "under";
+        } else if (channel.actual_cost > channel.official_cost * 0.8) {
+          alert = "high";
         }
+      } else {
+        alert = "over";
       }
 
       // calculate run rate if official cost is not 0
@@ -47,6 +49,9 @@ export const transformTrackingItemsData = (items: TrackingItem[]): TrackingItemE
 
       return {
         ...channel,
+        adjust_cost: channel.official_cost - channel.init_cost,
+        adjust_install: channel.official_install - channel.init_install,
+        adjust_cpi: channel.official_cpi - channel.init_cpi,
         alert: alert,
         run_rate_cost: runRateCost,
         run_rate_install: runRateInstall,
@@ -93,6 +98,9 @@ export const calculateTrackingTotals = (data: TrackingItem[]): TrackingTotals =>
     init_cost: 0,
     init_install: 0,
     init_cpi: 0,
+    adjust_cost: 0,
+    adjust_install: 0,
+    adjust_cpi: 0,
     official_cost: 0,
     official_install: 0,
     official_cpi: 0,
@@ -116,6 +124,40 @@ export const calculateTrackingTotals = (data: TrackingItem[]): TrackingTotals =>
   totals.init_cpi = totals.init_install > 0 ? totals.init_cost / totals.init_install : 0;
   totals.official_cpi =
     totals.official_install > 0 ? totals.official_cost / totals.official_install : 0;
+  totals.actual_cpi = totals.actual_install > 0 ? totals.actual_cost / totals.actual_install : 0;
+
+  totals.adjust_cost = totals.official_cost - totals.init_cost;
+  totals.adjust_install = totals.official_install - totals.init_install;
+  totals.adjust_cpi = totals.official_cpi - totals.init_cpi;
+
+  return totals;
+};
+
+// ============================================================================
+// Phase 1, 2 - Month Overview Calculations
+// ============================================================================
+
+/**
+ * Calculate totals from month overview data (nested MonthOverviewData structure)
+ */
+export const calculatePhase1Totals = (data: MonthOverviewData[]): MonthOverviewTotals => {
+  const totals: MonthOverviewTotals = {
+    init_cost: 0,
+    actual_cost: 0,
+    actual_install: 0,
+    actual_cpi: 0,
+  };
+
+  // Iterate over items and their channels
+  data.forEach((item) => {
+    item.channels.forEach((channel) => {
+      totals.init_cost += channel.init_cost;
+      totals.actual_cost += channel.actual_cost;
+      totals.actual_install += channel.actual_install;
+    });
+  });
+
+  // Calculate weighted average CPI
   totals.actual_cpi = totals.actual_install > 0 ? totals.actual_cost / totals.actual_install : 0;
 
   return totals;

@@ -38,13 +38,6 @@ const Phase3Tracking = dynamic(
   }
 );
 
-const Phase4Reporting = dynamic(
-  () => import("./components/phases/Phase4Reporting"),
-  {
-    loading: () => <PhaseSkeleton />,
-    ssr: false,
-  }
-);
 
 /**
  * Main section component for Budget Manage feature
@@ -69,25 +62,20 @@ function MainComponent() {
     getMetadata,
   } = useApiBudgetManage();
 
-  const { filters, setFilters, resetFilters } = useBudgetManage();
   const [metadata, setMetadata] = useState<BudgetManageMetadata | null>(null);
-  // State with lazy initialization (rerender-lazy-state-init)
-  const [activePhase, setActivePhase] = useState<PhaseNumber>(() => 1);
 
-  // Memoized phase change handler (useCallback)
-  const handlePhaseChange = useCallback((phase: number) => {
-    setActivePhase(phase as PhaseNumber);
-  }, []);
+  // Get phase from context (managed via URL params)
+  const { phase, setPhase } = useBudgetManage();
 
   // Memoized phase label and description
   const { phaseLabel, phaseDescription } = useMemo(() => ({
-    phaseLabel: PHASE_LABELS[activePhase - 1],
-    phaseDescription: PHASE_DESCRIPTIONS[activePhase],
-  }), [activePhase]);
+    phaseLabel: PHASE_LABELS[phase - 1],
+    phaseDescription: PHASE_DESCRIPTIONS[phase],
+  }), [phase]);
 
   // Render active phase component with Suspense boundary
   const renderPhase = useMemo(() => {
-    switch (activePhase) {
+    switch (phase) {
       case 1:
         return <Phase1InitialApproval />
       case 2:
@@ -103,7 +91,7 @@ function MainComponent() {
       default:
         return <Phase1InitialApproval />
     }
-  }, [activePhase]);
+  }, [phase]);
 
   const fetchMetadata = useCallback(async () => {
     try {
@@ -119,27 +107,25 @@ function MainComponent() {
     fetchMetadata();
   }, [fetchMetadata]);
 
-  console.log("BudgetManageSection", "BudgetManageSection rendered");
-
   if (!metadata) return <PhaseSkeleton />;
 
   return (
     <div className="flex flex-col h-full">
-      <DashboardHeader activePhase={activePhase} onPhaseChange={handlePhaseChange} />
+      <DashboardHeader activePhase={phase} onPhaseChange={setPhase} />
       <Separator className="my-2" />
 
       <div className="px-4 mb-6">
         <h2 className="text-2xl font-bold text-foreground">
-          Phase {activePhase}: {phaseLabel}
+          Phase {phase}: {phaseLabel}
         </h2>
         <p className="text-muted-foreground mt-1">{phaseDescription}</p>
       </div >
 
       {/* Stick filters */}
-      <div className="px-4 sticky top-0 z-20 bg-background backdrop-blur">
+      <div className="px-4 sticky top-0 z-30 bg-background backdrop-blur">
         <FilterBar metadata={metadata} />
       </div>
-      <Separator className="my-2" />
+      <div className="my-4" />
       < div className="px-4 w-full overflow-x-auto" >
         {renderPhase}
       </div>

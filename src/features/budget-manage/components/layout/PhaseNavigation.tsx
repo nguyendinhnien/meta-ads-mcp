@@ -1,9 +1,10 @@
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BarChart3Icon, CheckCircleIcon, FileTextIcon } from "lucide-react";
+import type { PhaseNumber } from "../../budget-manage-types";
 
 interface PhaseNavigationProps {
-  activePhase: number;
-  onPhaseChange: (phase: number) => void;
+  activePhase: PhaseNumber;
+  onPhaseChange: (phase: PhaseNumber) => void;
 }
 
 const phases = [
@@ -17,7 +18,7 @@ export const PhaseNavigation = ({ activePhase, onPhaseChange }: PhaseNavigationP
   return (
     <Tabs
       value={activePhase.toString()}
-      onValueChange={(value) => onPhaseChange(Number(value))}
+      onValueChange={(value) => onPhaseChange(Number(value) as PhaseNumber)}
       className="w-fit justify-start bg-card border rounded-lg"
     >
       <TabsList className="bg-card border shadow-sm h-12 p-1">
