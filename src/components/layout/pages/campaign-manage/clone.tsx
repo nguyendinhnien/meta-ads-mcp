@@ -227,7 +227,7 @@ export const Clone = ({
         id: fbCampaign.id,
         // ...(action == "edit" && { id: fbCampaign.id }),
         ...(action == "create" && { daily_budget: 1000, bid_strategy: "LOWEST_COST_WITHOUT_CAP" }),
-        optimization_goal: fbCampaign.optimization_goal,
+        optimization_goal: fbCampaign.optimization_goal ?? "APP_INSTALLS",
       },
       fbAdsets,
       fbAds,
