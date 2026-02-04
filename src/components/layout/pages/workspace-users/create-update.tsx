@@ -1,5 +1,6 @@
 "use client";
 import {
+  Command,
   CommandDialog,
   CommandEmpty,
   CommandGroup,
@@ -340,42 +341,48 @@ export const CreateUpdateUser = ({
               <ChevronsUpDownIcon className="opacity-50" />
             </Button>
 
-            <CommandDialog open={openAppsSelect} onOpenChange={setOpenAppsSelect} commandProps={{
+            <CommandDialog open={openAppsSelect} onOpenChange={setOpenAppsSelect} /* commandProps={{
               // shouldFilter: false,
               filter: (value: string, search: string) => {
                 if (value.toLowerCase().includes(search.toLowerCase())) return 1;
                 return 0;
               }
-            }}>
-              <CommandInput placeholder="Filter apps..." autoFocus={true} />
-              <CommandList >
-                <CommandEmpty>No apps found.</CommandEmpty>
-                <CommandGroup>
-                  {sortApps.filter((app)=> workspace?.manageApps.includes(app.appCode) || workspace?.manageApps.includes(app.applicationId)).map((app) => (
-                    <CommandItem
-                      key={`apps-${app.appCode}`}
-                      value={`${app.name} - ${app.applicationId} - ${app.appCode}`}
-                      onSelect={handleAppsSelect}
-                      className="flex items-center justify-between"
+            }} */>
+              <Command filter={(value: string, search: string) => {
+                if (value.toLowerCase().includes(search.toLowerCase())) return 1;
+                return 0;
+              }
+              }>
+                <CommandInput placeholder="Filter apps..." autoFocus={true} />
+                <CommandList >
+                  <CommandEmpty>No apps found.</CommandEmpty>
+                  <CommandGroup>
+                    {sortApps.filter((app) => workspace?.manageApps.includes(app.appCode) || workspace?.manageApps.includes(app.applicationId)).map((app) => (
+                      <CommandItem
+                        key={`apps-${app.appCode}`}
+                        value={`${app.name} - ${app.applicationId} - ${app.appCode}`}
+                        onSelect={handleAppsSelect}
+                        className="flex items-center justify-between"
                       // disabled={!workspace?.manageApps.includes(app.appCode) && !workspace?.manageApps.includes(app.applicationId)}
-                    >
-                      <div className="flex items-center gap-2">
-                        {app.platform === "iOS" ? (
-                          <AppleIcon size={18} />
-                        ) : app.platform === "Android" ? (
-                          <GoogleIcon size={18} />
-                        ) : null}
-                        <span>{app.name} #{app.applicationId}</span>
-                      </div>
-                      {appsSelected.some(
-                        (selected) => (selected === app.appCode || selected === app.applicationId)
-                      ) && (
-                          <CheckIcon className="h-4 w-4 text-primary" />
-                        )}
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              </CommandList>
+                      >
+                        <div className="flex items-center gap-2">
+                          {app.platform === "iOS" ? (
+                            <AppleIcon size={18} />
+                          ) : app.platform === "Android" ? (
+                            <GoogleIcon size={18} />
+                          ) : null}
+                          <span>{app.name} #{app.applicationId}</span>
+                        </div>
+                        {appsSelected.some(
+                          (selected) => (selected === app.appCode || selected === app.applicationId)
+                        ) && (
+                            <CheckIcon className="h-4 w-4 text-primary" />
+                          )}
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </CommandList>
+              </Command>
             </CommandDialog>
 
             <div className={cn("w-full col-span-4 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", appsSelected.length == 0 && "hidden")}>
@@ -392,7 +399,7 @@ export const CreateUpdateUser = ({
                           <GoogleIcon size={18} />
                         ) : null}
                         {app.name} #{app.applicationId}
-                        {(workspace?.manageApps.includes(app.appCode)|| workspace?.manageApps.includes(app.applicationId)) && <button
+                        {(workspace?.manageApps.includes(app.appCode) || workspace?.manageApps.includes(app.applicationId)) && <button
                           className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
                           onClick={() => handleRemoveApp(indx)}
                           type="button"
@@ -427,13 +434,13 @@ export const CreateUpdateUser = ({
               <ChevronsUpDownIcon className="opacity-50" />
             </Button>
 
-            <CommandDialog open={openGamesSelect} onOpenChange={setOpenGamesSelect} commandProps={{
+            <CommandDialog open={openGamesSelect} onOpenChange={setOpenGamesSelect} /* commandProps={{
               // shouldFilter: false,
               filter: (value: string, search: string) => {
                 if (value.toLowerCase().includes(search.toLowerCase())) return 1;
                 return 0;
               }
-            }}>
+            }} */>
               <CommandInput placeholder="Filter games..." autoFocus={true} />
               <CommandList>
                 <CommandEmpty>No games found.</CommandEmpty>

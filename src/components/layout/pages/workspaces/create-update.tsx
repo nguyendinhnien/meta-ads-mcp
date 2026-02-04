@@ -913,36 +913,42 @@ export const CreateUpdateWorkspace = ({
                     <ChevronsUpDownIcon className="opacity-50" />
                   </Button>
 
-                  <CommandDialog open={openGamesSelect} onOpenChange={setOpenGamesSelect} commandProps={{
+                  <CommandDialog open={openGamesSelect} onOpenChange={setOpenGamesSelect} /* commandProps={{
                     // shouldFilter: false,
                     filter: (value: string, search: string) => {
                       if (value.toLowerCase().includes(search.toLowerCase())) return 1;
                       return 0;
                     }
-                  }}>
-                    <CommandInput placeholder="Filter games..." autoFocus={true} />
-                    <CommandList>
-                      <CommandEmpty>No games found.</CommandEmpty>
-                      <CommandGroup>
-                        {sortGames.map((game) => (
-                          <CommandItem
-                            key={`games-${game.appNameID}`}
-                            value={`${game.appName}-${game.appNameID}`}
-                            onSelect={handleGamesSelect}
-                            className="flex items-center justify-between"
-                          >
-                            <div className="flex items-center gap-2">
-                              <span>{game.appName} #{game.appNameID}</span>
-                            </div>
-                            {gamesSelected.some(
-                              (selected) => selected === game.appNameID
-                            ) && (
-                                <CheckIcon className="h-4 w-4 text-primary" />
-                              )}
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    </CommandList>
+                  }} */>
+                    <Command filter={(value: string, search: string) => {
+                      if (value.toLowerCase().includes(search.toLowerCase())) return 1;
+                      return 0;
+                    }
+                    }>
+                      <CommandInput placeholder="Filter games..." autoFocus={true} />
+                      <CommandList>
+                        <CommandEmpty>No games found.</CommandEmpty>
+                        <CommandGroup>
+                          {sortGames.map((game) => (
+                            <CommandItem
+                              key={`games-${game.appNameID}`}
+                              value={`${game.appName}-${game.appNameID}`}
+                              onSelect={handleGamesSelect}
+                              className="flex items-center justify-between"
+                            >
+                              <div className="flex items-center gap-2">
+                                <span>{game.appName} #{game.appNameID}</span>
+                              </div>
+                              {gamesSelected.some(
+                                (selected) => selected === game.appNameID
+                              ) && (
+                                  <CheckIcon className="h-4 w-4 text-primary" />
+                                )}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
                   </CommandDialog>
                   <div></div>
                   <div className={cn("w-full col-span-3 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", gamesSelected.length == 0 && "hidden")}>
