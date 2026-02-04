@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CheckIcon, ChevronDownIcon, SearchIcon, XIcon } from 'lucide-react';
+import { CheckIcon, ChevronsUpDownIcon, SearchIcon, XIcon } from 'lucide-react';
 import DatePickerWithRange from "../date-picker-with-range";
 
 export type FilterOption = {
@@ -83,7 +83,7 @@ export const SingleItemSelector = ({ filterType, filterLabel, placeholder, value
                         <span className={`truncate ${selectedOption ? 'text-foreground' : 'text-muted-foreground'}`}>
                             {selectedOption ? selectedOption.label : placeholder}
                         </span>
-                        <ChevronDownIcon className="w-4 h-4 text-muted-foreground flex-shrink-0 ml-2" />
+                        <ChevronsUpDownIcon className="w-4 h-4 text-muted-foreground flex-shrink-0 ml-2" />
                     </button>
                 </PopoverTrigger>
                 <PopoverContent className="w-full p-0 bg-popover border-border" align="start">
@@ -189,7 +189,7 @@ export const MultipleItemSelector = ({ filterType, filterLabel, placeholder, val
                         ) : (
                             <div className="flex items-center justify-between">
                                 <span className="text-muted-foreground truncate">{placeholder}</span>
-                                <ChevronDownIcon className="w-4 h-4 text-muted-foreground flex-shrink-0 ml-2" />
+                                <ChevronsUpDownIcon className="w-4 h-4 text-muted-foreground flex-shrink-0 ml-2" />
                             </div>
                         )}
                     </button>
@@ -231,10 +231,10 @@ export const MultipleItemSelector = ({ filterType, filterLabel, placeholder, val
     );
 };
 
-export const MultipleStringInput = ({ 
-    filterLabel, 
-    placeholder = "Type and press Enter to add items...", 
-    value = [], 
+export const MultipleStringInput = ({
+    filterLabel,
+    placeholder = "Type and press Enter to add items...",
+    value = [],
     onChange
 }: {
     filterLabel: string;
@@ -310,7 +310,7 @@ export const MultipleStringInput = ({
                         ) : (
                             <div className="flex items-center justify-between">
                                 <span className="text-muted-foreground truncate">{placeholder}</span>
-                                <ChevronDownIcon className="w-4 h-4 text-muted-foreground flex-shrink-0 ml-2" />
+                                <ChevronsUpDownIcon className="w-4 h-4 text-muted-foreground flex-shrink-0 ml-2" />
                             </div>
                         )}
                     </button>
@@ -343,7 +343,7 @@ export const MultipleStringInput = ({
                             </button>
                         </div>
                     </div>
-                    
+
                     {/* Show current items */}
                     {value.length > 0 && (
                         <div className="max-h-60 overflow-y-auto">
@@ -362,7 +362,7 @@ export const MultipleStringInput = ({
                             ))}
                         </div>
                     )}
-                    
+
                     {value.length === 0 && (
                         <div className="px-3 py-6 text-center text-muted-foreground">
                             No items added yet. Type above and press Enter to add items.
