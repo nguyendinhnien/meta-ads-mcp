@@ -641,13 +641,13 @@ export const CreateUpdateUser = ({
                   <ChevronsUpDownIcon className="opacity-50" />
                 </Button>
 
-                <CommandDialog open={openGamesSelect} onOpenChange={setOpenGamesSelect} commandProps={{
+                <CommandDialog open={openGamesSelect} onOpenChange={setOpenGamesSelect}><Command
                   // shouldFilter: false,
-                  filter: (value: string, search: string) => {
+                  filter={(value: string, search: string) => {
                     if (value.toLowerCase().includes(search.toLowerCase())) return 1;
                     return 0;
-                  }
-                }}>
+                  }}
+                >
                   <CommandInput placeholder="Filter games..." autoFocus={true} />
                   <CommandList>
                     <CommandEmpty>No games found.</CommandEmpty>
@@ -671,7 +671,7 @@ export const CreateUpdateUser = ({
                       ))}
                     </CommandGroup>
                   </CommandList>
-                </CommandDialog>
+                </Command></CommandDialog>
 
                 {false && <Popover open={openGamesSelect} onOpenChange={setOpenGamesSelect}>
                   <PopoverTrigger asChild>
