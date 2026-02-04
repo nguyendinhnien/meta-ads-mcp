@@ -27,6 +27,8 @@ import { Label } from "@/components/ui/label";
 import { CampaignConfig } from "@/lib/types";
 import { useState, useEffect } from "react";
 import { cn, formatNameCampaign } from "@/lib/utils";
+import { FeaturesConst } from "@/constants/build-config";
+import { ObjectiveBadge } from "@/components/custom/objective-badge";
 
 export const DialogSaveAsAdset = ({
   workspaceCode,
@@ -101,13 +103,12 @@ export const DialogSaveAsAdset = ({
 
   const handleDuplicate = () => {
     handleCopy(selectedOption, numberOfCopies, savedCampaignsSelected);
-
     setOpenDialogSaveAs(false);
   };
   const handleSavedCampaignSelect = (currentValue: string) => {
     const savedCampaign = campaigns.find(
       (campaign: CampaignConfig) =>
-        campaign.campaignName + " - " + campaign.campaignCode === currentValue,
+        campaign.campaignName + " - " + campaign.campaignCode + " - " + campaign.campaignPlatformId === currentValue,
     );
 
     if (savedCampaign) {
@@ -200,8 +201,8 @@ export const DialogSaveAsAdset = ({
                     onOpenAutoFocus={(e) => e.preventDefault()}
                     className="w-[500px] p-0"
                   >
-                    <Command>
-                      <CommandInput placeholder="Search campaign..." />
+                    <Command >
+                      <CommandInput placeholder="Search campaign..." autoFocus={true} />
                       <CommandList>
                         <CommandEmpty>No campaign found.</CommandEmpty>
 
@@ -209,8 +210,9 @@ export const DialogSaveAsAdset = ({
                           {campaigns.map((campaign: CampaignConfig) => (
                             <CommandItem
                               key={campaign.campaignCode}
-                              value={campaign.campaignName + " - " + campaign.campaignCode}
+                              value={campaign.campaignName + " - " + campaign.campaignCode + " - " + campaign.campaignPlatformId}
                               onSelect={handleSavedCampaignSelect}
+                              disabled={!campaign.optimizationGoal}
                             >
                               <div
                                 className={cn(
@@ -226,7 +228,15 @@ export const DialogSaveAsAdset = ({
                                   (item) => item.campaignCode === campaign.campaignCode,
                                 ) && <CheckIcon className="h-3 w-3" />}
                               </div>{" "}
-                              {campaign.campaignName}
+                              <div className="flex justify-between items-center">
+                                <div>
+                                  {campaign.campaignName} #{campaign.campaignPlatformId}
+                                </div>
+                                {FeaturesConst.campaignAEO &&
+                                  <ObjectiveBadge value={campaign.optimizationGoal} />
+                                }
+                              </div>
+
                               {/* <CheckIcon
                                 className={cn(
                                   "ml-auto",

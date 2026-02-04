@@ -269,6 +269,7 @@ export const useApiAI = () => {
       setIsLoadingBrainstorm(false);
     }
   };
+  
   const doAIMachineGenerateIdea = async ({
     customPrompt,
     images,
@@ -280,7 +281,6 @@ export const useApiAI = () => {
   }) => {
     setIsLoadingGenerate(true);
     try {
-      // toast.info("Please wait while syncing campaigns and adsets...");
 
       const response = await doAIMachineGenerateIdeaApi({
         customPrompt,
@@ -409,3 +409,4 @@ export const useApiAI = () => {
     doAIMachineGenerateIdea,
   };
 };
+

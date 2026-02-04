@@ -15,7 +15,7 @@ import { SkeletonOverviewLoading } from "./SkeletonOverviewLoading";
 import getUnicodeFlagIcon from "country-flag-icons/unicode";
 import { SparklesIcon } from "@/components/animate-ui/icons/sparkles"
 import { AiModal } from "./ai-modal";
-
+import { ObjectiveBadge } from "@/components/custom/objective-badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -54,7 +54,9 @@ import { useApiTag } from "@/lib/hooks/use-api-tag";
 import { ActionBar } from "./action-bar";
 import { FeaturesConst } from "@/constants/build-config";
 
+
 import CopyId from "@/components/custom/copy-id";
+import { toast } from "sonner";
 
 export const ListCampaigns = () => {
   const { keys } = useKeys();
@@ -198,7 +200,8 @@ export const ListCampaigns = () => {
       });
       if (responseData?.error) {
         // Force logout if error
-        document.location.href = "/login";
+        // document.location.href = "/login";
+        toast.error("Error fetching campaigns");
         return;
       }
       const campaigns = responseData?.campaigns ?? [];
@@ -646,6 +649,9 @@ export const ListCampaigns = () => {
                           {/* <BotIcon size={20} animateOnHover className={cn("cursor-pointer min-w-6 transition-transform duration-200 hover:scale-130", (campaign?.insights?.installs > 0 ? "" : "hidden"))} /> */}
                           <SparklesIcon animateOnHover className={cn("cursor-pointer min-w-6 transition-transform duration-200 hover:scale-120 text-purple-500")} />
                         </Button>
+                      }
+                      {FeaturesConst.campaignAEO &&
+                        <ObjectiveBadge value={campaign.optimizationGoal} />
                       }
                       {/* {campaign?.campaignNameObj?.country && getUnicodeFlagIcon(campaign.campaignNameObj.country.toUpperCase())} */}
                       <div className="truncate campaign_name">

@@ -24,7 +24,7 @@ import { useApiAI } from "@/lib/hooks/use-api-ai";
 // import { CreativeNode } from "../machine-creator/types";
 import ConfirmAlert from "@/components/custom/confirm-alert";
 import { toast } from "sonner";
-
+import { AiGeneratorCard } from "@/components/custom/ai-generator-card";
 
 interface EditGroupAdProps {
   openEditGroupAd: boolean;
@@ -130,8 +130,13 @@ export const EditGroupAd = ({
     });
     setOpenEditGroupAd(false);
   };
-  const handleSaveAll = () => {
+  const [openConfirmApplyAll, setOpenConfirmApplyAll] = useState(false);
 
+  const handleSaveAll = () => {
+    setOpenConfirmApplyAll(true);
+  };
+
+  const confirmSaveAll = () => {
     handleEditGroupAd({
       name,
       titles: headlines,
@@ -139,6 +144,7 @@ export const EditGroupAd = ({
       callToAction,
       advantageCreative: advantageCreative
     }, true);
+    setOpenConfirmApplyAll(false);
     setOpenEditGroupAd(false);
   };
 
@@ -430,60 +436,14 @@ export const EditGroupAd = ({
                       </div>
                     </div>
                     <div className="w-full">
-                      <Card>
-                        <CardContent className="p-4">
-                          <div className=" mt-3 flex items-start justify-between">
-                            <h4 className="text-lg font-semibold">AI generated</h4>
-                          </div>
-
-                          {/* <div className="rounded-md bg-gray-50 p-2 overflow-auto max-h-64 mt-4">
-                            {prompts.map((para: string, i: number) => (
-                              <p key={`prompt-${i}`} className="mb-2 text-sm leading-6 text-gray-700">
-                                {para}
-                              </p>
-                            ))}
-                          </div> */}
-                          <div className="mt-4">
-                            <Textarea
-                              rows={3}
-                              ref={customPromptRef}
-                              name="customPrompt"
-                              required={true}
-                              placeholder="Enter a custom prompt to guide AI *"
-                              className="w-full"
-                              value={customPrompt}
-                              onChange={(e) => setCustomPrompt(e.target.value)}
-                            />
-                          </div>
-
-                          <div className="mt-4 flex items-center justify-center">
-                            <div className="relative">
-                              {isLoadingGenerate && (
-                                <div
-                                  className="absolute inset-0 rounded-md animate-rainbow-border"
-                                  style={{
-                                    background: 'linear-gradient(90deg, #FFB3BA, #FFDFBA, #FFFFBA, #BAFFC9, #BAE1FF, #E0BBE4, #FEC8D8, #FFB3BA)',
-                                    backgroundSize: '400% 400%',
-                                    animation: 'rainbow-move 2s linear infinite',
-                                  }}
-                                />
-                              )}
-                              <Button
-                                disabled={isLoadingGenerate}
-                                className={cn("ml-2", isLoadingGenerate && "m-[2px]")}
-                                variant="outline"
-                                size="sm"
-                                onClick={handleAiGenerateText}
-                              >
-                                {isLoadingGenerate ? (
-                                  <Loader2Icon className="w-4 h-4 animate-spin mr-2" />
-                                ) : null}
-                                AI generate Primaries / Headlines
-                              </Button>
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
+                      <AiGeneratorCard
+                        workspaceCode={workspaceCode}
+                        defaultAssetsSelected={defaultAssetsSelected}
+                        primaryTexts={primaryTexts}
+                        setPrimaryTexts={setPrimaryTexts}
+                        headlines={headlines}
+                        setHeadlines={setHeadlines}
+                      />
                     </div>
                   </div>
 
@@ -493,7 +453,7 @@ export const EditGroupAd = ({
                     Cancel
                   </Button>
                   <Button variant="default" onClick={handleSave}>
-                    Save
+                    Apply
                   </Button>
                   <Button variant="default" onClick={handleSaveAll}>
                     Apply All
@@ -617,7 +577,7 @@ export const EditGroupAd = ({
                     Cancel
                   </Button>
                   <Button variant="default" onClick={handleSave}>
-                    Save
+                    Apply
                   </Button>
                 </div>
               </div>
@@ -633,6 +593,14 @@ export const EditGroupAd = ({
         onConfirm={() => {
           processGenerateText();
         }}
+        isLoading={false}
+      />
+      <ConfirmAlert
+        title="Apply to all ads?"
+        description="Apply this text to all ads? This will replace the current text on all ads."
+        open={openConfirmApplyAll}
+        setOpen={setOpenConfirmApplyAll}
+        onConfirm={confirmSaveAll}
         isLoading={false}
       />
     </div>

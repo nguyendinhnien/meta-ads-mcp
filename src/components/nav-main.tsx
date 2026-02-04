@@ -1,7 +1,7 @@
 "use client";
 
 import LoadingIndicator from "@/components/custom/loading-indicator";
-import { ChevronRightIcon, Settings2Icon, BotIcon, BarChart3Icon } from "lucide-react";
+import { BotIcon, ChevronRightIcon, Settings2Icon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -14,16 +14,14 @@ import {
   SidebarGroup,
   SidebarGroupLabel,
   SidebarMenu,
-  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSub,
   SidebarMenuSubButton,
-  SidebarMenuSubItem,
+  SidebarMenuSubItem
 } from "@/components/ui/sidebar";
-import { cn } from "@/lib/utils";
-import { UserConfig } from "@/lib/types";
 import { FeaturesConst } from "@/constants/build-config";
+import { UserConfig } from "@/lib/types";
 
 function loadTabs() {
   if (typeof window !== "undefined") {
@@ -43,7 +41,7 @@ const TABS = {
   TRACKING: "tracking",
   SETTINGS: "settings",
   GOOGLE: "google",
-  BUDGET_REPORT: "budget-report",
+  BUDGET_MANAGE: "budget-manage",
   MACHINE: "machine",
 };
 const SUB_TABS = {
@@ -75,7 +73,7 @@ function getActiveTab(path: string) {
   if (path.includes("/fb/configuration") || path.includes("/fb/apps") || path.includes("/fb/pages")) return TABS.SETTINGS;
   if (path.startsWith("/machine")) return TABS.MACHINE;
   if (path.startsWith("/tracking") || path.includes("/tracking/fb-tracking") || path.includes("/tracking/creative-tracking")) return TABS.TRACKING;
-  if (path.startsWith("/budget-report") || path.includes("/budget-report")) return TABS.BUDGET_REPORT;
+  if (path.startsWith("/budget-manage") || path.includes("/budget-manage")) return TABS.BUDGET_MANAGE;
   return "";
 }
 
@@ -504,8 +502,8 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
         </Collapsible>}
 
         <Collapsible asChild
-          open={openTabs.includes(TABS.BUDGET_REPORT)}
-          onOpenChange={() => handleOpenTab(TABS.BUDGET_REPORT)}
+          open={openTabs.includes(TABS.BUDGET_MANAGE)}
+          onOpenChange={() => handleOpenTab(TABS.BUDGET_MANAGE)}
           className="group/collapsible">
           <SidebarMenuItem>
             <CollapsibleTrigger asChild>
@@ -518,22 +516,12 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
             <CollapsibleContent>
               <SidebarMenuSub>
                 <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/budget-report/budget-projection")}>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/budget-manage")}>
                     <Link
-                      href={`/budget-report/budget-projection?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                      href={`/budget-manage?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
                       className="flex flex-nowrap gap-2"
                     >
-                      <span>Budget Projection</span>
-                    </Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
-                <SidebarMenuSubItem>
-                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/budget-report/run-rate-analysis")}>
-                    <Link
-                      href={`/budget-report/run-rate-analysis?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                      className="flex flex-nowrap gap-2"
-                    >
-                      <span>Run Rate Analysis</span>
+                      <span>Budget Manage</span>
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
