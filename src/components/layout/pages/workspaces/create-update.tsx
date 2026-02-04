@@ -913,13 +913,13 @@ export const CreateUpdateWorkspace = ({
                     <ChevronsUpDownIcon className="opacity-50" />
                   </Button>
 
-                  <CommandDialog open={openGamesSelect} onOpenChange={setOpenGamesSelect} commandProps={{
+                  <CommandDialog open={openGamesSelect} onOpenChange={setOpenGamesSelect}><Command
                     // shouldFilter: false,
-                    filter: (value: string, search: string) => {
+                    filter={(value: string, search: string) => {
                       if (value.toLowerCase().includes(search.toLowerCase())) return 1;
                       return 0;
-                    }
-                  }}>
+                    }}
+                  >
                     <CommandInput placeholder="Filter games..." autoFocus={true} />
                     <CommandList>
                       <CommandEmpty>No games found.</CommandEmpty>
@@ -943,7 +943,7 @@ export const CreateUpdateWorkspace = ({
                         ))}
                       </CommandGroup>
                     </CommandList>
-                  </CommandDialog>
+                  </Command></CommandDialog>
                   <div></div>
                   <div className={cn("w-full col-span-3 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", gamesSelected.length == 0 && "hidden")}>
                     {gamesSelected.length > 0 && (
