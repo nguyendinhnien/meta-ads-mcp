@@ -653,7 +653,7 @@ export const ListCampaigns = () => {
                       {FeaturesConst.campaignAEO &&
                         <ObjectiveBadge value={campaign.optimizationGoal} />
                       }
-                      {/* {campaign?.campaignNameObj?.country && getUnicodeFlagIcon(campaign.campaignNameObj.country.toUpperCase())} */}
+
                       <div className="truncate campaign_name">
                         {campaign.campaignName}
                       </div>
