@@ -30,7 +30,7 @@ export const PendingApprovalsList = ({
 }: PendingApprovalsListProps) => {
   const { role } = useBudgetRole();
   const {
-    approveInitPlan, requestPlanChange
+    approveInitPlan, approveOfficialPlan, requestPlanChange
   } = useApiBudgetManage();
 
   // Track removed items locally
@@ -45,30 +45,59 @@ export const PendingApprovalsList = ({
     return true;
   });
 
+  const appNameGroups = new Map<string, { firstIndex: number; count: number; itemIds: number[] }>();
+  filteredRequests.forEach((item, index) => {
+    if (!appNameGroups.has(item.app_name)) {
+      appNameGroups.set(item.app_name, {
+        firstIndex: index,
+        count: 1,
+        itemIds: [item.id]
+      });
+    } else {
+      const group = appNameGroups.get(item.app_name)!;
+      group.count++;
+      group.itemIds.push(item.id);
+    }
+  });
 
   // Handle approval
-  const handleApprove = useCallback(async (requestId: number) => {
-    const result = await approveInitPlan(requestId, "approve", "");
-    // Remove item from list if successful
-    if (!result.error) {
-      setRemovedItemIds(prev => new Set(prev).add(requestId));
+  const handleApprove = useCallback(async (requestIds: number[]) => {
+    const promises = (phase === 1)
+      ? requestIds.map(id => approveInitPlan(id, "approve", ""))
+      : requestIds.map(id => approveOfficialPlan(id, "approve", ""));
+    const results = await Promise.all(promises);
+
+    const successIds = requestIds.filter((id, idx) => !results[idx].error);
+    if (successIds.length > 0) {
+      setRemovedItemIds(prev => {
+        const newSet = new Set(prev);
+        successIds.forEach(id => newSet.add(id));
+        return newSet;
+      });
     }
-  }, [approveInitPlan]);
+  }, [approveInitPlan, approveOfficialPlan, phase]);
 
   // Handle rejection
-  const handleReject = useCallback(async (requestId: number, reason: string) => {
-    const result = await approveInitPlan(requestId, "reject", reason);
-    // Remove item from list if successful
-    if (!result.error) {
-      setRemovedItemIds(prev => new Set(prev).add(requestId));
+  const handleReject = useCallback(async (requestIds: number[], reason: string) => {
+    const promises = (phase === 1)
+      ? requestIds.map(id => approveInitPlan(id, "reject", reason))
+      : requestIds.map(id => approveOfficialPlan(id, "reject", reason));
+    const results = await Promise.all(promises);
+
+    const successIds = requestIds.filter((id, idx) => !results[idx].error);
+    if (successIds.length > 0) {
+      setRemovedItemIds(prev => {
+        const newSet = new Set(prev);
+        successIds.forEach(id => newSet.add(id));
+        return newSet;
+      });
     }
-  }, [approveInitPlan]);
+  }, [approveInitPlan, approveOfficialPlan, phase]);
 
   // Send request change
-  const handleRequestChanges = useCallback(async (requestId: number, reason: string) => {
-    const result = await requestPlanChange(requestId, reason);
-    if (!result.error) {
-    }
+  const handleRequestChanges = useCallback(async (requestIds: number[], reason: string) => {
+    const promises = requestIds.map(id => requestPlanChange(id, reason));
+    await Promise.all(promises);
   }, [requestPlanChange]);
 
   // Loading state
@@ -148,55 +177,61 @@ export const PendingApprovalsList = ({
             </TableRow>
           </TableHeader>
           <TableBody className="[&_tr:nth-child(even)]:bg-muted/50">
-            {filteredRequests.map((item) => (
-              <TableRow key={item.id} >
-                <TableCell>{item.app_name}</TableCell>
-                <TableCell>{item.platform}</TableCell>
+            {filteredRequests.map((item, index) => {
+              const group = appNameGroups.get(item.app_name)!;
+              const isFirstInGroup = group.firstIndex === index;
 
-                {/* This container spans 3 header columns */}
-                <TableCell colSpan={5} className="p-0 align-top">
-                  {item.plan_channels.map((channel, idx) => (
-                    <div
-                      key={idx}
-                      className="grid grid-cols-[1fr_1fr_1fr_1fr_3fr] gap-4 border-b last:border-0 py-2"
-                    >
-                      <span className="truncate">{channel.channel}</span>
-                      <span className="text-right">
-                        {formatPageCurrency(channel.plan_cost)}
-                      </span>
-                      <span className="text-right">
-                        {formatPageNumber(channel.plan_install)}
-                      </span>
-                      <span className="text-right">
-                        {formatPageCurrency(channel.plan_cpi)}
-                      </span>
-                      <span className="">
-                        <RationalesList rationales={channel.rationales} maxVisible={2} />
-                      </span>
+              return (
+                <TableRow key={item.id} >
+                  <TableCell>{item.app_name}</TableCell>
+                  <TableCell>{item.platform}</TableCell>
+
+                  <TableCell colSpan={5} className="p-0 align-top">
+                    {item.plan_channels.map((channel, idx) => (
+                      <div
+                        key={idx}
+                        className="grid grid-cols-[1fr_1fr_1fr_1fr_3fr] gap-4 border-b last:border-0 py-2"
+                      >
+                        <span className="truncate">{channel.channel}</span>
+                        <span className="text-right">
+                          {formatPageCurrency(channel.plan_cost)}
+                        </span>
+                        <span className="text-right">
+                          {formatPageNumber(channel.plan_install)}
+                        </span>
+                        <span className="text-right">
+                          {formatPageCurrency(channel.plan_cpi)}
+                        </span>
+                        <span className="">
+                          <RationalesList rationales={channel.rationales} maxVisible={2} />
+                        </span>
+                      </div>
+                    ))}
+                  </TableCell>
+
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <UserIcon className="h-4 w-4" />
+                      <span>{item.created_by}</span>
                     </div>
-                  ))}
-                </TableCell>
-
-                <TableCell>
-                  <div className="flex items-center gap-2">
-                    <UserIcon className="h-4 w-4" />
-                    <span>{item.created_by}</span>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  {StatusBadge({ status: item.approval_status })}
-                </TableCell>
-                <TableCell>
-                  <ApprovalActions
-                    itemName={`${item.app_name} - ${item.platform}`}
-                    role={role}
-                    onApprove={() => handleApprove(item.id)}
-                    onReject={(reason) => handleReject(item.id, reason)}
-                    onRequestChanges={(reason) => handleRequestChanges(item.id, reason)}
-                  />
-                </TableCell>
-              </TableRow>
-            ))}
+                  </TableCell>
+                  <TableCell>
+                    {StatusBadge({ status: item.approval_status })}
+                  </TableCell>
+                  {isFirstInGroup && (
+                    <TableCell rowSpan={group.count}>
+                      <ApprovalActions
+                        itemName={`${item.app_name}${group.count > 1 ? ` (${group.count} items)` : ''}`}
+                        role={role}
+                        onApprove={() => handleApprove(group.itemIds)}
+                        onReject={(reason) => handleReject(group.itemIds, reason)}
+                        onRequestChanges={(reason) => handleRequestChanges(group.itemIds, reason)}
+                      />
+                    </TableCell>
+                  )}
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </CardContent>

@@ -38,7 +38,11 @@ export const ApprovalActions = ({
   const [changesRequested, setChangesRequested] = useState("");
 
   const handleApprove = () => {
-    toast.success(`${itemName} has been approved by ${getRoleLabel(role)}.`);
+    const itemCount = itemName.match(/\((\d+) items\)/)?.[1];
+    const message = itemCount
+      ? `${itemCount} items approved by ${getRoleLabel(role)}.`
+      : `${itemName} has been approved by ${getRoleLabel(role)}.`;
+    toast.success(message);
     onApprove?.();
   };
 
@@ -47,7 +51,11 @@ export const ApprovalActions = ({
       toast.error("Please provide a reason for rejection.");
       return;
     }
-    toast.success(`${itemName} has been rejected by ${getRoleLabel(role)}.`);
+    const itemCount = itemName.match(/\((\d+) items\)/)?.[1];
+    const message = itemCount
+      ? `${itemCount} items rejected by ${getRoleLabel(role)}.`
+      : `${itemName} has been rejected by ${getRoleLabel(role)}.`;
+    toast.success(message);
     setRejectDialogOpen(false);
     setRejectReason("");
     onReject?.(rejectReason);
@@ -58,7 +66,11 @@ export const ApprovalActions = ({
       toast.error("Please specify what changes are needed.");
       return;
     }
-    toast.success(`Changes requested for ${itemName}. Requester has been notified.`);
+    const itemCount = itemName.match(/\((\d+) items\)/)?.[1];
+    const message = itemCount
+      ? `Changes requested for ${itemCount} items. Requester has been notified.`
+      : `Changes requested for ${itemName}. Requester has been notified.`;
+    toast.success(message);
     setChangesDialogOpen(false);
     setChangesRequested("");
     onRequestChanges?.(changesRequested);
