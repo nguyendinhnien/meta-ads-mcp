@@ -18,7 +18,7 @@ export interface TargetFilters {
     platform: string[];
     countryCode: string[];
     isActive: boolean | null;
-    hasCbo: boolean | null;
+    hasCbo: boolean | string | null;
 }
 
 export type TargetFilterType =

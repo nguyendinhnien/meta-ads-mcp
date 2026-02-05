@@ -137,6 +137,7 @@ export type AdsetConfig = {
   campaign_country_code: string | null;
   campaign_type: string | null;
   campaign_platform: string | null;
+  campaign_optimization_goal: string | null;
   status: string | null;
   campaign_name_obj: NameCampaignConfig;
   ads: AdConfig[];
