@@ -1,6 +1,7 @@
 import ExcelJS from "exceljs";
 import jsPDF from "jspdf";
 import "jspdf-autotable";
+import autoTable from "jspdf-autotable";
 
 /**
  * Exports data to an Excel file using exceljs
@@ -28,6 +29,24 @@ export const exportToExcel = async (
 
     // Style the header row
     worksheet.getRow(1).font = { bold: true };
+    // Apply alignment based on data type
+    worksheet.eachRow((row, rowNumber) => {
+      if (rowNumber === 1) return; // Skip header row
+
+      row.eachCell((cell) => {
+        const value = cell.value;
+
+        // Determine if the value is a number
+        const isNumber =
+          typeof value === "number" ||
+          (typeof value === "string" && !isNaN(Number(value)) && value.trim() !== "");
+
+        cell.alignment = {
+          horizontal: isNumber ? "right" : "left",
+          vertical: "middle",
+        };
+      });
+    });
   }
 
   // Generate buffer and trigger download
@@ -120,19 +139,22 @@ export const exportToPDF = (
   doc.text(`Generated: ${new Date().toLocaleDateString()}`, 14, 22);
 
   // Table
-  doc.autoTable({
+  autoTable(doc, {
     head: [columns],
     body: rows,
     startY: 28,
     theme: "grid",
     styles: {
-      fontSize: 7,
-      cellPadding: 2,
+      fontSize: 6,
+      cellPadding: 1.5,
+      overflow: "linebreak",
+      cellWidth: "wrap",
     },
     headStyles: {
       fillColor: [41, 65, 114],
       textColor: 255,
       fontStyle: "bold",
+      fontSize: 6,
     },
     alternateRowStyles: {
       fillColor: [245, 247, 250],

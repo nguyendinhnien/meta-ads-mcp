@@ -7,8 +7,8 @@ import axios from "axios";
 
 export function formatPageNumber(value: number | string | null | undefined): string {
   if (value === null || value === undefined || isNaN(Number(value)) || value === 0) return "0";
-
-  const isWhole = Number.isInteger(value);
+  const numValue = Number(value);
+  const isWhole = Number.isInteger(numValue) && numValue < 1000;
   const minFrac = !isWhole ? 2 : 0;
   const maxFrac = !isWhole ? 2 : 0;
 
@@ -26,6 +26,17 @@ export function formatPageCurrency(value: number | string | null | undefined): s
   const numberPart = formatPageNumber(value);
   const vndSymbol = "₫";
   return `${vndSymbol}${numberPart}`;
+}
+
+export function formatPDFNumber(value: number | string | null | undefined): string {
+  if (value === null || value === undefined || isNaN(Number(value)) || value === 0) return "0";
+  const numValue = Number(value);
+
+  return new Intl.NumberFormat("en-US", {
+    style: "decimal",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(numValue);
 }
 
 // Format percentage values
