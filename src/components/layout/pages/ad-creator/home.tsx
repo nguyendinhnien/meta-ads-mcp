@@ -47,6 +47,8 @@ import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { EditAdset } from "./edit-adset";
 import { createHash } from 'crypto';
 import { useApiAsset } from "@/lib/hooks/use-api-asset";
+import { FeaturesConst } from "@/constants/build-config";
+import { ObjectiveBadge } from "@/components/custom/objective-badge";
 
 export const AdCreatorSection = () => {
   return (
@@ -370,8 +372,6 @@ function MainComponent() {
 
   const handleUpdateSelectedAdsets = async (objIds: { campaignId: string, adsetId: string }[]) => {
 
-    console.log(objIds);
-
     const campaigns: CampaignConfig[] = [];
     const adsets: AdsetConfig[] = [];
     // Fetch App/Page from campaigns
@@ -443,6 +443,7 @@ function MainComponent() {
           instagramUserId: camp.fbInstagramUserId,
         },
         zps_action: "no_change",
+        optimization_goal: camp.optimizationGoal,
       }
     });
 
@@ -1807,6 +1808,9 @@ function MainComponent() {
                                   {/* <Badge variant="secondary">{camp.nameObj.country}</Badge> */}
                                   <span className="text-sm font-medium">•</span>
                                   {camp.daily_budget > 0 && <Badge variant="secondary" className={haveInvalidCampaignBudget() ? "text-destructive" : ""}>{formatCurrency(camp.daily_budget, false)}</Badge>}
+                                  {FeaturesConst.campaignAEO &&
+                                    <ObjectiveBadge value={camp.optimization_goal ?? ''} />
+                                  }
                                   <span className="text-sm">{camp.name}</span>
                                 </div>
                                 {/* <div className="flex items-center">
