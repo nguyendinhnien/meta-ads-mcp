@@ -501,7 +501,7 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
           </SidebarMenuItem>
         </Collapsible>}
 
-        <Collapsible asChild
+        {FeaturesConst.budgetManage && <Collapsible asChild
           open={openTabs.includes(TABS.BUDGET_MANAGE)}
           onOpenChange={() => handleOpenTab(TABS.BUDGET_MANAGE)}
           className="group/collapsible">
@@ -529,6 +529,7 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
             </CollapsibleContent>
           </SidebarMenuItem>
         </Collapsible>
+        }
 
         {FeaturesConst.creatorMachine && <Collapsible
           asChild
