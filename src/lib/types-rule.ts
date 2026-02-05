@@ -23,7 +23,7 @@ export interface CampaignFilter extends GeneralFilter {
   countryCode?: string[];
   status?: string[];
   isActive?: boolean | null; // Use boolean | null to allow for "all" state
-  hasCbo?: boolean | null;
+  hasCbo?: boolean | string | null;
 }
 
 export interface AdsetFilter extends GeneralFilter {

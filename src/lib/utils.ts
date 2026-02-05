@@ -331,10 +331,12 @@ export const formatAdsetCreator = (data: any) => {
     total_ads: data.total_ads,
     lifetime_budget: data.lifetime_budget,
     budget_remaining: data.budget_remaining,
+    optimization_goal: data.optimization_goal,
     status: data.status,
     created_time: data.created_time,
     campaign_name: data.campaign_name,
     campaign_name_obj: formatNameCampaign(data.campaign_name.split("|")),
+    campaign_optimization_goal: data.campaign_optimization_goal,
     ads: data.ads.map(formatAdCreator),
     insights: data?.insights ?? [],
   };

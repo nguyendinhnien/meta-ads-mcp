@@ -105,7 +105,7 @@ export default function SelectCampaignModal({
     game: gamesFilter,
     status: [statusFilter || ""],
     platform: ["AND"],
-    hasCbo: false,
+    hasCbo: "",
   };
   const [targetFilters, setTargetFilters] = useState<TargetFilters>(createDefaultFilters(
     initialFilters
@@ -131,6 +131,7 @@ export default function SelectCampaignModal({
       { value: "PAUSED", label: "Paused" }
     ],
     hasCboOptions: [
+      { value: "", label: "All" },
       { value: true, label: "Campaign Budget" },
       { value: false, label: "Ad set Budget" }
     ],
@@ -180,6 +181,9 @@ export default function SelectCampaignModal({
   useEffect(() => {
     if (!adAccountId || !workspaceCode) return;
 
+    const budgetStrategy = Array.isArray(targetFilters.hasCbo) ? targetFilters.hasCbo[0] : targetFilters.hasCbo;
+    const budgetStrategyStr = typeof budgetStrategy === "boolean" ? (budgetStrategy ? "campaign" : "adset") : "";
+
     const fetchCampaigns = async () => {
       const responseData = await getListCampaignsRef.current({
         workspaceCode,
@@ -190,7 +194,7 @@ export default function SelectCampaignModal({
         platform: Array.isArray(targetFilters.platform) ? targetFilters.platform[0] : targetFilters.platform,
         search: targetFilters.campaignName,
         status: Array.isArray(targetFilters.status) ? targetFilters.status[0] : targetFilters.status,
-        budgetStrategy: Array.isArray(targetFilters.hasCbo) ? targetFilters.hasCbo[0] : targetFilters.hasCbo ? "campaign" : "adset",
+        budgetStrategy: budgetStrategyStr,
         include_ids: initialSelectedIds?.map(c => c) || [],
 
       });
