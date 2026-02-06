@@ -9,12 +9,12 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { CheckIcon, MessageSquareIcon, SendIcon, XIcon } from "lucide-react";
+import { CheckIcon, SendIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { BUDGET_MANAGE_ROLE_FINANCE } from "../../budget-manage-constants";
 import { UserRole } from "../../budget-manage-types";
 import { useBudgetRole } from "../../contexts/BudgetManageContext";
-import { BUDGET_MANAGE_ROLE_FINANCE } from "../../budget-manage-constants";
 
 interface ApprovalActionsProps {
   itemName: string;
@@ -93,7 +93,7 @@ export const ApprovalActions = ({
             <CheckIcon className="h-3.5 w-3.5" />
             Approve
           </Button>
-          <Button
+          {/* <Button
             size="sm"
             variant="outline"
             onClick={() => setChangesDialogOpen(true)}
@@ -102,7 +102,7 @@ export const ApprovalActions = ({
           >
             <MessageSquareIcon className="h-3.5 w-3.5" />
             Change
-          </Button>
+          </Button> */}
           <Button
             size="sm"
             variant="default"
