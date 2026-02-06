@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 import { AlertCircleIcon, DownloadIcon, FileSpreadsheetIcon, FileTextIcon, InfoIcon, Loader2Icon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { TrackingItemExtended } from "../../budget-manage-types";
@@ -14,7 +15,7 @@ import {
 } from "../../utils/common-utils";
 import { getRoleDescription } from "../../utils/description-helper";
 import { exportToExcel, exportToPDF } from "../../utils/export-utils";
-import { formatPageCurrency, formatPageNumber, formatPagePercentage, formatPDFNumber } from "../../utils/format-utils";
+import { formatPageCurrency, formatPageNumber, formatPagePercentage, formatPDFNumber, getRunRateBackgroundClass } from "../../utils/format-utils";
 import { PhaseSkeleton } from "../shared/PhaseSkeleton";
 import { RoleBasedAlert } from "../shared/RoleBasedAlert";
 import { AlertStatusBadge, StatusBadge } from "../shared/StatusBadge";
@@ -329,14 +330,14 @@ export const Phase3Tracking = () => {
 
                     {/* Run rate % */}
                     {channelIndex === 0 && (
-                      <TableCell rowSpan={channelCount} className="border-r border-slate-200 text-right">
+                      <TableCell rowSpan={channelCount} className={cn("border-r border-slate-200 text-right", getRunRateBackgroundClass(item.rev_plan_run_rate))}>
                         {formatPagePercentage(item.rev_plan_run_rate)}
                       </TableCell>
                     )}
-                    <TableCell className="border-r border-slate-200 text-right">
+                    <TableCell className={cn("border-r border-slate-200 text-right", getRunRateBackgroundClass(channel.run_rate_cost, true, true))}>
                       {formatPagePercentage(channel.run_rate_cost)}
                     </TableCell>
-                    <TableCell className="border-r border-slate-200 text-right">
+                    <TableCell className={cn("border-r border-slate-200 text-right", getRunRateBackgroundClass(channel.run_rate_install))}>
                       {formatPagePercentage(channel.run_rate_install)}
                     </TableCell>
                     <TableCell hidden className="border-r border-slate-200 align-top">
