@@ -8,13 +8,15 @@ import axios from "axios";
 export function formatPageNumber(value: number | string | null | undefined): string {
   if (value === null || value === undefined || isNaN(Number(value)) || value === 0) return "0";
   const numValue = Number(value);
+
+  const isCompact = numValue >= 1_000_000;
   const isWhole = Number.isInteger(numValue) && numValue < 1000;
   const minFrac = !isWhole ? 2 : 0;
   const maxFrac = !isWhole ? 2 : 0;
 
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat("vi-VN", {
     style: "decimal",
-    notation: "compact",
+    notation: isCompact ? "compact" : "standard",
     compactDisplay: "short",
     minimumFractionDigits: minFrac,
     maximumFractionDigits: maxFrac,
@@ -25,7 +27,8 @@ export function formatPageNumber(value: number | string | null | undefined): str
 export function formatPageCurrency(value: number | string | null | undefined): string {
   const numberPart = formatPageNumber(value);
   const vndSymbol = "₫";
-  return `${vndSymbol}${numberPart}`;
+  const usdSymbol = "$";
+  return `${usdSymbol}${numberPart}`;
 }
 
 export function formatPDFNumber(value: number | string | null | undefined): string {

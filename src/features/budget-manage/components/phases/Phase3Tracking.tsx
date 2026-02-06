@@ -5,13 +5,14 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { AlertCircleIcon, DownloadIcon, FileSpreadsheetIcon, FileTextIcon, InfoIcon, Loader2Icon } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import type { TrackingItemExtended } from "../../budget-manage-types";
 import { useBudgetManage } from "../../contexts/BudgetManageContext";
 import { useApiBudgetManage } from "../../hooks/use-api-budget-manage";
 import {
   calculateTrackingTotals,
   getDaysPassedInMonth,
+  transformTrackingItemsDataByApp,
 } from "../../utils/common-utils";
 import { getRoleDescription } from "../../utils/description-helper";
 import { exportToExcel, exportToPDF } from "../../utils/export-utils";
@@ -25,6 +26,8 @@ export const Phase3Tracking = () => {
   const { getTrackingData, isLoading, isError } = useApiBudgetManage();
 
   const [trackingData, setTrackingData] = useState<TrackingItemExtended[]>([]);
+
+  const trackingDataAppGrouped = useMemo(() => transformTrackingItemsDataByApp(trackingData), [trackingData]);
 
   // Fetch tracking data when filters change
   useEffect(() => {
@@ -293,69 +296,120 @@ export const Phase3Tracking = () => {
               </TableRow>
             </TableHeader>
             <TableBody className="[&_tr:nth-child(even)]:bg-muted/50">
-              {trackingData.map((item) => {
-                const channelCount = item.channels.length;
+              {trackingDataAppGrouped
+                .sort((a, b) => b.app_total.official_cost - a.app_total.official_cost)
+                .map((appGroup, appGroupIndex) => {
+                  const appItems = appGroup.app_items;
 
-                return item.channels.map((channel, channelIndex) => (
-                  <TableRow key={`${item.app_name}-${item.platform}-${channelIndex}`}>
-                    {channelIndex === 0 && (
-                      <>
-                        <TableCell rowSpan={channelCount} className="border-r">
-                          {item.app_name}
+                  const appRowCount = appItems.reduce((acc, item) => acc + item.channels.length, 0) + 1;
+
+                  return (
+                    <Fragment key={`${appGroup.app_name}-${appGroupIndex}`}>
+                      {appItems.map((item, appIndex) => {
+                        const channelCount = item.channels.length;
+
+                        return item.channels.map((channel, channelIndex) => (
+                          <TableRow key={`${appGroup.app_name}-${item.platform}-${channel.channel}-${channelIndex}`}>
+                            {appIndex === 0 && channelIndex === 0 && (
+                              <>
+                                <TableCell rowSpan={appRowCount} className="border-r">
+                                  {appGroup.app_name}
+                                </TableCell>
+                              </>
+                            )}
+                            {channelIndex === 0 && (
+                              <TableCell rowSpan={channelCount} className="border-r">
+                                {item.platform}
+                              </TableCell>
+                            )}
+
+                            {/* Every row: render channel data */}
+                            <TableCell className="border-r border-slate-200"> {channel.channel}</TableCell>
+                            <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.init_cost)}</TableCell>
+                            <TableCell className="border-r border-slate-200 text-right">{formatPageNumber(channel.init_install)}</TableCell>
+                            <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.init_cpi)}</TableCell>
+
+                            <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.adjust_cost)}</TableCell>
+                            <TableCell className="border-r border-slate-200 text-right">{formatPageNumber(channel.adjust_install)}</TableCell>
+                            <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.adjust_cpi)}</TableCell>
+
+                            <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.official_cost)}</TableCell>
+                            <TableCell className="border-r border-slate-200 text-right">{formatPageNumber(channel.official_install)}</TableCell>
+                            <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.official_cpi)}</TableCell>
+
+                            <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.actual_cost)}</TableCell>
+                            <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.actual_cost / daysInMonth)}</TableCell>
+                            <TableCell className="border-r border-slate-200 text-right">{formatPageNumber(channel.actual_install)}</TableCell>
+                            <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.actual_cpi)}</TableCell>
+
+                            {/* Run rate % */}
+                            {channelIndex === 0 && (
+                              <TableCell rowSpan={channelCount} className={cn("border-r border-slate-200 text-right", getRunRateBackgroundClass(item.rev_plan_run_rate))}>
+                                {formatPagePercentage(item.rev_plan_run_rate)}
+                              </TableCell>
+                            )}
+                            <TableCell className={cn("border-r border-slate-200 text-right", getRunRateBackgroundClass(channel.run_rate_cost, true, true))}>
+                              {formatPagePercentage(channel.run_rate_cost)}
+                            </TableCell>
+                            <TableCell className={cn("border-r border-slate-200 text-right", getRunRateBackgroundClass(channel.run_rate_install))}>
+                              {formatPagePercentage(channel.run_rate_install)}
+                            </TableCell>
+                            <TableCell hidden className="border-r border-slate-200 align-top">
+                              {channel.rationales}
+                            </TableCell>
+                            {channelIndex === 0 && (
+                              <>
+                                <TableCell rowSpan={channelCount} className="border-r border-slate-200 text-center">
+                                  {StatusBadge({ status: item.status })}
+                                </TableCell>
+                              </>
+                            )}
+                            <TableCell className="border-r border-slate-200 align-top text-center">
+                              {AlertStatusBadge({ status: channel.alert })}
+                            </TableCell>
+                          </TableRow>
+                        ));
+                      })}
+
+                      <TableRow className="bg-accent! font-bold!" key={`${appGroup.app_name}-total`}>
+                        <TableCell colSpan={2} className="border-r text-center">
+                          Total
                         </TableCell>
-                        <TableCell rowSpan={channelCount} className="border-r">
-                          {item.platform}
+
+                        <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(appGroup.app_total.init_cost)}</TableCell>
+                        <TableCell className="border-r border-slate-200 text-right">{formatPageNumber(appGroup.app_total.init_install)}</TableCell>
+                        <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(appGroup.app_total.init_cpi)}</TableCell>
+
+                        <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(appGroup.app_total.adjust_cost)}</TableCell>
+                        <TableCell className="border-r border-slate-200 text-right">{formatPageNumber(appGroup.app_total.adjust_install)}</TableCell>
+                        <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(appGroup.app_total.adjust_cpi)}</TableCell>
+
+                        <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(appGroup.app_total.official_cost)}</TableCell>
+                        <TableCell className="border-r border-slate-200 text-right">{formatPageNumber(appGroup.app_total.official_install)}</TableCell>
+                        <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(appGroup.app_total.official_cpi)}</TableCell>
+
+                        <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(appGroup.app_total.actual_cost)}</TableCell>
+                        <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(appGroup.app_total.actual_cost / daysInMonth)}</TableCell>
+                        <TableCell className="border-r border-slate-200 text-right">{formatPageNumber(appGroup.app_total.actual_install)}</TableCell>
+                        <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(appGroup.app_total.actual_cpi)}</TableCell>
+
+                        <TableCell className="border-r border-slate-200 text-right">
+                          -
                         </TableCell>
-                      </>
-                    )}
-
-                    {/* Every row: render channel data */}
-                    <TableCell className="border-r border-slate-200"> {channel.channel}</TableCell>
-                    <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.init_cost)}</TableCell>
-                    <TableCell className="border-r border-slate-200 text-right">{formatPageNumber(channel.init_install)}</TableCell>
-                    <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.init_cpi)}</TableCell>
-
-                    <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.adjust_cost)}</TableCell>
-                    <TableCell className="border-r border-slate-200 text-right">{formatPageNumber(channel.adjust_install)}</TableCell>
-                    <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.adjust_cpi)}</TableCell>
-
-                    <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.official_cost)}</TableCell>
-                    <TableCell className="border-r border-slate-200 text-right">{formatPageNumber(channel.official_install)}</TableCell>
-                    <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.official_cpi)}</TableCell>
-
-                    <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.actual_cost)}</TableCell>
-                    <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.actual_cost / daysInMonth)}</TableCell>
-                    <TableCell className="border-r border-slate-200 text-right">{formatPageNumber(channel.actual_install)}</TableCell>
-                    <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.actual_cpi)}</TableCell>
-
-                    {/* Run rate % */}
-                    {channelIndex === 0 && (
-                      <TableCell rowSpan={channelCount} className={cn("border-r border-slate-200 text-right", getRunRateBackgroundClass(item.rev_plan_run_rate))}>
-                        {formatPagePercentage(item.rev_plan_run_rate)}
-                      </TableCell>
-                    )}
-                    <TableCell className={cn("border-r border-slate-200 text-right", getRunRateBackgroundClass(channel.run_rate_cost, true, true))}>
-                      {formatPagePercentage(channel.run_rate_cost)}
-                    </TableCell>
-                    <TableCell className={cn("border-r border-slate-200 text-right", getRunRateBackgroundClass(channel.run_rate_install))}>
-                      {formatPagePercentage(channel.run_rate_install)}
-                    </TableCell>
-                    <TableCell hidden className="border-r border-slate-200 align-top">
-                      {channel.rationales}
-                    </TableCell>
-                    {channelIndex === 0 && (
-                      <>
-                        <TableCell rowSpan={channelCount} className="border-r border-slate-200 text-center">
-                          {StatusBadge({ status: item.status })}
+                        <TableCell className={cn("border-r border-slate-200 text-right", getRunRateBackgroundClass(appGroup.app_total.run_rate_cost, true, true))}>
+                          {formatPagePercentage(appGroup.app_total.run_rate_cost)}
                         </TableCell>
-                      </>
-                    )}
-                    <TableCell className="border-r border-slate-200 align-top text-center">
-                      {AlertStatusBadge({ status: channel.alert })}
-                    </TableCell>
-                  </TableRow>
-                ));
-              })}
+                        <TableCell className={cn("border-r border-slate-200 text-right", getRunRateBackgroundClass(appGroup.app_total.run_rate_install))}>
+                          {formatPagePercentage(appGroup.app_total.run_rate_install)}
+                        </TableCell>
+
+                        {/* Add more cells based on your TrackingTotals interface */}
+                        <TableCell colSpan={3} className="" />
+                      </TableRow>
+
+                    </Fragment>
+                  )
+                })}
 
             </TableBody>
             {/* Totals Row */}
