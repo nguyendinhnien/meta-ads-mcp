@@ -27,7 +27,7 @@ export const transformTrackingItemsData = (items: TrackingItem[]): TrackingItemE
     const extendedChannels: TrackingChannelItemExtended[] = item.channels.map((channel) => {
       // Calculate alert based on actual vs official budget variance
       let alert: AlertType = "normal";
-      if (channel.official_cost > 0) {
+      if (channel.official_cost >= 0) {
         if (channel.actual_cost > channel.official_cost) {
           alert = "over";
         } else if (channel.actual_cost > channel.official_cost * 0.8) {
@@ -88,6 +88,10 @@ export const calculateVariance = (actual: number, initial: number): number => {
 export const getDaysInMonth = (): number => {
   const now = new Date();
   return new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+};
+
+export const getDaysPassedInMonth = (): number => {
+  return new Date().getDate();
 };
 
 /**
