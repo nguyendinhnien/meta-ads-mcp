@@ -173,7 +173,7 @@ export const PendingApprovalsList = ({
 
               <TableHead className="w-1/10 font-bold text-accent-foreground">Submitted By</TableHead>
               <TableHead className="w-1/10 font-bold text-accent-foreground">Status</TableHead>
-              <TableHead className="w-1/5 font-bold text-accent-foreground">Actions</TableHead>
+              <TableHead className="w-1/10 font-bold text-accent-foreground">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody className="[&_tr:nth-child(even)]:bg-muted/50">
@@ -183,16 +183,18 @@ export const PendingApprovalsList = ({
 
               return (
                 <TableRow key={item.id} >
-                  <TableCell>{item.app_name}</TableCell>
-                  <TableCell>{item.platform}</TableCell>
+                  <TableCell className="border-r">
+                    {item.app_name}
+                  </TableCell>
+                  <TableCell className="border-r">{item.platform}</TableCell>
 
-                  <TableCell colSpan={5} className="p-0 align-top">
+                  <TableCell colSpan={5} className="p-0 align-top border-r">
                     {item.plan_channels.map((channel, idx) => (
                       <div
                         key={idx}
                         className="grid grid-cols-[1fr_1fr_1fr_1fr_3fr] gap-4 border-b last:border-0 py-2"
                       >
-                        <span className="truncate">{channel.channel}</span>
+                        <span className="mx-2 truncate border-r">{channel.channel}</span>
                         <span className="text-right">
                           {formatPageCurrency(channel.plan_cost)}
                         </span>
@@ -209,13 +211,13 @@ export const PendingApprovalsList = ({
                     ))}
                   </TableCell>
 
-                  <TableCell>
+                  <TableCell className="border-r">
                     <div className="flex items-center gap-2">
                       <UserIcon className="h-4 w-4" />
                       <span>{item.created_by}</span>
                     </div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="border-r">
                     {StatusBadge({ status: item.approval_status })}
                   </TableCell>
                   {isFirstInGroup && (
