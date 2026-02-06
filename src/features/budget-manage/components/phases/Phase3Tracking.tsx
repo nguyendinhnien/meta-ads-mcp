@@ -2,7 +2,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { AlertCircleIcon, DownloadIcon, FileSpreadsheetIcon, InfoIcon, Loader2Icon } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
+import { AlertCircleIcon, DownloadIcon, FileSpreadsheetIcon, FileTextIcon, InfoIcon, Loader2Icon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { TrackingItemExtended } from "../../budget-manage-types";
 import { useBudgetManage } from "../../contexts/BudgetManageContext";
@@ -13,7 +15,7 @@ import {
 } from "../../utils/common-utils";
 import { getRoleDescription } from "../../utils/description-helper";
 import { exportToExcel, exportToPDF } from "../../utils/export-utils";
-import { formatPageCurrency, formatPageNumber, formatPagePercentage } from "../../utils/format-utils";
+import { formatPageCurrency, formatPageNumber, formatPagePercentage, formatPDFNumber, getRunRateBackgroundClass } from "../../utils/format-utils";
 import { PhaseSkeleton } from "../shared/PhaseSkeleton";
 import { RoleBasedAlert } from "../shared/RoleBasedAlert";
 import { AlertStatusBadge, StatusBadge } from "../shared/StatusBadge";
@@ -59,15 +61,19 @@ export const Phase3Tracking = () => {
         'Initial Marketing Cost': channel.init_cost,
         'Initial Installs': channel.init_install,
         'Initial CPI': channel.init_cpi.toFixed(2),
+        'Adjust Marketing Cost': channel.adjust_cost,
+        'Adjust Installs': channel.adjust_install,
+        'Adjust CPI': channel.adjust_cpi.toFixed(2),
         'Official Marketing Cost': channel.official_cost,
         'Official Installs': channel.official_install,
         'Official CPI': channel.official_cpi.toFixed(2),
         'Actual Marketing Cost': channel.actual_cost,
         'Actual Installs': channel.actual_install,
         'Actual CPI': channel.actual_cpi.toFixed(2),
+        'Run Rate Rev': `${item.rev_plan_run_rate.toFixed(2)}%`,
         'Run Rate Marketing Cost': `${channel.run_rate_cost.toFixed(1)}%`,
         'Run Rate Installs': `${channel.run_rate_install.toFixed(1)}%`,
-        'Alert': channel.alert || '-',
+        'Rationale': channel.rationale || '-',
       }))
     );
     exportToExcel(exportData, 'Phase3_Budget_Tracking', 'Tracking');
@@ -76,10 +82,11 @@ export const Phase3Tracking = () => {
   const handleExportPDF = useCallback(() => {
     const columns = [
       'AppName', 'Platform', 'Channel',
-      'Init Cost', 'Init Installs', 'Init CPI',
+      'Adjust Cost', 'Adjust Installs', 'Adjust CPI',
       'Official Cost', 'Official Installs', 'Official CPI',
-      'Actual Cost', 'Actual Installs', 'Actual CPI',
-      'Run Rate Cost', 'Run Rate Installs', 'Alert'
+      'Actual Cost', 'Daily MKT', 'Actual Installs', 'Actual CPI',
+      'Run Rate Rev', 'Run Rate Cost', 'Run Rate Installs', 'Rationale'
+
     ];
 
     const rows = trackingData.flatMap(item =>
@@ -87,23 +94,29 @@ export const Phase3Tracking = () => {
         item.app_name,
         item.platform,
         channel.channel,
-        `$${(channel.init_cost / 1000).toFixed(0)}K`,
-        (channel.init_install / 1000).toFixed(1) + 'K',
-        `$${channel.init_cpi.toFixed(2)}`,
-        `$${(channel.official_cost / 1000).toFixed(0)}K`,
-        (channel.official_install / 1000).toFixed(1) + 'K',
-        `$${channel.official_cpi.toFixed(2)}`,
-        `$${(channel.actual_cost / 1000).toFixed(0)}K`,
-        (channel.actual_install / 1000).toFixed(1) + 'K',
-        `$${channel.actual_cpi.toFixed(2)}`,
-        `${channel.run_rate_cost.toFixed(1)}%`,
-        `${channel.run_rate_install.toFixed(1)}%`,
-        channel.alert || '-',
+        formatPDFNumber(channel.init_cost),
+        formatPDFNumber(channel.init_install),
+        formatPDFNumber(channel.init_cpi),
+
+        formatPDFNumber(channel.official_cost),
+        formatPDFNumber(channel.official_install),
+        formatPDFNumber(channel.official_cpi),
+
+        formatPDFNumber(channel.actual_cost),
+        formatPDFNumber(channel.actual_cost / daysInMonth),
+        formatPDFNumber(channel.actual_install),
+        formatPDFNumber(channel.actual_cpi),
+
+        formatPagePercentage(item.rev_plan_run_rate),
+        formatPagePercentage(channel.run_rate_cost),
+        formatPagePercentage(channel.run_rate_install),
+
+        channel.rationale,
       ])
     );
 
     exportToPDF(columns, rows, 'Phase3_Budget_Tracking', 'Budget & Performance Tracking Report');
-  }, [trackingData]);
+  }, [daysInMonth, trackingData]);
 
   // Loading state
   if (isLoading && trackingData.length === 0) {
@@ -211,10 +224,10 @@ export const Phase3Tracking = () => {
                   <FileSpreadsheetIcon className="h-4 w-4 text-teal-600" />
                   Export to Excel
                 </DropdownMenuItem>
-                {/* <DropdownMenuItem onClick={handleExportPDF} className="gap-2 cursor-pointer">
+                <DropdownMenuItem onClick={handleExportPDF} className="gap-2 cursor-pointer">
                   <FileTextIcon className="h-4 w-4 text-red-600" />
                   Export to PDF
-                </DropdownMenuItem> */}
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -261,7 +274,20 @@ export const Phase3Tracking = () => {
                 <TableHead className="text-right border-r border-muted font-bold text-teal-700">Daily MKT</TableHead>
                 <TableHead className="text-right border-r border-muted font-bold text-teal-700">Installs</TableHead>
                 <TableHead className="text-right border-r border-muted font-bold text-teal-700">CPI</TableHead>
-                <TableHead className="text-right border-r border-muted font-bold text-amber-700">Rev</TableHead>
+                <TableHead className="text-right border-r border-muted font-bold text-amber-700">
+                  <div className="flex items-center justify-end gap-2">
+                    <span>Rev</span>
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <InfoIcon className="w-4 h-4 cursor-help text-amber-700" />
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-50 text-center">
+                          Rev run rate is updated daily with a 24-hour delay
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider></div>
+                </TableHead>
                 <TableHead className="text-right border-r border-muted font-bold text-amber-700">MKT Cost</TableHead>
                 <TableHead className="text-right border-r border-muted font-bold text-amber-700">Installs</TableHead>
               </TableRow>
@@ -304,14 +330,14 @@ export const Phase3Tracking = () => {
 
                     {/* Run rate % */}
                     {channelIndex === 0 && (
-                      <TableCell rowSpan={channelCount} className="border-r border-slate-200 text-right">
+                      <TableCell rowSpan={channelCount} className={cn("border-r border-slate-200 text-right", getRunRateBackgroundClass(item.rev_plan_run_rate))}>
                         {formatPagePercentage(item.rev_plan_run_rate)}
                       </TableCell>
                     )}
-                    <TableCell className="border-r border-slate-200 text-right">
+                    <TableCell className={cn("border-r border-slate-200 text-right", getRunRateBackgroundClass(channel.run_rate_cost, true, true))}>
                       {formatPagePercentage(channel.run_rate_cost)}
                     </TableCell>
-                    <TableCell className="border-r border-slate-200 text-right">
+                    <TableCell className={cn("border-r border-slate-200 text-right", getRunRateBackgroundClass(channel.run_rate_install))}>
                       {formatPagePercentage(channel.run_rate_install)}
                     </TableCell>
                     <TableCell hidden className="border-r border-slate-200 align-top">
@@ -375,6 +401,7 @@ export const Phase3Tracking = () => {
                 <TableCell className="font-bold text-accent-foreground text-right">
                   {formatPageCurrency(totals.actual_cpi)}
                 </TableCell>
+                <TableCell colSpan={5} />
               </TableRow>
             </TableFooter>
           </Table>
