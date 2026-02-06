@@ -11,7 +11,7 @@ import { useBudgetManage } from "../../contexts/BudgetManageContext";
 import { useApiBudgetManage } from "../../hooks/use-api-budget-manage";
 import {
   calculateTrackingTotals,
-  getDaysInMonth,
+  getDaysPassedInMonth,
 } from "../../utils/common-utils";
 import { getRoleDescription } from "../../utils/description-helper";
 import { exportToExcel, exportToPDF } from "../../utils/export-utils";
@@ -39,7 +39,7 @@ export const Phase3Tracking = () => {
   }, [filters, getTrackingData]);
 
   // Memoized calculations (performance optimization)
-  const daysInMonth = useMemo(() => getDaysInMonth(), []);
+  const daysInMonth = useMemo(() => getDaysPassedInMonth(), []);
 
   const totals = useMemo(() => calculateTrackingTotals(trackingData), [trackingData]);
 
