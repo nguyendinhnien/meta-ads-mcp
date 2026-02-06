@@ -73,7 +73,7 @@ export const Phase3Tracking = () => {
         'Run Rate Rev': `${item.rev_plan_run_rate.toFixed(2)}%`,
         'Run Rate Marketing Cost': `${channel.run_rate_cost.toFixed(1)}%`,
         'Run Rate Installs': `${channel.run_rate_install.toFixed(1)}%`,
-        'Rationale': channel.rationale || '-',
+        'Rationale': channel.rationales || '-',
       }))
     );
     exportToExcel(exportData, 'Phase3_Budget_Tracking', 'Tracking');
@@ -111,7 +111,7 @@ export const Phase3Tracking = () => {
         formatPagePercentage(channel.run_rate_cost),
         formatPagePercentage(channel.run_rate_install),
 
-        channel.rationale,
+        channel.rationales,
       ])
     );
 
@@ -341,7 +341,7 @@ export const Phase3Tracking = () => {
                       {formatPagePercentage(channel.run_rate_install)}
                     </TableCell>
                     <TableCell hidden className="border-r border-slate-200 align-top">
-                      {channel.rationale}
+                      {channel.rationales}
                     </TableCell>
                     {channelIndex === 0 && (
                       <>

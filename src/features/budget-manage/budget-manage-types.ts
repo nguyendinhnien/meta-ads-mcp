@@ -234,7 +234,7 @@ export interface TrackingChannelItem {
   actual_install: number;
   actual_cpi: number;
   // Rationale
-  rationale: string;
+  rationales: string;
 }
 
 // Phase 3 - Tracking item (merged data from init, official, and actual)
