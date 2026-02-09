@@ -438,8 +438,13 @@ export default function SelectAdsetModal({
                                         ) : (
                                             adsetsSorted.map((adSet) => (
                                                 <TableRow key={adSet.id}
-                                                    className={selectedObjAdsetIds.some(obj => obj.adsetId === adSet.id) ? "bg-accent/30 cursor-pointer" : "cursor-pointer"}
+                                                    className={adSet.campaign_optimization_goal == "" ? "bg-red-100 cursor-not-allowed" : selectedObjAdsetIds.some(obj => obj.adsetId === adSet.id) ? "bg-accent/30 cursor-pointer" : "cursor-pointer"}
                                                     onClick={(e) => {
+
+                                                        if (adSet.campaign_optimization_goal == "") {
+                                                            toast.error("Campaign objective is not set. Cannot select this campaign.");
+                                                            return;
+                                                        }
                                                         // Prevent toggling if the click originated from the checkbox
                                                         if (
                                                             (e.target as HTMLElement).closest("button,input[type=checkbox],[role=checkbox]")
@@ -458,6 +463,7 @@ export default function SelectAdsetModal({
                                                 >
                                                     <TableCell>
                                                         <Checkbox
+                                                            disabled={adSet.campaign_optimization_goal == ""}
                                                             checked={selectedObjAdsetIds.some(obj => obj.adsetId === adSet.id)}
                                                             onCheckedChange={() => handleToggleSelection(adSet)}
                                                         />
