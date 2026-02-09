@@ -59,12 +59,19 @@ export interface UaDashboardBreakdownAnalysis {
   date: string;
   spend: number;
   cpd: number;
-  roas0: number;
-  roas1: number;
-  roas3: number;
-  roas7: number;
-  roas15: number;
-  roas30: number;
+  roas_0: number;
+  roas_1: number;
+  roas_3: number;
+  roas_7: number;
+  roas_15: number;
+  roas_30: number;
+}
+
+export interface UaDashboardBreakdownRawResponse {
+  geo_breakdown?: Record<string, UaDashboardBreakdownAnalysis[]>;
+  channel_breakdown?: Record<string, UaDashboardBreakdownAnalysis[]>;
+  platform_breakdown?: Record<string, UaDashboardBreakdownAnalysis[]>;
+  filters_applied?: Record<string, unknown>;
 }
 
 export interface UaDashboardBreakdownAnalysisResponseDto {

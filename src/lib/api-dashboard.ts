@@ -1,8 +1,3 @@
-import axiosInstance from "@/lib/axios-instance";
-import { generateBaseDashboardApiUrl } from "@/lib/utils";
-import { format } from "date-fns";
-import qs from "qs";
-import type { DateRange } from "react-day-picker";
 import {
   UaDashboardAiAnalysisResponseDto,
   UaDashboardBreakdownAnalysisResponseDto,
@@ -10,7 +5,13 @@ import {
   UaDashboardPerformanceDetailResponseDto,
   UaDashboardResponseDto,
   UaPerformanceEntityDto,
+  UaDashboardBreakdownRawResponse,
 } from "./type-dashboard";
+import { generateBaseDashboardApiUrl } from "@/lib/utils";
+import type { DateRange } from "react-day-picker";
+import axiosInstance from "@/lib/axios-instance";
+import { format } from "date-fns";
+import qs from "qs";
 
 import type {
   UaDashboardAiAnalysisInsight,
@@ -179,6 +180,16 @@ export type UaBreakdownRequestDto = {
   end_date: string;
 };
 
+function mapBreakdownResponse(
+  raw: UaDashboardBreakdownRawResponse,
+): UaDashboardBreakdownAnalysisResponseDto {
+  return {
+    geo: raw.geo_breakdown ?? {},
+    channel: raw.channel_breakdown ?? {},
+    platform: raw.platform_breakdown ?? {},
+  };
+}
+
 export async function getUaBreakdownAnalysisApi(
   request: UaBreakdownRequestDto,
 ): Promise<UaDashboardBreakdownAnalysisResponseDto> {
@@ -195,27 +206,6 @@ export async function getUaBreakdownAnalysisApi(
     console.error("getUaBreakdownAnalysisApi Error:", error);
     throw error;
   }
-}
-
-function mapBreakdownResponse(data: any): UaDashboardBreakdownAnalysisResponseDto {
-  if (typeof data === "string") {
-    try {
-      data = JSON.parse(data);
-    } catch {
-      console.warn("Breakdown API returned raw string:", data);
-      return {
-        geo: {},
-        channel: {},
-        platform: {},
-      };
-    }
-  }
-
-  return {
-    geo: data.geo ?? [],
-    channel: data.channel ?? [],
-    platform: data.platform ?? [],
-  };
 }
 
 export type UaPerformanceRequestDto = {

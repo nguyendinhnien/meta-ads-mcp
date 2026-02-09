@@ -6,14 +6,14 @@ import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import type { DashboardFilters } from '@/lib/api-dashboard';
 import { buildUaDashboardRequest, buildUaPerformanceRequest, getUaPerformanceDailyApi, getUaPerformanceDetailApi } from '@/lib/api-dashboard';
 import type { UaDashboardPerformanceDailyResponseDto, UaDashboardPerformanceDetailResponseDto, UaPerformanceEntityDto } from '@/lib/type-dashboard';
 import { getActionsForDate, hasActionsForDate } from '@/lib/uaActions';
 import { useKeys } from '@/providers/keys-provider';
+import type { DateRange } from 'react-day-picker';
+import type { DashboardFilters } from '@/lib/api-dashboard';
 import { ChevronDownIcon, ChevronUpIcon, FlagIcon } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import type { DateRange } from 'react-day-picker';
 
 type ViewType = 'campaign' | 'adset' | 'ad';
 type MetricPreset = 'cpi' | 'roas';
@@ -117,7 +117,9 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
     setError(null);
     getUaPerformanceDetailApi(request)
       .then((res) => {
-        if (!cancelled) setData(res);
+        if (!cancelled) {
+          setData(res);
+        }
       })
       .catch((err) => {
         if (!cancelled) setError(err?.message ?? 'Failed to load performance detail');

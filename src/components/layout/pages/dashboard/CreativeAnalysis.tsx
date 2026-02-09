@@ -156,7 +156,7 @@ const CreativeAnalysis = ({ filters, dateRange }: CreativeAnalysisProps) => {
   }, [request]);
 
   const filteredData = useMemo(() => {
-    let list = creatives.filter(creative => {
+    const list = creatives.filter(creative => {
       return false;
       // if (geoFilter !== 'All' && creative.geo !== geoFilter) return false;
       // if (channelFilter !== 'All' && creative.channel !== channelFilter) return false;
@@ -388,7 +388,7 @@ const CreativeAnalysis = ({ filters, dateRange }: CreativeAnalysisProps) => {
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm flex items-center gap-2 text-emerald-400">
                     <SparklesIcon className="w-4 h-4" />
-                    What's Working
+                    What&apos;s Working
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
@@ -428,7 +428,7 @@ const CreativeAnalysis = ({ filters, dateRange }: CreativeAnalysisProps) => {
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm flex items-center gap-2 text-destructive">
                     <AlertTriangleIcon className="w-4 h-4" />
-                    What's Churning
+                    What&apos;s Churning
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">

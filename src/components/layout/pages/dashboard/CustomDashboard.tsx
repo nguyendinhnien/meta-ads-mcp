@@ -376,7 +376,7 @@ const CustomDashboard = () => {
           <div className="lg:col-span-2 rounded-lg border border-border bg-card p-12 text-center">
             <div className="text-muted-foreground">
               <BarChart3Icon className="w-12 h-12 mx-auto mb-3 opacity-50" />
-              <p className="text-sm">No widgets yet. Click "Add Widget" to get started.</p>
+              <p className="text-sm">No widgets yet. Click &quot;Add Widget&quot; to get started.</p>
             </div>
           </div>
         )}
