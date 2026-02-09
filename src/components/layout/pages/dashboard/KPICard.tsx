@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 interface KPICardProps {
   label: string;
   value: number;
-  format: 'currency' | 'percentage';
+  format?: 'currency' | 'percentage';
   delay?: number;
   lastPeriod: number;
   changePct: number;

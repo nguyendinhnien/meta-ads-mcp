@@ -2,7 +2,7 @@
 
 export const geoOptions = ['All', 'US', 'UK', 'DE', 'JP', 'KR', 'BR', 'IN'];
 export const platformOptions = ['All', 'Android', 'iOS'];
-export const channelOptions = ['All', 'Facebook', 'Google', 'ASA', 'TikTok'];
+export const channelOptions = ['All', 'Facebook', 'Google', 'Apple', 'Other'];
 export const campaignOptions = ['All', 'Summer Sale 2024', 'Holiday Push', 'Brand Awareness', 'Retargeting Q4'];
 export const adSetOptions = ['All', 'Lookalike 1%', 'Interest Gaming', 'Broad Audience', 'Custom Audience'];
 export const adOptions = ['All', 'Video 30s', 'Playable Ad', 'Static Banner', 'Carousel'];

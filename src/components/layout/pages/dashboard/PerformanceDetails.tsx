@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { getActionsForDate, hasActionsForDate } from '@/lib/uaActions';
-import { getUaPerformanceDetailApi, buildUaDashboardRequest } from '@/lib/api-dashboard';
+import { getUaPerformanceDetailApi, buildUaDashboardRequest, buildUaPerformanceRequest } from '@/lib/api-dashboard';
 import { useKeys } from '@/providers/keys-provider';
 import type { UaDashboardPerformanceDetailResponseDto } from '@/lib/type-dashboard';
 import type { DateRange } from 'react-day-picker';
@@ -106,14 +106,24 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const baseRequest = useMemo(
+    () => buildUaDashboardRequest(filters, dateRange),
+    [filters, dateRange]
+  )
+
   const request = useMemo(
     () =>
-      buildUaDashboardRequest(
-        filters,
-        dateRange,
+      buildUaPerformanceRequest(
+        baseRequest,
+        'ad', // targetType
+        {
+          page: 1,
+          page_size: 50,
+          search_name: undefined,
+        }
       ),
-    [filters, dateRange, keys.workspace?.workspaceCode, keys.adAccounts]
-  );
+    [baseRequest]
+  )
 
   useEffect(() => {
     let cancelled = false;

@@ -81,7 +81,7 @@ export interface UaPerformanceEntityDto {
   status: UaEntityStatus
 
   spend: number
-  users: number
+  installs: number
   impressions: number
   clicks: number
 
@@ -91,19 +91,19 @@ export interface UaPerformanceEntityDto {
   ctr: number
   cti: number
 
-  roas_0?: number
-  roas_1?: number
-  roas_3?: number
-  roas_7?: number
-  roas_15?: number
-  roas_30?: number
+  roas0: number
+  roas1: number
+  roas3: number
+  roas7: number
+  roas15: number
+  roas30: number
 
-  cv_0?: number
-  cv_1?: number
-  cv_3?: number
-  cv_7?: number
-  cv_15?: number
-  cv_30?: number
+  cv0: number
+  cv1: number
+  cv3: number
+  cv7: number
+  cv15: number
+  cv30: number
 }
 
 export interface UaDashboardPerformanceDetailResponseDto {

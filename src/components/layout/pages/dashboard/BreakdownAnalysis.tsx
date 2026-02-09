@@ -232,7 +232,7 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Geo Spending/CPD */}
-        <Card>
+        {/* <Card>
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium">
@@ -281,7 +281,7 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
               </ResponsiveContainer>
             </div>
           </CardContent>
-        </Card>
+        </Card> */}
 
         {/* Channel Spending/CPD */}
         <Card>
@@ -335,7 +335,7 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
           </CardContent>
         </Card>
 
-        {/* Geo ROAS */}
+        {/* Geo ROAS
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium">ROAS by Geo</CardTitle>
@@ -377,7 +377,7 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
               </ResponsiveContainer>
             </div>
           </CardContent>
-        </Card>
+        </Card> */}
 
         {/* Channel ROAS */}
         <Card>

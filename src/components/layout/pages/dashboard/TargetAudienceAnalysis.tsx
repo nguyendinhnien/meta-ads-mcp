@@ -9,10 +9,10 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { getFallbacks, fetchPerformanceDetail } from '@/lib/dashboard-adapter';
 import { getActionsForDate, hasActionsForDate } from '@/lib/uaActions';
-import { buildUaDashboardRequest, buildUaPerformanceRequest, UaDashboardPerformanceItem } from '@/lib/api-dashboard';
+import { buildUaDashboardRequest, buildUaPerformanceRequest, DashboardFilters } from '@/lib/api-dashboard';
 import { useKeys } from '@/providers/keys-provider';
 import type { DateRange } from 'react-day-picker';
-import type { DashboardFilters } from '@/lib/api-dashboard';
+import type { UaPerformanceEntityDto } from '@/lib/type-dashboard';
 import { ChevronDownIcon, ChevronUpIcon, ExternalLinkIcon, TrendingUpIcon, TrendingDownIcon, MinusIcon, UsersIcon, SparklesIcon, AlertTriangleIcon, LightbulbIcon, Loader2Icon, CheckCircle2Icon, FlagIcon } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
@@ -22,8 +22,8 @@ type GroupBy = 'adset_name' | 'campaign_name';
 
 
 // Group creative by similar name pattern
-const groupCreatives = (data: UaDashboardPerformanceItem[], groupBy: GroupBy): UaDashboardPerformanceItem[] => {
-  const grouped = new Map<string, UaDashboardPerformanceItem[]>();
+const groupCreatives = (data: UaPerformanceEntityDto[], groupBy: GroupBy): UaPerformanceEntityDto[] => {
+  const grouped = new Map<string, UaPerformanceEntityDto[]>();
 
   data.forEach(creative => {
     let baseName = creative.name;
@@ -44,12 +44,12 @@ const groupCreatives = (data: UaDashboardPerformanceItem[], groupBy: GroupBy): U
   return Array.from(grouped.entries()).map(([baseName, creatives]) => {
     if (creatives.length === 1) return creatives[0];
 
-    const totalSpending = creatives.reduce((sum, a) => sum + a.spending, 0);
+    const totalSpending = creatives.reduce((sum, a) => sum + a.spend, 0);
     const totalImpressions = creatives.reduce((sum, a) => sum + a.impressions, 0);
     const totalClicks = creatives.reduce((sum, a) => sum + a.clicks, 0);
     const avgCpd = creatives.reduce((sum, a) => sum + a.cpd, 0) / creatives.length;
-    const avgRoas7 = creatives.reduce((sum, a) => sum + a.roas_7, 0) / creatives.length;
-    const avgCv7 = Math.floor(creatives.reduce((sum, a) => sum + a.cv_7, 0) / creatives.length);
+    const avgRoas7 = creatives.reduce((sum, a) => sum + a.roas7, 0) / creatives.length;
+    const avgCv7 = Math.floor(creatives.reduce((sum, a) => sum + a.cv7, 0) / creatives.length);
 
     return {
       ...creatives[0],
@@ -60,11 +60,11 @@ const groupCreatives = (data: UaDashboardPerformanceItem[], groupBy: GroupBy): U
       clicks: totalClicks,
       ctr: (totalClicks / totalImpressions) * 100,
       cpd: avgCpd,
-      roas_0: creatives.reduce((sum, a) => sum + a.roas_0, 0) / creatives.length,
-      roas_1: creatives.reduce((sum, a) => sum + a.roas_1, 0) / creatives.length,
-      roas_3: creatives.reduce((sum, a) => sum + a.roas_3, 0) / creatives.length,
-      roas_7: avgRoas7,
-      cv_7: avgCv7,
+      roas0: creatives.reduce((sum, a) => sum + a.roas0, 0) / creatives.length,
+      roas1: creatives.reduce((sum, a) => sum + a.roas1, 0) / creatives.length,
+      roas3: creatives.reduce((sum, a) => sum + a.roas3, 0) / creatives.length,
+      roas7: avgRoas7,
+      cv7: avgCv7,
     };
   });
 };
@@ -117,10 +117,10 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: TargetAudienceAnalysisPr
   const [campaignFilter, setCampaignFilter] = useState('All');
   const [metricPreset, setMetricPreset] = useState<MetricPreset>('roas');
   const [groupBy, setGroupBy] = useState<GroupBy>('adset_name');
-  const [selectedAudience, setSelectedAudience] = useState<UaDashboardPerformanceItem | null>(null);
+  const [selectedAudience, setSelectedAudience] = useState<UaPerformanceEntityDto | null>(null);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [expandedCard, setExpandedCard] = useState<'working' | 'churning' | 'direction' | null>(null);
-  const [audiences, setAudiences] = useState<UaDashboardPerformanceItem[]>([]);
+  const [audiences, setAudiences] = useState<UaPerformanceEntityDto[]>([]);
   const [metadata, setMetadata] = useState<Metadata | null>(null)
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -534,7 +534,7 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: TargetAudienceAnalysisPr
                         <TableCell>{getStatusBadge(audience.status)}</TableCell>
                         {metricPreset === 'cpi' ? (
                           <>
-                            <TableCell className="text-right">{formatCurrency(audience.spending)}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(audience.spend)}</TableCell>
                             <TableCell className="text-right">{formatCurrency(audience.cpi)}</TableCell>
                             <TableCell className="text-right">{formatCurrency(audience.cpm)}</TableCell>
                             <TableCell className="text-right">{audience.ctr.toFixed(2)}%</TableCell>
@@ -542,16 +542,16 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: TargetAudienceAnalysisPr
                           </>
                         ) : (
                           <>
-                            <TableCell className="text-right">{formatCurrency(audience.spending)}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(audience.spend)}</TableCell>
                             <TableCell className="text-right">{formatCurrency(audience.cpd)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(audience.roas_0)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(audience.roas_1)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(audience.roas_3)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(audience.roas_7)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">${(audience.spending / (audience.cv_7 * 1.5)).toFixed(2)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">${(audience.spending / audience.cv_7).toFixed(2)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">{formatNumber(Math.floor(audience.cv_7 * 1.5))}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">{formatNumber(audience.cv_7)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(audience.roas0)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(audience.roas1)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(audience.roas3)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(audience.roas7)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">${(audience.spend / (audience.cv7 * 1.5)).toFixed(2)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">${(audience.spend / audience.cv7).toFixed(2)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatNumber(Math.floor(audience.cv7 * 1.5))}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatNumber(audience.cv7)}</TableCell>
                           </>
                         )}
                         <TableCell>
@@ -628,7 +628,7 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: TargetAudienceAnalysisPr
               </div>
               <div className="grid grid-cols-4 gap-4">
                 <div className="text-center p-3 border border-border bg-card rounded-lg">
-                  <p className="text-2xl font-bold">{formatCurrency(selectedAudience.spending)}</p>
+                  <p className="text-2xl font-bold">{formatCurrency(selectedAudience.spend)}</p>
                   <p className="text-xs text-muted-foreground">Total Spend</p>
                 </div>
                 <div className="text-center p-3 border border-border bg-card rounded-lg">
@@ -636,7 +636,7 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: TargetAudienceAnalysisPr
                   <p className="text-xs text-muted-foreground">Installs</p>
                 </div>
                 <div className="text-center p-3 border border-border bg-card rounded-lg">
-                  <p className="text-2xl font-bold">{formatPercent(selectedAudience.roas_7)}</p>
+                  <p className="text-2xl font-bold">{formatPercent(selectedAudience.roas7)}</p>
                   <p className="text-xs text-muted-foreground">ROAS7</p>
                 </div>
                 <div className="text-center p-3 border border-border bg-card rounded-lg">

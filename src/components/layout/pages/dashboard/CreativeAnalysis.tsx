@@ -7,10 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { getFallbacks, fetchPerformanceDetail, fetchPerformanceDaily } from '@/lib/dashboard-adapter';
-import { buildUaDashboardRequest, buildUaPerformanceRequest, buildUaPerformanceDailyRequest } from '@/lib/api-dashboard';
+import { buildUaDashboardRequest, buildUaPerformanceRequest, DashboardFilters } from '@/lib/api-dashboard';
 import { useKeys } from '@/providers/keys-provider';
 import type { DateRange } from 'react-day-picker';
-import type { DashboardFilters, UaPerformanceDailyItem, UaDashboardPerformanceItem } from '@/lib/api-dashboard';
+import type { UaPerformanceEntityDto } from '@/lib/type-dashboard';
 import { ExternalLinkIcon, TrendingUpIcon, TrendingDownIcon, MinusIcon, SparklesIcon, LightbulbIcon, AlertTriangleIcon, ArrowRightIcon, Loader2Icon, ChevronDownIcon, ChevronUpIcon, CheckCircle2Icon, PlayIcon } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
@@ -28,7 +28,7 @@ interface CampaignBreakdown {
 type MetricPreset = 'cpi' | 'roas';
 type GroupBy = 'ad_name' | 'adset_name' | 'campaign_name';
 
-const generateCampaignBreakdown = (creative: UaDashboardPerformanceItem): CampaignBreakdown[] => {
+const generateCampaignBreakdown = (creative: UaPerformanceEntityDto): CampaignBreakdown[] => {
   const campaigns = ['Summer Blast 2024', 'Retargeting Q1', 'New Users Push', 'Holiday Special', 'Brand Awareness'];
   return campaigns.slice(0, 3 + Math.floor(Math.random() * 3)).map(campaign => ({
     campaign,
@@ -36,15 +36,15 @@ const generateCampaignBreakdown = (creative: UaDashboardPerformanceItem): Campai
     ctr: creative.ctr * (0.8 + Math.random() * 0.4),
     installs: Math.floor(creative.impressions * (0.15 + Math.random() * 0.35)),
     cpd: creative.cpd * (0.85 + Math.random() * 0.3),
-    roas7: creative.roas_7 * (0.9 + Math.random() * 0.2),
+    roas7: creative.roas7 * (0.9 + Math.random() * 0.2),
     spend: Math.floor(1000 + Math.random() * 9000),
     trend: Math.random() > 0.6 ? 'up' : Math.random() > 0.3 ? 'stable' : 'down',
   }));
 };
 
 // Group creative by similar name pattern
-const groupCreatives = (data: UaDashboardPerformanceItem[], groupBy: GroupBy): UaDashboardPerformanceItem[] => {
-  const grouped = new Map<string, UaDashboardPerformanceItem[]>();
+const groupCreatives = (data: UaPerformanceEntityDto[], groupBy: GroupBy): UaPerformanceEntityDto[] => {
+  const grouped = new Map<string, UaPerformanceEntityDto[]>();
 
   data.forEach(creative => {
     let baseName = creative.name;
@@ -65,12 +65,12 @@ const groupCreatives = (data: UaDashboardPerformanceItem[], groupBy: GroupBy): U
   return Array.from(grouped.entries()).map(([baseName, creatives]) => {
     if (creatives.length === 1) return creatives[0];
 
-    const totalSpending = creatives.reduce((sum, a) => sum + a.spending, 0);
+    const totalSpending = creatives.reduce((sum, a) => sum + a.spend, 0);
     const totalImpressions = creatives.reduce((sum, a) => sum + a.impressions, 0);
     const totalClicks = creatives.reduce((sum, a) => sum + a.clicks, 0);
     const avgCpd = creatives.reduce((sum, a) => sum + a.cpd, 0) / creatives.length;
-    const avgRoas7 = creatives.reduce((sum, a) => sum + a.roas_7, 0) / creatives.length;
-    const avgCv7 = Math.floor(creatives.reduce((sum, a) => sum + a.cv_7, 0) / creatives.length);
+    const avgRoas7 = creatives.reduce((sum, a) => sum + a.roas7, 0) / creatives.length;
+    const avgCv7 = Math.floor(creatives.reduce((sum, a) => sum + a.cv7, 0) / creatives.length);
 
     return {
       ...creatives[0],
@@ -81,11 +81,11 @@ const groupCreatives = (data: UaDashboardPerformanceItem[], groupBy: GroupBy): U
       clicks: totalClicks,
       ctr: (totalClicks / totalImpressions) * 100,
       cpd: avgCpd,
-      roas_0: creatives.reduce((sum, a) => sum + a.roas_0, 0) / creatives.length,
-      roas_1: creatives.reduce((sum, a) => sum + a.roas_1, 0) / creatives.length,
-      roas_3: creatives.reduce((sum, a) => sum + a.roas_3, 0) / creatives.length,
-      roas_7: avgRoas7,
-      cv_7: avgCv7,
+      roas0: creatives.reduce((sum, a) => sum + a.roas0, 0) / creatives.length,
+      roas1: creatives.reduce((sum, a) => sum + a.roas1, 0) / creatives.length,
+      roas3: creatives.reduce((sum, a) => sum + a.roas3, 0) / creatives.length,
+      roas7: avgRoas7,
+      cv7: avgCv7,
     };
   });
 };
@@ -103,11 +103,11 @@ const CreativeAnalysis = ({ filters, dateRange }: CreativeAnalysisProps) => {
   const [campaignFilter, setCampaignFilter] = useState('All');
   const [metricPreset, setMetricPreset] = useState<MetricPreset>('roas');
   const [groupBy, setGroupBy] = useState<GroupBy>('ad_name');
-  const [selectedCreative, setSelectedCreative] = useState<UaDashboardPerformanceItem | null>(null);
+  const [selectedCreative, setSelectedCreative] = useState<UaPerformanceEntityDto | null>(null);
   const [campaignBreakdown, setCampaignBreakdown] = useState<CampaignBreakdown[]>([]);
   const [aiSummary, setAiSummary] = useState<string>('');
   const [aiLoading, setAiLoading] = useState(false);
-  const [creatives, setCreatives] = useState<UaDashboardPerformanceItem[]>([]);
+  const [creatives, setCreatives] = useState<UaPerformanceEntityDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -166,7 +166,7 @@ const CreativeAnalysis = ({ filters, dateRange }: CreativeAnalysisProps) => {
     return groupCreatives(list, groupBy);
   }, [creatives, geoFilter, channelFilter, campaignFilter, groupBy]);
 
-  const handleViewCreative = async (creative: UaDashboardPerformanceItem) => {
+  const handleViewCreative = async (creative: UaPerformanceEntityDto) => {
     setSelectedCreative(creative);
     setCampaignBreakdown(generateCampaignBreakdown(creative));
     setAiSummary('');
@@ -202,14 +202,14 @@ const CreativeAnalysis = ({ filters, dateRange }: CreativeAnalysisProps) => {
     }
   };
 
-  const generateFallbackSummary = (creative: UaDashboardPerformanceItem): string => {
+  const generateFallbackSummary = (creative: UaPerformanceEntityDto): string => {
     const status = creative.status;
-    if (status === 'top_performer') {
-      return `**What's Working:** This creative shows strong performance with ${creative.ctr.toFixed(1)}% CTR and ${(creative.roas_7 * 100).toFixed(0)}% ROAS. It resonates well with users.\n\n**Recommendation:** Scale spend on this creative across more campaigns. Consider creating variations with similar hooks and pacing.`;
-    } else if (status === 'underperformer') {
+    if (status === 'active') {
+      return `**What's Working:** This creative shows strong performance with ${creative.ctr.toFixed(1)}% CTR and ${(creative.roas7 * 100).toFixed(0)}% ROAS. It resonates well with users.\n\n**Recommendation:** Scale spend on this creative across more campaigns. Consider creating variations with similar hooks and pacing.`;
+    } else if (status === 'ended') {
       return `**What's Churning:** This creative is underperforming with below-average CTR (${creative.ctr.toFixed(1)}%) and high CPD ($${creative.cpd.toFixed(2)}). User engagement drops off early.\n\n**Creative Direction:** Consider refreshing the opening hook, testing different value propositions, or adjusting the pacing.`;
     }
-    return `**Performance Summary:** This creative shows average performance metrics. CTR at ${creative.ctr.toFixed(1)}% and ROAS at ${(creative.roas_7 * 100).toFixed(0)}% are within expected ranges.\n\n**Optimization Opportunity:** Test variations with different CTAs or visual treatments to potentially improve conversion rates.`;
+    return `**Performance Summary:** This creative shows average performance metrics. CTR at ${creative.ctr.toFixed(1)}% and ROAS at ${(creative.roas7 * 100).toFixed(0)}% are within expected ranges.\n\n**Optimization Opportunity:** Test variations with different CTAs or visual treatments to potentially improve conversion rates.`;
   };
 
   // AI Summary for the overall creative performance
@@ -235,7 +235,7 @@ const CreativeAnalysis = ({ filters, dateRange }: CreativeAnalysisProps) => {
     // Fallback summary
     setOverallAiSummary({
       working: `Strong hook-based creatives are driving the best CTR. Full videos with gameplay demonstrations show highest ROAS, particularly in US and UK markets.`,
-      churning: `${creatives.filter(c => c.status === 'underperformer').length} creatives are underperforming, primarily older content with outdated messaging. Facebook channel shows declining performance across multiple creatives.`,
+      churning: `${creatives.filter(c => c.status === 'paused').length} creatives are underperforming, primarily older content with outdated messaging. Facebook channel shows declining performance across multiple creatives.`,
       direction: `Double down on gameplay-focused hooks with clear value props. Test new variations with stronger CTAs. Consider refreshing content with recent game updates and seasonal themes.`,
       workingActions: [
         'Increase budget 20% on top-performing hooks in US market',
@@ -559,8 +559,8 @@ const CreativeAnalysis = ({ filters, dateRange }: CreativeAnalysisProps) => {
                           <>
                             <TableCell className="text-right">{formatNumber(creative.impressions)}</TableCell>
                             <TableCell className="text-right">{formatCurrency(creative.cpd)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(creative.roas_7)}</TableCell>
-                            <TableCell className="text-right">{formatNumber(creative.cv_7)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(creative.roas7)}</TableCell>
+                            <TableCell className="text-right">{formatNumber(creative.cv7)}</TableCell>
                           </>
                         )}
                         <TableCell>{getStatusBadge(creative.status)}</TableCell>
@@ -582,13 +582,13 @@ const CreativeAnalysis = ({ filters, dateRange }: CreativeAnalysisProps) => {
             <span>Showing {filteredData.length} creatives</span>
             <div className="flex gap-4">
               <span className="flex items-center gap-1">
-                <div className="w-2 h-2 rounded-full bg-emerald-500" /> Top Performers: {filteredData.filter(c => c.status === 'top_performer').length}
+                <div className="w-2 h-2 rounded-full bg-emerald-500" /> Top Performers: {filteredData.filter(c => c.status === 'active').length}
               </span>
               <span className="flex items-center gap-1">
-                <div className="w-2 h-2 rounded-full bg-muted-foreground" /> Average: {filteredData.filter(c => c.status === 'average').length}
+                <div className="w-2 h-2 rounded-full bg-muted-foreground" /> Average: {filteredData.filter(c => c.status === 'paused').length}
               </span>
               <span className="flex items-center gap-1">
-                <div className="w-2 h-2 rounded-full bg-destructive" /> Underperformers: {filteredData.filter(c => c.status === 'underperformer').length}
+                <div className="w-2 h-2 rounded-full bg-destructive" /> Underperformers: {filteredData.filter(c => c.status === 'ended').length}
               </span>
             </div>
           </div>
@@ -681,7 +681,7 @@ const CreativeAnalysis = ({ filters, dateRange }: CreativeAnalysisProps) => {
                   </div>
                   <div className="text-center p-3 rounded-lg bg-muted/30">
                     <div className="text-xs text-muted-foreground">ROAS 7</div>
-                    <div className="text-lg font-semibold">{formatPercent(selectedCreative.roas_7)}</div>
+                    <div className="text-lg font-semibold">{formatPercent(selectedCreative.roas7)}</div>
                   </div>
                 </div>
 

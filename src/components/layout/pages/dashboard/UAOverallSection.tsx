@@ -72,6 +72,32 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
   const [data, setData] = useState<UaDashboardResponseDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [spendingVisible, setSpendingVisible] = useState({
+    spend: true,
+    cpd: true,
+  });
+  const [roasVisible, setRoasVisible] = useState({
+    roas0: true,
+    roas1: true,
+    roas3: true,
+    roas7: true,
+    roas15: true,
+    roas30: true,
+  });
+  const [conversionVisible, setConversionVisible] = useState<Record<string, boolean>>({
+    cv0: true,
+    cv1: true,
+    cv3: true,
+    cv7: true,
+    arpd0: true,
+    arpd1: true,
+    arpd3: true,
+    arpd7: true,
+    arppd0: true,
+    arppd1: true,
+    arppd3: true,
+    arppd7: true,
+  });
 
   const request = useMemo(
     () =>
@@ -114,7 +140,7 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
     return chartData.map((d: UaDashboardChartData & { roas7?: number }) => ({
       date: d.date,
       spend: d.spend,
-      cpd: d.cpd ?? 2.3 + Math.random() * 0.5,
+      cpd: d.cpd,
     }));
   }, [chartData]);
 
@@ -125,28 +151,27 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
       roas1: d.roas1,
       roas3: d.roas3,
       roas7: d.roas7,
-      roas15: d.roas15 ?? (d.roas7 ?? 0) * 1.3 + Math.random() * 0.05,
-      roas30: d.roas30 ?? (d.roas7 ?? 0) * 1.7 + Math.random() * 0.05,
+      roas15: d.roas15,
+      roas30: d.roas30,
     }));
   }, [chartData]);
 
   const conversionData = useMemo(() => {
     return chartData.map((d: UaDashboardChartData) => {
-      const baseValue = d.cv0 ?? 1000 + Math.random() * 500;
       return {
         date: d.date,
-        cv0: d.cv0 ?? Math.floor(baseValue),
-        cv1: d.cv1 ?? Math.floor(baseValue * 0.75),
-        cv3: d.cv3 ?? Math.floor(baseValue * 0.55),
-        cv7: d.cv7 ?? Math.floor(baseValue * 0.4),
-        arpd0: d.arpd0 ?? 0.8 + Math.random() * 0.2,
-        arpd1: d.arpd1 ?? 1.2 + Math.random() * 0.3,
-        arpd3: d.arpd3 ?? 1.8 + Math.random() * 0.4,
-        arpd7: d.arpd7 ?? 2.5 + Math.random() * 0.5,
-        arppd0: d.arppd0 ?? 0.05 + Math.random() * 0.02,
-        arppd1: d.arppd1 ?? 0.08 + Math.random() * 0.03,
-        arppd3: d.arppd3 ?? 0.12 + Math.random() * 0.04,
-        arppd7: d.arppd7 ?? 0.18 + Math.random() * 0.05,
+        cv0: d.cv0,
+        cv1: d.cv1,
+        cv3: d.cv3,
+        cv7: d.cv7,
+        arpd0: d.arpd0,
+        arpd1: d.arpd1,
+        arpd3: d.arpd3,
+        arpd7: d.arpd7,
+        arppd0: d.arppd0,
+        arppd1: d.arppd1,
+        arppd3: d.arppd3,
+        arppd7: d.arppd7,
       };
     });
   }, [chartData]);
@@ -269,9 +294,32 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                       />
                     }
                   />
-                  <Legend formatter={(v) => <span className="text-xs text-muted-foreground">{v}</span>} />
-                  <Bar yAxisId="left" dataKey="spend" fill="var(--chart-4)" radius={[4, 4, 0, 0]} opacity={0.8} />
-                  <Line yAxisId="right" type="monotone" dataKey="cpd" stroke="var(--chart-1)" strokeWidth={2.5} dot={false} activeDot={{ r: 5, fill: 'var(--chart-1)' }} />
+                  <Legend
+                    onClick={(e) => {
+                      const key = e.dataKey as 'spend' | 'cpd';
+                      setSpendingVisible(prev => ({
+                        ...prev,
+                        [key]: !prev[key],
+                      }));
+                    }}
+                  />
+
+                  <Bar
+                    yAxisId="left"
+                    dataKey="spend"
+                    fill="var(--chart-4)"
+                    hide={!spendingVisible.spend}
+                  />
+
+                  <Line
+                    yAxisId="right"
+                    type="monotone"
+                    dataKey="cpd"
+                    stroke="var(--chart-1)"
+                    strokeWidth={2.5}
+                    dot={false}
+                    hide={!spendingVisible.cpd}
+                  />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
@@ -310,13 +358,37 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                     }}
                     formatter={(value: number, name: string) => [`${(value * 100).toFixed(1)}%`, name.toUpperCase()]}
                   />
-                  <Legend formatter={(v) => <span className="text-xs text-muted-foreground">{v.toUpperCase()}</span>} />
-                  <Line type="monotone" dataKey="roas0" stroke="var(--chart-1)" strokeWidth={2} dot={false} />
-                  <Line type="monotone" dataKey="roas1" stroke="var(--chart-2)" strokeWidth={2} dot={false} />
-                  <Line type="monotone" dataKey="roas3" stroke="var(--chart-3)" strokeWidth={2} dot={false} />
-                  <Line type="monotone" dataKey="roas7" stroke="var(--chart-4)" strokeWidth={2} dot={false} />
-                  <Line type="monotone" dataKey="roas15" stroke="var(--chart-5)" strokeWidth={2} dot={false} />
-                  <Line type="monotone" dataKey="roas30" stroke="var(--primary)" strokeWidth={2} dot={false} />
+                  <Legend
+                    onClick={(e) => {
+                      const key = e.dataKey as keyof typeof roasVisible;
+                      setRoasVisible(prev => ({
+                        ...prev,
+                        [key]: !prev[key],
+                      }));
+                    }}
+                    formatter={(value) => {
+                      const active = roasVisible[value as keyof typeof roasVisible];
+                      return (
+                        <span
+                          className={`text-xs cursor-pointer ${active ? 'text-muted-foreground' : 'opacity-40 line-through'
+                            }`}
+                        >
+                          {value.toUpperCase()}
+                        </span>
+                      );
+                    }}
+                  />
+                  {(['roas0', 'roas1', 'roas3', 'roas7', 'roas15', 'roas30'] as const).map((key, i) => (
+                    <Line
+                      key={key}
+                      type="monotone"
+                      dataKey={key}
+                      stroke={`var(--chart-${i + 1})`}
+                      strokeWidth={2}
+                      dot={false}
+                      hide={!roasVisible[key]}
+                    />
+                  ))}
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -370,14 +442,38 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                       return [currentConfig.format(value), currentConfig.labels[idx] || name];
                     }}
                   />
-                  <Legend formatter={(v) => {
-                    const idx = currentConfig.keys.indexOf(v);
-                    return <span className="text-xs text-muted-foreground">{currentConfig.labels[idx] || v}</span>;
-                  }} />
-                  <Line type="monotone" dataKey={currentConfig.keys[0]} stroke="var(--chart-1)" strokeWidth={2} dot={false} />
-                  <Line type="monotone" dataKey={currentConfig.keys[1]} stroke="var(--chart-2)" strokeWidth={2} dot={false} />
-                  <Line type="monotone" dataKey={currentConfig.keys[2]} stroke="var(--chart-3)" strokeWidth={2} dot={false} />
-                  <Line type="monotone" dataKey={currentConfig.keys[3]} stroke="var(--chart-4)" strokeWidth={2} dot={false} />
+                  <Legend
+                    onClick={(e) => {
+                      const key = e.dataKey as string;
+                      setConversionVisible(prev => ({
+                        ...prev,
+                        [key]: !prev[key],
+                      }));
+                    }}
+                    formatter={(value) => {
+                      const active = conversionVisible[value];
+                      const idx = currentConfig.keys.indexOf(value);
+                      return (
+                        <span
+                          className={`text-xs cursor-pointer ${active ? 'text-muted-foreground' : 'opacity-40 line-through'
+                            }`}
+                        >
+                          {currentConfig.labels[idx] || value}
+                        </span>
+                      );
+                    }}
+                  />
+                  {currentConfig.keys.map((key, idx) => (
+                    <Line
+                      key={key}
+                      type="monotone"
+                      dataKey={key}
+                      stroke={`var(--chart-${idx + 1})`}
+                      strokeWidth={2}
+                      dot={false}
+                      hide={!conversionVisible[key]}
+                    />
+                  ))}
                 </LineChart>
               </ResponsiveContainer>
             </div>
