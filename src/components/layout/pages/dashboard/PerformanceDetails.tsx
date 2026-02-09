@@ -1,18 +1,19 @@
-import { Fragment, useState, useEffect, useMemo } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import PaginationComponent from '@/components/custom/campaign-rules/PaginationComponent';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { getActionsForDate, hasActionsForDate } from '@/lib/uaActions';
-import { getUaPerformanceDetailApi, buildUaDashboardRequest, buildUaPerformanceRequest } from '@/lib/api-dashboard';
-import { useKeys } from '@/providers/keys-provider';
-import type { UaDashboardPerformanceDetailResponseDto } from '@/lib/type-dashboard';
-import type { DateRange } from 'react-day-picker';
-import type { DashboardFilters } from '@/lib/api-dashboard';
-import { ChevronDownIcon, ChevronUpIcon, FlagIcon } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import type { DashboardFilters } from '@/lib/api-dashboard';
+import { buildUaDashboardRequest, buildUaPerformanceRequest, getUaPerformanceDailyApi, getUaPerformanceDetailApi } from '@/lib/api-dashboard';
+import type { UaDashboardPerformanceDailyResponseDto, UaDashboardPerformanceDetailResponseDto, UaPerformanceEntityDto } from '@/lib/type-dashboard';
+import { getActionsForDate, hasActionsForDate } from '@/lib/uaActions';
+import { useKeys } from '@/providers/keys-provider';
+import { ChevronDownIcon, ChevronUpIcon, FlagIcon } from 'lucide-react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
+import type { DateRange } from 'react-day-picker';
 
 type ViewType = 'campaign' | 'adset' | 'ad';
 type MetricPreset = 'cpi' | 'roas';
@@ -39,30 +40,6 @@ interface DayByDayData {
   cv7?: number;
 }
 
-const generateDayByDayData = (): DayByDayData[] => {
-  const dates = ['Jan 1', 'Jan 2', 'Jan 3', 'Jan 4', 'Jan 5', 'Jan 6', 'Jan 7'];
-  return dates.map(date => ({
-    date,
-    spending: 5000 + Math.random() * 3000,
-    cpi: 1.5 + Math.random() * 1,
-    cpm: 8 + Math.random() * 4,
-    ctr: 2 + Math.random() * 2,
-    cti: 0.5 + Math.random() * 0.5,
-    cpd: 2 + Math.random() * 1,
-    roas0: 0.1 + Math.random() * 0.05,
-    roas1: 0.25 + Math.random() * 0.08,
-    roas3: 0.4 + Math.random() * 0.1,
-    roas7: 0.6 + Math.random() * 0.15,
-    cpp0: 15 + Math.random() * 5,
-    cpp7: 25 + Math.random() * 10,
-    cppu0: 35 + Math.random() * 15,
-    cppu7: 55 + Math.random() * 20,
-    cv0: 300 + Math.floor(Math.random() * 100),
-    cv1: 220 + Math.floor(Math.random() * 80),
-    cv3: 160 + Math.floor(Math.random() * 60),
-    cv7: 120 + Math.floor(Math.random() * 40),
-  }));
-};
 
 const DateCellWithAction = ({ date }: { date: string }) => {
   const hasActions = hasActionsForDate(date);
@@ -102,9 +79,18 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
   const [viewType, setViewType] = useState<ViewType>('campaign');
   const [metricPreset, setMetricPreset] = useState<MetricPreset>('roas');
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
-  const [data, setData] = useState<UaDashboardPerformanceDetailResponseDto | null>(null);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [data, setData] = useState<UaDashboardPerformanceDetailResponseDto | null>(null);
+
+  const [loadingDaily, setLoadingDaily] = useState(true);
+  const [errorDaily, setErrorDaily] = useState<string | null>(null);
+  const [dataDaily, setDataDaily] = useState<UaDashboardPerformanceDailyResponseDto | null>(null);
+
+
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
 
   const baseRequest = useMemo(
     () => buildUaDashboardRequest(filters, dateRange),
@@ -115,14 +101,14 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
     () =>
       buildUaPerformanceRequest(
         baseRequest,
-        'ad', // targetType
+        viewType,
         {
-          page: 1,
-          page_size: 50,
+          page: currentPage,
+          page_size: 10,
           search_name: undefined,
         }
       ),
-    [baseRequest]
+    [baseRequest, currentPage, viewType]
   )
 
   useEffect(() => {
@@ -138,6 +124,24 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [request]);
+  useEffect(() => {
+    let cancelled = false;
+    setLoadingDaily(true);
+    setErrorDaily(null);
+    getUaPerformanceDailyApi(request)
+      .then((res) => {
+        if (!cancelled) setDataDaily(res);
+      })
+      .catch((err) => {
+        if (!cancelled) setErrorDaily(err?.message ?? 'Failed to load performance daily');
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingDaily(false);
       });
     return () => {
       cancelled = true;
@@ -167,26 +171,36 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
     }
   };
 
-  const formatCurrency = (num: number) => `$${num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  const formatPercent = (num: number) => `${(num * 100).toFixed(1)}%`;
-  const formatNumber = (num: number) => num.toLocaleString();
-
-  const getData = () => {
-    if (!data) return [];
-
-    switch (viewType) {
-      case 'campaign':
-        return data.campaigns ?? [];
-      case 'adset':
-        return data.adSets ?? [];
-      case 'ad':
-        return data.ads ?? [];
-      default:
-        return [];
-    }
+  const formatCurrency = (num: number | null | undefined) => {
+    if (!num) return '';
+    return `$${num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  };
+  const formatPercent = (num: number | null | undefined) => {
+    if (!num) return '';
+    return `${(num * 100).toFixed(1)}%`;
+  };
+  const formatNumber = (num: number | null | undefined) => {
+    if (!num) return '';
+    return num.toLocaleString();
   };
 
-  const renderDayByDayTable = (dayData: DayByDayData[]) => {
+  const getDataItems = () => {
+    if (!data) return [];
+    return data.items ?? [];
+  }
+
+  const renderDayByDayTable = (targetId: string) => {
+    if (loadingDaily || !dataDaily)
+      return <div className="flex items-center justify-center py-12 text-muted-foreground">
+        Loading...
+      </div>
+
+    const targetData = dataDaily.items.find(item => item.id === targetId);
+
+    if (!targetData) return <div className="flex items-center justify-center py-12 text-muted-foreground">
+      No data found
+    </div>
+
     if (metricPreset === 'cpi') {
       return (
         <Table>
@@ -201,14 +215,14 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
             </TableRow>
           </TableHeader>
           <TableBody>
-            {dayData.map((day) => (
+            {targetData.daily_metrics.map((day) => (
               <TableRow key={day.date} className="hover:bg-muted/30">
                 <TableCell className="text-xs"><DateCellWithAction date={day.date} /></TableCell>
-                <TableCell className="text-xs text-right">{formatCurrency(day.spending)}</TableCell>
+                <TableCell className="text-xs text-right">{formatCurrency(day.spend)}</TableCell>
                 <TableCell className="text-xs text-right">{formatCurrency(day.cpi!)}</TableCell>
                 <TableCell className="text-xs text-right">{formatCurrency(day.cpm!)}</TableCell>
-                <TableCell className="text-xs text-right">{day.ctr!.toFixed(2)}%</TableCell>
-                <TableCell className="text-xs text-right">{day.cti!.toFixed(2)}%</TableCell>
+                <TableCell className="text-xs text-right">{formatPercent(day.ctr!)}</TableCell>
+                <TableCell className="text-xs text-right">{formatPercent(day.cti!)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -230,8 +244,12 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
               <TableHead className="text-xs text-right">ROAS3</TableHead>
               <TableHead className="text-xs text-right">ROAS7</TableHead>
               <TableHead className="text-xs text-right text-muted-foreground">CPP0</TableHead>
+              <TableHead className="text-xs text-right text-muted-foreground">CPP1</TableHead>
+              <TableHead className="text-xs text-right text-muted-foreground">CPP3</TableHead>
               <TableHead className="text-xs text-right text-muted-foreground">CPP7</TableHead>
               <TableHead className="text-xs text-right text-muted-foreground">CPPU0</TableHead>
+              <TableHead className="text-xs text-right text-muted-foreground">CPPU1</TableHead>
+              <TableHead className="text-xs text-right text-muted-foreground">CPPU3</TableHead>
               <TableHead className="text-xs text-right text-muted-foreground">CPPU7</TableHead>
               <TableHead className="text-xs text-right text-muted-foreground">CV0</TableHead>
               <TableHead className="text-xs text-right text-muted-foreground">CV1</TableHead>
@@ -240,18 +258,22 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
             </TableRow>
           </TableHeader>
           <TableBody>
-            {dayData.map((day) => (
+            {targetData.daily_metrics.map((day) => (
               <TableRow key={day.date} className="hover:bg-muted/30">
                 <TableCell className="text-xs sticky left-0 bg-card z-10"><DateCellWithAction date={day.date} /></TableCell>
-                <TableCell className="text-xs text-right">{formatCurrency(day.spending)}</TableCell>
+                <TableCell className="text-xs text-right">{formatCurrency(day.spend)}</TableCell>
                 <TableCell className="text-xs text-right">{formatCurrency(day.cpd!)}</TableCell>
                 <TableCell className="text-xs text-right">{formatPercent(day.roas0!)}</TableCell>
                 <TableCell className="text-xs text-right">{formatPercent(day.roas1!)}</TableCell>
                 <TableCell className="text-xs text-right">{formatPercent(day.roas3!)}</TableCell>
                 <TableCell className="text-xs text-right">{formatPercent(day.roas7!)}</TableCell>
                 <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cpp0!)}</TableCell>
+                <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cpp1!)}</TableCell>
+                <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cpp3!)}</TableCell>
                 <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cpp7!)}</TableCell>
                 <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cppu0!)}</TableCell>
+                <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cppu1!)}</TableCell>
+                <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cppu3!)}</TableCell>
                 <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cppu7!)}</TableCell>
                 <TableCell className="text-xs text-right text-muted-foreground">{formatNumber(day.cv0!)}</TableCell>
                 <TableCell className="text-xs text-right text-muted-foreground">{formatNumber(day.cv1!)}</TableCell>
@@ -356,8 +378,12 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                       <TableHead className="text-right">ROAS3</TableHead>
                       <TableHead className="text-right">ROAS7</TableHead>
                       <TableHead className="text-right text-muted-foreground">CPP0</TableHead>
+                      <TableHead className="text-right text-muted-foreground">CPP1</TableHead>
+                      <TableHead className="text-right text-muted-foreground">CPP3</TableHead>
                       <TableHead className="text-right text-muted-foreground">CPP7</TableHead>
                       <TableHead className="text-right text-muted-foreground">CPPU0</TableHead>
+                      <TableHead className="text-right text-muted-foreground">CPPU1</TableHead>
+                      <TableHead className="text-right text-muted-foreground">CPPU3</TableHead>
                       <TableHead className="text-right text-muted-foreground">CPPU7</TableHead>
                       <TableHead className="text-right text-muted-foreground">CV0</TableHead>
                       <TableHead className="text-right text-muted-foreground">CV1</TableHead>
@@ -368,9 +394,8 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {getData().map((item: any) => {
+                {getDataItems().map((item: UaPerformanceEntityDto) => {
                   const isRowExpanded = expandedRows.has(item.id);
-                  const dayData = generateDayByDayData();
 
                   return (
                     <Fragment key={item.id}>
@@ -389,28 +414,34 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                         <TableCell>{getStatusBadge(item.status)}</TableCell>
                         {metricPreset === 'cpi' ? (
                           <>
-                            <TableCell className="text-right">{formatCurrency(item.spending)}</TableCell>
-                            <TableCell className="text-right">{formatCurrency(item.spending / item.installs)}</TableCell>
-                            <TableCell className="text-right">{formatCurrency((item.spending / item.impressions) * 1000)}</TableCell>
-                            <TableCell className="text-right">{((item.clicks / item.impressions) * 100).toFixed(2)}%</TableCell>
-                            <TableCell className="text-right">{((item.installs / item.clicks) * 100).toFixed(2)}%</TableCell>
+                            <TableCell className="text-right">{formatCurrency(item.spend)}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(item.cpi)}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(item.cpm)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(item.ctr)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(item.cti)}</TableCell>
                           </>
                         ) : (
                           <>
-                            <TableCell className="text-right">{formatCurrency(item.spending)}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(item.spend)}</TableCell>
                             <TableCell className="text-right">{formatCurrency(item.cpd)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(item.roas0 || 0.12)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(item.roas1 || 0.28)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(item.roas3 || 0.45)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(item.roas0)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(item.roas1)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(item.roas3)}</TableCell>
                             <TableCell className="text-right">{formatPercent(item.roas7)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">${(item.spending / (item.cv0 || 1000)).toFixed(2)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">${(item.spending / (item.cv7 || 500)).toFixed(2)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">${(item.spending / ((item.cv0 || 1000) * 0.3)).toFixed(2)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">${(item.spending / ((item.cv7 || 500) * 0.3)).toFixed(2)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">{formatNumber(item.cv0 || 1000)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">{formatNumber(Math.floor((item.cv0 || 1000) * 0.75))}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">{formatNumber(Math.floor((item.cv7 || 500) * 1.2))}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">{formatNumber(item.cv7 || 500)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cpp0)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cpp1)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cpp3)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cpp7)}</TableCell>
+
+                            <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cppu0)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cppu1)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cppu3)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cppu7)}</TableCell>
+
+                            <TableCell className="text-right text-muted-foreground">{formatNumber(item.cv0)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatNumber(item.cv1)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatNumber(item.cv3)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatNumber(item.cv7)}</TableCell>
                           </>
                         )}
                       </TableRow>
@@ -422,7 +453,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                             <div className="p-4 border-t border-border">
                               <p className="text-xs font-medium text-muted-foreground mb-2">Day by Day Performance</p>
                               <div className="rounded-lg border border-border bg-card overflow-hidden">
-                                {renderDayByDayTable(dayData)}
+                                {renderDayByDayTable(item.id)}
                               </div>
                             </div>
                           </TableCell>
@@ -436,6 +467,15 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
             <ScrollBar orientation="horizontal" />
           </ScrollArea>
         </CardContent>
+
+        <CardFooter className="flex flex-col items-center w-fit mx-auto">
+          <PaginationComponent
+            currentPage={currentPage}
+            totalPages={data?.metadata?.total_pages || 1}
+            totalItems={data?.metadata?.total || 0}
+            onPageChange={setCurrentPage}
+          />
+        </CardFooter>
       </Card>
     </section>
   );

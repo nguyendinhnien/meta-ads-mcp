@@ -45,7 +45,7 @@ export interface UaDashboardResponseDto {
 }
 
 export interface UaDashboardAiAnalysisInsight {
-  type: 'positive' | 'negative' | 'warning' | 'suggestion';
+  type: "positive" | "negative" | "warning" | "suggestion";
   title: string;
   description: string;
   action: string;
@@ -73,47 +73,82 @@ export interface UaDashboardBreakdownAnalysisResponseDto {
   platform: Record<string, UaDashboardBreakdownAnalysis[]>;
 }
 
-export type UaEntityStatus = 'active' | 'paused' | 'ended'
+export type UaEntityStatus = "active" | "paused" | "ended";
 
-export interface UaPerformanceEntityDto {
-  id: string
-  name: string
-  status: UaEntityStatus
+export interface UaPerformanceMetricDto {
+  spend: number;
+  installs: number;
+  impressions: number;
+  clicks: number;
 
-  spend: number
-  installs: number
-  impressions: number
-  clicks: number
+  cpd: number;
+  cpi: number;
+  cpm: number;
+  ctr: number;
+  cti: number;
 
-  cpd: number
-  cpi: number
-  cpm: number
-  ctr: number
-  cti: number
+  roas0: number;
+  roas1: number;
+  roas3: number;
+  roas7: number;
+  roas15: number;
+  roas30: number;
 
-  roas0: number
-  roas1: number
-  roas3: number
-  roas7: number
-  roas15: number
-  roas30: number
+  cpp0: number;
+  cpp1: number;
+  cpp3: number;
+  cpp7: number;
+  cpp15: number;
+  cpp30: number;
 
-  cv0: number
-  cv1: number
-  cv3: number
-  cv7: number
-  cv15: number
-  cv30: number
+  cppu0: number;
+  cppu1: number;
+  cppu3: number;
+  cppu7: number;
+  cppu15: number;
+  cppu30: number;
+
+  cv0: number;
+  cv1: number;
+  cv3: number;
+  cv7: number;
+  cv15: number;
+  cv30: number;
+}
+
+export interface UaPerformanceEntityDto extends UaPerformanceMetricDto {
+  id: string;
+  name: string;
+  status: string;
+}
+
+export interface UaPerformanceDailyMetricDto extends UaPerformanceMetricDto {
+  date: string;
+}
+
+export interface UaPerformanceDailyEntityDto {
+  id: string;
+  name: string;
+  daily_metrics: UaPerformanceDailyMetricDto[];
 }
 
 export interface UaDashboardPerformanceDetailResponseDto {
   metadata: {
-    total: number
-    page: number
-    page_size: number
-    total_pages: number
-  }
-  items: UaPerformanceEntityDto[]
+    total: number;
+    page: number;
+    page_size: number;
+    total_pages: number;
+  };
+  items: UaPerformanceEntityDto[];
+}
+export interface UaDashboardPerformanceDailyResponseDto {
+  metadata: {
+    total: number;
+    page: number;
+    page_size: number;
+    total_pages: number;
+  };
+  items: UaPerformanceDailyEntityDto[];
 }
 
 // Creative analysis
@@ -138,4 +173,3 @@ export interface UaDashboardCreativeItem {
 export interface UaDashboardCreativeAnalysisResponseDto {
   creatives: UaDashboardCreativeItem[];
 }
-

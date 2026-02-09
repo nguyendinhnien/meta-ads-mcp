@@ -1,19 +1,22 @@
-import { format } from "date-fns";
-import { generateBaseDashboardApiUrl } from "@/lib/utils";
 import axiosInstance from "@/lib/axios-instance";
+import { generateBaseDashboardApiUrl } from "@/lib/utils";
+import { format } from "date-fns";
 import qs from "qs";
+import type { DateRange } from "react-day-picker";
 import {
   UaDashboardAiAnalysisResponseDto,
   UaDashboardBreakdownAnalysisResponseDto,
-  UaPerformanceEntityDto,
-  UaDashboardResponseDto,
   UaDashboardChartData,
-  UaDashboardPerformanceDetailResponseDto
+  UaDashboardPerformanceDetailResponseDto,
+  UaDashboardResponseDto,
+  UaPerformanceEntityDto,
 } from "./type-dashboard";
-import type { DateRange } from "react-day-picker";
 
+import type {
+  UaDashboardAiAnalysisInsight,
+  UaDashboardPerformanceDailyResponseDto,
+} from "@/lib/type-dashboard";
 import { aiAnalysisInsights } from "./mockData";
-import type { UaDashboardAiAnalysisInsight } from '@/lib/type-dashboard';
 
 export type DashboardFilters = {
   game: string;
@@ -34,7 +37,7 @@ export type UaOverallRequestDto = {
 
 export function buildUaDashboardRequest(
   filters: DashboardFilters,
-  dateRange: DateRange | undefined
+  dateRange: DateRange | undefined,
 ): UaOverallRequestDto {
   const from = dateRange?.from ?? new Date();
   const to = dateRange?.to ?? new Date();
@@ -50,46 +53,46 @@ export function buildUaDashboardRequest(
 }
 
 function mapSummaryToKpis(summary: any) {
-  if (!summary) return []
+  if (!summary) return [];
 
   return [
     {
-      label: 'Spend',
+      label: "Spend",
       value: summary.spend?.value ?? 0,
       lastPeriod: summary.spend?.last_period ?? 0,
       changePct: summary.spend?.change_pct ?? 0,
     },
     {
-      label: 'CPD',
+      label: "CPD",
       value: summary.cpd?.value ?? 0,
       lastPeriod: summary.cpd?.last_period ?? 0,
       changePct: summary.cpd?.change_pct ?? 0,
     },
     {
-      label: 'ROAS 0',
+      label: "ROAS 0",
       value: summary.roas0?.value ?? 0,
       lastPeriod: summary.roas0?.last_period ?? 0,
       changePct: summary.roas0?.change_pct ?? 0,
     },
     {
-      label: 'ROAS 1',
+      label: "ROAS 1",
       value: summary.roas1?.value ?? 0,
       lastPeriod: summary.roas1?.last_period ?? 0,
       changePct: summary.roas1?.change_pct ?? 0,
     },
     {
-      label: 'ROAS 3',
+      label: "ROAS 3",
       value: summary.roas3?.value ?? 0,
       lastPeriod: summary.roas3?.last_period ?? 0,
       changePct: summary.roas3?.change_pct ?? 0,
     },
     {
-      label: 'ROAS 7',
+      label: "ROAS 7",
       value: summary.roas7?.value ?? 0,
       lastPeriod: summary.roas7?.last_period ?? 0,
       changePct: summary.roas7?.change_pct ?? 0,
     },
-  ]
+  ];
 }
 
 function mapDailyMetricToChartData(raw: any): UaDashboardChartData {
@@ -123,14 +126,13 @@ function mapDailyMetricToChartData(raw: any): UaDashboardChartData {
 }
 
 export async function getUaOverallApi(
-  request: UaOverallRequestDto
+  request: UaOverallRequestDto,
 ): Promise<UaDashboardResponseDto> {
   const url = generateBaseDashboardApiUrl() + `/api/v1/dashboard/overrall`;
 
   const response = await axiosInstance.get(url, {
     params: request,
-    paramsSerializer: params =>
-      qs.stringify(params, { skipNulls: true }),
+    paramsSerializer: (params) => qs.stringify(params, { skipNulls: true }),
   });
 
   const raw = response.data;
@@ -141,7 +143,9 @@ export async function getUaOverallApi(
   };
 }
 
-export async function getUaAiAnalysisApi(request: UaOverallRequestDto): Promise<UaDashboardAiAnalysisResponseDto> {
+export async function getUaAiAnalysisApi(
+  request: UaOverallRequestDto,
+): Promise<UaDashboardAiAnalysisResponseDto> {
   if (true) {
     console.log("getUaAiAnalysisApi - Using mock data");
     return Promise.resolve({
@@ -176,16 +180,14 @@ export type UaBreakdownRequestDto = {
 };
 
 export async function getUaBreakdownAnalysisApi(
-  request: UaBreakdownRequestDto
+  request: UaBreakdownRequestDto,
 ): Promise<UaDashboardBreakdownAnalysisResponseDto> {
-  const url =
-    generateBaseDashboardApiUrl() + `/api/v1/dashboard/breakdown`;
+  const url = generateBaseDashboardApiUrl() + `/api/v1/dashboard/breakdown`;
 
   try {
     const response = await axiosInstance.get(url, {
       params: request,
-      paramsSerializer: params =>
-        qs.stringify(params, { skipNulls: true }),
+      paramsSerializer: (params) => qs.stringify(params, { skipNulls: true }),
     });
 
     return mapBreakdownResponse(response.data);
@@ -195,15 +197,13 @@ export async function getUaBreakdownAnalysisApi(
   }
 }
 
-function mapBreakdownResponse(
-  data: any
-): UaDashboardBreakdownAnalysisResponseDto {
+function mapBreakdownResponse(data: any): UaDashboardBreakdownAnalysisResponseDto {
   if (typeof data === "string") {
     try {
       data = JSON.parse(data);
     } catch {
       console.warn("Breakdown API returned raw string:", data);
-      return{
+      return {
         geo: {},
         channel: {},
         platform: {},
@@ -235,24 +235,24 @@ export type UaPerformanceRequestDto = {
 
 export function buildUaPerformanceRequest(
   base: UaOverallRequestDto,
-  targetType: 'campaign' | 'adset' | 'ad',
+  targetType: "campaign" | "adset" | "ad",
   options?: {
-    page?: number
-    page_size?: number
-    search_name?: string
-  }
+    page?: number;
+    page_size?: number;
+    search_name?: string;
+  },
 ): UaPerformanceRequestDto {
   return {
     ...base,
     target_type: targetType,
     page: options?.page ?? 1,
-    page_size: options?.page_size ?? 50,
+    page_size: options?.page_size ?? 10,
     search_name: options?.search_name,
-  }
+  };
 }
 
 export async function getUaPerformanceDetailApi(
-  request: UaPerformanceRequestDto
+  request: UaPerformanceRequestDto,
 ): Promise<UaDashboardPerformanceDetailResponseDto> {
   const url = generateBaseDashboardApiUrl() + `/api/v1/dashboard/performance`;
 
@@ -275,32 +275,53 @@ export async function getUaPerformanceDetailApi(
 }
 
 export type BuildUaPerformanceDailyOptions = {
-  targetType?: 'campaign' | 'adset' | 'ad'
-  page?: number
-  pageSize?: number
-  searchName?: string
-}
+  targetType?: "campaign" | "adset" | "ad";
+  page?: number;
+  pageSize?: number;
+  searchName?: string;
+};
 
 export function buildUaPerformanceDailyRequest(
   filters: DashboardFilters,
   dateRange: DateRange | undefined,
-  options: BuildUaPerformanceDailyOptions = {}
+  options: BuildUaPerformanceDailyOptions = {},
 ): UaPerformanceRequestDto {
-  const from = dateRange?.from ?? new Date()
-  const to = dateRange?.to ?? new Date()
+  const from = dateRange?.from ?? new Date();
+  const to = dateRange?.to ?? new Date();
 
   return {
     geo: filters.geo || undefined,
     platform: filters.platform || undefined,
     channel: filters.channel || undefined,
     app_name: filters.game || undefined,
-    start_date: format(from, 'yyyy-MM-dd'),
-    end_date: format(to, 'yyyy-MM-dd'),
+    start_date: format(from, "yyyy-MM-dd"),
+    end_date: format(to, "yyyy-MM-dd"),
 
-    target_type: options.targetType ?? 'campaign', // ✅ default
+    target_type: options.targetType ?? "campaign", // ✅ default
     page: options.page ?? 1,
     page_size: options.pageSize ?? 50,
     search_name: options.searchName,
+  };
+}
+
+export async function getUaPerformanceDailyApi(
+  request: UaPerformanceRequestDto,
+): Promise<UaDashboardPerformanceDailyResponseDto> {
+  const url = generateBaseDashboardApiUrl() + `/api/v1/dashboard/performance-daily`;
+
+  try {
+    const query = qs.stringify(request, { skipNulls: true });
+
+    const response = await axiosInstance.get(`${url}?${query}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    return response.data;
+  } catch (error) {
+    console.error("getUaPerformanceDailyApi Error:", error);
+    throw error;
   }
 }
 
@@ -340,30 +361,7 @@ export type UaPerformanceDailyResponseDto = {
   items: UaPerformanceDailyItem[];
 };
 
-export async function getUaPerformanceDailyApi(
-  request: UaPerformanceRequestDto
-): Promise<UaPerformanceRequestDto> {
-  const url =
-    generateBaseDashboardApiUrl() + `/api/v1/dashboard/performance-daily`;
-
-  try {
-    const query = qs.stringify(request, { skipNulls: true });
-
-    const response = await axiosInstance.get(`${url}?${query}`, {
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    return response.data;
-  } catch (error) {
-    console.error("getUaPerformanceDailyApi Error:", error);
-    throw error;
-  }
-}
-
-export type UaPerformanceGroupRequestDto =
-  Omit<UaPerformanceRequestDto, 'page' | 'page_size'>;
+export type UaPerformanceGroupRequestDto = Omit<UaPerformanceRequestDto, "page" | "page_size">;
 
 export interface UaPerformanceGroupResult {
   group_id: string;
@@ -384,28 +382,25 @@ export async function getUaPerformanceGroupApi(
   body: {
     group_params: {
       group_name: string;
-      group_type: 'campaign' | 'adset' | 'ad';
+      group_type: "campaign" | "adset" | "ad";
       target_ids: string[];
     }[];
-  }
+  },
 ): Promise<UaPerformanceGroupResponseDto> {
-  const url =
-    generateBaseDashboardApiUrl() + `/api/v1/dashboard/performance-group`;
+  const url = generateBaseDashboardApiUrl() + `/api/v1/dashboard/performance-group`;
 
   try {
     const response = await axiosInstance.post(url, body, {
       params: query,
-      paramsSerializer: params =>
-        qs.stringify(params, { skipNulls: true }),
+      paramsSerializer: (params) => qs.stringify(params, { skipNulls: true }),
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       },
     });
 
     return response.data;
   } catch (error) {
-    console.error('getUaPerformanceGroupApi Error:', error);
+    console.error("getUaPerformanceGroupApi Error:", error);
     throw error;
   }
 }
-
