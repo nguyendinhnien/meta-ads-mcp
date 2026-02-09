@@ -18,7 +18,8 @@ import { ChevronDownIcon, ChevronUpIcon, ExternalLinkIcon, TrendingUpIcon, Trend
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 type MetricPreset = 'cpi' | 'roas';
-type GroupBy = 'audience_name' | 'adset_name' | 'campaign_name';
+// type GroupBy = 'audience_name' | 'adset_name' | 'campaign_name';
+type GroupBy = 'adset_name' | 'campaign_name';
 
 // Group audiences by similar name pattern
 const groupAudiences = (data: AudienceData[], groupBy: GroupBy): AudienceData[] => {
@@ -110,7 +111,7 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: TargetAudienceAnalysisPr
   const [channelFilter, setChannelFilter] = useState('All');
   const [campaignFilter, setCampaignFilter] = useState('All');
   const [metricPreset, setMetricPreset] = useState<MetricPreset>('roas');
-  const [groupBy, setGroupBy] = useState<GroupBy>('audience_name');
+  const [groupBy, setGroupBy] = useState<GroupBy>('adset_name');
   const [selectedAudience, setSelectedAudience] = useState<AudienceData | null>(null);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [expandedCard, setExpandedCard] = useState<'working' | 'churning' | 'direction' | null>(null);
