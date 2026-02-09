@@ -172,6 +172,7 @@ export const formatApp = (data: any) => {
     deepLink: data.deep_link,
     logoUrl: data.logo_url,
     manageWorkspaces: data.manage_workspaces ?? [],
+    haveEvent: data.have_event ?? 0,
   };
 
   return obj as AppConfig;

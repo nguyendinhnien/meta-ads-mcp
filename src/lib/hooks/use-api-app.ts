@@ -14,8 +14,8 @@ export const useApiApp = () => {
       application_id: app.applicationId,
       store_url: app.storeUrl,
       workspace_code: app.workspaceCode,
+      have_event: app.haveEvent,
     };
-    console.log(formatted);
     try {
       const response = await createAppApi({ app: formatted });
       if (response.result != "success") {
@@ -49,6 +49,7 @@ export const useApiApp = () => {
       application_id: app.applicationId,
       store_url: app.storeUrl,
       workspace_code: app.workspaceCode,
+      have_event: app.haveEvent,
     };
     try {
       const response = await updateAppApi({ app: formatted });

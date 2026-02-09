@@ -176,6 +176,7 @@ export type AppConfig = {
   deepLink: string;
   logoUrl: string;
   manageWorkspaces: string[];
+  haveEvent: number;
 };
 export type PageConfig = {
   pageCode: string;

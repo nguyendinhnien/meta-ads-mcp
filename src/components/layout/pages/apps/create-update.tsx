@@ -26,6 +26,7 @@ import { AppConfig } from "@/lib/types";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useApiAuthentication } from "@/lib/hooks/use-api-authentication";
+import { Switch } from "@/components/ui/switch";
 
 interface CreateAppProps {
   openCreateApp: boolean;
@@ -43,6 +44,7 @@ const formSchema = z.object({
   storeUrl: z
     .string({ required_error: "Store Url is required" })
     .url("Store Url must be a valid URL"),
+  haveEvent: z.number().optional().default(0),
 });
 
 export const CreateUpdateApp = ({
@@ -62,6 +64,7 @@ export const CreateUpdateApp = ({
       name: "",
       applicationId: "",
       storeUrl: "",
+      haveEvent: 0,
     },
   });
   useEffect(() => {
@@ -70,6 +73,7 @@ export const CreateUpdateApp = ({
         name: appSelect.name,
         applicationId: appSelect.applicationId,
         storeUrl: appSelect.storeUrl,
+        haveEvent: appSelect.haveEvent,
       });
     }
   }, [appSelect, form]);
@@ -92,6 +96,7 @@ export const CreateUpdateApp = ({
       name: values.name,
       applicationId: values.applicationId,
       storeUrl: values.storeUrl,
+      haveEvent: values.haveEvent,
     };
 
     let response;
@@ -219,6 +224,24 @@ export const CreateUpdateApp = ({
                         </div>
                       </div>
                     </div>
+                    <FormMessage className="col-span-2 col-start-2" />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="haveEvent"
+                render={({ field }) => (
+                  <FormItem className="grid grid-cols-4 items-center">
+                    <FormLabel className="text-right">Have event?</FormLabel>
+                    <FormControl>
+                      <Switch
+                        checked={field.value == 1 ? true : false}
+                        onCheckedChange={(checked) => {
+                          field.onChange(checked ? 1 : 0);
+                        }}
+                      />
+                    </FormControl>
                     <FormMessage className="col-span-2 col-start-2" />
                   </FormItem>
                 )}
