@@ -1213,6 +1213,7 @@ function MainComponent() {
         }) ?? [],
 
         zps_action: "no_change",
+        optimization_goal: camp?.optimization_goal ?? "APP_INSTALLS",
       }
     });
 
