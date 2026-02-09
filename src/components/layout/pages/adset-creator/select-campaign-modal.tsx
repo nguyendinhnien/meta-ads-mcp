@@ -480,8 +480,13 @@ export default function SelectCampaignModal({
                       {
                         campaignsSorted.map((campaign, index) => (
                           <TableRow key={campaign.campaignPlatformId}
-                            className={selectedCampaignIds.some((a) => a === campaign.campaignPlatformId) ? "bg-accent cursor-pointer" : "cursor-pointer"}
+                            className={
+                              campaign.optimizationGoal == "" ? "bg-red-100 cursor-not-allowed" : selectedCampaignIds.some((a) => a === campaign.campaignPlatformId) ? "bg-accent cursor-pointer" : "cursor-pointer"}
                             onClick={(e) => {
+                              if (campaign.optimizationGoal == "") {
+                                toast.error("Campaign objective is not set. Cannot select this campaign.");
+                                return;
+                              }
                               // Prevent toggling if the click originated from the checkbox
                               if (
                                 (e.target as HTMLElement).closest("button,input[type=checkbox],[role=checkbox]")
@@ -500,6 +505,7 @@ export default function SelectCampaignModal({
                           >
                             <TableCell>
                               <Checkbox
+                                disabled={campaign.optimizationGoal == ""}
                                 checked={selectedCampaignIds.some((c) => c === campaign.campaignPlatformId)}
                                 onCheckedChange={() => handleToggleSelection(campaign)}
                               />
