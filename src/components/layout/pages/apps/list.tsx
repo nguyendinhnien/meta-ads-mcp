@@ -12,6 +12,11 @@ import { useKeys } from "@/providers/keys-provider";
 import { CreateUpdateApp } from "./create-update";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn, collectLog } from "@/lib/utils";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
@@ -23,7 +28,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { EditIcon, TrashIcon } from "lucide-react";
+import { CheckIcon, EditIcon, TrashIcon } from "lucide-react";
 
 import { useApiApp } from "@/lib/hooks/use-api-app";
 import { AppConfig } from "@/lib/types";
@@ -186,7 +191,21 @@ export const ListApps = ({
                 <TableCell>
                   {app.logoUrl != "" && <img src={app.logoUrl} className="w-10 rounded"></img>}
                 </TableCell>
-                <TableCell className="text-base font-bold">{app.name}</TableCell>
+                <TableCell className="text-base font-bold">
+                  <div className="flex items-center gap-2">
+                    {app.name}
+                    {app?.haveEvent ? (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <CheckIcon className="ml-auto text-blue-600" />
+                        </TooltipTrigger>
+                        <TooltipContent>Have event</TooltipContent>
+                      </Tooltip>
+                    ) : (
+                      <CheckIcon className="ml-auto text-blue-600 opacity-0" />
+                    )}
+                  </div>
+                </TableCell>
                 <TableCell className="text-base">{app.applicationId}</TableCell>
                 <TableCell>{app.platform}</TableCell>
                 <TableCell>
