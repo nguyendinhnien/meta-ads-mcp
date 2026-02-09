@@ -61,22 +61,22 @@ const AIAnalysisSection = ({ filters, dateRange }: AIAnalysisSectionProps) => {
     let cancelled = false;
     setIsAnalyzing(true);
     setInsightError(null);
-    getUaAiAnalysisApi(request)
-      .then((res) => {
-        if (!cancelled) setInsights(res.insights ?? []);
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setInsightError(err?.message ?? 'Failed to load AI insights');
-          setInsights([]);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setIsAnalyzing(false);
-      });
-    return () => {
-      cancelled = true;
-    };
+    // getUaAiAnalysisApi(request)
+    //   .then((res) => {
+    //     if (!cancelled) setInsights(res.insights ?? []);
+    //   })
+    //   .catch((err) => {
+    //     if (!cancelled) {
+    //       setInsightError(err?.message ?? 'Failed to load AI insights');
+    //       setInsights([]);
+    //     }
+    //   })
+    //   .finally(() => {
+    //     if (!cancelled) setIsAnalyzing(false);
+    //   });
+    // return () => {
+    //   cancelled = true;
+    // };
   }, [request]);
 
   // Fetch tracking summary and campaigns to replace mock data usage
@@ -87,56 +87,56 @@ const AIAnalysisSection = ({ filters, dateRange }: AIAnalysisSectionProps) => {
         const startDate = request.start_date;
         const endDate = request.end_date;
 
-        const summary = await getTrackingSummaryApi({
-          startDate,
-          endDate,
-          compareStartDate: startDate,
-          compareEndDate: endDate,
-          app: request.app_name || undefined,
-          platform: request.platform === 'All' ? undefined : request.platform,
-          country: request.geo === 'All' ? undefined : request.geo,
-          adAccountIds: undefined,
-        });
+        // const summary = await getTrackingSummaryApi({
+        //   startDate,
+        //   endDate,
+        //   compareStartDate: startDate,
+        //   compareEndDate: endDate,
+        //   app: request.app_name || undefined,
+        //   platform: request.platform === 'All' ? undefined : request.platform,
+        //   country: request.geo === 'All' ? undefined : request.geo,
+        //   adAccountIds: undefined,
+        // });
 
-        const campaignsResp = await getTrackingCampaignsApi({
-          startDate,
-          endDate,
-          app: request.app_name || undefined,
-          platform: request.platform === 'All' ? undefined : request.platform,
-          country: request.geo === 'All' ? undefined : request.geo,
-          page: 1,
-          pageSize: 10,
-          adAccountIds: undefined,
-        });
+        // const campaignsResp = await getTrackingCampaignsApi({
+        //   startDate,
+        //   endDate,
+        //   app: request.app_name || undefined,
+        //   platform: request.platform === 'All' ? undefined : request.platform,
+        //   country: request.geo === 'All' ? undefined : request.geo,
+        //   page: 1,
+        //   pageSize: 10,
+        //   adAccountIds: undefined,
+        // });
 
-        if (cancelled) return;
+        // if (cancelled) return;
 
-        // Map summary.metrics to KPI-like array
-        const metrics = summary?.metrics ?? {};
-        const kpis = Object.keys(metrics).map((key) => {
-          const metric = metrics[key] || { value: 0, change_ratio: 0 };
-          const change = metric.change_ratio ?? 0;
-          const value = metric.value ?? 0;
-          const previousValue = change ? value / (1 + change / 100) : 0;
-          const format = key.toLowerCase().includes('spend') || key.toLowerCase().includes('spending') || key.toLowerCase().includes('spend')
-            ? 'currency'
-            : key.toLowerCase().includes('roas')
-              ? 'percentage'
-              : 'number';
+        // // Map summary.metrics to KPI-like array
+        // const metrics = summary?.metrics ?? {};
+        // const kpis = Object.keys(metrics).map((key) => {
+        //   const metric = metrics[key] || { value: 0, change_ratio: 0 };
+        //   const change = metric.change_ratio ?? 0;
+        //   const value = metric.value ?? 0;
+        //   const previousValue = change ? value / (1 + change / 100) : 0;
+        //   const format = key.toLowerCase().includes('spend') || key.toLowerCase().includes('spending') || key.toLowerCase().includes('spend')
+        //     ? 'currency'
+        //     : key.toLowerCase().includes('roas')
+        //       ? 'percentage'
+        //       : 'number';
 
-          return {
-            label: key,
-            value,
-            previousValue,
-            format,
-          };
-        });
+        //   return {
+        //     label: key,
+        //     value,
+        //     previousValue,
+        //     format,
+        //   };
+        // });
 
-        // Campaigns list could be in data, results or items depending on API shape
-        const campaigns = campaignsResp?.data ?? campaignsResp?.results ?? campaignsResp?.items ?? campaignsResp?.campaigns ?? [];
+        // // Campaigns list could be in data, results or items depending on API shape
+        // const campaigns = campaignsResp?.data ?? campaignsResp?.results ?? campaignsResp?.items ?? campaignsResp?.campaigns ?? [];
 
-        setKpisState(kpis);
-        setCampaignsState(campaigns);
+        // setKpisState(kpis);
+        // setCampaignsState(campaigns);
       } catch (error) {
         console.error('Error fetching tracking data for AIAnalysisSection', error);
       }

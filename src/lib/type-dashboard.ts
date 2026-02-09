@@ -94,33 +94,33 @@ export interface UaPerformanceMetricDto {
   ctr: number;
   cti: number;
 
-  roas0: number;
-  roas1: number;
-  roas3: number;
-  roas7: number;
-  roas15: number;
-  roas30: number;
+  roas_0: number;
+  roas_1: number;
+  roas_3: number;
+  roas_7: number;
+  roas_15: number;
+  roas_30: number;
 
-  cpp0: number;
-  cpp1: number;
-  cpp3: number;
-  cpp7: number;
-  cpp15: number;
-  cpp30: number;
+  cpp_0: number;
+  cpp_1: number;
+  cpp_3: number;
+  cpp_7: number;
+  cpp_15: number;
+  cpp_30: number;
 
-  cppu0: number;
-  cppu1: number;
-  cppu3: number;
-  cppu7: number;
-  cppu15: number;
-  cppu30: number;
+  cppu_0: number;
+  cppu_1: number;
+  cppu_3: number;
+  cppu_7: number;
+  cppu_15: number;
+  cppu_30: number;
 
-  cv0: number;
-  cv1: number;
-  cv3: number;
-  cv7: number;
-  cv15: number;
-  cv30: number;
+  cv_0: number;
+  cv_1: number;
+  cv_3: number;
+  cv_7: number;
+  cv_15: number;
+  cv_30: number;
 }
 
 export interface UaPerformanceEntityDto extends UaPerformanceMetricDto {

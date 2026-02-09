@@ -48,8 +48,8 @@ const groupCreatives = (data: UaPerformanceEntityDto[], groupBy: GroupBy): UaPer
     const totalImpressions = creatives.reduce((sum, a) => sum + a.impressions, 0);
     const totalClicks = creatives.reduce((sum, a) => sum + a.clicks, 0);
     const avgCpd = creatives.reduce((sum, a) => sum + a.cpd, 0) / creatives.length;
-    const avgRoas7 = creatives.reduce((sum, a) => sum + a.roas7, 0) / creatives.length;
-    const avgCv7 = Math.floor(creatives.reduce((sum, a) => sum + a.cv7, 0) / creatives.length);
+    const avgRoas7 = creatives.reduce((sum, a) => sum + a.roas_7, 0) / creatives.length;
+    const avgCv7 = Math.floor(creatives.reduce((sum, a) => sum + a.cv_7, 0) / creatives.length);
 
     return {
       ...creatives[0],
@@ -60,11 +60,11 @@ const groupCreatives = (data: UaPerformanceEntityDto[], groupBy: GroupBy): UaPer
       clicks: totalClicks,
       ctr: (totalClicks / totalImpressions) * 100,
       cpd: avgCpd,
-      roas0: creatives.reduce((sum, a) => sum + a.roas0, 0) / creatives.length,
-      roas1: creatives.reduce((sum, a) => sum + a.roas1, 0) / creatives.length,
-      roas3: creatives.reduce((sum, a) => sum + a.roas3, 0) / creatives.length,
-      roas7: avgRoas7,
-      cv7: avgCv7,
+      roas_0: creatives.reduce((sum, a) => sum + a.roas_0, 0) / creatives.length,
+      roas_1: creatives.reduce((sum, a) => sum + a.roas_1, 0) / creatives.length,
+      roas_3: creatives.reduce((sum, a) => sum + a.roas_3, 0) / creatives.length,
+      roas_7: avgRoas7,
+      cv_7: avgCv7,
     };
   });
 };
@@ -544,14 +544,14 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: TargetAudienceAnalysisPr
                           <>
                             <TableCell className="text-right">{formatCurrency(audience.spend)}</TableCell>
                             <TableCell className="text-right">{formatCurrency(audience.cpd)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(audience.roas0)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(audience.roas1)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(audience.roas3)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(audience.roas7)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">${(audience.spend / (audience.cv7 * 1.5)).toFixed(2)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">${(audience.spend / audience.cv7).toFixed(2)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">{formatNumber(Math.floor(audience.cv7 * 1.5))}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">{formatNumber(audience.cv7)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(audience.roas_0)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(audience.roas_1)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(audience.roas_3)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(audience.roas_7)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">${(audience.spend / (audience.cv_7 * 1.5)).toFixed(2)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">${(audience.spend / audience.cv_7).toFixed(2)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatNumber(Math.floor(audience.cv_7 * 1.5))}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatNumber(audience.cv_7)}</TableCell>
                           </>
                         )}
                         <TableCell>
@@ -636,7 +636,7 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: TargetAudienceAnalysisPr
                   <p className="text-xs text-muted-foreground">Installs</p>
                 </div>
                 <div className="text-center p-3 border border-border bg-card rounded-lg">
-                  <p className="text-2xl font-bold">{formatPercent(selectedAudience.roas7)}</p>
+                  <p className="text-2xl font-bold">{formatPercent(selectedAudience.roas_7)}</p>
                   <p className="text-xs text-muted-foreground">ROAS7</p>
                 </div>
                 <div className="text-center p-3 border border-border bg-card rounded-lg">

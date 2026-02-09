@@ -36,7 +36,7 @@ const generateCampaignBreakdown = (creative: UaPerformanceEntityDto): CampaignBr
     ctr: creative.ctr * (0.8 + Math.random() * 0.4),
     installs: Math.floor(creative.impressions * (0.15 + Math.random() * 0.35)),
     cpd: creative.cpd * (0.85 + Math.random() * 0.3),
-    roas7: creative.roas7 * (0.9 + Math.random() * 0.2),
+    roas7: creative.roas_7 * (0.9 + Math.random() * 0.2),
     spend: Math.floor(1000 + Math.random() * 9000),
     trend: Math.random() > 0.6 ? 'up' : Math.random() > 0.3 ? 'stable' : 'down',
   }));
@@ -69,8 +69,8 @@ const groupCreatives = (data: UaPerformanceEntityDto[], groupBy: GroupBy): UaPer
     const totalImpressions = creatives.reduce((sum, a) => sum + a.impressions, 0);
     const totalClicks = creatives.reduce((sum, a) => sum + a.clicks, 0);
     const avgCpd = creatives.reduce((sum, a) => sum + a.cpd, 0) / creatives.length;
-    const avgRoas7 = creatives.reduce((sum, a) => sum + a.roas7, 0) / creatives.length;
-    const avgCv7 = Math.floor(creatives.reduce((sum, a) => sum + a.cv7, 0) / creatives.length);
+    const avgRoas7 = creatives.reduce((sum, a) => sum + a.roas_7, 0) / creatives.length;
+    const avgCv7 = Math.floor(creatives.reduce((sum, a) => sum + a.cv_7, 0) / creatives.length);
 
     return {
       ...creatives[0],
@@ -81,11 +81,11 @@ const groupCreatives = (data: UaPerformanceEntityDto[], groupBy: GroupBy): UaPer
       clicks: totalClicks,
       ctr: (totalClicks / totalImpressions) * 100,
       cpd: avgCpd,
-      roas0: creatives.reduce((sum, a) => sum + a.roas0, 0) / creatives.length,
-      roas1: creatives.reduce((sum, a) => sum + a.roas1, 0) / creatives.length,
-      roas3: creatives.reduce((sum, a) => sum + a.roas3, 0) / creatives.length,
-      roas7: avgRoas7,
-      cv7: avgCv7,
+      roas_0: creatives.reduce((sum, a) => sum + a.roas_0, 0) / creatives.length,
+      roas_1: creatives.reduce((sum, a) => sum + a.roas_1, 0) / creatives.length,
+      roas_3: creatives.reduce((sum, a) => sum + a.roas_3, 0) / creatives.length,
+      roas_7: avgRoas7,
+      cv_7: avgCv7,
     };
   });
 };
@@ -205,11 +205,11 @@ const CreativeAnalysis = ({ filters, dateRange }: CreativeAnalysisProps) => {
   const generateFallbackSummary = (creative: UaPerformanceEntityDto): string => {
     const status = creative.status;
     if (status === 'active') {
-      return `**What's Working:** This creative shows strong performance with ${creative.ctr.toFixed(1)}% CTR and ${(creative.roas7 * 100).toFixed(0)}% ROAS. It resonates well with users.\n\n**Recommendation:** Scale spend on this creative across more campaigns. Consider creating variations with similar hooks and pacing.`;
+      return `**What's Working:** This creative shows strong performance with ${creative.ctr.toFixed(1)}% CTR and ${(creative.roas_7 * 100).toFixed(0)}% ROAS. It resonates well with users.\n\n**Recommendation:** Scale spend on this creative across more campaigns. Consider creating variations with similar hooks and pacing.`;
     } else if (status === 'ended') {
       return `**What's Churning:** This creative is underperforming with below-average CTR (${creative.ctr.toFixed(1)}%) and high CPD ($${creative.cpd.toFixed(2)}). User engagement drops off early.\n\n**Creative Direction:** Consider refreshing the opening hook, testing different value propositions, or adjusting the pacing.`;
     }
-    return `**Performance Summary:** This creative shows average performance metrics. CTR at ${creative.ctr.toFixed(1)}% and ROAS at ${(creative.roas7 * 100).toFixed(0)}% are within expected ranges.\n\n**Optimization Opportunity:** Test variations with different CTAs or visual treatments to potentially improve conversion rates.`;
+    return `**Performance Summary:** This creative shows average performance metrics. CTR at ${creative.ctr.toFixed(1)}% and ROAS at ${(creative.roas_7 * 100).toFixed(0)}% are within expected ranges.\n\n**Optimization Opportunity:** Test variations with different CTAs or visual treatments to potentially improve conversion rates.`;
   };
 
   // AI Summary for the overall creative performance
@@ -332,39 +332,9 @@ const CreativeAnalysis = ({ filters, dateRange }: CreativeAnalysisProps) => {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ad_name">By Ad</SelectItem>
-                  <SelectItem value="adset_name">By Ad Set</SelectItem>
-                  <SelectItem value="campaign_name">By Campaign</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select value={geoFilter} onValueChange={setGeoFilter}>
-                <SelectTrigger className="w-[100px]">
-                  <SelectValue placeholder="Geo" />
-                </SelectTrigger>
-                <SelectContent>
-                  {geoOptions.map(option => (
-                    <SelectItem key={option} value={option}>{option}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select value={channelFilter} onValueChange={setChannelFilter}>
-                <SelectTrigger className="w-[120px]">
-                  <SelectValue placeholder="Channel" />
-                </SelectTrigger>
-                <SelectContent>
-                  {channelOptions.map(option => (
-                    <SelectItem key={option} value={option}>{option}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select value={campaignFilter} onValueChange={setCampaignFilter}>
-                <SelectTrigger className="w-[160px]">
-                  <SelectValue placeholder="Campaign" />
-                </SelectTrigger>
-                <SelectContent>
-                  {campaignOptions.map(option => (
-                    <SelectItem key={option} value={option}>{option}</SelectItem>
-                  ))}
+                  <SelectItem value="campaign_name">Campaign</SelectItem>
+                  <SelectItem value="adset_name">Ad Set</SelectItem>
+                  <SelectItem value="ad_name">Ad</SelectItem>
                 </SelectContent>
               </Select>
               <Select value={metricPreset} onValueChange={(v: MetricPreset) => setMetricPreset(v)}>
@@ -559,8 +529,8 @@ const CreativeAnalysis = ({ filters, dateRange }: CreativeAnalysisProps) => {
                           <>
                             <TableCell className="text-right">{formatNumber(creative.impressions)}</TableCell>
                             <TableCell className="text-right">{formatCurrency(creative.cpd)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(creative.roas7)}</TableCell>
-                            <TableCell className="text-right">{formatNumber(creative.cv7)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(creative.roas_7)}</TableCell>
+                            <TableCell className="text-right">{formatNumber(creative.cv_7)}</TableCell>
                           </>
                         )}
                         <TableCell>{getStatusBadge(creative.status)}</TableCell>
@@ -681,7 +651,7 @@ const CreativeAnalysis = ({ filters, dateRange }: CreativeAnalysisProps) => {
                   </div>
                   <div className="text-center p-3 rounded-lg bg-muted/30">
                     <div className="text-xs text-muted-foreground">ROAS 7</div>
-                    <div className="text-lg font-semibold">{formatPercent(selectedCreative.roas7)}</div>
+                    <div className="text-lg font-semibold">{formatPercent(selectedCreative.roas_7)}</div>
                   </div>
                 </div>
 

@@ -174,15 +174,15 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
   };
 
   const formatCurrency = (num: number | null | undefined) => {
-    if (!num) return '';
+    if (num == undefined && num == null) return '-';
     return `$${num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
   const formatPercent = (num: number | null | undefined) => {
-    if (!num) return '';
+    if (num == undefined && num == null) return '-';
     return `${(num * 100).toFixed(1)}%`;
   };
   const formatNumber = (num: number | null | undefined) => {
-    if (!num) return '';
+    if (num == undefined && num == null) return '-';
     return num.toLocaleString();
   };
 
@@ -265,22 +265,22 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                 <TableCell className="text-xs sticky left-0 bg-card z-10"><DateCellWithAction date={day.date} /></TableCell>
                 <TableCell className="text-xs text-right">{formatCurrency(day.spend)}</TableCell>
                 <TableCell className="text-xs text-right">{formatCurrency(day.cpd!)}</TableCell>
-                <TableCell className="text-xs text-right">{formatPercent(day.roas0!)}</TableCell>
-                <TableCell className="text-xs text-right">{formatPercent(day.roas1!)}</TableCell>
-                <TableCell className="text-xs text-right">{formatPercent(day.roas3!)}</TableCell>
-                <TableCell className="text-xs text-right">{formatPercent(day.roas7!)}</TableCell>
-                <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cpp0!)}</TableCell>
-                <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cpp1!)}</TableCell>
-                <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cpp3!)}</TableCell>
-                <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cpp7!)}</TableCell>
-                <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cppu0!)}</TableCell>
-                <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cppu1!)}</TableCell>
-                <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cppu3!)}</TableCell>
-                <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cppu7!)}</TableCell>
-                <TableCell className="text-xs text-right text-muted-foreground">{formatNumber(day.cv0!)}</TableCell>
-                <TableCell className="text-xs text-right text-muted-foreground">{formatNumber(day.cv1!)}</TableCell>
-                <TableCell className="text-xs text-right text-muted-foreground">{formatNumber(day.cv3!)}</TableCell>
-                <TableCell className="text-xs text-right text-muted-foreground">{formatNumber(day.cv7!)}</TableCell>
+                <TableCell className="text-xs text-right">{formatPercent(day.roas_0!)}</TableCell>
+                <TableCell className="text-xs text-right">{formatPercent(day.roas_1!)}</TableCell>
+                <TableCell className="text-xs text-right">{formatPercent(day.roas_3!)}</TableCell>
+                <TableCell className="text-xs text-right">{formatPercent(day.roas_7!)}</TableCell>
+                <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cpp_0!)}</TableCell>
+                <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cpp_1!)}</TableCell>
+                <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cpp_3!)}</TableCell>
+                <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cpp_7!)}</TableCell>
+                <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cppu_0!)}</TableCell>
+                <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cppu_1!)}</TableCell>
+                <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cppu_3!)}</TableCell>
+                <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cppu_7!)}</TableCell>
+                <TableCell className="text-xs text-right text-muted-foreground">{formatNumber(day.cv_0!)}</TableCell>
+                <TableCell className="text-xs text-right text-muted-foreground">{formatNumber(day.cv_1!)}</TableCell>
+                <TableCell className="text-xs text-right text-muted-foreground">{formatNumber(day.cv_3!)}</TableCell>
+                <TableCell className="text-xs text-right text-muted-foreground">{formatNumber(day.cv_7!)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -426,24 +426,24 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                           <>
                             <TableCell className="text-right">{formatCurrency(item.spend)}</TableCell>
                             <TableCell className="text-right">{formatCurrency(item.cpd)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(item.roas0)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(item.roas1)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(item.roas3)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(item.roas7)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cpp0)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cpp1)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cpp3)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cpp7)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(item.roas_0)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(item.roas_1)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(item.roas_3)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(item.roas_7)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cpp_0)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cpp_1)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cpp_3)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cpp_7)}</TableCell>
 
-                            <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cppu0)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cppu1)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cppu3)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cppu7)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cppu_0)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cppu_1)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cppu_3)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cppu_7)}</TableCell>
 
-                            <TableCell className="text-right text-muted-foreground">{formatNumber(item.cv0)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">{formatNumber(item.cv1)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">{formatNumber(item.cv3)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">{formatNumber(item.cv7)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatNumber(item.cv_0)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatNumber(item.cv_1)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatNumber(item.cv_3)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatNumber(item.cv_7)}</TableCell>
                           </>
                         )}
                       </TableRow>
@@ -451,7 +451,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                       {/* Day by day breakdown */}
                       {isRowExpanded && (
                         <TableRow className="bg-muted/30">
-                          <TableCell colSpan={metricPreset === 'cpi' ? 8 : 17} className="p-0">
+                          <TableCell colSpan={metricPreset === 'cpi' ? 8 : 21} className="p-0">
                             <div className="p-4 border-t border-border">
                               <p className="text-xs font-medium text-muted-foreground mb-2">Day by Day Performance</p>
                               <div className="rounded-lg border border-border bg-card overflow-hidden">
