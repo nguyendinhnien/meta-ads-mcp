@@ -6,13 +6,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { geoOptions, channelOptions, campaignOptions } from '@/lib/mockData';
-import type { CreativeData } from '@/lib/mockData';
-import { getUaCreativeAnalysisApi, buildUaDashboardRequest } from '@/lib/api-dashboard';
+import { getFallbacks, fetchPerformanceDetail, fetchPerformanceDaily } from '@/lib/dashboard-adapter';
+import { buildUaDashboardRequest, buildUaPerformanceRequest, buildUaPerformanceDailyRequest } from '@/lib/api-dashboard';
 import { useKeys } from '@/providers/keys-provider';
-import type { UaDashboardCreativeItem } from '@/lib/type-dashboard';
 import type { DateRange } from 'react-day-picker';
-import type { DashboardFilters } from '@/lib/api-dashboard';
+import type { DashboardFilters, UaPerformanceDailyItem, UaDashboardPerformanceItem } from '@/lib/api-dashboard';
 import { ExternalLinkIcon, TrendingUpIcon, TrendingDownIcon, MinusIcon, SparklesIcon, LightbulbIcon, AlertTriangleIcon, ArrowRightIcon, Loader2Icon, ChevronDownIcon, ChevronUpIcon, CheckCircle2Icon, PlayIcon } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
@@ -30,32 +28,32 @@ interface CampaignBreakdown {
 type MetricPreset = 'cpi' | 'roas';
 type GroupBy = 'ad_name' | 'adset_name' | 'campaign_name';
 
-const generateCampaignBreakdown = (creative: CreativeData | UaDashboardCreativeItem): CampaignBreakdown[] => {
+const generateCampaignBreakdown = (creative: UaDashboardPerformanceItem): CampaignBreakdown[] => {
   const campaigns = ['Summer Blast 2024', 'Retargeting Q1', 'New Users Push', 'Holiday Special', 'Brand Awareness'];
   return campaigns.slice(0, 3 + Math.floor(Math.random() * 3)).map(campaign => ({
     campaign,
     impressions: Math.floor(creative.impressions * (0.15 + Math.random() * 0.35)),
     ctr: creative.ctr * (0.8 + Math.random() * 0.4),
-    installs: Math.floor(creative.installs * (0.15 + Math.random() * 0.35)),
+    installs: Math.floor(creative.impressions * (0.15 + Math.random() * 0.35)),
     cpd: creative.cpd * (0.85 + Math.random() * 0.3),
-    roas7: creative.roas7 * (0.9 + Math.random() * 0.2),
+    roas7: creative.roas_7 * (0.9 + Math.random() * 0.2),
     spend: Math.floor(1000 + Math.random() * 9000),
     trend: Math.random() > 0.6 ? 'up' : Math.random() > 0.3 ? 'stable' : 'down',
   }));
 };
 
-// Group creatives by similar name pattern
-const groupCreatives = (data: (CreativeData | UaDashboardCreativeItem)[], groupBy: GroupBy): (CreativeData | UaDashboardCreativeItem)[] => {
-  const grouped = new Map<string, (CreativeData | UaDashboardCreativeItem)[]>();
+// Group creative by similar name pattern
+const groupCreatives = (data: UaDashboardPerformanceItem[], groupBy: GroupBy): UaDashboardPerformanceItem[] => {
+  const grouped = new Map<string, UaDashboardPerformanceItem[]>();
 
   data.forEach(creative => {
-    // Extract base name by removing common suffixes
     let baseName = creative.name;
     if (groupBy === 'campaign_name') {
-      baseName = creative.campaign;
+      baseName = creative.name;
     } else if (groupBy === 'adset_name') {
-      // Group by similar pattern in name
-      baseName = creative.name.split(' ').slice(0, 2).join(' ');
+      // Extract base pattern like "Lookalike X%" or "Engaged Users"
+      const match = creative.name.match(/^([A-Za-z\s]+)(\d|$)/);
+      baseName = match ? match[1].trim() : creative.name;
     }
 
     if (!grouped.has(baseName)) {
@@ -64,28 +62,30 @@ const groupCreatives = (data: (CreativeData | UaDashboardCreativeItem)[], groupB
     grouped.get(baseName)!.push(creative);
   });
 
-  // Aggregate grouped creatives
   return Array.from(grouped.entries()).map(([baseName, creatives]) => {
     if (creatives.length === 1) return creatives[0];
 
-    const totalImpressions = creatives.reduce((sum, c) => sum + c.impressions, 0);
-    const totalClicks = creatives.reduce((sum, c) => sum + c.clicks, 0);
-    const totalInstalls = creatives.reduce((sum, c) => sum + c.installs, 0);
-    const avgCpd = creatives.reduce((sum, c) => sum + c.cpd, 0) / creatives.length;
-    const avgRoas7 = creatives.reduce((sum, c) => sum + c.roas7, 0) / creatives.length;
-    const avgCv7 = Math.floor(creatives.reduce((sum, c) => sum + c.cv7, 0) / creatives.length);
+    const totalSpending = creatives.reduce((sum, a) => sum + a.spending, 0);
+    const totalImpressions = creatives.reduce((sum, a) => sum + a.impressions, 0);
+    const totalClicks = creatives.reduce((sum, a) => sum + a.clicks, 0);
+    const avgCpd = creatives.reduce((sum, a) => sum + a.cpd, 0) / creatives.length;
+    const avgRoas7 = creatives.reduce((sum, a) => sum + a.roas_7, 0) / creatives.length;
+    const avgCv7 = Math.floor(creatives.reduce((sum, a) => sum + a.cv_7, 0) / creatives.length);
 
     return {
       ...creatives[0],
       id: `grouped_${baseName}`,
       name: `${baseName} (${creatives.length} variants)`,
+      spending: totalSpending,
       impressions: totalImpressions,
       clicks: totalClicks,
-      ctr: totalImpressions > 0 ? (totalClicks / totalImpressions) * 100 : 0,
-      installs: totalInstalls,
+      ctr: (totalClicks / totalImpressions) * 100,
       cpd: avgCpd,
-      roas7: avgRoas7,
-      cv7: avgCv7,
+      roas_0: creatives.reduce((sum, a) => sum + a.roas_0, 0) / creatives.length,
+      roas_1: creatives.reduce((sum, a) => sum + a.roas_1, 0) / creatives.length,
+      roas_3: creatives.reduce((sum, a) => sum + a.roas_3, 0) / creatives.length,
+      roas_7: avgRoas7,
+      cv_7: avgCv7,
     };
   });
 };
@@ -97,63 +97,76 @@ interface CreativeAnalysisProps {
 
 const CreativeAnalysis = ({ filters, dateRange }: CreativeAnalysisProps) => {
   const { keys } = useKeys();
+  const { geoOptions, channelOptions, campaignOptions } = getFallbacks();
   const [geoFilter, setGeoFilter] = useState('All');
   const [channelFilter, setChannelFilter] = useState('All');
   const [campaignFilter, setCampaignFilter] = useState('All');
   const [metricPreset, setMetricPreset] = useState<MetricPreset>('roas');
   const [groupBy, setGroupBy] = useState<GroupBy>('ad_name');
-  const [selectedCreative, setSelectedCreative] = useState<CreativeData | UaDashboardCreativeItem | null>(null);
+  const [selectedCreative, setSelectedCreative] = useState<UaDashboardPerformanceItem | null>(null);
   const [campaignBreakdown, setCampaignBreakdown] = useState<CampaignBreakdown[]>([]);
   const [aiSummary, setAiSummary] = useState<string>('');
   const [aiLoading, setAiLoading] = useState(false);
-  const [creatives, setCreatives] = useState<UaDashboardCreativeItem[]>([]);
+  const [creatives, setCreatives] = useState<UaDashboardPerformanceItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const baseRequest = useMemo(
+    () => buildUaDashboardRequest(filters, dateRange),
+    [filters, dateRange]
+  )
+
   const request = useMemo(
     () =>
-      buildUaDashboardRequest(
-        filters,
-        dateRange,
-        keys.workspace?.workspaceCode ?? '',
-        keys.adAccounts?.[0]?.adAccountId ?? ''
+      buildUaPerformanceRequest(
+        baseRequest,
+        'ad', // targetType
+        {
+          page: 1,
+          page_size: 50,
+          search_name: undefined,
+        }
       ),
-    [filters, dateRange, keys.workspace?.workspaceCode, keys.adAccounts]
-  );
+    [baseRequest]
+  )
 
   useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-    getUaCreativeAnalysisApi(request)
+    let mounted = true
+    setLoading(true)
+    setError(null)
+
+    fetchPerformanceDetail(request)
       .then((res) => {
-        if (!cancelled) setCreatives(res.creatives ?? []);
+        if (!mounted) return
+
+        setCreatives(res.items ?? [])
       })
       .catch((err) => {
-        if (!cancelled) {
-          setError(err?.message ?? 'Failed to load creative analysis');
-          setCreatives([]);
-        }
+        if (!mounted) return
+        setError(err?.message ?? 'Failed to load data')
+        setCreatives([])
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+        if (mounted) setLoading(false)
+      })
+
     return () => {
-      cancelled = true;
-    };
+      mounted = false
+    }
   }, [request]);
 
   const filteredData = useMemo(() => {
     let list = creatives.filter(creative => {
-      if (geoFilter !== 'All' && creative.geo !== geoFilter) return false;
-      if (channelFilter !== 'All' && creative.channel !== channelFilter) return false;
-      if (campaignFilter !== 'All' && creative.campaign !== campaignFilter) return false;
-      return true;
+      return false;
+      // if (geoFilter !== 'All' && creative.geo !== geoFilter) return false;
+      // if (channelFilter !== 'All' && creative.channel !== channelFilter) return false;
+      // if (campaignFilter !== 'All' && creative.campaign !== campaignFilter) return false;
+      // return true;
     });
     return groupCreatives(list, groupBy);
   }, [creatives, geoFilter, channelFilter, campaignFilter, groupBy]);
 
-  const handleViewCreative = async (creative: CreativeData | UaDashboardCreativeItem) => {
+  const handleViewCreative = async (creative: UaDashboardPerformanceItem) => {
     setSelectedCreative(creative);
     setCampaignBreakdown(generateCampaignBreakdown(creative));
     setAiSummary('');
@@ -189,14 +202,14 @@ const CreativeAnalysis = ({ filters, dateRange }: CreativeAnalysisProps) => {
     }
   };
 
-  const generateFallbackSummary = (creative: CreativeData | UaDashboardCreativeItem): string => {
+  const generateFallbackSummary = (creative: UaDashboardPerformanceItem): string => {
     const status = creative.status;
     if (status === 'top_performer') {
-      return `**What's Working:** This creative shows strong performance with ${creative.ctr.toFixed(1)}% CTR and ${(creative.roas7 * 100).toFixed(0)}% ROAS. It resonates well with users.\n\n**Recommendation:** Scale spend on this creative across more campaigns. Consider creating variations with similar hooks and pacing.`;
+      return `**What's Working:** This creative shows strong performance with ${creative.ctr.toFixed(1)}% CTR and ${(creative.roas_7 * 100).toFixed(0)}% ROAS. It resonates well with users.\n\n**Recommendation:** Scale spend on this creative across more campaigns. Consider creating variations with similar hooks and pacing.`;
     } else if (status === 'underperformer') {
       return `**What's Churning:** This creative is underperforming with below-average CTR (${creative.ctr.toFixed(1)}%) and high CPD ($${creative.cpd.toFixed(2)}). User engagement drops off early.\n\n**Creative Direction:** Consider refreshing the opening hook, testing different value propositions, or adjusting the pacing.`;
     }
-    return `**Performance Summary:** This creative shows average performance metrics. CTR at ${creative.ctr.toFixed(1)}% and ROAS at ${(creative.roas7 * 100).toFixed(0)}% are within expected ranges.\n\n**Optimization Opportunity:** Test variations with different CTAs or visual treatments to potentially improve conversion rates.`;
+    return `**Performance Summary:** This creative shows average performance metrics. CTR at ${creative.ctr.toFixed(1)}% and ROAS at ${(creative.roas_7 * 100).toFixed(0)}% are within expected ranges.\n\n**Optimization Opportunity:** Test variations with different CTAs or visual treatments to potentially improve conversion rates.`;
   };
 
   // AI Summary for the overall creative performance
@@ -530,15 +543,15 @@ const CreativeAnalysis = ({ filters, dateRange }: CreativeAnalysisProps) => {
                   ) : (
                     filteredData.map((creative) => (
                       <TableRow key={creative.id} className="hover:bg-muted/20">
-                        <TableCell className="text-2xl">{creative.thumbnail}</TableCell>
+                        <TableCell className="text-2xl">{creative.name}</TableCell>
                         <TableCell className="font-medium">{creative.name}</TableCell>
-                        <TableCell>{creative.geo}</TableCell>
-                        <TableCell>{creative.channel}</TableCell>
+                        <TableCell>{creative.name}</TableCell>
+                        <TableCell>{creative.name}</TableCell>
                         {metricPreset === 'cpi' ? (
                           <>
                             <TableCell className="text-right">{formatNumber(creative.impressions)}</TableCell>
                             <TableCell className="text-right">{creative.ctr.toFixed(1)}%</TableCell>
-                            <TableCell className="text-right">{formatNumber(creative.installs)}</TableCell>
+                            <TableCell className="text-right">{formatNumber(creative.impressions)}</TableCell>
                             <TableCell className="text-right">{formatCurrency(creative.cpd * 0.8)}</TableCell>
                             <TableCell className="text-right">{formatCurrency((creative.cpd * 1000) / creative.ctr)}</TableCell>
                           </>
@@ -546,8 +559,8 @@ const CreativeAnalysis = ({ filters, dateRange }: CreativeAnalysisProps) => {
                           <>
                             <TableCell className="text-right">{formatNumber(creative.impressions)}</TableCell>
                             <TableCell className="text-right">{formatCurrency(creative.cpd)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(creative.roas7)}</TableCell>
-                            <TableCell className="text-right">{formatNumber(creative.cv7)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(creative.roas_7)}</TableCell>
+                            <TableCell className="text-right">{formatNumber(creative.cv_7)}</TableCell>
                           </>
                         )}
                         <TableCell>{getStatusBadge(creative.status)}</TableCell>
@@ -589,7 +602,7 @@ const CreativeAnalysis = ({ filters, dateRange }: CreativeAnalysisProps) => {
             <>
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-3">
-                  <span className="text-3xl">{selectedCreative.thumbnail}</span>
+                  <span className="text-3xl">{selectedCreative.name}</span>
                   <div>
                     <div className="flex items-center gap-2">
                       {selectedCreative.name}
@@ -660,7 +673,7 @@ const CreativeAnalysis = ({ filters, dateRange }: CreativeAnalysisProps) => {
                   </div>
                   <div className="text-center p-3 rounded-lg bg-muted/30">
                     <div className="text-xs text-muted-foreground">Installs</div>
-                    <div className="text-lg font-semibold">{formatNumber(selectedCreative.installs)}</div>
+                    <div className="text-lg font-semibold">{formatNumber(selectedCreative.impressions)}</div>
                   </div>
                   <div className="text-center p-3 rounded-lg bg-muted/30">
                     <div className="text-xs text-muted-foreground">CPD</div>
@@ -668,7 +681,7 @@ const CreativeAnalysis = ({ filters, dateRange }: CreativeAnalysisProps) => {
                   </div>
                   <div className="text-center p-3 rounded-lg bg-muted/30">
                     <div className="text-xs text-muted-foreground">ROAS 7</div>
-                    <div className="text-lg font-semibold">{formatPercent(selectedCreative.roas7)}</div>
+                    <div className="text-lg font-semibold">{formatPercent(selectedCreative.roas_7)}</div>
                   </div>
                 </div>
 

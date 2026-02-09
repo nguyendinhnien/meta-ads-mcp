@@ -17,14 +17,16 @@ import {
 import { Button } from '@/components/ui/button';
 import { XIcon, GripVerticalIcon, ExternalLinkIcon } from 'lucide-react';
 import { Widget } from './CustomDashboard';
-import {
+import { getFallbacks } from '@/lib/dashboard-adapter';
+
+const {
   timeSeriesBreakdownByGeo,
   timeSeriesBreakdownByChannel,
   timeSeriesBreakdownByPlatform,
   kpiMetrics,
   campaignTableData,
-  availableMetrics
-} from '@/lib/mockData';
+  availableMetrics,
+} = getFallbacks();
 
 interface CustomWidgetProps {
   widget: Widget;
@@ -52,9 +54,10 @@ const CustomWidget = ({ widget, onRemove }: CustomWidgetProps) => {
   const chartData = useMemo(() => {
     const timeSeriesData = getTimeSeriesData();
     const segments = Object.keys(timeSeriesData);
-    const dates = timeSeriesData[segments[0]]?.map(d => d.date) || [];
 
-    return dates.map((date, idx) => {
+    const dates =
+      timeSeriesData[segments[0]]?.map((d: { date: string }) => d.date) || [];
+    return dates.map((date: string, idx: number) => {
       const point: Record<string, any> = { date };
       segments.forEach(segment => {
         const dayData = timeSeriesData[segment]?.[idx];
@@ -162,18 +165,18 @@ const CustomWidget = ({ widget, onRemove }: CustomWidgetProps) => {
       <ResponsiveContainer width="100%" height={180}>
         <LineChart data={chartData} margin={{ left: 0, right: 10, top: 5, bottom: 5 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.5} />
-          <XAxis 
-            dataKey="date" 
+          <XAxis
+            dataKey="date"
             tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
           />
-          <YAxis 
+          <YAxis
             tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
           />
           <Tooltip
-            contentStyle={{ 
-              backgroundColor: 'var(--card)', 
-              border: '1px solid var(--border)', 
-              borderRadius: '8px' 
+            contentStyle={{
+              backgroundColor: 'var(--card)',
+              border: '1px solid var(--border)',
+              borderRadius: '8px'
             }}
           />
           <Legend wrapperStyle={{ fontSize: '10px' }} />
@@ -203,18 +206,18 @@ const CustomWidget = ({ widget, onRemove }: CustomWidgetProps) => {
     <ResponsiveContainer width="100%" height={180}>
       <BarChart data={chartData} margin={{ left: 0, right: 10, top: 5, bottom: 5 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.5} />
-        <XAxis 
-          dataKey="date" 
+        <XAxis
+          dataKey="date"
           tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
         />
-        <YAxis 
+        <YAxis
           tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
         />
         <Tooltip
-          contentStyle={{ 
-            backgroundColor: 'var(--card)', 
-            border: '1px solid var(--border)', 
-            borderRadius: '8px' 
+          contentStyle={{
+            backgroundColor: 'var(--card)',
+            border: '1px solid var(--border)',
+            borderRadius: '8px'
           }}
         />
         <Legend wrapperStyle={{ fontSize: '10px' }} />
@@ -237,18 +240,18 @@ const CustomWidget = ({ widget, onRemove }: CustomWidgetProps) => {
     <ResponsiveContainer width="100%" height={180}>
       <AreaChart data={chartData} margin={{ left: 0, right: 10, top: 5, bottom: 5 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.5} />
-        <XAxis 
-          dataKey="date" 
+        <XAxis
+          dataKey="date"
           tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
         />
-        <YAxis 
+        <YAxis
           tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
         />
         <Tooltip
-          contentStyle={{ 
-            backgroundColor: 'var(--card)', 
-            border: '1px solid var(--border)', 
-            borderRadius: '8px' 
+          contentStyle={{
+            backgroundColor: 'var(--card)',
+            border: '1px solid var(--border)',
+            borderRadius: '8px'
           }}
         />
         <Legend wrapperStyle={{ fontSize: '10px' }} />
@@ -273,18 +276,18 @@ const CustomWidget = ({ widget, onRemove }: CustomWidgetProps) => {
     <ResponsiveContainer width="100%" height={180}>
       <ComposedChart data={chartData} margin={{ left: 0, right: 10, top: 5, bottom: 5 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.5} />
-        <XAxis 
-          dataKey="date" 
+        <XAxis
+          dataKey="date"
           tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
         />
-        <YAxis 
+        <YAxis
           tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
         />
         <Tooltip
-          contentStyle={{ 
-            backgroundColor: 'var(--card)', 
-            border: '1px solid var(--border)', 
-            borderRadius: '8px' 
+          contentStyle={{
+            backgroundColor: 'var(--card)',
+            border: '1px solid var(--border)',
+            borderRadius: '8px'
           }}
         />
         <Legend wrapperStyle={{ fontSize: '10px' }} />

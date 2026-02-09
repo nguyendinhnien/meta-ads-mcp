@@ -111,8 +111,6 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
       buildUaDashboardRequest(
         filters,
         dateRange,
-        keys.workspace?.workspaceCode ?? '',
-        keys.adAccounts?.[0]?.adAccountId ?? ''
       ),
     [filters, dateRange, keys.workspace?.workspaceCode, keys.adAccounts]
   );
@@ -165,10 +163,16 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
 
   const getData = () => {
     if (!data) return [];
+
     switch (viewType) {
-      case 'campaign': return data.campaigns;
-      case 'adset': return data.adSets;
-      case 'ad': return data.ads;
+      case 'campaign':
+        return data.campaigns ?? [];
+      case 'adset':
+        return data.adSets ?? [];
+      case 'ad':
+        return data.ads ?? [];
+      default:
+        return [];
     }
   };
 

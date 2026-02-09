@@ -4,16 +4,18 @@ import { cn } from '@/lib/utils';
 interface KPICardProps {
   label: string;
   value: number;
-  previousValue: number;
-  format: 'currency' | 'percentage' | 'number';
+  format: 'currency' | 'percentage';
   delay?: number;
+  lastPeriod: number;
+  changePct: number;
 }
 
-const KPICard = ({ label, value, previousValue, format, delay = 0 }: KPICardProps) => {
-  const change = ((value - previousValue) / previousValue) * 100;
-  const isPositive = change >= 0;
-  const isInverse = label === 'CPD'; // Lower CPD is better
+const KPICard = ({ label, value, lastPeriod, changePct, delay = 0 }: KPICardProps) => {
+  const isPositive = changePct >= 0;
+  const isInverse = label.toLowerCase() == 'cpd';
   const effectivePositive = isInverse ? !isPositive : isPositive;
+
+  const format = label.startsWith('ROAS') ? 'percentage' : 'currency';
 
   const formatValue = (val: number) => {
     switch (format) {
@@ -23,10 +25,6 @@ const KPICard = ({ label, value, previousValue, format, delay = 0 }: KPICardProp
           : `$${val.toFixed(2)}`;
       case 'percentage':
         return `${(val * 100).toFixed(1)}%`;
-      case 'number':
-        return val >= 1000
-          ? `${(val / 1000).toFixed(1)}K`
-          : val.toLocaleString();
       default:
         return val.toString();
     }
@@ -35,6 +33,7 @@ const KPICard = ({ label, value, previousValue, format, delay = 0 }: KPICardProp
   return (
     <div
       className="rounded-lg border border-border bg-card p-4 hover:border-primary/30 transition-all duration-300 group"
+      style={{ animationDelay: `${delay}ms` }}
     >
       <div className="flex items-start justify-between mb-2">
         <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
@@ -54,12 +53,12 @@ const KPICard = ({ label, value, previousValue, format, delay = 0 }: KPICardProp
           "flex items-center gap-1 text-xs font-medium pb-1",
           effectivePositive ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
         )}>
-          {isPositive ? (
+          {effectivePositive ? (
             <TrendingUpIcon className="w-3 h-3" />
           ) : (
             <TrendingDownIcon className="w-3 h-3" />
           )}
-          <span>{Math.abs(change).toFixed(1)}%</span>
+          <span>{(changePct * 100).toFixed(1)}%</span>
         </div>
       </div>
     </div>

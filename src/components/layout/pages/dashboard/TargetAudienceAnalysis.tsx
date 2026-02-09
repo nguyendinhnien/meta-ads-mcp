@@ -7,10 +7,9 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { geoOptions, channelOptions, campaignOptions } from '@/lib/mockData';
-import type { AudienceData } from '@/lib/mockData';
+import { getFallbacks, fetchPerformanceDetail } from '@/lib/dashboard-adapter';
 import { getActionsForDate, hasActionsForDate } from '@/lib/uaActions';
-import { getUaTargetAudienceApi, buildUaDashboardRequest } from '@/lib/api-dashboard';
+import { buildUaDashboardRequest, buildUaPerformanceRequest, UaDashboardPerformanceItem } from '@/lib/api-dashboard';
 import { useKeys } from '@/providers/keys-provider';
 import type { DateRange } from 'react-day-picker';
 import type { DashboardFilters } from '@/lib/api-dashboard';
@@ -21,52 +20,51 @@ type MetricPreset = 'cpi' | 'roas';
 // type GroupBy = 'audience_name' | 'adset_name' | 'campaign_name';
 type GroupBy = 'adset_name' | 'campaign_name';
 
-// Group audiences by similar name pattern
-const groupAudiences = (data: AudienceData[], groupBy: GroupBy): AudienceData[] => {
-  const grouped = new Map<string, AudienceData[]>();
 
-  data.forEach(audience => {
-    let baseName = audience.name;
+// Group creative by similar name pattern
+const groupCreatives = (data: UaDashboardPerformanceItem[], groupBy: GroupBy): UaDashboardPerformanceItem[] => {
+  const grouped = new Map<string, UaDashboardPerformanceItem[]>();
+
+  data.forEach(creative => {
+    let baseName = creative.name;
     if (groupBy === 'campaign_name') {
-      baseName = audience.campaign;
+      baseName = creative.name;
     } else if (groupBy === 'adset_name') {
       // Extract base pattern like "Lookalike X%" or "Engaged Users"
-      const match = audience.name.match(/^([A-Za-z\s]+)(\d|$)/);
-      baseName = match ? match[1].trim() : audience.name;
+      const match = creative.name.match(/^([A-Za-z\s]+)(\d|$)/);
+      baseName = match ? match[1].trim() : creative.name;
     }
 
     if (!grouped.has(baseName)) {
       grouped.set(baseName, []);
     }
-    grouped.get(baseName)!.push(audience);
+    grouped.get(baseName)!.push(creative);
   });
 
-  return Array.from(grouped.entries()).map(([baseName, audiences]) => {
-    if (audiences.length === 1) return audiences[0];
+  return Array.from(grouped.entries()).map(([baseName, creatives]) => {
+    if (creatives.length === 1) return creatives[0];
 
-    const totalSpending = audiences.reduce((sum, a) => sum + a.spending, 0);
-    const totalImpressions = audiences.reduce((sum, a) => sum + a.impressions, 0);
-    const totalClicks = audiences.reduce((sum, a) => sum + a.clicks, 0);
-    const totalInstalls = audiences.reduce((sum, a) => sum + a.installs, 0);
-    const avgCpd = audiences.reduce((sum, a) => sum + a.cpd, 0) / audiences.length;
-    const avgRoas7 = audiences.reduce((sum, a) => sum + a.roas7, 0) / audiences.length;
-    const avgCv7 = Math.floor(audiences.reduce((sum, a) => sum + a.cv7, 0) / audiences.length);
+    const totalSpending = creatives.reduce((sum, a) => sum + a.spending, 0);
+    const totalImpressions = creatives.reduce((sum, a) => sum + a.impressions, 0);
+    const totalClicks = creatives.reduce((sum, a) => sum + a.clicks, 0);
+    const avgCpd = creatives.reduce((sum, a) => sum + a.cpd, 0) / creatives.length;
+    const avgRoas7 = creatives.reduce((sum, a) => sum + a.roas_7, 0) / creatives.length;
+    const avgCv7 = Math.floor(creatives.reduce((sum, a) => sum + a.cv_7, 0) / creatives.length);
 
     return {
-      ...audiences[0],
+      ...creatives[0],
       id: `grouped_${baseName}`,
-      name: `${baseName} (${audiences.length} variants)`,
+      name: `${baseName} (${creatives.length} variants)`,
       spending: totalSpending,
       impressions: totalImpressions,
       clicks: totalClicks,
       ctr: (totalClicks / totalImpressions) * 100,
-      installs: totalInstalls,
       cpd: avgCpd,
-      roas0: audiences.reduce((sum, a) => sum + a.roas0, 0) / audiences.length,
-      roas1: audiences.reduce((sum, a) => sum + a.roas1, 0) / audiences.length,
-      roas3: audiences.reduce((sum, a) => sum + a.roas3, 0) / audiences.length,
-      roas7: avgRoas7,
-      cv7: avgCv7,
+      roas_0: creatives.reduce((sum, a) => sum + a.roas_0, 0) / creatives.length,
+      roas_1: creatives.reduce((sum, a) => sum + a.roas_1, 0) / creatives.length,
+      roas_3: creatives.reduce((sum, a) => sum + a.roas_3, 0) / creatives.length,
+      roas_7: avgRoas7,
+      cv_7: avgCv7,
     };
   });
 };
@@ -104,18 +102,26 @@ interface TargetAudienceAnalysisProps {
   dateRange: DateRange | undefined;
 }
 
+type Metadata = {
+  total: number
+  page: number
+  page_size: number
+  total_pages: number
+}
+
 const TargetAudienceAnalysis = ({ filters, dateRange }: TargetAudienceAnalysisProps) => {
   const { keys } = useKeys();
-  const [audienceType, setAudienceType] = useState<'all' | 'custom_audience' | 'lookalike'>('all');
+  const { geoOptions, channelOptions, campaignOptions } = getFallbacks();
   const [geoFilter, setGeoFilter] = useState('All');
   const [channelFilter, setChannelFilter] = useState('All');
   const [campaignFilter, setCampaignFilter] = useState('All');
   const [metricPreset, setMetricPreset] = useState<MetricPreset>('roas');
   const [groupBy, setGroupBy] = useState<GroupBy>('adset_name');
-  const [selectedAudience, setSelectedAudience] = useState<AudienceData | null>(null);
+  const [selectedAudience, setSelectedAudience] = useState<UaDashboardPerformanceItem | null>(null);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [expandedCard, setExpandedCard] = useState<'working' | 'churning' | 'direction' | null>(null);
-  const [audiences, setAudiences] = useState<AudienceData[]>([]);
+  const [audiences, setAudiences] = useState<UaDashboardPerformanceItem[]>([]);
+  const [metadata, setMetadata] = useState<Metadata | null>(null)
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [overallAiSummary, setOverallAiSummary] = useState<{
@@ -128,37 +134,50 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: TargetAudienceAnalysisPr
   } | null>(null);
   const [overallAiLoading, setOverallAiLoading] = useState(false);
 
+  const baseRequest = useMemo(
+    () => buildUaDashboardRequest(filters, dateRange),
+    [filters, dateRange]
+  )
+
   const request = useMemo(
     () =>
-      buildUaDashboardRequest(
-        filters,
-        dateRange,
-        keys.workspace?.workspaceCode ?? '',
-        keys.adAccounts?.[0]?.adAccountId ?? ''
+      buildUaPerformanceRequest(
+        baseRequest,
+        'ad', // targetType
+        {
+          page: 1,
+          page_size: 50,
+          search_name: undefined,
+        }
       ),
-    [filters, dateRange, keys.workspace?.workspaceCode, keys.adAccounts]
+    [baseRequest]
   );
 
   useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-    getUaTargetAudienceApi(request)
+    let mounted = true
+    setLoading(true)
+    setError(null)
+
+    fetchPerformanceDetail(request)
       .then((res) => {
-        if (!cancelled) setAudiences((res.audiences ?? []) as AudienceData[]);
+        if (!mounted) return
+
+        setAudiences(res.items ?? [])
+        setMetadata(res.metadata ?? null)
       })
       .catch((err) => {
-        if (!cancelled) {
-          setError(err?.message ?? 'Failed to load target audience');
-          setAudiences([]);
-        }
+        if (!mounted) return
+        setError(err?.message ?? 'Failed to load data')
+        setAudiences([])
+        setMetadata(null)
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+        if (mounted) setLoading(false)
+      })
+
     return () => {
-      cancelled = true;
-    };
+      mounted = false
+    }
   }, [request]);
 
   useEffect(() => {
@@ -201,15 +220,15 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: TargetAudienceAnalysisPr
 
   const filteredData = useMemo(() => {
     let data = audiences.filter(audience => {
-      if (audienceType !== 'all' && audience.type !== audienceType) return false;
-      if (geoFilter !== 'All' && audience.geo !== geoFilter) return false;
-      if (channelFilter !== 'All' && audience.channel !== channelFilter) return false;
-      if (campaignFilter !== 'All' && audience.campaign !== campaignFilter) return false;
-      return true;
+      return false;
+      // if (geoFilter !== 'All' && audience.geo !== geoFilter) return false;
+      // if (channelFilter !== 'All' && audience.channel !== channelFilter) return false;
+      // if (campaignFilter !== 'All' && audience.campaign !== campaignFilter) return false;
+      // return true;
     });
 
-    return groupAudiences(data, groupBy);
-  }, [audiences, audienceType, geoFilter, channelFilter, campaignFilter, groupBy]);
+    return groupCreatives(data, groupBy);
+  }, [audiences, geoFilter, channelFilter, campaignFilter, groupBy]);
 
   const toggleRow = (id: string) => {
     const newExpanded = new Set(expandedRows);
@@ -294,16 +313,6 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: TargetAudienceAnalysisPr
               <CardDescription>Performance breakdown by custom audiences and lookalikes</CardDescription>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Select value={audienceType} onValueChange={(v: typeof audienceType) => setAudienceType(v)}>
-                <SelectTrigger className="w-[140px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Audiences</SelectItem>
-                  <SelectItem value="custom_audience">Custom</SelectItem>
-                  <SelectItem value="lookalike">Lookalike</SelectItem>
-                </SelectContent>
-              </Select>
               <Select value={groupBy} onValueChange={(v: GroupBy) => setGroupBy(v)}>
                 <SelectTrigger className="w-[150px]">
                   <SelectValue />
@@ -526,23 +535,23 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: TargetAudienceAnalysisPr
                         {metricPreset === 'cpi' ? (
                           <>
                             <TableCell className="text-right">{formatCurrency(audience.spending)}</TableCell>
-                            <TableCell className="text-right">{formatCurrency(audience.spending / audience.installs)}</TableCell>
-                            <TableCell className="text-right">{formatCurrency((audience.spending / audience.impressions) * 1000)}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(audience.cpi)}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(audience.cpm)}</TableCell>
                             <TableCell className="text-right">{audience.ctr.toFixed(2)}%</TableCell>
-                            <TableCell className="text-right">{((audience.installs / audience.clicks) * 100).toFixed(2)}%</TableCell>
+                            <TableCell className="text-right">{audience.cti.toFixed(2)}%</TableCell>
                           </>
                         ) : (
                           <>
                             <TableCell className="text-right">{formatCurrency(audience.spending)}</TableCell>
                             <TableCell className="text-right">{formatCurrency(audience.cpd)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(audience.roas0)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(audience.roas1)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(audience.roas3)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(audience.roas7)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">${(audience.spending / (audience.cv7 * 1.5)).toFixed(2)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">${(audience.spending / audience.cv7).toFixed(2)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">{formatNumber(Math.floor(audience.cv7 * 1.5))}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">{formatNumber(audience.cv7)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(audience.roas_0)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(audience.roas_1)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(audience.roas_3)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(audience.roas_7)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">${(audience.spending / (audience.cv_7 * 1.5)).toFixed(2)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">${(audience.spending / audience.cv_7).toFixed(2)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatNumber(Math.floor(audience.cv_7 * 1.5))}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">{formatNumber(audience.cv_7)}</TableCell>
                           </>
                         )}
                         <TableCell>
@@ -623,11 +632,11 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: TargetAudienceAnalysisPr
                   <p className="text-xs text-muted-foreground">Total Spend</p>
                 </div>
                 <div className="text-center p-3 border border-border bg-card rounded-lg">
-                  <p className="text-2xl font-bold">{formatNumber(selectedAudience.installs)}</p>
+                  <p className="text-2xl font-bold">{formatNumber(selectedAudience.impressions)}</p>
                   <p className="text-xs text-muted-foreground">Installs</p>
                 </div>
                 <div className="text-center p-3 border border-border bg-card rounded-lg">
-                  <p className="text-2xl font-bold">{formatPercent(selectedAudience.roas7)}</p>
+                  <p className="text-2xl font-bold">{formatPercent(selectedAudience.roas_7)}</p>
                   <p className="text-xs text-muted-foreground">ROAS7</p>
                 </div>
                 <div className="text-center p-3 border border-border bg-card rounded-lg">

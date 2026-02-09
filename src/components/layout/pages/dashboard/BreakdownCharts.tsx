@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   BarChart,
   Bar,
@@ -14,14 +14,16 @@ import {
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ExternalLinkIcon } from 'lucide-react';
-import {
-  timeSeriesBreakdownByGeo,
-  timeSeriesBreakdownByChannel,
-  timeSeriesBreakdownByPlatform,
-  breakdownByGeo,
-  breakdownByChannel,
-  breakdownByPlatform
-} from '@/lib/mockData';
+import { getFallbacks, fetchDefaultBreakdown } from '@/lib/dashboard-adapter';
+
+const {
+  timeSeriesBreakdownByGeo: fallbackTimeSeriesByGeo,
+  timeSeriesBreakdownByChannel: fallbackTimeSeriesByChannel,
+  timeSeriesBreakdownByPlatform: fallbackTimeSeriesByPlatform,
+  geoOptions: fallbackBreakdownByGeo,
+  channelOptions: fallbackBreakdownByChannel,
+  platformOptions: fallbackBreakdownByPlatform,
+} = getFallbacks();
 
 type BreakdownType = 'geo' | 'platform' | 'channel';
 type RoasMetric = 'roas0' | 'roas1' | 'roas3' | 'roas7' | 'roas15' | 'roas30';
@@ -41,32 +43,45 @@ const BreakdownCharts = () => {
   const [selectedRoas, setSelectedRoas] = useState<RoasMetric>('roas7');
   const [selectedMetric, setSelectedMetric] = useState<MetricType>('spending');
 
-  const getTimeSeriesData = () => {
-    switch (breakdownType) {
-      case 'geo': return timeSeriesBreakdownByGeo;
-      case 'platform': return timeSeriesBreakdownByPlatform;
-      case 'channel': return timeSeriesBreakdownByChannel;
-      default: return timeSeriesBreakdownByGeo;
-    }
-  };
+  const [timeSeriesData, setTimeSeriesData] = useState<any>(fallbackTimeSeriesByGeo)
+  const [summaryData, setSummaryData] = useState<any>(fallbackBreakdownByGeo)
 
-  const getSummaryData = () => {
-    switch (breakdownType) {
-      case 'geo': return breakdownByGeo;
-      case 'platform': return breakdownByPlatform;
-      case 'channel': return breakdownByChannel;
-      default: return breakdownByGeo;
-    }
-  };
+  useEffect(() => {
+    let mounted = true
+    fetchDefaultBreakdown()
+      .then((data) => {
+        if (!mounted) return
+        switch (breakdownType) {
+          case 'geo':
+            setTimeSeriesData(data.timeSeriesByGeo || fallbackTimeSeriesByGeo)
+            setSummaryData(data.summaryByGeo || fallbackBreakdownByGeo)
+            break
+          case 'platform':
+            setTimeSeriesData(data.timeSeriesByPlatform || fallbackTimeSeriesByPlatform)
+            setSummaryData(data.summaryByPlatform || fallbackBreakdownByPlatform)
+            break
+          case 'channel':
+            setTimeSeriesData(data.timeSeriesByChannel || fallbackTimeSeriesByChannel)
+            setSummaryData(data.summaryByChannel || fallbackBreakdownByChannel)
+            break
+        }
+      })
+      .catch(() => {
+        // keep fallback data on error
+      })
 
-  const timeSeriesData = getTimeSeriesData();
-  const summaryData = getSummaryData();
+    return () => {
+      mounted = false
+    }
+  }, [breakdownType])
+
   const segments = Object.keys(timeSeriesData);
 
   // Transform time series data for multi-line charts
   const transformedSpendingData = useMemo(() => {
-    const dates = timeSeriesData[segments[0]]?.map(d => d.date) || [];
-    return dates.map((date, idx) => {
+    const dates =
+      timeSeriesData[segments[0]]?.map((d: { date: string }) => d.date) || [];
+    return dates.map((date: string, idx: number) => {
       const point: Record<string, any> = { date };
       segments.forEach(segment => {
         point[segment] = timeSeriesData[segment]?.[idx]?.spending || 0;
@@ -76,8 +91,9 @@ const BreakdownCharts = () => {
   }, [timeSeriesData, segments]);
 
   const transformedCpdData = useMemo(() => {
-    const dates = timeSeriesData[segments[0]]?.map(d => d.date) || [];
-    return dates.map((date, idx) => {
+    const dates =
+      timeSeriesData[segments[0]]?.map((d: { date: string }) => d.date) || [];
+    return dates.map((date: string, idx: number) => {
       const point: Record<string, any> = { date };
       segments.forEach(segment => {
         point[segment] = timeSeriesData[segment]?.[idx]?.cpd || 0;
@@ -87,8 +103,9 @@ const BreakdownCharts = () => {
   }, [timeSeriesData, segments]);
 
   const transformedRoasData = useMemo(() => {
-    const dates = timeSeriesData[segments[0]]?.map(d => d.date) || [];
-    return dates.map((date, idx) => {
+    const dates =
+      timeSeriesData[segments[0]]?.map((d: { date: string }) => d.date) || [];
+    return dates.map((date: string, idx: number) => {
       const point: Record<string, any> = { date };
       segments.forEach(segment => {
         point[segment] = timeSeriesData[segment]?.[idx]?.[selectedRoas] || 0;

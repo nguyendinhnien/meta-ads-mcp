@@ -19,7 +19,7 @@ import {
 import { toast } from 'sonner';
 import { getUaAiAnalysisApi, buildUaDashboardRequest } from '@/lib/api-dashboard';
 import { useKeys } from '@/providers/keys-provider';
-import { campaignTableData, kpiMetrics } from '@/lib/mockData';
+import { getTrackingSummaryApi, getTrackingCampaignsApi } from '@/lib/api';
 import type { UaDashboardAiAnalysisInsight } from '@/lib/type-dashboard';
 import type { DateRange } from 'react-day-picker';
 import type { DashboardFilters } from '@/lib/api-dashboard';
@@ -50,11 +50,12 @@ const AIAnalysisSection = ({ filters, dateRange }: AIAnalysisSectionProps) => {
       buildUaDashboardRequest(
         filters,
         dateRange,
-        keys.workspace?.workspaceCode ?? '',
-        keys.adAccounts?.[0]?.adAccountId ?? ''
       ),
     [filters, dateRange, keys.workspace?.workspaceCode, keys.adAccounts]
   );
+
+  const [kpisState, setKpisState] = useState<any[]>([]);
+  const [campaignsState, setCampaignsState] = useState<any[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -78,6 +79,76 @@ const AIAnalysisSection = ({ filters, dateRange }: AIAnalysisSectionProps) => {
     };
   }, [request]);
 
+  // Fetch tracking summary and campaigns to replace mock data usage
+  useEffect(() => {
+    let cancelled = false;
+    const fetchTrackingData = async () => {
+      try {
+        const startDate = request.start_date;
+        const endDate = request.end_date;
+
+        const summary = await getTrackingSummaryApi({
+          startDate,
+          endDate,
+          compareStartDate: startDate,
+          compareEndDate: endDate,
+          app: request.app_name || undefined,
+          platform: request.platform === 'All' ? undefined : request.platform,
+          country: request.geo === 'All' ? undefined : request.geo,
+          adAccountIds: undefined,
+        });
+
+        const campaignsResp = await getTrackingCampaignsApi({
+          startDate,
+          endDate,
+          app: request.app_name || undefined,
+          platform: request.platform === 'All' ? undefined : request.platform,
+          country: request.geo === 'All' ? undefined : request.geo,
+          page: 1,
+          pageSize: 10,
+          adAccountIds: undefined,
+        });
+
+        if (cancelled) return;
+
+        // Map summary.metrics to KPI-like array
+        const metrics = summary?.metrics ?? {};
+        const kpis = Object.keys(metrics).map((key) => {
+          const metric = metrics[key] || { value: 0, change_ratio: 0 };
+          const change = metric.change_ratio ?? 0;
+          const value = metric.value ?? 0;
+          const previousValue = change ? value / (1 + change / 100) : 0;
+          const format = key.toLowerCase().includes('spend') || key.toLowerCase().includes('spending') || key.toLowerCase().includes('spend')
+            ? 'currency'
+            : key.toLowerCase().includes('roas')
+              ? 'percentage'
+              : 'number';
+
+          return {
+            label: key,
+            value,
+            previousValue,
+            format,
+          };
+        });
+
+        // Campaigns list could be in data, results or items depending on API shape
+        const campaigns = campaignsResp?.data ?? campaignsResp?.results ?? campaignsResp?.items ?? campaignsResp?.campaigns ?? [];
+
+        setKpisState(kpis);
+        setCampaignsState(campaigns);
+      } catch (error) {
+        console.error('Error fetching tracking data for AIAnalysisSection', error);
+      }
+    };
+
+    fetchTrackingData();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [request]);
+
   const handleSendMessage = async () => {
     if (!inputValue.trim() || isLoading) return;
 
@@ -86,11 +157,11 @@ const AIAnalysisSection = ({ filters, dateRange }: AIAnalysisSectionProps) => {
     setInputValue('');
     setIsLoading(true);
 
-    // Prepare context for AI
+    // Prepare context for AI (use real tracking data when available)
     const context = {
-      kpis: kpiMetrics,
-      campaigns: campaignTableData,
-      currentInsights: insights
+      kpis: kpisState,
+      campaigns: campaignsState,
+      currentInsights: insights,
     };
 
     let assistantContent = '';
@@ -282,8 +353,8 @@ const AIAnalysisSection = ({ filters, dateRange }: AIAnalysisSectionProps) => {
                   >
                     <div
                       className={`max-w-[80%] px-3 py-2 rounded-lg text-sm ${msg.role === 'user'
-                          ? 'bg-primary text-primary-foreground'
-                          : 'bg-secondary text-secondary-foreground'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-secondary text-secondary-foreground'
                         }`}
                     >
                       {msg.content || (isLoading && idx === messages.length - 1 && (

@@ -1,12 +1,10 @@
 export interface UaDashboardRequestDto {
   workspaceCode: string; // required
   adAccountId: string;
+  game: string;
   geo: string;
   platform: string;
   channel: string;
-  campaign: string;
-  adset: string;
-  ad: string;
   fromDate: string;
   toDate: string;
 }
@@ -14,14 +12,13 @@ export interface UaDashboardRequestDto {
 export interface UaDashboardKpiMetric {
   label: string;
   value: number;
-  previousValue: number;
-  format: 'currency' | 'percentage' | 'number';
-  prefix?: string;
+  lastPeriod: number;
+  changePct: number;
 }
 
 export interface UaDashboardChartData {
   date: string;
-  spending: number;
+  spend: number;
   cpd: number;
   roas0: number;
   roas1: number;
@@ -60,7 +57,7 @@ export interface UaDashboardAiAnalysisResponseDto {
 
 export interface UaDashboardBreakdownAnalysis {
   date: string;
-  spending: number;
+  spend: number;
   cpd: number;
   roas0: number;
   roas1: number;
@@ -76,55 +73,47 @@ export interface UaDashboardBreakdownAnalysisResponseDto {
   platform: Record<string, UaDashboardBreakdownAnalysis[]>;
 }
 
-// Performance detail (campaign / adset / ad tables)
-export interface UaDashboardPerformanceDetailCampaign {
-  id: string;
-  name: string;
-  status: string;
-  spending: number;
-  impressions: number;
-  clicks: number;
-  installs: number;
-  cpd: number;
-  roas0: number;
-  roas1: number;
-  roas3: number;
-  roas7: number;
-  roas15: number;
-  roas30: number;
-  cv0: number;
-  cv7: number;
-  cv30: number;
-}
+export type UaEntityStatus = 'active' | 'paused' | 'ended'
 
-export interface UaDashboardPerformanceDetailAdSet {
-  id: string;
-  name: string;
-  campaign: string;
-  status: string;
-  spending: number;
-  installs: number;
-  cpd: number;
-  roas7: number;
-  cv7: number;
-}
+export interface UaPerformanceEntityDto {
+  id: string
+  name: string
+  status: UaEntityStatus
 
-export interface UaDashboardPerformanceDetailAd {
-  id: string;
-  name: string;
-  adSet: string;
-  status: string;
-  spending: number;
-  installs: number;
-  cpd: number;
-  roas7: number;
-  cv7: number;
+  spend: number
+  users: number
+  impressions: number
+  clicks: number
+
+  cpd: number
+  cpi: number
+  cpm: number
+  ctr: number
+  cti: number
+
+  roas_0?: number
+  roas_1?: number
+  roas_3?: number
+  roas_7?: number
+  roas_15?: number
+  roas_30?: number
+
+  cv_0?: number
+  cv_1?: number
+  cv_3?: number
+  cv_7?: number
+  cv_15?: number
+  cv_30?: number
 }
 
 export interface UaDashboardPerformanceDetailResponseDto {
-  campaigns: UaDashboardPerformanceDetailCampaign[];
-  adSets: UaDashboardPerformanceDetailAdSet[];
-  ads: UaDashboardPerformanceDetailAd[];
+  metadata: {
+    total: number
+    page: number
+    page_size: number
+    total_pages: number
+  }
+  items: UaPerformanceEntityDto[]
 }
 
 // Creative analysis
@@ -148,31 +137,5 @@ export interface UaDashboardCreativeItem {
 
 export interface UaDashboardCreativeAnalysisResponseDto {
   creatives: UaDashboardCreativeItem[];
-}
-
-// Target audience
-export interface UaDashboardTargetAudienceItem {
-  id: string;
-  name: string;
-  type: string;
-  geo: string;
-  channel: string;
-  campaign: string;
-  spending: number;
-  impressions: number;
-  clicks: number;
-  ctr: number;
-  installs: number;
-  cpd: number;
-  roas0: number;
-  roas1: number;
-  roas3: number;
-  roas7: number;
-  cv7: number;
-  status: string;
-}
-
-export interface UaDashboardTargetAudienceResponseDto {
-  audiences: UaDashboardTargetAudienceItem[];
 }
 

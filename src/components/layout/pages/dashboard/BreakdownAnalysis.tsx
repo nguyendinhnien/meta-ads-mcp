@@ -127,8 +127,6 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
       buildUaDashboardRequest(
         filters,
         dateRange,
-        keys.workspace?.workspaceCode ?? '',
-        keys.adAccounts?.[0]?.adAccountId ?? ''
       ),
     [filters, dateRange, keys.workspace?.workspaceCode, keys.adAccounts]
   );
@@ -165,7 +163,7 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
       Object.keys(timeSeriesBreakdownByGeo).forEach((geo) => {
         const dayData = timeSeriesBreakdownByGeo[geo][idx];
         if (dayData) {
-          row[`${geo}_spending`] = dayData.spending;
+          row[`${geo}_spending`] = dayData.spend;
           row[`${geo}_cpd`] = dayData.cpd;
           row[`${geo}_roas0`] = dayData.roas0;
           row[`${geo}_roas1`] = dayData.roas1;
@@ -189,7 +187,7 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
       Object.keys(timeSeriesBreakdownByChannel).forEach((channel) => {
         const dayData = timeSeriesBreakdownByChannel[channel][idx];
         if (dayData) {
-          row[`${channel}_spending`] = dayData.spending;
+          row[`${channel}_spending`] = dayData.spend;
           row[`${channel}_cpd`] = dayData.cpd;
           row[`${channel}_roas0`] = dayData.roas0;
           row[`${channel}_roas1`] = dayData.roas1;

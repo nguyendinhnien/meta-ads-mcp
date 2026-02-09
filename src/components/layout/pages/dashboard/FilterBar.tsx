@@ -7,22 +7,14 @@ import { useKeys } from '@/providers/keys-provider';
 import { useMemo, useState, useEffect } from 'react';
 import { DateRange } from 'react-day-picker';
 import { addDays, format } from 'date-fns';
-import {
-  platformOptions,
-  channelOptions,
-  campaignOptions,
-  adSetOptions,
-  adOptions
-} from '@/lib/mockData';
+import { getFallbacks } from '@/lib/dashboard-adapter';
 
 interface FilterBarProps {
   filters: {
+    game: string;
     geo: string;
     platform: string;
     channel: string;
-    campaign: string;
-    adSet: string;
-    ad: string;
   };
   onFilterChange: (key: string, value: string) => void;
   onRefresh: () => void;
@@ -52,15 +44,15 @@ const FilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateRangeC
 
   const getDateRangeLabel = () => {
     if (!currentDateRange.from || !currentDateRange.to) return 'Last 14 Days';
-    
+
     // Check if 'to' is today
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const toDate = new Date(currentDateRange.to);
     toDate.setHours(0, 0, 0, 0);
-    
+
     const isToday = toDate.getTime() === today.getTime();
-    
+
     // Only show "Last x Days" if to date is today
     if (isToday) {
       const daysDiff = Math.ceil((currentDateRange.to.getTime() - currentDateRange.from.getTime()) / (1000 * 60 * 60 * 24));
@@ -71,7 +63,7 @@ const FilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateRangeC
       if (daysDiff === 13) return 'Last 14 Days';
       if (daysDiff === 29) return 'Last 30 Days';
     }
-    
+
     // Otherwise show actual date range
     return `${format(currentDateRange.from, 'MMM dd')} - ${format(currentDateRange.to, 'MMM dd')}`;
   };
@@ -79,9 +71,9 @@ const FilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateRangeC
   const handlePresetSelect = (preset: string) => {
     const today = new Date();
     today.setHours(23, 59, 59, 999);
-    
+
     let newRange: DateRange | undefined;
-    
+
     switch (preset) {
       case 'yesterday':
         const yesterday = addDays(today, -1);
@@ -107,7 +99,7 @@ const FilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateRangeC
       default:
         return;
     }
-    
+
     if (newRange) {
       onDateRangeChange?.(newRange);
       setShowCustomCalendar(false);
@@ -121,6 +113,25 @@ const FilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateRangeC
       setDatePickerOpen(false);
     }
   };
+
+  // Get filtered games from keys provider (same as GameSelector)
+  const gameOptions = useMemo(() => {
+    const games = keys.games ?? [];
+    const manageGames = workspace?.manageGames ?? [];
+
+    if (!Array.isArray(games) || !Array.isArray(manageGames)) {
+      return [{ value: 'All', label: 'All' }];
+    }
+
+    const filtered = games
+      .filter((game: any) => manageGames.includes(game.id))
+      .map((game: any) => ({
+        value: game.id,
+        label: game.name
+      }));
+
+    return [{ value: 'All', label: 'All' }, ...filtered];
+  }, [keys.games, workspace?.manageGames]);
 
   // Get filtered countries from keys provider (same as CountrySelector)
   const geoOptions = useMemo(() => {
@@ -138,15 +149,24 @@ const FilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateRangeC
         label: `${country.code.toUpperCase()} - ${country.name}`
       }));
 
-    return [{ value: 'All', label: 'All' }, ...filtered];
+    // return [{ value: 'All', label: 'All' }, ...filtered];
+    return [{ value: 'All', label: 'All' }];
   }, [keys.countries, workspace?.manageCountries]);
+
+  const { platformOptions, channelOptions } = getFallbacks();
 
   return (
     <div className="rounded-lg border border-border bg-card p-4 mb-6">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div className="flex items-center gap-3 flex-wrap">
           <FilterSelect
-            label="Geo"
+            label="Game"
+            value={filters.game}
+            options={gameOptions}
+            onChange={(v) => onFilterChange('game', v)}
+          />
+          <FilterSelect
+            label="Country"
             value={filters.geo}
             options={geoOptions}
             onChange={(v) => onFilterChange('geo', v)}
@@ -162,24 +182,6 @@ const FilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateRangeC
             value={filters.channel}
             options={channelOptions}
             onChange={(v) => onFilterChange('channel', v)}
-          />
-          <FilterSelect
-            label="Campaign"
-            value={filters.campaign}
-            options={campaignOptions}
-            onChange={(v) => onFilterChange('campaign', v)}
-          />
-          <FilterSelect
-            label="Ad Set"
-            value={filters.adSet}
-            options={adSetOptions}
-            onChange={(v) => onFilterChange('adSet', v)}
-          />
-          <FilterSelect
-            label="Ad"
-            value={filters.ad}
-            options={adOptions}
-            onChange={(v) => onFilterChange('ad', v)}
           />
         </div>
 
@@ -307,25 +309,36 @@ interface FilterSelectProps {
 }
 
 const FilterSelect = ({ label, value, options, onChange }: FilterSelectProps) => {
-  // Handle both old format (string[]) and new format (Array<{value, label}>)
   const normalizedOptions = options.map((option) =>
     typeof option === 'string'
       ? { value: option, label: option }
       : option
   );
 
-  const selectedLabel = normalizedOptions.find(opt => opt.value === value)?.label || value;
+  // 👇 nếu value = '' thì label là All
+  const selectedLabel =
+    normalizedOptions.find(opt => opt.value === value)?.label ||
+    (value === '' ? 'All' : value);
 
   return (
     <div className="flex items-center gap-2">
       <span className="text-xs text-muted-foreground font-medium">{label}</span>
-      <Select value={value} onValueChange={onChange}>
+
+      <Select
+        value={value === '' ? 'All' : value}
+        onValueChange={(v) => {
+          onChange(v === 'All' ? '' : v);
+        }}
+      >
         <SelectTrigger className="w-[160px] h-8 text-sm">
           <SelectValue>{selectedLabel}</SelectValue>
         </SelectTrigger>
+
         <SelectContent>
           {normalizedOptions.map((option) => (
-            <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
           ))}
         </SelectContent>
       </Select>

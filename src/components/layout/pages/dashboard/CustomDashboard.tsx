@@ -22,7 +22,9 @@ import {
   XIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { availableMetrics, visualizationTypes } from '@/lib/mockData';
+import { getFallbacks } from '@/lib/dashboard-adapter';
+
+const { availableMetrics, visualizationTypes } = getFallbacks();
 import CustomWidget from './CustomWidget';
 
 export interface Widget {

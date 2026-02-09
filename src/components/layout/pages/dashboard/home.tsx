@@ -18,12 +18,10 @@ import { toast } from 'sonner';
 
 const DashboardSection = () => {
   const [filters, setFilters] = useState({
-    geo: 'All',
-    platform: 'All',
-    channel: 'All',
-    campaign: 'All',
-    adSet: 'All',
-    ad: 'All',
+    game: '',
+    geo: '',
+    platform: '',
+    channel: '',
   });
 
   const [dateRange, setDateRange] = useState<DateRange | undefined>({

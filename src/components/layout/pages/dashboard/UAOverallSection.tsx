@@ -78,8 +78,6 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
       buildUaDashboardRequest(
         filters,
         dateRange,
-        keys.workspace?.workspaceCode ?? '',
-        keys.adAccounts?.[0]?.adAccountId ?? ''
       ),
     [filters, dateRange, keys.workspace?.workspaceCode, keys.adAccounts]
   );
@@ -107,7 +105,7 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
 
   // Filter KPIs to only show: Spending, CPD, ROAS0, ROAS1, ROAS3, ROAS7
   const filteredKpis = useMemo(() => {
-    const allowedLabels = ['Spending', 'CPD', 'ROAS 0', 'ROAS 1', 'ROAS 3', 'ROAS 7'];
+    const allowedLabels = ['Spend', 'CPD', 'ROAS 0', 'ROAS 1', 'ROAS 3', 'ROAS 7'];
     return (data?.kpiMetrics ?? []).filter((m) => allowedLabels.includes(m.label));
   }, [data?.kpiMetrics]);
 
@@ -115,7 +113,7 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
   const spendingCpdData = useMemo(() => {
     return chartData.map((d: UaDashboardChartData & { roas7?: number }) => ({
       date: d.date,
-      spending: d.spending,
+      spend: d.spend,
       cpd: d.cpd ?? 2.3 + Math.random() * 0.5,
     }));
   }, [chartData]);
@@ -175,6 +173,18 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
   };
 
   const currentConfig = conversionMetricConfig[conversionMetric];
+
+  const formatCurrencyAxis = (value: number) => {
+    if (value >= 1_000_000) {
+      return `$${(value / 1_000_000).toFixed(value >= 10_000_000 ? 0 : 1)}M`;
+    }
+
+    if (value >= 1_000) {
+      return `$${(value / 1_000).toFixed(value >= 10_000 ? 0 : 1)}K`;
+    }
+
+    return `$${value}`;
+  };
 
   if (loading) {
     return (
@@ -238,7 +248,7 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                     className="text-muted-foreground"
                     axisLine={false}
                     tickLine={false}
-                    tickFormatter={(v) => `$${(v / 1000).toFixed(0)}K`}
+                    tickFormatter={formatCurrencyAxis}
                   />
                   <YAxis
                     yAxisId="right"
@@ -253,14 +263,14 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                     content={
                       <CustomTooltipWithActions
                         formatter={(value: number, name: string) => {
-                          if (name === 'spending') return [`$${value.toLocaleString()}`, 'Spending'];
+                          if (name === 'spend') return [`$${value.toLocaleString()}`, 'Spending'];
                           return [`$${value.toFixed(2)}`, 'CPD'];
                         }}
                       />
                     }
                   />
                   <Legend formatter={(v) => <span className="text-xs text-muted-foreground">{v}</span>} />
-                  <Bar yAxisId="left" dataKey="spending" fill="var(--chart-4)" radius={[4, 4, 0, 0]} opacity={0.8} />
+                  <Bar yAxisId="left" dataKey="spend" fill="var(--chart-4)" radius={[4, 4, 0, 0]} opacity={0.8} />
                   <Line yAxisId="right" type="monotone" dataKey="cpd" stroke="var(--chart-1)" strokeWidth={2.5} dot={false} activeDot={{ r: 5, fill: 'var(--chart-1)' }} />
                 </ComposedChart>
               </ResponsiveContainer>
