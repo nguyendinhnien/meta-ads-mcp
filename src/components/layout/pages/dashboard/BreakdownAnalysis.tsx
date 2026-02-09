@@ -18,6 +18,7 @@ import {
   Legend,
   ResponsiveContainer
 } from 'recharts';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const chartColors = [
   'var(--chart-1)',
@@ -28,7 +29,7 @@ const chartColors = [
   'var(--chart-6)',
 ];
 
-type MetricType = 'spending' | 'cpd';
+type MetricType = 'spend' | 'cpd';
 
 const CustomTooltip = ({ active, payload, label, metric }: any) => {
   if (!active || !payload || !payload.length) return null;
@@ -40,7 +41,7 @@ const CustomTooltip = ({ active, payload, label, metric }: any) => {
       <div className="text-sm font-medium mb-2">{label}</div>
       {payload.map((entry: any, index: number) => {
         const [segment] = entry.dataKey.split('_');
-        const value = metric === 'spending'
+        const value = metric === 'spend'
           ? `$${entry.value.toLocaleString()}`
           : `$${entry.value.toFixed(2)}`;
         return (
@@ -116,11 +117,22 @@ interface BreakdownAnalysisProps {
 
 const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
   const { keys } = useKeys();
-  const [geoMetric, setGeoMetric] = useState<MetricType>('spending');
-  const [channelMetric, setChannelMetric] = useState<MetricType>('spending');
+  const [geoMetric, setGeoMetric] = useState<MetricType>('spend');
+  const [channelMetric, setChannelMetric] = useState<MetricType>('spend');
   const [data, setData] = useState<UaDashboardBreakdownAnalysisResponseDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [channelRoasWindow, setChannelRoasWindow] = useState<
+    'roas_0' | 'roas_1' | 'roas_3' | 'roas_7' | 'roas_15' | 'roas_30'
+  >('roas_7');
+  const channelRoasOptions = [
+    { value: 'roas_0', label: 'ROAS 0' },
+    { value: 'roas_1', label: 'ROAS 1' },
+    { value: 'roas_3', label: 'ROAS 3' },
+    { value: 'roas_7', label: 'ROAS 7' },
+    { value: 'roas_15', label: 'ROAS 15' },
+    { value: 'roas_30', label: 'ROAS 30' },
+  ] as const;
 
   const request = useMemo(
     () =>
@@ -153,6 +165,9 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
   const timeSeriesBreakdownByGeo = data?.geo ?? {};
   const timeSeriesBreakdownByChannel = data?.channel ?? {};
 
+  useEffect(() => {
+  }, [timeSeriesBreakdownByGeo, timeSeriesBreakdownByChannel]);
+
   // Transform geo data
   const geoData = useMemo(() => {
     const firstGeo = Object.keys(timeSeriesBreakdownByGeo)[0];
@@ -163,14 +178,14 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
       Object.keys(timeSeriesBreakdownByGeo).forEach((geo) => {
         const dayData = timeSeriesBreakdownByGeo[geo][idx];
         if (dayData) {
-          row[`${geo}_spending`] = dayData.spend;
+          row[`${geo}_spend`] = dayData.spend;
           row[`${geo}_cpd`] = dayData.cpd;
-          row[`${geo}_roas0`] = dayData.roas0;
-          row[`${geo}_roas1`] = dayData.roas1;
-          row[`${geo}_roas3`] = dayData.roas3;
-          row[`${geo}_roas7`] = dayData.roas7;
-          row[`${geo}_roas15`] = dayData.roas15;
-          row[`${geo}_roas30`] = dayData.roas30;
+          row[`${geo}_roas_0`] = dayData.roas_0;
+          row[`${geo}_roas_1`] = dayData.roas_1;
+          row[`${geo}_roas_3`] = dayData.roas_3;
+          row[`${geo}_roas_7`] = dayData.roas_7;
+          row[`${geo}_roas_15`] = dayData.roas_15;
+          row[`${geo}_roas_30`] = dayData.roas_30;
         }
       });
       return row;
@@ -181,28 +196,46 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
   const channelData = useMemo(() => {
     const firstChannel = Object.keys(timeSeriesBreakdownByChannel)[0];
     const series = firstChannel ? timeSeriesBreakdownByChannel[firstChannel] : [];
-    const dates = series.map((d) => d.date);
-    return dates.map((date, idx) => {
+
+    const dates = series.map(d => d.date);
+
+    const result = dates.map((date, idx) => {
       const row: Record<string, unknown> = { date };
+
       Object.keys(timeSeriesBreakdownByChannel).forEach((channel) => {
         const dayData = timeSeriesBreakdownByChannel[channel][idx];
         if (dayData) {
-          row[`${channel}_spending`] = dayData.spend;
+          row[`${channel}_spend`] = dayData.spend;
           row[`${channel}_cpd`] = dayData.cpd;
-          row[`${channel}_roas0`] = dayData.roas0;
-          row[`${channel}_roas1`] = dayData.roas1;
-          row[`${channel}_roas3`] = dayData.roas3;
-          row[`${channel}_roas7`] = dayData.roas7;
-          row[`${channel}_roas15`] = dayData.roas15;
-          row[`${channel}_roas30`] = dayData.roas30;
+          row[`${channel}_roas_0`] = dayData.roas_0;
+          row[`${channel}_roas_1`] = dayData.roas_1;
+          row[`${channel}_roas_3`] = dayData.roas_3;
+          row[`${channel}_roas_7`] = dayData.roas_7;
+          row[`${channel}_roas_15`] = dayData.roas_15;
+          row[`${channel}_roas_30`] = dayData.roas_30;
         }
       });
+
       return row;
     });
+
+    return result;
   }, [timeSeriesBreakdownByChannel]);
 
   const geoKeys = Object.keys(timeSeriesBreakdownByGeo);
   const channelKeys = Object.keys(timeSeriesBreakdownByChannel);
+
+  const formatCurrencyAxis = (value: number) => {
+    if (value >= 1_000_000) {
+      return `$${(value / 1_000_000).toFixed(value >= 10_000_000 ? 0 : 1)}M`;
+    }
+
+    if (value >= 1_000) {
+      return `$${(value / 1_000).toFixed(value >= 10_000 ? 0 : 1)}K`;
+    }
+
+    return `$${value}`;
+  };
 
   if (loading) {
     return (
@@ -231,15 +264,15 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
       <h2 className="text-lg font-semibold mb-4 text-foreground/90">Breakdown Analysis</h2>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Geo Spending/CPD */}
+        {/* Geo Spend/CPD */}
         {/* <Card>
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium">
-                {geoMetric === 'spending' ? 'Spending' : 'CPD'} by Geo
+                {geoMetric === 'spend' ? 'Spend' : 'CPD'} by Geo
               </CardTitle>
               <ToggleGroup type="single" value={geoMetric} onValueChange={(v: MetricType) => v && setGeoMetric(v)} size="sm">
-                <ToggleGroupItem value="spending" className="text-xs h-7 px-2">Spending</ToggleGroupItem>
+                <ToggleGroupItem value="spend" className="text-xs h-7 px-2">Spend</ToggleGroupItem>
                 <ToggleGroupItem value="cpd" className="text-xs h-7 px-2">CPD</ToggleGroupItem>
               </ToggleGroup>
             </div>
@@ -260,7 +293,7 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
                     className="text-muted-foreground"
                     axisLine={false}
                     tickLine={false}
-                    tickFormatter={(v) => geoMetric === 'spending' ? `$${(v / 1000).toFixed(0)}K` : `$${v.toFixed(2)}`}
+                    tickFormatter={(v) => geoMetric === 'spend' ? `$${(v / 1000).toFixed(0)}K` : `$${v.toFixed(2)}`}
                   />
                   <Tooltip content={<CustomTooltip metric={geoMetric} />} />
                   <Legend formatter={(v) => {
@@ -283,15 +316,15 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
           </CardContent>
         </Card> */}
 
-        {/* Channel Spending/CPD */}
+        {/* Channel Spend/CPD */}
         <Card>
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium">
-                {channelMetric === 'spending' ? 'Spending' : 'CPD'} by Channel
+                {channelMetric === 'spend' ? 'Spend' : 'CPD'} by Channel
               </CardTitle>
               <ToggleGroup type="single" value={channelMetric} onValueChange={(v: MetricType) => v && setChannelMetric(v)} size="sm">
-                <ToggleGroupItem value="spending" className="text-xs h-7 px-2">Spending</ToggleGroupItem>
+                <ToggleGroupItem value="spend" className="text-xs h-7 px-2">Spend</ToggleGroupItem>
                 <ToggleGroupItem value="cpd" className="text-xs h-7 px-2">CPD</ToggleGroupItem>
               </ToggleGroup>
             </div>
@@ -312,7 +345,7 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
                     className="text-muted-foreground"
                     axisLine={false}
                     tickLine={false}
-                    tickFormatter={(v) => channelMetric === 'spending' ? `$${(v / 1000).toFixed(0)}K` : `$${v.toFixed(2)}`}
+                    tickFormatter={formatCurrencyAxis}
                   />
                   <Tooltip content={<CustomTooltip metric={channelMetric} />} />
                   <Legend formatter={(v) => {
@@ -382,7 +415,29 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
         {/* Channel ROAS */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">ROAS by Channel</CardTitle>
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-sm font-medium">
+                ROAS by Channel ({channelRoasWindow.toUpperCase()})
+              </CardTitle>
+
+              <Select
+                value={channelRoasWindow}
+                onValueChange={(v) =>
+                  setChannelRoasWindow(v as typeof channelRoasWindow)
+                }
+              >
+                <SelectTrigger className="w-[120px] h-8 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {channelRoasOptions.map(opt => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </CardHeader>
           <CardContent>
             <div className="h-[280px]">
@@ -402,19 +457,25 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
                     tickLine={false}
                     tickFormatter={(v) => `${(v * 100).toFixed(0)}%`}
                   />
-                  <Tooltip content={<RoasTooltip />} />
+                  <Tooltip
+                    formatter={(value: number, name: string) => {
+                      const [channel] = name.split('_');
+                      return [`${(value * 100).toFixed(2)}%`, channel];
+                    }}
+                  />
                   <Legend formatter={(v) => {
                     const [channel] = v.split('_');
                     return <span className="text-xs text-muted-foreground">{channel}</span>;
                   }} />
                   {channelKeys.map((channel, i) => (
                     <Line
-                      key={channel}
+                      key={`${channel}_${channelRoasWindow}`}
                       type="monotone"
-                      dataKey={`${channel}_roas7`}
+                      dataKey={`${channel}_${channelRoasWindow}`}
                       stroke={chartColors[i % chartColors.length]}
                       strokeWidth={2}
                       dot={false}
+                      isAnimationActive={true}
                     />
                   ))}
                 </LineChart>

@@ -8,7 +8,7 @@ import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { getActionsForDate, hasActionsForDate } from '@/lib/uaActions';
 import { getUaPerformanceDetailApi, buildUaDashboardRequest, buildUaPerformanceRequest } from '@/lib/api-dashboard';
 import { useKeys } from '@/providers/keys-provider';
-import type { UaDashboardPerformanceDetailResponseDto } from '@/lib/type-dashboard';
+import type { UaPerformanceEntityDto } from '@/lib/type-dashboard';
 import type { DateRange } from 'react-day-picker';
 import type { DashboardFilters } from '@/lib/api-dashboard';
 import { ChevronDownIcon, ChevronUpIcon, FlagIcon } from 'lucide-react';
@@ -102,7 +102,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
   const [viewType, setViewType] = useState<ViewType>('campaign');
   const [metricPreset, setMetricPreset] = useState<MetricPreset>('roas');
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
-  const [data, setData] = useState<UaDashboardPerformanceDetailResponseDto | null>(null);
+  const [data, setData] = useState<UaPerformanceEntityDto[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -131,7 +131,9 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
     setError(null);
     getUaPerformanceDetailApi(request)
       .then((res) => {
-        if (!cancelled) setData(res);
+        if (!cancelled) {
+          setData(res.items);
+        }
       })
       .catch((err) => {
         if (!cancelled) setError(err?.message ?? 'Failed to load performance detail');
@@ -173,17 +175,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
 
   const getData = () => {
     if (!data) return [];
-
-    switch (viewType) {
-      case 'campaign':
-        return data.campaigns ?? [];
-      case 'adset':
-        return data.adSets ?? [];
-      case 'ad':
-        return data.ads ?? [];
-      default:
-        return [];
-    }
+    return data;
   };
 
   const renderDayByDayTable = (dayData: DayByDayData[]) => {
@@ -389,24 +381,24 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                         <TableCell>{getStatusBadge(item.status)}</TableCell>
                         {metricPreset === 'cpi' ? (
                           <>
-                            <TableCell className="text-right">{formatCurrency(item.spending)}</TableCell>
-                            <TableCell className="text-right">{formatCurrency(item.spending / item.installs)}</TableCell>
-                            <TableCell className="text-right">{formatCurrency((item.spending / item.impressions) * 1000)}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(item.spend)}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(item.spend / item.installs)}</TableCell>
+                            <TableCell className="text-right">{formatCurrency((item.spend / item.impressions) * 1000)}</TableCell>
                             <TableCell className="text-right">{((item.clicks / item.impressions) * 100).toFixed(2)}%</TableCell>
                             <TableCell className="text-right">{((item.installs / item.clicks) * 100).toFixed(2)}%</TableCell>
                           </>
                         ) : (
                           <>
-                            <TableCell className="text-right">{formatCurrency(item.spending)}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(item.spend)}</TableCell>
                             <TableCell className="text-right">{formatCurrency(item.cpd)}</TableCell>
                             <TableCell className="text-right">{formatPercent(item.roas0 || 0.12)}</TableCell>
                             <TableCell className="text-right">{formatPercent(item.roas1 || 0.28)}</TableCell>
                             <TableCell className="text-right">{formatPercent(item.roas3 || 0.45)}</TableCell>
                             <TableCell className="text-right">{formatPercent(item.roas7)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">${(item.spending / (item.cv0 || 1000)).toFixed(2)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">${(item.spending / (item.cv7 || 500)).toFixed(2)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">${(item.spending / ((item.cv0 || 1000) * 0.3)).toFixed(2)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">${(item.spending / ((item.cv7 || 500) * 0.3)).toFixed(2)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">${(item.spend / (item.cv0 || 1000)).toFixed(2)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">${(item.spend / (item.cv7 || 500)).toFixed(2)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">${(item.spend / ((item.cv0 || 1000) * 0.3)).toFixed(2)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground">${(item.spend / ((item.cv7 || 500) * 0.3)).toFixed(2)}</TableCell>
                             <TableCell className="text-right text-muted-foreground">{formatNumber(item.cv0 || 1000)}</TableCell>
                             <TableCell className="text-right text-muted-foreground">{formatNumber(Math.floor((item.cv0 || 1000) * 0.75))}</TableCell>
                             <TableCell className="text-right text-muted-foreground">{formatNumber(Math.floor((item.cv7 || 500) * 1.2))}</TableCell>
@@ -415,7 +407,6 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                         )}
                       </TableRow>
 
-                      {/* Day by day breakdown */}
                       {isRowExpanded && (
                         <TableRow className="bg-muted/30">
                           <TableCell colSpan={metricPreset === 'cpi' ? 8 : 17} className="p-0">
@@ -437,7 +428,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
           </ScrollArea>
         </CardContent>
       </Card>
-    </section>
+    </section >
   );
 };
 

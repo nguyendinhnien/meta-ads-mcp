@@ -8,7 +8,8 @@ import {
   UaPerformanceEntityDto,
   UaDashboardResponseDto,
   UaDashboardChartData,
-  UaDashboardPerformanceDetailResponseDto
+  UaDashboardPerformanceDetailResponseDto,
+  UaDashboardBreakdownRawResponse
 } from "./type-dashboard";
 import type { DateRange } from "react-day-picker";
 
@@ -175,11 +176,20 @@ export type UaBreakdownRequestDto = {
   end_date: string;
 };
 
+function mapBreakdownResponse(
+  raw: UaDashboardBreakdownRawResponse
+): UaDashboardBreakdownAnalysisResponseDto {
+  return {
+    geo: raw.geo_breakdown ?? {},
+    channel: raw.channel_breakdown ?? {},
+    platform: raw.platform_breakdown ?? {},
+  };
+}
+
 export async function getUaBreakdownAnalysisApi(
   request: UaBreakdownRequestDto
 ): Promise<UaDashboardBreakdownAnalysisResponseDto> {
-  const url =
-    generateBaseDashboardApiUrl() + `/api/v1/dashboard/breakdown`;
+  const url = generateBaseDashboardApiUrl() + `/api/v1/dashboard/breakdown`;
 
   try {
     const response = await axiosInstance.get(url, {
@@ -190,32 +200,9 @@ export async function getUaBreakdownAnalysisApi(
 
     return mapBreakdownResponse(response.data);
   } catch (error) {
-    console.error("getUaBreakdownAnalysisApi Error:", error);
+    console.error('getUaBreakdownAnalysisApi Error:', error);
     throw error;
   }
-}
-
-function mapBreakdownResponse(
-  data: any
-): UaDashboardBreakdownAnalysisResponseDto {
-  if (typeof data === "string") {
-    try {
-      data = JSON.parse(data);
-    } catch {
-      console.warn("Breakdown API returned raw string:", data);
-      return{
-        geo: {},
-        channel: {},
-        platform: {},
-      };
-    }
-  }
-
-  return {
-    geo: data.geo ?? [],
-    channel: data.channel ?? [],
-    platform: data.platform ?? [],
-  };
 }
 
 export type UaPerformanceRequestDto = {
