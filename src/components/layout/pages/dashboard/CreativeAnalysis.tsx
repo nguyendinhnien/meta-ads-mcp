@@ -20,21 +20,42 @@ import type { UaDashboardPerformanceDailyResponseDto, UaDashboardPerformanceDeta
 import type { DashboardFilters } from '@/lib/api-dashboard';
 import type { DateRange } from 'react-day-picker';
 import { saveLS, loadLS } from './local-storage';
+import {
+  CollapsibleMetricsButton,
+  CpiMetricCells,
+  CpiMetricHeaders,
+  RoasMetricCells,
+  RoasMetricHeaders,
+  RowExpandedButton
+} from "./PerformanceDetails.table";
+import { CircleSlash2Icon, EllipsisIcon, ExternalLinkIcon, FlagIcon, SettingsIcon, XIcon } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 
 type MetricPreset = 'cpi' | 'roas';
 type ViewType = 'ad' | 'adset' | 'campaign';
 
+function normalizeFilterValue(
+  value?: string | string[]
+): string {
+  if (!value) return 'all';
+  if (Array.isArray(value)) return value.join(',');
+  return value;
+}
+
 // Helper: Generate a storage key based on filters + viewType
-function generateGroupStorageKey(filters: DashboardFilters, viewType: ViewType): string {
-  const filterStr = JSON.stringify({
-    game: filters.game,
-    geo: filters.geo,
-    platform: filters.platform,
-    channel: filters.channel,
+function generateGroupStorageKey(
+  filters: DashboardFilters,
+  viewType: ViewType,
+  metricPreset: MetricPreset
+) {
+  return [
+    'creative_groups',
+    filters.game ?? 'all',
+    normalizeFilterValue(filters.geo),
+    normalizeFilterValue(filters.platform),
+    normalizeFilterValue(filters.channel),
     viewType,
-  });
-  // Simple hash to make key shorter
-  return `creative_groups_${Buffer.from(filterStr).toString('base64').substring(0, 20)}`;
+  ].join('::');
 }
 
 const DateCellWithAction = ({ date }: { date: string }) => {
@@ -75,6 +96,11 @@ const CREATIVE_VIEW_LS_KEY = 'creative_analysis_view_v1';
 
 const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
   const [channelFilter, setChannelFilter] = useState('All');
+
+  const params = useSearchParams();
+  const workspaceCode = params.get("workspaceCode") ?? "";
+  const adAccountId = params.get("adAccountId") ?? "";
+
   const [metricPreset, setMetricPreset] = useState<MetricPreset>('roas');
   const [viewType, setViewType] = useState<ViewType>('campaign');
   const [selectedCreative, setSelectedCreative] = useState<UaPerformanceEntityDto | null>(null);
@@ -109,26 +135,6 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
-
-  useEffect(() => {
-    saveLS(CREATIVE_VIEW_LS_KEY, {
-      viewType,
-      metricPreset,
-    });
-  }, [viewType, metricPreset]);
-
-  // Save customGroups per filter+viewType combination
-  useEffect(() => {
-    if (customGroups.length > 0) {
-      const groupKey = generateGroupStorageKey(filters, viewType);
-      // Include viewType in saved groups so we can filter on load
-      const groupsToSave = customGroups.map(g => ({
-        ...g,
-        viewType,
-      }));
-      saveLS(groupKey, groupsToSave);
-    }
-  }, [customGroups, filters, viewType]);
 
   const [isRestored, setIsRestored] = useState(false);
 
@@ -174,6 +180,17 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
     if (dataDaily && !originalDailyRef.current) originalDailyRef.current = dataDaily;
   }, [dataDaily]);
 
+  const handleViewFacebook = (campaign_platform_id: string | undefined) => {
+    if (!campaign_platform_id) {
+      toast.error("Campaign ID is required");
+    }
+    // Open URL
+    window.open(
+      `https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=${adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&global_scope_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&nav_entry_point=lep_237&selected_campaign_ids=${campaign_platform_id}&treenav=false&breakdown_regrouping=true&nav_source=no_referrer`,
+      "_blank",
+    );
+  };
+
   // Load customGroups and rebuild metrics ONCE per (filters + viewType)
   useEffect(() => {
     if (!isRestored) return;
@@ -181,7 +198,7 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
     if (!data || !dataDaily) return;
     if (loading || loadingDaily) return;
 
-    const groupKey = generateGroupStorageKey(filters, viewType);
+    const groupKey = generateGroupStorageKey(filters, viewType, metricPreset);
     const rebuildKey = `${groupKey}|${viewType}`;
 
     if (lastGroupRebuildKeyRef.current === rebuildKey) return;
@@ -349,98 +366,38 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
       No data found
     </div>
 
-    if (metricPreset === 'cpi') {
-      return (
-        <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="text-xs">Date</TableHead>
-              <TableHead className="text-xs text-right">Spending</TableHead>
-              <TableHead className="text-xs text-right">CPI</TableHead>
-              <TableHead className="text-xs text-right">CPM</TableHead>
-              <TableHead className="text-xs text-right">CTR</TableHead>
-              <TableHead className="text-xs text-right">CTI</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {targetData.daily_metrics.map((day) => (
-              <TableRow key={day.date} className="hover:bg-muted/30">
-                <TableCell className="text-xs"><DateCellWithAction date={day.date} /></TableCell>
-                <TableCell className="text-xs text-right">{formatCurrency(day.spend)}</TableCell>
-                <TableCell className="text-xs text-right">{formatCurrency(day.cpi!)}</TableCell>
-                <TableCell className="text-xs text-right">{formatCurrency(day.cpm!)}</TableCell>
-                <TableCell className="text-xs text-right">{formatPercent(day.ctr!)}</TableCell>
-                <TableCell className="text-xs text-right">{formatPercent(day.cti!)}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      );
-    }
-
-    // ROAS preset with horizontal scroll for expanded metrics
     return (
       <ScrollArea className="w-full whitespace-nowrap">
-        <Table>
+        <Table className="p-0!" wrapperClassName="w-full p-0!">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="text-xs sticky left-0 bg-card z-10">Date</TableHead>
-              <TableHead className="text-xs text-right">Spending</TableHead>
-              <TableHead className="text-xs text-right">CPD</TableHead>
-              <TableHead className="text-xs text-right">ROAS0</TableHead>
-              <TableHead className="text-xs text-right">ROAS1</TableHead>
-              <TableHead className="text-xs text-right">ROAS3</TableHead>
-              <TableHead className="text-xs text-right">ROAS7</TableHead>
-              {showSubMetrics && (
-                <>
-                  <TableHead className="text-xs text-right text-muted-foreground">CPP0</TableHead>
-                  <TableHead className="text-xs text-right text-muted-foreground">CPP1</TableHead>
-                  <TableHead className="text-xs text-right text-muted-foreground">CPP3</TableHead>
-                  <TableHead className="text-xs text-right text-muted-foreground">CPP7</TableHead>
-                  <TableHead className="text-xs text-right text-muted-foreground">CPPU0</TableHead>
-                  <TableHead className="text-xs text-right text-muted-foreground">CPPU1</TableHead>
-                  <TableHead className="text-xs text-right text-muted-foreground">CPPU3</TableHead>
-                  <TableHead className="text-xs text-right text-muted-foreground">CPPU7</TableHead>
-                  <TableHead className="text-xs text-right text-muted-foreground">CV0</TableHead>
-                  <TableHead className="text-xs text-right text-muted-foreground">CV1</TableHead>
-                  <TableHead className="text-xs text-right text-muted-foreground">CV3</TableHead>
-                  <TableHead className="text-xs text-right text-muted-foreground">CV7</TableHead>
-                </>
-              )}
+              <TableHead className="w-1/40"></TableHead>
+              <TableHead colSpan={2} className="w-8/35 text-xs">Date</TableHead>
+              {metricPreset === 'cpi' && <CpiMetricHeaders />}
+              {metricPreset === 'roas' && <>
+                <RoasMetricHeaders showSubMetrics={showSubMetrics} />
+                <TableHead className="w-8"></TableHead>
+              </>
+              }
+              <TableHead className="w-1/20"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {targetData.daily_metrics.map((day) => (
               <TableRow key={day.date} className="hover:bg-muted/30">
-                <TableCell className="text-xs sticky left-0 bg-card z-10"><DateCellWithAction date={day.date} /></TableCell>
-                <TableCell className="text-xs text-right">{formatCurrency(day.spend)}</TableCell>
-                <TableCell className="text-xs text-right">{formatCurrency(day.cpd!)}</TableCell>
-                <TableCell className="text-xs text-right">{formatPercent(day.roas_0!)}</TableCell>
-                <TableCell className="text-xs text-right">{formatPercent(day.roas_1!)}</TableCell>
-                <TableCell className="text-xs text-right">{formatPercent(day.roas_3!)}</TableCell>
-                <TableCell className="text-xs text-right">{formatPercent(day.roas_7!)}</TableCell>
-
-                {showSubMetrics && (
-                  <>
-                    <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cpp_0!)}</TableCell>
-                    <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cpp_1!)}</TableCell>
-                    <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cpp_3!)}</TableCell>
-                    <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cpp_7!)}</TableCell>
-                    <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cppu_0!)}</TableCell>
-                    <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cppu_1!)}</TableCell>
-                    <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cppu_3!)}</TableCell>
-                    <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(day.cppu_7!)}</TableCell>
-                    <TableCell className="text-xs text-right text-muted-foreground">{formatNumber(day.cv_0!)}</TableCell>
-                    <TableCell className="text-xs text-right text-muted-foreground">{formatNumber(day.cv_1!)}</TableCell>
-                    <TableCell className="text-xs text-right text-muted-foreground">{formatNumber(day.cv_3!)}</TableCell>
-                    <TableCell className="text-xs text-right text-muted-foreground">{formatNumber(day.cv_7!)}</TableCell>
-                  </>
-                )}
+                <TableCell></TableCell>
+                <TableCell colSpan={2} className="text-xs"><DateCellWithAction date={day.date} /></TableCell>
+                {metricPreset === 'cpi' && <CpiMetricCells metric={day} />}
+                {metricPreset === 'roas' && <>
+                  <RoasMetricCells metric={day} showSubMetrics={showSubMetrics} />
+                  <TableCell className="w-8"></TableCell>
+                </>
+                }
+                <TableCell></TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
-        <ScrollBar orientation="horizontal" />
       </ScrollArea>
     );
   };
@@ -558,9 +515,18 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
         memberIds,
         memberNames: filteredData.filter(d => memberIds.includes(d.id)).map(d => d.name),
       };
+
+      // Save customGroups per filter+viewType combination
+      const groupKey = generateGroupStorageKey(filters, viewType, metricPreset);
+      // Include viewType in saved groups so we can filter on load
+      const groupsToSave = [...customGroups, newGroup].map(g => ({
+        ...g,
+        viewType,
+      }));
       setCustomGroups(prev => [...prev, newGroup]);
 
       generateOverallAiSummary();
+      saveLS(groupKey, groupsToSave);
     } catch (e) {
       toast.error('Create group failed');
     }
@@ -570,50 +536,45 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
     const group = customGroups.find(g => g.id === groupId);
     if (!group) return;
 
+    const groupKey = generateGroupStorageKey(filters, viewType, metricPreset);
+
+    // 🔹 DETAIL DATA
     setData(prev => {
       if (!prev || !originalDataRef.current) return prev;
 
-      // remove group row
       const withoutGroup = prev.items.filter(
         item => item.id !== groupId
       );
 
-      // restore originals from cache
       const restored = originalDataRef.current.items.filter(
         item => group.memberIds.includes(item.id)
       );
 
       return {
+        ...prev,
         metadata: {
           ...prev.metadata,
           total: withoutGroup.length + restored.length,
         },
-        items: [...restored, ...withoutGroup], // restore on top or adjust order
+        items: [...restored, ...withoutGroup],
       };
     });
 
+    // 🔹 DAILY DATA
     handleRemoveDailyGroup(groupId, group.memberIds);
 
-    // Remove from customGroups and update localStorage
+    // 🔹 GROUP STATE + LOCAL STORAGE
     setCustomGroups(prev => {
       const updated = prev.filter(g => g.id !== groupId);
 
-      // Delete from localStorage
-      if (updated.length > 0) {
-        const groupKey = generateGroupStorageKey(filters, viewType);
-        const groupsToSave = updated.map(g => ({
-          ...g,
-          viewType,
-        }));
-        saveLS(groupKey, groupsToSave);
-      } else {
-        // If no groups left, clear localStorage for this filter+viewType combo
-        const groupKey = generateGroupStorageKey(filters, viewType);
-        try {
+      try {
+        if (updated.length > 0) {
+          saveLS(groupKey, updated);
+        } else {
           localStorage.removeItem(groupKey);
-        } catch (e) {
-          console.error('Failed to clear localStorage:', e);
         }
+      } catch (e) {
+        console.error('Failed to update localStorage:', e);
       }
 
       return updated;
@@ -1062,64 +1023,20 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-muted/30">
-                      <TableHead className="w-8 sticky left-0 bg-muted/30 z-10"></TableHead>
-                      <TableHead className="w-10 sticky left-8 bg-muted/30 z-10"></TableHead>
-                      <TableHead className="min-w-[200px] sticky left-[72px] bg-muted/30 z-10">Creative Name</TableHead>
-                      <TableHead>Status</TableHead>
-                      {metricPreset === 'cpi' ? (
-                        <>
-                          <TableHead className="text-xs text-right">Spending</TableHead>
-                          <TableHead className="text-xs text-right">CPI</TableHead>
-                          <TableHead className="text-xs text-right">CPM</TableHead>
-                          <TableHead className="text-xs text-right">CTR</TableHead>
-                          <TableHead className="text-xs text-right">CTI</TableHead>
-                        </>
-                      ) : (
-                        <>
-                          <TableHead className="text-xs text-right">Spending</TableHead>
-                          <TableHead className="text-xs text-right">CPD</TableHead>
-                          <TableHead className="text-xs text-right">ROAS0</TableHead>
-                          <TableHead className="text-xs text-right">ROAS1</TableHead>
-                          <TableHead className="text-xs text-right">ROAS3</TableHead>
-                          <TableHead className="text-xs text-right">ROAS7</TableHead>
-                          {showSubMetrics && (
-                            <>
-                              <TableHead className="text-xs text-right text-muted-foreground">CPP0</TableHead>
-                              <TableHead className="text-xs text-right text-muted-foreground">CPP1</TableHead>
-                              <TableHead className="text-xs text-right text-muted-foreground">CPP3</TableHead>
-                              <TableHead className="text-xs text-right text-muted-foreground">CPP7</TableHead>
-                              <TableHead className="text-xs text-right text-muted-foreground">CPPU0</TableHead>
-                              <TableHead className="text-xs text-right text-muted-foreground">CPPU1</TableHead>
-                              <TableHead className="text-xs text-right text-muted-foreground">CPPU3</TableHead>
-                              <TableHead className="text-xs text-right text-muted-foreground">CPPU7</TableHead>
-                              <TableHead className="text-xs text-right text-muted-foreground">CV0</TableHead>
-                              <TableHead className="text-xs text-right text-muted-foreground">CV1</TableHead>
-                              <TableHead className="text-xs text-right text-muted-foreground">CV3</TableHead>
-                              <TableHead className="text-xs text-right text-muted-foreground">CV7</TableHead>
-                            </>
-                          )}
-                          <TableHead className="w-8">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-6 w-6 p-0"
-                              onClick={() => setShowSubMetrics(!showSubMetrics)}
-                            >
-                              {showSubMetrics ? (
-                                /* minus */
-                                <div className="w-3 h-0.5 bg-current" />
-                              ) : (
-                                /* plus */
-                                <div className="relative w-3 h-3">
-                                  <div className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-current" />
-                                  <div className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-current" />
-                                </div>
-                              )}
-
-                            </Button>
-                          </TableHead>
-                        </>
-                      )}
+                      <TableHead className="w-1/40 sticky left-0 bg-card z-10"></TableHead>
+                      <TableHead className="w-1/40 sticky left-0 bg-card z-10"></TableHead>
+                      <TableHead className="w-1/10 sticky left-10 bg-card z-10">Name</TableHead>
+                      <TableHead className="w-1/10">Status</TableHead>
+                      {metricPreset === 'cpi' && <CpiMetricHeaders />}
+                      {metricPreset === 'roas' && <>
+                        <RoasMetricHeaders showSubMetrics={showSubMetrics} />
+                        <TableHead className="w-8">
+                          <CollapsibleMetricsButton showSubMetrics={showSubMetrics}
+                            onToggle={() => setShowSubMetrics(!showSubMetrics)}
+                          />
+                        </TableHead>
+                      </>
+                      }
                       <TableHead className="w-16 sticky right-0 bg-muted/30 z-20 border-l border-border/50">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -1152,17 +1069,7 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
                               </TableCell>
 
                               <TableCell className="sticky left-8 bg-card z-10">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-6 w-6 p-0"
-                                  onClick={() => toggleRow(item.id)}
-                                >
-                                  <div
-                                    className={`w-3 h-3 border-r-2 border-b-2 border-current transition-transform ${isRowExpanded ? '-rotate-135' : 'rotate-45'
-                                      }`}
-                                  />
-                                </Button>
+                                <RowExpandedButton toggleRow={toggleRow} isRowExpanded={isRowExpanded} itemId={item.id} />
                               </TableCell>
 
                               <TableCell className="font-medium sticky left-[72px] bg-card z-10">
@@ -1179,66 +1086,32 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
 
                               <TableCell>{getStatusBadge(item.status)}</TableCell>
 
-                              {metricPreset === 'cpi' ? (
+                              {metricPreset === 'cpi' && <CpiMetricCells metric={item} />}
+                              {metricPreset === 'roas' &&
                                 <>
-                                  <TableCell className="text-right">{formatCurrency(item.spend)}</TableCell>
-                                  <TableCell className="text-right">{formatCurrency(item.cpi)}</TableCell>
-                                  <TableCell className="text-right">{formatCurrency(item.cpm)}</TableCell>
-                                  <TableCell className="text-right">{formatPercent(item.ctr)}</TableCell>
-                                  <TableCell className="text-right">{formatPercent(item.cti)}</TableCell>
+                                  <RoasMetricCells metric={item} showSubMetrics={showSubMetrics} />
+                                  <TableCell className="w-8"></TableCell>
                                 </>
-                              ) : (
-                                <>
-                                  <TableCell className="text-right">{formatCurrency(item.spend)}</TableCell>
-                                  <TableCell className="text-right">{formatCurrency(item.cpd)}</TableCell>
-                                  <TableCell className="text-right">{formatPercent(item.roas_0)}</TableCell>
-                                  <TableCell className="text-right">{formatPercent(item.roas_1)}</TableCell>
-                                  <TableCell className="text-right">{formatPercent(item.roas_3)}</TableCell>
-                                  <TableCell className="text-right">{formatPercent(item.roas_7)}</TableCell>
+                              }
 
-                                  {showSubMetrics && (
-                                    <>
-                                      <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cpp_0)}</TableCell>
-                                      <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cpp_1)}</TableCell>
-                                      <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cpp_3)}</TableCell>
-                                      <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cpp_7)}</TableCell>
-
-                                      <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cppu_0)}</TableCell>
-                                      <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cppu_1)}</TableCell>
-                                      <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cppu_3)}</TableCell>
-                                      <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cppu_7)}</TableCell>
-
-                                      <TableCell className="text-right text-muted-foreground">{formatNumber(item.cv_0)}</TableCell>
-                                      <TableCell className="text-right text-muted-foreground">{formatNumber(item.cv_1)}</TableCell>
-                                      <TableCell className="text-right text-muted-foreground">{formatNumber(item.cv_3)}</TableCell>
-                                      <TableCell className="text-right text-muted-foreground">{formatNumber(item.cv_7)}</TableCell>
-                                    </>
-                                  )}
-
-                                  <TableCell className="w-8" />
-                                </>
-                              )}
-
-                              <TableCell className="sticky right-0 bg-card z-20 border-l border-border/50">
-                                <DropdownMenu>
-                                  <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                                      <div className="flex flex-col items-center justify-center gap-0.5">
-                                        <div className="w-1 h-1 rounded-full bg-current" />
-                                        <div className="w-1 h-1 rounded-full bg-current" />
-                                        <div className="w-1 h-1 rounded-full bg-current" />
-                                      </div>
-                                    </Button>
+                              <TableCell className="sticky right-0 bg-card z-20 border-l border-border/50text-center">
+                                <DropdownMenu >
+                                  <DropdownMenuTrigger asChild disabled={viewType !== 'campaign'}>
+                                    {viewType === 'campaign' ? (
+                                      <EllipsisIcon className="h-8 w-8 p-0 hover:cursor-pointer" />
+                                    ) : (
+                                      <XIcon className="h-8 w-8 p-0" />
+                                    )}
                                   </DropdownMenuTrigger>
 
                                   <DropdownMenuContent align="end">
-                                    <DropdownMenuItem onClick={() => handleViewCreative(item)}>
-                                      View Details
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleActionImmediately(item)}>
+                                    <DropdownMenuItem onClick={() => handleActionImmediately(item)} className="gap-2">
+                                      <SettingsIcon className="w-4 h-4" />
                                       Action immediately
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleRedirectToAdsManager(item)}>
+
+                                    <DropdownMenuItem onClick={() => handleViewFacebook(item.campaign_id)} className="gap-2">
+                                      <ExternalLinkIcon className="w-4 h-4" />
                                       Redirect to Ads Manager
                                     </DropdownMenuItem>
                                   </DropdownMenuContent>
@@ -1249,14 +1122,9 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
                             {/* EXPANDED ROW */}
                             {isRowExpanded && (
                               <TableRow className="bg-muted/30">
-                                <TableCell
-                                  colSpan={metricPreset === 'cpi' ? 8 : showSubMetrics ? 22 : 10}
-                                  className="p-0"
-                                >
-                                  <div className="pl-4 pt-4 pb-4 border-t border-border">
-                                    <p className="text-xs font-medium text-muted-foreground mb-2">
-                                      Day by Day Performance
-                                    </p>
+                                <TableCell colSpan={metricPreset === 'cpi' ? 11 : 24} className="p-0">
+                                  <div className="p-4 px-0 border-t border-border">
+                                    <p className="px-4 text-xs font-medium text-muted-foreground mb-2">Day by Day Performance</p>
                                     <div className="rounded-lg border border-border bg-card overflow-hidden">
                                       {renderDayByDayTable(item.id)}
                                     </div>

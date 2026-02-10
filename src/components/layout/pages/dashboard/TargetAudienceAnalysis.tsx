@@ -1,81 +1,68 @@
-import { Fragment, useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef, Fragment } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { getFallbacks, fetchPerformanceDetail } from '@/lib/dashboard-adapter';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { creativeTableData, channelOptions } from '@/lib/mockData';
 import { getActionsForDate, hasActionsForDate } from '@/lib/uaActions';
-import { buildUaDashboardRequest, buildUaPerformanceRequest, DashboardFilters } from '@/lib/api-dashboard';
-import { useKeys } from '@/providers/keys-provider';
-import type { DateRange } from 'react-day-picker';
-import type { UaPerformanceEntityDto } from '@/lib/type-dashboard';
-import { ChevronDownIcon, ChevronUpIcon, ExternalLinkIcon, TrendingUpIcon, TrendingDownIcon, MinusIcon, UsersIcon, SparklesIcon, AlertTriangleIcon, LightbulbIcon, Loader2Icon, CheckCircle2Icon, FlagIcon } from 'lucide-react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { toast } from 'sonner';
+import { RowGroupingManager, GroupedRow, aggregateGroupMetrics, GroupDetailsDialog } from './RowGroupingManager';
+import { TrendingUpIcon, TrendingDownIcon, ArrowRightIcon } from 'lucide-react';
+import { buildUaDashboardRequest, buildUaPerformanceRequest, getUaPerformanceDailyApi, getUaPerformanceDetailApi, UaPerformanceGroupRequestDto, getUaPerformanceGroupApi } from '@/lib/api-dashboard';
+import type { UaDashboardPerformanceDailyResponseDto, UaDashboardPerformanceDetailResponseDto, UaPerformanceEntityDto, UaPerformanceDailyEntityDto, UaPerformanceDailyMetricDto } from '@/lib/type-dashboard';
+import type { DashboardFilters } from '@/lib/api-dashboard';
+import type { DateRange } from 'react-day-picker';
+import { saveLS, loadLS } from './local-storage';
+import {
+  CollapsibleMetricsButton,
+  CpiMetricCells,
+  CpiMetricHeaders,
+  RoasMetricCells,
+  RoasMetricHeaders,
+  RowExpandedButton
+} from "./PerformanceDetails.table";
+import { CircleSlash2Icon, EllipsisIcon, ExternalLinkIcon, FlagIcon, SettingsIcon, XIcon } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 
 type MetricPreset = 'cpi' | 'roas';
-// type GroupBy = 'audience_name' | 'adset_name' | 'campaign_name';
-type GroupBy = 'adset_name' | 'campaign_name';
+type ViewType = 'ad' | 'adset' | 'campaign';
 
+function normalizeFilterValue(
+  value?: string | string[]
+): string {
+  if (!value) return 'all';
+  if (Array.isArray(value)) return value.join(',');
+  return value;
+}
 
-// Group creative by similar name pattern
-const groupCreatives = (data: UaPerformanceEntityDto[], groupBy: GroupBy): UaPerformanceEntityDto[] => {
-  const grouped = new Map<string, UaPerformanceEntityDto[]>();
-
-  data.forEach(creative => {
-    let baseName = creative.name;
-    if (groupBy === 'campaign_name') {
-      baseName = creative.name;
-    } else if (groupBy === 'adset_name') {
-      // Extract base pattern like "Lookalike X%" or "Engaged Users"
-      const match = creative.name.match(/^([A-Za-z\s]+)(\d|$)/);
-      baseName = match ? match[1].trim() : creative.name;
-    }
-
-    if (!grouped.has(baseName)) {
-      grouped.set(baseName, []);
-    }
-    grouped.get(baseName)!.push(creative);
-  });
-
-  return Array.from(grouped.entries()).map(([baseName, creatives]) => {
-    if (creatives.length === 1) return creatives[0];
-
-    const totalSpending = creatives.reduce((sum, a) => sum + a.spend, 0);
-    const totalImpressions = creatives.reduce((sum, a) => sum + a.impressions, 0);
-    const totalClicks = creatives.reduce((sum, a) => sum + a.clicks, 0);
-    const avgCpd = creatives.reduce((sum, a) => sum + a.cpd, 0) / creatives.length;
-    const avgRoas7 = creatives.reduce((sum, a) => sum + a.roas_7, 0) / creatives.length;
-    const avgCv7 = Math.floor(creatives.reduce((sum, a) => sum + a.cv_7, 0) / creatives.length);
-
-    return {
-      ...creatives[0],
-      id: `grouped_${baseName}`,
-      name: `${baseName} (${creatives.length} variants)`,
-      spending: totalSpending,
-      impressions: totalImpressions,
-      clicks: totalClicks,
-      ctr: (totalClicks / totalImpressions) * 100,
-      cpd: avgCpd,
-      roas_0: creatives.reduce((sum, a) => sum + a.roas_0, 0) / creatives.length,
-      roas_1: creatives.reduce((sum, a) => sum + a.roas_1, 0) / creatives.length,
-      roas_3: creatives.reduce((sum, a) => sum + a.roas_3, 0) / creatives.length,
-      roas_7: avgRoas7,
-      cv_7: avgCv7,
-    };
-  });
-};
+// Helper: Generate a storage key based on filters + viewType
+function generateGroupStorageKey(
+  filters: DashboardFilters,
+  viewType: ViewType,
+  metricPreset: MetricPreset
+) {
+  return [
+    'audience_groups',
+    filters.game ?? 'all',
+    normalizeFilterValue(filters.geo),
+    normalizeFilterValue(filters.platform),
+    normalizeFilterValue(filters.channel),
+    viewType,
+  ].join('::');
+}
 
 const DateCellWithAction = ({ date }: { date: string }) => {
   const hasActions = hasActionsForDate(date);
   const actions = getActionsForDate(date);
 
-  if (!hasActions) {
-    return <span>{date}</span>;
-  }
+  if (!hasActions) return <span>{date}</span>;
 
   return (
     <TooltipProvider>
@@ -83,7 +70,10 @@ const DateCellWithAction = ({ date }: { date: string }) => {
         <TooltipTrigger asChild>
           <span className="flex items-center gap-1 cursor-help">
             {date}
-            <FlagIcon className="w-3 h-3 text-primary" />
+            <div className="relative h-3 w-3">
+              <div className="absolute left-0 top-0 h-full w-[1px] bg-primary" />
+              <div className="absolute left-[1px] top-[2px] h-[6px] w-[7px] bg-primary rounded-sm" />
+            </div>
           </span>
         </TooltipTrigger>
         <TooltipContent side="right" className="max-w-xs">
@@ -97,42 +87,70 @@ const DateCellWithAction = ({ date }: { date: string }) => {
   );
 };
 
-interface TargetAudienceAnalysisProps {
+interface PerformanceDetailsProps {
   filters: DashboardFilters;
   dateRange: DateRange | undefined;
 }
 
-type Metadata = {
-  total: number
-  page: number
-  page_size: number
-  total_pages: number
-}
+const CREATIVE_VIEW_LS_KEY = 'creative_analysis_view_v1';
 
-const TargetAudienceAnalysis = ({ filters, dateRange }: TargetAudienceAnalysisProps) => {
-  const { keys } = useKeys();
-  const { geoOptions, channelOptions, campaignOptions } = getFallbacks();
-  const [geoFilter, setGeoFilter] = useState('All');
+const TargetAudienceAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
   const [channelFilter, setChannelFilter] = useState('All');
-  const [campaignFilter, setCampaignFilter] = useState('All');
+
+  const params = useSearchParams();
+  const workspaceCode = params.get("workspaceCode") ?? "";
+  const adAccountId = params.get("adAccountId") ?? "";
+
   const [metricPreset, setMetricPreset] = useState<MetricPreset>('roas');
-  const [groupBy, setGroupBy] = useState<GroupBy>('adset_name');
-  const [selectedAudience, setSelectedAudience] = useState<UaPerformanceEntityDto | null>(null);
+  const [viewType, setViewType] = useState<ViewType>('campaign');
+  const [selectedCreative, setSelectedCreative] = useState<UaPerformanceEntityDto | null>(null);
+  const [aiSummary, setAiSummary] = useState<string>('');
+  const [aiLoading, setAiLoading] = useState(false);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
-  const [expandedCard, setExpandedCard] = useState<'working' | 'churning' | 'direction' | null>(null);
-  const [audiences, setAudiences] = useState<UaPerformanceEntityDto[]>([]);
-  const [metadata, setMetadata] = useState<Metadata | null>(null)
+  const [showSubMetrics, setShowSubMetrics] = useState(false);
+  const [actionDialogOpen, setActionDialogOpen] = useState(false);
+  const [selectedForAction, setSelectedForAction] = useState<UaPerformanceEntityDto | null>(null);
+
+  // Row grouping state
+  const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
+  const [customGroups, setCustomGroups] = useState<GroupedRow[]>([]);
+  const [viewingGroup, setViewingGroup] = useState<GroupedRow | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [overallAiSummary, setOverallAiSummary] = useState<{
-    working: string;
-    churning: string;
-    direction: string;
-    workingActions?: string[];
-    churningActions?: string[];
-    directionActions?: string[];
-  } | null>(null);
-  const [overallAiLoading, setOverallAiLoading] = useState(false);
+  const [data, setData] = useState<UaDashboardPerformanceDetailResponseDto | null>(null);
+
+  const [loadingDaily, setLoadingDaily] = useState(true);
+  const [errorDaily, setErrorDaily] = useState<string | null>(null);
+  const [dataDaily, setDataDaily] = useState<UaDashboardPerformanceDailyResponseDto | null>(null);
+
+  const originalDataRef = useRef<UaDashboardPerformanceDetailResponseDto | null>(null);
+  const originalDailyRef = useRef<UaDashboardPerformanceDailyResponseDto | null>(null);
+
+  // Prevent duplicate group rebuild calls (incl. dev StrictMode double-invoke)
+  const lastGroupRebuildKeyRef = useRef<string | null>(null);
+
+  const [searchName, setSearchName] = useState('');
+
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const [isRestored, setIsRestored] = useState(false);
+
+  useEffect(() => {
+    const saved = loadLS<{
+      viewType: ViewType;
+      metricPreset: MetricPreset;
+    }>(CREATIVE_VIEW_LS_KEY);
+
+    if (saved) {
+      setViewType(saved.viewType);
+      setMetricPreset(saved.metricPreset);
+    }
+
+    setIsRestored(true);
+  }, []);
 
   const baseRequest = useMemo(
     () => buildUaDashboardRequest(filters, dateRange),
@@ -143,92 +161,263 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: TargetAudienceAnalysisPr
     () =>
       buildUaPerformanceRequest(
         baseRequest,
-        'ad', // targetType
+        viewType,
         {
-          page: 1,
-          page_size: 50,
+          page: currentPage,
+          page_size: 10,
           search_name: undefined,
         }
       ),
-    [baseRequest]
-  );
+    [baseRequest, currentPage, viewType]
+  )
+
+  // Capture original snapshots (used for remove/restore)
+  useEffect(() => {
+    if (data && !originalDataRef.current) originalDataRef.current = data;
+  }, [data]);
 
   useEffect(() => {
-    let mounted = true
-    setLoading(true)
-    setError(null)
+    if (dataDaily && !originalDailyRef.current) originalDailyRef.current = dataDaily;
+  }, [dataDaily]);
 
-    fetchPerformanceDetail(request)
+  const handleViewFacebook = (campaign_platform_id: string | undefined) => {
+    if (!campaign_platform_id) {
+      toast.error("Campaign ID is required");
+    }
+    // Open URL
+    window.open(
+      `https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=${adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&global_scope_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&nav_entry_point=lep_237&selected_campaign_ids=${campaign_platform_id}&treenav=false&breakdown_regrouping=true&nav_source=no_referrer`,
+      "_blank",
+    );
+  };
+
+  // Load customGroups and rebuild metrics ONCE per (filters + viewType)
+  useEffect(() => {
+    if (!isRestored) return;
+    if (!request) return;
+    if (!data || !dataDaily) return;
+    if (loading || loadingDaily) return;
+
+    const groupKey = generateGroupStorageKey(filters, viewType, metricPreset);
+    const rebuildKey = `${groupKey}|${viewType}`;
+
+    if (lastGroupRebuildKeyRef.current === rebuildKey) return;
+    lastGroupRebuildKeyRef.current = rebuildKey;
+
+    const loadGroupsAndRebuild = async () => {
+      const savedGroups = loadLS<(GroupedRow & { viewType?: ViewType })[]>(groupKey);
+
+      if (!savedGroups || savedGroups.length === 0) {
+        setCustomGroups([]);
+        return;
+      }
+
+      // Filter groups for current viewType only (support older entries without viewType)
+      const groupsForViewType = savedGroups.filter(g => (g.viewType ?? viewType) === viewType);
+
+      if (groupsForViewType.length === 0) {
+        setCustomGroups([]);
+        return;
+      }
+
+      try {
+        const groupParams = groupsForViewType.map(g => ({
+          group_name: g.name,
+          viewType: viewType,
+          target_ids: g.memberIds,
+        }));
+
+        const res = await getUaPerformanceGroupApi(request, {
+          group_params: groupParams,
+        });
+
+        if (!res?.results?.length) {
+          setCustomGroups([]);
+          return;
+        }
+
+        const allMemberIds = new Set<string>();
+        groupsForViewType.forEach(g => {
+          g.memberIds.forEach(id => allMemberIds.add(id));
+        });
+
+        setData(prev => {
+          if (!prev) return prev;
+
+          const nonGroupItems = prev.items.filter(
+            item =>
+              !groupsForViewType.some(g => g.id === item.id) &&
+              !allMemberIds.has(item.id)
+          );
+
+          const rebuiltGroups = res.results.map(r => ({
+            ...r.group_metrics,
+            id: r.group_id,
+            name: r.group_name,
+            status: r.status,
+          }));
+
+          return {
+            ...prev,
+            items: [...rebuiltGroups, ...nonGroupItems],
+            metadata: {
+              ...prev.metadata,
+              total: nonGroupItems.length + rebuiltGroups.length,
+            },
+          };
+        });
+
+        setDataDaily(prev => {
+          if (!prev) return prev;
+
+          const nonGroupDailyItems = prev.items.filter(
+            item =>
+              !groupsForViewType.some(g => g.id === item.id) &&
+              !allMemberIds.has(item.id)
+          );
+
+          const rebuiltDailyGroups = res.results.map(r => ({
+            id: r.group_id,
+            name: r.group_name,
+            daily_metrics: r.daily_metrics,
+          }));
+
+          return {
+            ...prev,
+            items: [...rebuiltDailyGroups, ...nonGroupDailyItems],
+            metadata: {
+              ...prev.metadata,
+              total: nonGroupDailyItems.length + rebuiltDailyGroups.length,
+            },
+          };
+        });
+
+        setCustomGroups(groupsForViewType);
+      } catch (e) {
+        console.error('Failed to rebuild groups:', e);
+        setCustomGroups([]);
+      }
+    };
+
+    loadGroupsAndRebuild();
+  }, [
+    filters.game,
+    filters.geo,
+    filters.platform,
+    filters.channel,
+    viewType,
+    isRestored,
+    request,
+    data,
+    dataDaily,
+    loading,
+    loadingDaily,
+  ]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    getUaPerformanceDetailApi(request)
       .then((res) => {
-        if (!mounted) return
-
-        setAudiences(res.items ?? [])
-        setMetadata(res.metadata ?? null)
+        if (!cancelled) {
+          setData(res);
+        }
       })
       .catch((err) => {
-        if (!mounted) return
-        setError(err?.message ?? 'Failed to load data')
-        setAudiences([])
-        setMetadata(null)
+        if (!cancelled) setError(err?.message ?? 'Failed to load performance detail');
       })
       .finally(() => {
-        if (mounted) setLoading(false)
-      })
-
+        if (!cancelled) setLoading(false);
+      });
     return () => {
-      mounted = false
-    }
+      cancelled = true;
+    };
   }, [request]);
 
   useEffect(() => {
-    if (audiences.length > 0 || !loading) {
-      generateOverallAiSummary();
-    }
-  }, [audiences, loading]);
+    let cancelled = false;
+    setLoadingDaily(true);
+    setErrorDaily(null);
+    getUaPerformanceDailyApi(request)
+      .then((res) => {
+        if (!cancelled) setDataDaily(res);
+      })
+      .catch((err) => {
+        if (!cancelled) setErrorDaily(err?.message ?? 'Failed to load performance daily');
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingDaily(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [request]);
 
-  const generateOverallAiSummary = async () => {
-    setOverallAiLoading(true);
-    setOverallAiSummary({
-      working: 'Custom audiences (High Value Purchasers, Cart Abandoners) are delivering 25% higher ROAS than lookalikes. Lookalike 1% audiences in US/JP markets show strong performance.',
-      churning: 'Broad lookalikes (3-5%) have declining efficiency with CPD increasing 15% WoW. Inactive user retargeting campaigns showing diminishing returns.',
-      direction: 'Focus on tighter lookalikes (1-2%) based on revenue signals. Expand custom audience sources with in-app event data. Test new seed audiences from recent high-LTV users.',
-      workingActions: [
-        'Scale High Value Purchasers audience spend by 30%',
-        'Create new 1% lookalike from Cart Abandoners seed',
-        'Expand winning audiences to DE and UK geos',
-        'Test frequency capping to maintain engagement',
-      ],
-      churningActions: [
-        'Reduce 5% lookalike budgets by 40%',
-        'Refresh Inactive Users audience with 30D window',
-        'Pause underperforming broad audiences',
-        'Archive lookalikes older than 90 days',
-      ],
-      directionActions: [
-        'Build new seed from D7 paying users',
-        'Test value-based lookalike optimization',
-        'Implement audience overlap exclusions',
-        'Create sequential retargeting funnels',
-      ],
-    });
-    setOverallAiLoading(false);
-  };
+  const renderDayByDayTable = (targetId: string) => {
+    if (loadingDaily || !dataDaily)
+      return <div className="flex items-center justify-center py-12 text-muted-foreground">
+        Loading...
+      </div>
 
-  const toggleCard = (card: 'working' | 'churning' | 'direction') => {
-    setExpandedCard(expandedCard === card ? null : card);
+    const targetData = dataDaily.items.find(item => item.id === targetId);
+
+    if (!targetData) return <div className="flex items-center justify-center py-12 text-muted-foreground">
+      No data found
+    </div>
+
+    return (
+      <ScrollArea className="w-full whitespace-nowrap">
+        <Table className="p-0!" wrapperClassName="w-full p-0!">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="w-1/40"></TableHead>
+              <TableHead colSpan={2} className="w-8/35 text-xs">Date</TableHead>
+              {metricPreset === 'cpi' && <CpiMetricHeaders />}
+              {metricPreset === 'roas' && <>
+                <RoasMetricHeaders showSubMetrics={showSubMetrics} />
+                <TableHead className="w-8"></TableHead>
+              </>
+              }
+              <TableHead className="w-1/20"></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {targetData.daily_metrics.map((day) => (
+              <TableRow key={day.date} className="hover:bg-muted/30">
+                <TableCell></TableCell>
+                <TableCell colSpan={2} className="text-xs"><DateCellWithAction date={day.date} /></TableCell>
+                {metricPreset === 'cpi' && <CpiMetricCells metric={day} />}
+                {metricPreset === 'roas' && <>
+                  <RoasMetricCells metric={day} showSubMetrics={showSubMetrics} />
+                  <TableCell className="w-8"></TableCell>
+                </>
+                }
+                <TableCell></TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </ScrollArea>
+    );
   };
 
   const filteredData = useMemo(() => {
-    let data = audiences.filter(audience => {
-      return false;
-      // if (geoFilter !== 'All' && audience.geo !== geoFilter) return false;
-      // if (channelFilter !== 'All' && audience.channel !== channelFilter) return false;
-      // if (campaignFilter !== 'All' && audience.campaign !== campaignFilter) return false;
-      // return true;
-    });
+    if (!data) return [];
+    return data.items;
+  }, [data]);
 
-    return groupCreatives(data, groupBy);
-  }, [audiences, geoFilter, channelFilter, campaignFilter, groupBy]);
+  const searchFilteredData = useMemo(() => {
+    if (!filteredData) return [];
+
+    if (!searchName.trim()) return filteredData;
+
+    const keyword = searchName.toLowerCase();
+
+    return filteredData.filter(item =>
+      item.name?.toLowerCase().includes(keyword)
+    );
+  }, [filteredData, searchName]);
 
   const toggleRow = (id: string) => {
     const newExpanded = new Set(expandedRows);
@@ -240,72 +429,309 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: TargetAudienceAnalysisPr
     setExpandedRows(newExpanded);
   };
 
+  const toggleRowSelection = useCallback((id: string) => {
+    const newSelected = new Set(selectedRows);
+    if (newSelected.has(id)) {
+      newSelected.delete(id);
+    } else {
+      newSelected.add(id);
+    }
+    setSelectedRows(newSelected);
+  }, [selectedRows]);
+
+  const mergeDailyGroupMetrics = (
+    groupKey: string,
+    groupName: string,
+    dailyMetrics: UaPerformanceDailyMetricDto[]
+  ) => {
+    setDataDaily(prev => {
+      if (!prev) return prev;
+
+      // remove individual entities
+      const filteredItems = prev.items.filter(
+        item => item.id !== groupKey
+      );
+
+      const groupDailyItem: UaPerformanceDailyEntityDto = {
+        id: groupKey,
+        name: groupName,
+        daily_metrics: dailyMetrics,
+      };
+
+      return {
+        metadata: {
+          ...prev.metadata,
+          total: filteredItems.length + 1,
+        },
+        items: [groupDailyItem, ...filteredItems], // 👈 insert first
+      };
+    });
+  };
+
+  const handleCreateGroup = async (memberIds: string[], groupName: string) => {
+    try {
+
+      const res = await getUaPerformanceGroupApi(request, {
+        group_params: [
+          {
+            group_name: groupName,
+            viewType: viewType,
+            target_ids: memberIds,
+          },
+        ],
+      });
+
+      const groupResult = res.results[0];
+
+      setData(prev => {
+        if (!prev) return prev;
+        const filteredItems = prev.items.filter(
+          item => !memberIds.includes(item.id)
+        );
+
+        const groupItem: UaPerformanceEntityDto = {
+          ...groupResult.group_metrics,
+          id: groupResult.group_id,
+          name: groupResult.group_name,
+          status: groupResult.status,
+        };
+
+        return {
+          ...prev,
+          items: [groupItem, ...filteredItems], // 👈 insert first
+          metadata: {
+            ...prev.metadata,
+            total: filteredItems.length + 1,
+          },
+        };
+      });
+
+      // daily metrics handled below 👇
+      mergeDailyGroupMetrics(groupResult.group_id, groupResult.group_name, groupResult.daily_metrics);
+
+      const newGroup: GroupedRow = {
+        id: groupResult.group_id,
+        name: groupResult.group_name,
+        memberIds,
+        memberNames: filteredData.filter(d => memberIds.includes(d.id)).map(d => d.name),
+      };
+
+      // Save customGroups per filter+viewType combination
+      const groupKey = generateGroupStorageKey(filters, viewType, metricPreset);
+      // Include viewType in saved groups so we can filter on load
+      const groupsToSave = [...customGroups, newGroup].map(g => ({
+        ...g,
+        viewType,
+      }));
+      setCustomGroups(prev => [...prev, newGroup]);
+
+      generateOverallAiSummary();
+      saveLS(groupKey, groupsToSave);
+    } catch (e) {
+      toast.error('Create group failed');
+    }
+  };
+
+  const handleRemoveGroup = (groupId: string) => {
+    const group = customGroups.find(g => g.id === groupId);
+    if (!group) return;
+
+    const groupKey = generateGroupStorageKey(filters, viewType, metricPreset);
+
+    // 🔹 DETAIL DATA
+    setData(prev => {
+      if (!prev || !originalDataRef.current) return prev;
+
+      const withoutGroup = prev.items.filter(
+        item => item.id !== groupId
+      );
+
+      const restored = originalDataRef.current.items.filter(
+        item => group.memberIds.includes(item.id)
+      );
+
+      return {
+        ...prev,
+        metadata: {
+          ...prev.metadata,
+          total: withoutGroup.length + restored.length,
+        },
+        items: [...restored, ...withoutGroup],
+      };
+    });
+
+    // 🔹 DAILY DATA
+    handleRemoveDailyGroup(groupId, group.memberIds);
+
+    // 🔹 GROUP STATE + LOCAL STORAGE
+    setCustomGroups(prev => {
+      const updated = prev.filter(g => g.id !== groupId);
+
+      try {
+        if (updated.length > 0) {
+          saveLS(groupKey, updated);
+        } else {
+          localStorage.removeItem(groupKey);
+        }
+      } catch (e) {
+        console.error('Failed to update localStorage:', e);
+      }
+
+      return updated;
+    });
+
+    toast.info('Group removed');
+    generateOverallAiSummary();
+  };
+
+  const handleRemoveDailyGroup = (
+    groupKey: string,
+    memberIds: string[]
+  ) => {
+    setDataDaily(prev => {
+      if (!prev || !originalDailyRef.current) return prev;
+
+      // remove group daily entity
+      const withoutGroup = prev.items.filter(
+        item => item.id !== groupKey
+      );
+
+      // restore original daily entities
+      const restored = originalDailyRef.current.items.filter(
+        item => memberIds.includes(item.id)
+      );
+
+      return {
+        metadata: {
+          ...prev.metadata,
+          total: withoutGroup.length + restored.length,
+        },
+        items: [...restored, ...withoutGroup],
+      };
+    });
+  };
+
+  const handleViewCreative = async (creative: UaPerformanceEntityDto) => {
+    setSelectedCreative(creative);
+    setAiSummary('');
+    setAiLoading(true);
+
+    try {
+      setAiSummary(generateFallbackSummary(creative));
+    } catch (error) {
+      setAiSummary(generateFallbackSummary(creative));
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handleActionImmediately = (creative: UaPerformanceEntityDto) => {
+    setSelectedForAction(creative);
+    setActionDialogOpen(true);
+  };
+
+  const handleRedirectToAdsManager = (creative: UaPerformanceEntityDto) => {
+    toast.info(`Redirecting to Ads Manager for: ${creative.name}`);
+    window.open(`https://business.facebook.com/adsmanager?selected=${creative.id}`, '_blank');
+  };
+
+  const generateFallbackSummary = (creative: UaPerformanceEntityDto): string => {
+    const status = creative.status;
+    if (status === 'top_performer') {
+      return `**What's Working:** Custom audiences (High Value Purchasers, Cart Abandoners) are\n delivering 25% higher ROAS than lookalikes. Lookalike 1% audiences\n in US/JP markets show strong performance.`;
+    } else if (status === 'underperformer') {
+      return `**What's Churning:** This creative is underperforming with below-average CTR (${creative.ctr.toFixed(1)}%) and high CPD ($${creative.cpd.toFixed(2)}). User engagement drops off early.\n\n**Creative Direction:** Consider refreshing the opening hook, testing different value propositions, or adjusting the pacing.`;
+    }
+    return `**Performance Summary:** This creative shows average performance metrics. CTR at ${creative.ctr.toFixed(1)}% and ROAS at ${(creative.roas_7 * 100).toFixed(0)}% are within expected ranges.\n\n**Optimization Opportunity:** Test variations with different CTAs or visual treatments to potentially improve conversion rates.`;
+  };
+
+  // AI Summary for the overall creative performance
+  const [overallAiSummary, setOverallAiSummary] = useState<{
+    working: string;
+    churning: string;
+    direction: string;
+    workingActions?: string[];
+    churningActions?: string[];
+    directionActions?: string[];
+  } | null>(null);
+  const [overallAiLoading, setOverallAiLoading] = useState(false);
+  const [expandedCard, setExpandedCard] = useState<'working' | 'churning' | 'direction' | null>(null);
+
+  useEffect(() => {
+    generateOverallAiSummary();
+  }, []);
+
+  const generateOverallAiSummary = async () => {
+    setOverallAiLoading(true);
+    setOverallAiSummary({
+      working: `Custom audiences (High Value Purchasers, Cart Abandoners) are delivering 25% higher ROAS than lookalikes. Lookalike 1% audiences in US/JP markets show strong performance.`,
+      churning: `${creativeTableData.filter(c => c.status === 'underperformer').length} creatives are underperforming, primarily older content with outdated messaging. Facebook channel shows declining performance across multiple creatives.`,
+      direction: `Double down on gameplay-focused hooks with clear value props. Test new variations with stronger CTAs. Consider refreshing content with recent game updates and seasonal themes.`,
+      workingActions: [
+        'Increase budget 20% on top-performing hooks in US market',
+        'Create 3 new variations of best-performing creative',
+        'Expand winning videos to UK and DE geos',
+        'A/B test current top hooks with different CTAs',
+      ],
+      churningActions: [
+        'Pause underperforming creatives with <0.5% CTR',
+        'Refresh content with new game features',
+        'Reduce Facebook spend by 30% and reallocate to TikTok',
+        'Archive creatives older than 60 days with declining ROAS',
+      ],
+      directionActions: [
+        'Brief creative team on gameplay-first hook strategy',
+        'Test UGC-style hooks for authenticity appeal',
+        'Create seasonal variants for Q1 campaigns',
+        'Develop modular creative system for faster iteration',
+      ],
+    });
+    setOverallAiLoading(false);
+  };
+
+  const toggleCard = (card: 'working' | 'churning' | 'direction') => {
+    setExpandedCard(expandedCard === card ? null : card);
+  };
+
   const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'top_performer':
-        return <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30"><TrendingUpIcon className="w-3 h-3 mr-1" /> Top</Badge>;
-      case 'average':
-        return <Badge variant="secondary"><MinusIcon className="w-3 h-3 mr-1" /> Avg</Badge>;
-      case 'underperformer':
-        return <Badge variant="destructive"><TrendingDownIcon className="w-3 h-3 mr-1" /> Low</Badge>;
+    if (!status || status == null || status == undefined) {
+      return <Badge variant="outline">{status}</Badge>;
+    }
+    switch (status.toLowerCase()) {
+      case 'active':
+        return <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30">Active</Badge>;
+      case 'paused':
+        return <Badge variant="secondary">Paused</Badge>;
+      case 'ended':
+        return <Badge variant="outline">Ended</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
   };
 
-  const formatCurrency = (num: number) => `$${num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  const formatPercent = (num: number) => `${(num * 100).toFixed(1)}%`;
-  const formatNumber = (num: number) => num.toLocaleString();
-
-  const generateDayByDayData = () => {
-    const dates = ['Jan 1', 'Jan 2', 'Jan 3', 'Jan 4', 'Jan 5', 'Jan 6', 'Jan 7'];
-    return dates.map(date => ({
-      date,
-      spending: 3000 + Math.random() * 2000,
-      cpd: 2 + Math.random() * 1,
-      roas0: 0.1 + Math.random() * 0.05,
-      roas1: 0.25 + Math.random() * 0.08,
-      roas3: 0.4 + Math.random() * 0.1,
-      roas7: 0.6 + Math.random() * 0.15,
-    }));
+  const getTrendIcon = (trend: 'up' | 'down' | 'stable') => {
+    switch (trend) {
+      case 'up': return <TrendingUpIcon className="w-4 h-4 text-emerald-400" />;
+      case 'down': return <TrendingDownIcon className="w-4 h-4 text-destructive" />;
+      default:
+        return (
+          <div className="w-4 h-[2px] bg-muted-foreground rounded-full" />
+        );
+    }
   };
 
-  if (loading) {
-    return (
-      <section id="target-audience" className="mb-8 scroll-mt-20">
-        <Card className="border-border bg-card">
-          <CardHeader>
-            <CardTitle className="text-lg">Target Audience Analysis</CardTitle>
-            <CardDescription>Performance breakdown by custom audiences and lookalikes</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center justify-center py-12 text-muted-foreground">
-              Loading target audience...
-            </div>
-          </CardContent>
-        </Card>
-      </section>
-    );
-  }
+  const formatNumber = (num: number) => num.toLocaleString();
+  const formatCurrency = (num: number) => `$${num.toFixed(2)}`;
+  const formatPercent = (num: number) => `${(num * 100).toFixed(1)}%`;
 
-  if (error) {
-    return (
-      <section id="target-audience" className="mb-8 scroll-mt-20">
-        <Card className="border-border bg-card">
-          <CardHeader>
-            <CardTitle className="text-lg">Target Audience Analysis</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="rounded-lg border border-border p-4 text-destructive">{error}</div>
-          </CardContent>
-        </Card>
-      </section>
-    );
-  }
+  const getColSpan = () => {
+    if (metricPreset === 'cpi') return 10;
+    return showSubMetrics ? 14 : 10;
+  };
 
   return (
-    <section id="target-audience" className="mb-8 scroll-mt-20">
-      <Card className="border-border bg-card">
+    <>
+      <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
         <CardHeader>
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
@@ -313,34 +739,25 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: TargetAudienceAnalysisPr
               <CardDescription>Performance breakdown by custom audiences and lookalikes</CardDescription>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Select value={groupBy} onValueChange={(v: GroupBy) => setGroupBy(v)}>
-                <SelectTrigger className="w-[150px]">
+              <input
+                type="text"
+                placeholder={`Search ${viewType} name...`}
+                value={searchName}
+                onChange={(e) => setSearchName(e.target.value)}
+                className="
+                  h-9 w-[220px] rounded-md border border-border bg-background
+                  px-3 text-sm placeholder:text-muted-foreground
+                  focus:outline-none focus:ring-2 focus:ring-primary/40
+                "
+              />
+              <Select value={viewType} onValueChange={(v: ViewType) => setViewType(v)}>
+                <SelectTrigger className="w-[140px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="audience_name">By Audience</SelectItem>
-                  <SelectItem value="adset_name">By Ad Set</SelectItem>
-                  <SelectItem value="campaign_name">By Campaign</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select value={geoFilter} onValueChange={setGeoFilter}>
-                <SelectTrigger className="w-[100px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {geoOptions.map(option => (
-                    <SelectItem key={option} value={option}>{option}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select value={channelFilter} onValueChange={setChannelFilter}>
-                <SelectTrigger className="w-[120px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {channelOptions.map(option => (
-                    <SelectItem key={option} value={option}>{option}</SelectItem>
-                  ))}
+                  <SelectItem value="campaign">Campaign</SelectItem>
+                  <SelectItem value="adset">Ad Set</SelectItem>
+                  <SelectItem value="ad">Ad</SelectItem>
                 </SelectContent>
               </Select>
               <Select value={metricPreset} onValueChange={(v: MetricPreset) => setMetricPreset(v)}>
@@ -358,36 +775,79 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: TargetAudienceAnalysisPr
         <CardContent className="space-y-6">
           {/* AI Summary Section */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* What's Working */}
+            {/* What's Working Card */}
             <Card className="border-emerald-500/30 bg-emerald-500/5">
               <Collapsible open={expandedCard === 'working'} onOpenChange={() => toggleCard('working')}>
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm flex items-center gap-2 text-emerald-400">
-                    <SparklesIcon className="w-4 h-4" />
+                    {/* sparkle indicator */}
+                    <div className="relative w-4 h-4">
+                      <div className="absolute inset-0 rounded-full bg-emerald-400/30" />
+                      <div className="absolute inset-[4px] rounded-full bg-emerald-400" />
+                    </div>
+
                     What's Working
+
+                    {customGroups.length > 0 && (
+                      <Badge variant="secondary" className="ml-auto text-xs flex items-center">
+                        {/* layers / count indicator */}
+                        <div className="relative w-3 h-3 mr-1">
+                          <div className="absolute inset-0 rounded-sm bg-muted-foreground/40" />
+                          <div className="absolute inset-[2px] rounded-sm bg-muted-foreground" />
+                        </div>
+                        {customGroups.length}
+                      </Badge>
+                    )}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
                   {overallAiLoading ? (
                     <div className="flex items-center gap-2 text-muted-foreground">
-                      <Loader2Icon className="w-4 h-4 animate-spin" />
+                      {/* spinner */}
+                      <div className="w-4 h-4 rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground animate-spin" />
                       <span className="text-sm">Analyzing...</span>
                     </div>
                   ) : (
                     <>
-                      <p className="text-sm text-muted-foreground">{overallAiSummary?.working}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {overallAiSummary?.working}
+                      </p>
+
                       <CollapsibleTrigger asChild>
-                        <Button variant="ghost" size="sm" className="w-full justify-between text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 p-2 h-auto">
-                          <span className="text-xs font-medium">View optimization actions</span>
-                          {expandedCard === 'working' ? <ChevronUpIcon className="w-4 h-4" /> : <ChevronDownIcon className="w-4 h-4" />}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="w-full justify-between text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 p-2 h-auto"
+                        >
+                          <span className="text-xs font-medium">
+                            View optimization actions
+                          </span>
+
+                          {/* chevron */}
+                          <div
+                            className={`w-3 h-3 border-r-2 border-b-2 border-current transition-transform ${expandedCard === 'working'
+                              ? '-rotate-135'
+                              : 'rotate-45'
+                              }`}
+                          />
                         </Button>
                       </CollapsibleTrigger>
+
                       <CollapsibleContent className="space-y-2">
                         <div className="border-t border-emerald-500/20 pt-3 space-y-2">
                           {overallAiSummary?.workingActions?.map((action, idx) => (
-                            <div key={idx} className="flex items-start gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer group">
-                              <CheckCircle2Icon className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
-                              <span className="group-hover:underline">{action}</span>
+                            <div
+                              key={idx}
+                              className="flex items-start gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer group"
+                            >
+                              {/* check indicator */}
+                              <div className="mt-1 w-3 h-3 rounded-full border border-emerald-400 flex items-center justify-center flex-shrink-0">
+                                <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                              </div>
+
+                              <span className="group-hover:underline">
+                                {action}
+                              </span>
                             </div>
                           ))}
                         </div>
@@ -398,36 +858,69 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: TargetAudienceAnalysisPr
               </Collapsible>
             </Card>
 
-            {/* What's Churning */}
+            {/* What's Churning Card */}
             <Card className="border-destructive/30 bg-destructive/5">
-              <Collapsible open={expandedCard === 'churning'} onOpenChange={() => toggleCard('churning')}>
+              <Collapsible
+                open={expandedCard === 'churning'}
+                onOpenChange={() => toggleCard('churning')}
+              >
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm flex items-center gap-2 text-destructive">
-                    <AlertTriangleIcon className="w-4 h-4" />
+                    {/* alert indicator */}
+                    <div className="relative w-4 h-4 flex-shrink-0">
+                      <div className="absolute inset-0 rotate-45 border border-destructive/60" />
+                      <div className="absolute inset-1 bg-destructive rounded-sm" />
+                    </div>
                     What's Churning
                   </CardTitle>
                 </CardHeader>
+
                 <CardContent className="space-y-3">
                   {overallAiLoading ? (
                     <div className="flex items-center gap-2 text-muted-foreground">
-                      <Loader2Icon className="w-4 h-4 animate-spin" />
+                      {/* spinner */}
+                      <div className="w-4 h-4 rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground animate-spin" />
                       <span className="text-sm">Analyzing...</span>
                     </div>
                   ) : (
                     <>
-                      <p className="text-sm text-muted-foreground">{overallAiSummary?.churning}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {overallAiSummary?.churning}
+                      </p>
+
                       <CollapsibleTrigger asChild>
-                        <Button variant="ghost" size="sm" className="w-full justify-between text-destructive hover:text-destructive/80 hover:bg-destructive/10 p-2 h-auto">
-                          <span className="text-xs font-medium">View optimization actions</span>
-                          {expandedCard === 'churning' ? <ChevronUpIcon className="w-4 h-4" /> : <ChevronDownIcon className="w-4 h-4" />}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="w-full justify-between text-destructive hover:text-destructive/80 hover:bg-destructive/10 p-2 h-auto"
+                        >
+                          <span className="text-xs font-medium">
+                            View optimization actions
+                          </span>
+
+                          {/* chevron */}
+                          <div
+                            className={`w-3 h-3 border-r-2 border-b-2 border-current transition-transform ${expandedCard === 'churning'
+                              ? '-rotate-135'
+                              : 'rotate-45'
+                              }`}
+                          />
                         </Button>
                       </CollapsibleTrigger>
+
                       <CollapsibleContent className="space-y-2">
                         <div className="border-t border-destructive/20 pt-3 space-y-2">
                           {overallAiSummary?.churningActions?.map((action, idx) => (
-                            <div key={idx} className="flex items-start gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer group">
-                              <CheckCircle2Icon className="w-4 h-4 text-destructive mt-0.5 flex-shrink-0" />
-                              <span className="group-hover:underline">{action}</span>
+                            <div
+                              key={idx}
+                              className="flex items-start gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer group"
+                            >
+                              {/* action marker */}
+                              <div className="mt-1 w-3 h-3 rounded-sm bg-destructive flex-shrink-0" />
+
+                              <span className="group-hover:underline">
+                                {action}
+                              </span>
                             </div>
                           ))}
                         </div>
@@ -438,36 +931,69 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: TargetAudienceAnalysisPr
               </Collapsible>
             </Card>
 
-            {/* Direction */}
+            {/* Creative Direction Card */}
             <Card className="border-primary/30 bg-primary/5">
-              <Collapsible open={expandedCard === 'direction'} onOpenChange={() => toggleCard('direction')}>
+              <Collapsible
+                open={expandedCard === 'direction'}
+                onOpenChange={() => toggleCard('direction')}
+              >
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm flex items-center gap-2 text-primary">
-                    <LightbulbIcon className="w-4 h-4" />
-                    Audience Direction
+                    {/* lightbulb indicator */}
+                    <div className="relative w-4 h-4 flex-shrink-0">
+                      <div className="absolute inset-0 rounded-full bg-primary/20" />
+                      <div className="absolute inset-[4px] rounded-full bg-primary" />
+                    </div>
+                    Creative Direction
                   </CardTitle>
                 </CardHeader>
+
                 <CardContent className="space-y-3">
                   {overallAiLoading ? (
                     <div className="flex items-center gap-2 text-muted-foreground">
-                      <Loader2Icon className="w-4 h-4 animate-spin" />
+                      {/* spinner */}
+                      <div className="w-4 h-4 rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground animate-spin" />
                       <span className="text-sm">Analyzing...</span>
                     </div>
                   ) : (
                     <>
-                      <p className="text-sm text-muted-foreground">{overallAiSummary?.direction}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {overallAiSummary?.direction}
+                      </p>
+
                       <CollapsibleTrigger asChild>
-                        <Button variant="ghost" size="sm" className="w-full justify-between text-primary hover:text-primary/80 hover:bg-primary/10 p-2 h-auto">
-                          <span className="text-xs font-medium">View optimization actions</span>
-                          {expandedCard === 'direction' ? <ChevronUpIcon className="w-4 h-4" /> : <ChevronDownIcon className="w-4 h-4" />}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="w-full justify-between text-primary hover:text-primary/80 hover:bg-primary/10 p-2 h-auto"
+                        >
+                          <span className="text-xs font-medium">
+                            View optimization actions
+                          </span>
+
+                          {/* chevron */}
+                          <div
+                            className={`w-3 h-3 border-r-2 border-b-2 border-current transition-transform ${expandedCard === 'direction'
+                              ? '-rotate-135'
+                              : 'rotate-45'
+                              }`}
+                          />
                         </Button>
                       </CollapsibleTrigger>
+
                       <CollapsibleContent className="space-y-2">
                         <div className="border-t border-primary/20 pt-3 space-y-2">
                           {overallAiSummary?.directionActions?.map((action, idx) => (
-                            <div key={idx} className="flex items-start gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer group">
-                              <CheckCircle2Icon className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                              <span className="group-hover:underline">{action}</span>
+                            <div
+                              key={idx}
+                              className="flex items-start gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer group"
+                            >
+                              {/* action marker */}
+                              <div className="mt-1 w-3 h-3 rounded-full bg-primary flex-shrink-0" />
+
+                              <span className="group-hover:underline">
+                                {action}
+                              </span>
                             </div>
                           ))}
                         </div>
@@ -479,176 +1005,398 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: TargetAudienceAnalysisPr
             </Card>
           </div>
 
-          {/* Data Table */}
-          <ScrollArea className="w-full whitespace-nowrap">
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="w-10 sticky left-0 bg-card z-10"></TableHead>
-                  <TableHead className="min-w-[200px] sticky left-10 bg-card z-10">Audience</TableHead>
-                  <TableHead>Status</TableHead>
-                  {metricPreset === 'cpi' ? (
-                    <>
-                      <TableHead className="text-right">Spending</TableHead>
-                      <TableHead className="text-right">CPI</TableHead>
-                      <TableHead className="text-right">CPM</TableHead>
-                      <TableHead className="text-right">CTR</TableHead>
-                      <TableHead className="text-right">CTI</TableHead>
-                    </>
-                  ) : (
-                    <>
-                      <TableHead className="text-right">Spending</TableHead>
-                      <TableHead className="text-right">CPD</TableHead>
-                      <TableHead className="text-right">ROAS0</TableHead>
-                      <TableHead className="text-right">ROAS1</TableHead>
-                      <TableHead className="text-right">ROAS3</TableHead>
-                      <TableHead className="text-right">ROAS7</TableHead>
-                      <TableHead className="text-right text-muted-foreground">CPP0</TableHead>
-                      <TableHead className="text-right text-muted-foreground">CPP7</TableHead>
-                      <TableHead className="text-right text-muted-foreground">CV0</TableHead>
-                      <TableHead className="text-right text-muted-foreground">CV7</TableHead>
-                    </>
-                  )}
-                  <TableHead className="w-16">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredData.map((audience) => {
-                  const isRowExpanded = expandedRows.has(audience.id);
-                  const dayData = generateDayByDayData();
+          {/* Row Grouping Manager */}
+          <RowGroupingManager
+            data={filteredData}
+            selectedRows={selectedRows}
+            onSelectionChange={setSelectedRows}
+            groups={customGroups}
+            onCreateGroup={handleCreateGroup}
+            onRemoveGroup={handleRemoveGroup}
+            onViewGroupDetails={setViewingGroup}
+          />
 
-                  return (
-                    <Fragment key={audience.id}>
-                      <TableRow className="hover:bg-muted/30">
-                        <TableCell className="sticky left-0 bg-card z-10">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-6 w-6 p-0"
-                            onClick={() => toggleRow(audience.id)}
-                          >
-                            {isRowExpanded ? <ChevronUpIcon className="h-4 w-4" /> : <ChevronDownIcon className="h-4 w-4" />}
-                          </Button>
-                        </TableCell>
-                        <TableCell className="font-medium sticky left-10 bg-card z-10">{audience.name}</TableCell>
-                        <TableCell>{getStatusBadge(audience.status)}</TableCell>
-                        {metricPreset === 'cpi' ? (
-                          <>
-                            <TableCell className="text-right">{formatCurrency(audience.spend)}</TableCell>
-                            <TableCell className="text-right">{formatCurrency(audience.cpi)}</TableCell>
-                            <TableCell className="text-right">{formatCurrency(audience.cpm)}</TableCell>
-                            <TableCell className="text-right">{audience.ctr.toFixed(2)}%</TableCell>
-                            <TableCell className="text-right">{audience.cti.toFixed(2)}%</TableCell>
-                          </>
-                        ) : (
-                          <>
-                            <TableCell className="text-right">{formatCurrency(audience.spend)}</TableCell>
-                            <TableCell className="text-right">{formatCurrency(audience.cpd)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(audience.roas_0)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(audience.roas_1)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(audience.roas_3)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(audience.roas_7)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">${(audience.spend / (audience.cv_7 * 1.5)).toFixed(2)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">${(audience.spend / audience.cv_7).toFixed(2)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">{formatNumber(Math.floor(audience.cv_7 * 1.5))}</TableCell>
-                            <TableCell className="text-right text-muted-foreground">{formatNumber(audience.cv_7)}</TableCell>
-                          </>
-                        )}
-                        <TableCell>
-                          <Button variant="ghost" size="sm" onClick={() => setSelectedAudience(audience)}>
-                            <ExternalLinkIcon className="h-4 w-4" />
-                          </Button>
+          {/* Creative Table */}
+          <div className="relative">
+            <ScrollArea className="w-full whitespace-nowrap">
+              <div className="rounded-md border border-border/50 overflow-hidden">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-muted/30">
+                      <TableHead className="w-1/40 sticky left-0 bg-card z-10"></TableHead>
+                      <TableHead className="w-1/40 sticky left-0 bg-card z-10"></TableHead>
+                      <TableHead className="w-1/10 sticky left-10 bg-card z-10">Name</TableHead>
+                      <TableHead className="w-1/10">Status</TableHead>
+                      {metricPreset === 'cpi' && <CpiMetricHeaders />}
+                      {metricPreset === 'roas' && <>
+                        <RoasMetricHeaders showSubMetrics={showSubMetrics} />
+                        <TableHead className="w-8">
+                          <CollapsibleMetricsButton showSubMetrics={showSubMetrics}
+                            onToggle={() => setShowSubMetrics(!showSubMetrics)}
+                          />
+                        </TableHead>
+                      </>
+                      }
+                      <TableHead className="w-16 sticky right-0 bg-muted/30 z-20 border-l border-border/50">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {searchFilteredData.length === 0 ? (
+                      <TableRow>
+                        <TableCell
+                          colSpan={getColSpan()}
+                          className="text-center py-8 text-muted-foreground"
+                        >
+                          No creatives match the selected filters
                         </TableCell>
                       </TableRow>
+                    ) : (
+                      searchFilteredData.map((item) => {
+                        const isRowExpanded = expandedRows.has(item.id);
+                        const isSelected = selectedRows.has(item.id);
+                        const isCustomGroup = customGroups.some(group => group.id === item.id);
 
-                      {/* Day by day breakdown */}
-                      {isRowExpanded && (
-                        <TableRow className="bg-muted/30">
-                          <TableCell colSpan={metricPreset === 'cpi' ? 10 : 14} className="p-0">
-                            <div className="p-4 border-t border-border">
-                              <p className="text-xs font-medium text-muted-foreground mb-2">Day by Day Performance</p>
-                              <div className="rounded-lg border border-border bg-card overflow-hidden">
-                                <Table>
-                                  <TableHeader>
-                                    <TableRow className="hover:bg-transparent">
-                                      <TableHead className="text-xs">Date</TableHead>
-                                      <TableHead className="text-xs text-right">Spending</TableHead>
-                                      <TableHead className="text-xs text-right">CPD</TableHead>
-                                      <TableHead className="text-xs text-right">ROAS0</TableHead>
-                                      <TableHead className="text-xs text-right">ROAS1</TableHead>
-                                      <TableHead className="text-xs text-right">ROAS3</TableHead>
-                                      <TableHead className="text-xs text-right">ROAS7</TableHead>
-                                    </TableRow>
-                                  </TableHeader>
-                                  <TableBody>
-                                    {dayData.map(day => (
-                                      <TableRow key={day.date} className="hover:bg-muted/30">
-                                        <TableCell className="text-xs"><DateCellWithAction date={day.date} /></TableCell>
-                                        <TableCell className="text-xs text-right">{formatCurrency(day.spending)}</TableCell>
-                                        <TableCell className="text-xs text-right">{formatCurrency(day.cpd)}</TableCell>
-                                        <TableCell className="text-xs text-right">{formatPercent(day.roas0)}</TableCell>
-                                        <TableCell className="text-xs text-right">{formatPercent(day.roas1)}</TableCell>
-                                        <TableCell className="text-xs text-right">{formatPercent(day.roas3)}</TableCell>
-                                        <TableCell className="text-xs text-right">{formatPercent(day.roas7)}</TableCell>
-                                      </TableRow>
-                                    ))}
-                                  </TableBody>
-                                </Table>
-                              </div>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      )}
-                    </Fragment>
-                  );
-                })}
-              </TableBody>
-            </Table>
-            <ScrollBar orientation="horizontal" />
-          </ScrollArea>
+                        return (
+                          <Fragment key={item.id}>
+                            {/* MAIN ROW */}
+                            <TableRow className={`hover:bg-muted/20 ${isSelected ? 'bg-primary/10' : ''}`}>
+                              <TableCell className="sticky left-0 bg-card z-10">
+                                <Checkbox
+                                  checked={isSelected}
+                                  onCheckedChange={() => toggleRowSelection(item.id)}
+                                  disabled={isCustomGroup}
+                                />
+                              </TableCell>
+
+                              <TableCell className="sticky left-8 bg-card z-10">
+                                <RowExpandedButton toggleRow={toggleRow} isRowExpanded={isRowExpanded} itemId={item.id} />
+                              </TableCell>
+
+                              <TableCell className="font-medium sticky left-[72px] bg-card z-10">
+                                <div className="flex items-center gap-2">
+                                  {isCustomGroup && (
+                                    <div className="relative w-4 h-4 flex-shrink-0">
+                                      <div className="absolute inset-0 rounded-sm bg-primary/40" />
+                                      <div className="absolute inset-[3px] rounded-sm bg-primary" />
+                                    </div>
+                                  )}
+                                  {item.name}
+                                </div>
+                              </TableCell>
+
+                              <TableCell>{getStatusBadge(item.status)}</TableCell>
+
+
+                              {metricPreset === 'cpi' && <CpiMetricCells metric={item} />}
+                              {metricPreset === 'roas' &&
+                                <>
+                                  <RoasMetricCells metric={item} showSubMetrics={showSubMetrics} />
+                                  <TableCell className="w-8"></TableCell>
+                                </>
+                              }
+
+                              <TableCell className="sticky right-0 bg-card z-20 border-l border-border/50text-center">
+                                <DropdownMenu >
+                                  <DropdownMenuTrigger asChild disabled={viewType !== 'campaign'}>
+                                    {viewType === 'campaign' ? (
+                                      <EllipsisIcon className="h-8 w-8 p-0 hover:cursor-pointer" />
+                                    ) : (
+                                      <XIcon className="h-8 w-8 p-0" />
+                                    )}
+                                  </DropdownMenuTrigger>
+
+                                  <DropdownMenuContent align="end">
+                                    <DropdownMenuItem onClick={() => handleActionImmediately(item)} className="gap-2">
+                                      <SettingsIcon className="w-4 h-4" />
+                                      Action immediately
+                                    </DropdownMenuItem>
+
+                                    <DropdownMenuItem onClick={() => handleViewFacebook(item.campaign_id)} className="gap-2">
+                                      <ExternalLinkIcon className="w-4 h-4" />
+                                      Redirect to Ads Manager
+                                    </DropdownMenuItem>
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
+                              </TableCell>
+                            </TableRow>
+                            {/* EXPANDED ROW */}
+                            {isRowExpanded && (
+                              <TableRow className="bg-muted/30">
+                                <TableCell colSpan={metricPreset === 'cpi' ? 11 : 24} className="p-0">
+                                  <div className="p-4 px-0 border-t border-border">
+                                    <p className="px-4 text-xs font-medium text-muted-foreground mb-2">Day by Day Performance</p>
+                                    <div className="rounded-lg border border-border bg-card overflow-hidden">
+                                      {renderDayByDayTable(item.id)}
+                                    </div>
+                                  </div>
+                                </TableCell>
+                              </TableRow>
+                            )}
+                          </Fragment>
+                        );
+                      })
+                    )}
+                  </TableBody>
+
+                </Table>
+              </div>
+              <ScrollBar orientation="horizontal" />
+            </ScrollArea>
+          </div>
+
+          <div className="flex items-center justify-between text-sm text-muted-foreground">
+            <span>Showing {filteredData.length} creatives</span>
+            <div className="flex gap-4">
+              <span className="flex items-center gap-1">
+                <div className="w-2 h-2 rounded-full bg-emerald-500" /> Top Performers: {filteredData.filter(c => c.status === 'top_performer').length}
+              </span>
+              <span className="flex items-center gap-1">
+                <div className="w-2 h-2 rounded-full bg-muted-foreground" /> Average: {filteredData.filter(c => c.status === 'average').length}
+              </span>
+              <span className="flex items-center gap-1">
+                <div className="w-2 h-2 rounded-full bg-destructive" /> Underperformers: {filteredData.filter(c => c.status === 'underperformer').length}
+              </span>
+            </div>
+          </div>
         </CardContent>
       </Card>
 
-      {/* Detail Dialog */}
-      <Dialog open={!!selectedAudience} onOpenChange={() => setSelectedAudience(null)}>
-        <DialogContent className="max-w-2xl">
+      {/* Group Details Dialog */}
+      <GroupDetailsDialog
+        group={viewingGroup}
+        data={filteredData}
+        onClose={() => setViewingGroup(null)}
+        formatCurrency={formatCurrency}
+        formatPercent={formatPercent}
+        formatNumber={formatNumber}
+        getMetrics={(item) => ({
+          spending: item.cpd * item.installs,
+          cpd: item.cpd,
+          roas7: item.roas_7,
+          cv7: item.cv_7,
+        })}
+      />
+
+      {/* Action Dialog */}
+      <Dialog open={actionDialogOpen} onOpenChange={setActionDialogOpen}>
+        <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <UsersIcon className="w-5 h-5" />
-              {selectedAudience?.name}
+              <div className="relative w-5 h-5">
+                {/* outer ring */}
+                <div className="absolute inset-0 rounded-full border border-current" />
+
+                {/* center dot */}
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="w-1.5 h-1.5 rounded-full bg-current" />
+                </div>
+              </div>
+              Adjust Creative
             </DialogTitle>
             <DialogDescription>
-              Detailed performance across campaigns
+              Make immediate adjustments to {selectedForAction?.name}
             </DialogDescription>
           </DialogHeader>
-          {selectedAudience && (
-            <div className="space-y-4">
-              <div className="flex gap-2">
-                {getStatusBadge(selectedAudience.status)}
+          {selectedForAction && (
+            <div className="space-y-4 pt-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="p-3 bg-secondary/30 rounded-lg">
+                  <p className="text-xs text-muted-foreground">Current Status</p>
+                  <p className="text-sm font-medium capitalize">{selectedForAction.status.replace('_', ' ')}</p>
+                </div>
+                <div className="p-3 bg-secondary/30 rounded-lg">
+                  <p className="text-xs text-muted-foreground">Current Spending</p>
+                  <p className="text-sm font-medium">{formatCurrency(selectedForAction.cpd * selectedForAction.installs)}</p>
+                </div>
               </div>
-              <div className="grid grid-cols-4 gap-4">
-                <div className="text-center p-3 border border-border bg-card rounded-lg">
-                  <p className="text-2xl font-bold">{formatCurrency(selectedAudience.spend)}</p>
-                  <p className="text-xs text-muted-foreground">Total Spend</p>
-                </div>
-                <div className="text-center p-3 border border-border bg-card rounded-lg">
-                  <p className="text-2xl font-bold">{formatNumber(selectedAudience.impressions)}</p>
-                  <p className="text-xs text-muted-foreground">Installs</p>
-                </div>
-                <div className="text-center p-3 border border-border bg-card rounded-lg">
-                  <p className="text-2xl font-bold">{formatPercent(selectedAudience.roas_7)}</p>
-                  <p className="text-xs text-muted-foreground">ROAS7</p>
-                </div>
-                <div className="text-center p-3 border border-border bg-card rounded-lg">
-                  <p className="text-2xl font-bold">{formatCurrency(selectedAudience.cpd)}</p>
-                  <p className="text-xs text-muted-foreground">CPD</p>
+              <div className="space-y-2">
+                <p className="text-sm font-medium">Quick Actions</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      toast.success(`Paused ${selectedForAction.name}`);
+                      setActionDialogOpen(false);
+                    }}
+                  >
+                    Pause
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      toast.success(`Increased budget for ${selectedForAction.name} by 20%`);
+                      setActionDialogOpen(false);
+                    }}
+                  >
+                    Increase Budget 20%
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      toast.success(`Decreased budget for ${selectedForAction.name} by 20%`);
+                      setActionDialogOpen(false);
+                    }}
+                  >
+                    Decrease Budget 20%
+                  </Button>
                 </div>
               </div>
             </div>
           )}
         </DialogContent>
       </Dialog>
-    </section>
+
+      {/* Creative Detail Modal */}
+      <Dialog open={!!selectedCreative} onOpenChange={(open) => !open && setSelectedCreative(null)}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          {selectedCreative && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      {selectedCreative.name}
+                      {getStatusBadge(selectedCreative.status)}
+                    </div>
+                    <DialogDescription className="mt-1">
+                      Performance breakdown across campaigns
+                    </DialogDescription>
+                  </div>
+                </DialogTitle>
+              </DialogHeader>
+
+              <div className="space-y-6 mt-4">
+                {/* Creative Preview Frame */}
+                <Card className="border-border/50 bg-muted/20">
+                  <CardContent className="p-6">
+                    <div className="aspect-video bg-gradient-to-br from-muted to-muted/50 rounded-lg flex items-center justify-center relative overflow-hidden">
+                      <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-transparent" />
+                      <div className="text-center z-10">
+                        <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-3">
+                          <div
+                            className="w-0 h-0"
+                            style={{
+                              borderTop: '16px solid transparent',
+                              borderBottom: '16px solid transparent',
+                              borderLeft: '24px solid currentColor',
+                            }}
+                          />
+
+                        </div>
+                        <p className="text-sm text-muted-foreground">Creative Preview</p>
+                        <p className="text-xs text-muted-foreground/70 mt-1">{selectedCreative.name}</p>
+                      </div>
+                      <div className="absolute bottom-4 left-4 right-4 flex justify-between text-xs text-muted-foreground">
+                        <span>Duration: 30s</span>
+                        <span>Format: MP4</span>
+                        <span>Size: 1080x1920</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* AI Summary for this creative */}
+                <Card className="border-primary/30 bg-primary/5">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm flex items-center gap-2">
+                      <div className="relative w-4 h-4 text-primary">
+                        <div className="absolute inset-0 rounded-full bg-current opacity-20" />
+                        <div className="absolute inset-[4px] rounded-full bg-current" />
+                      </div>
+
+                      AI Analysis
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {aiLoading ? (
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <div className="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin" />
+                        <span className="text-sm">Analyzing creative performance...</span>
+                      </div>
+                    ) : (
+                      <div className="text-sm text-muted-foreground whitespace-pre-line">
+                        {aiSummary.split('**').map((part, i) =>
+                          i % 2 === 1 ? <strong key={i} className="text-foreground">{part}</strong> : part
+                        )}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Overall metrics */}
+                <div className="grid grid-cols-5 gap-4">
+                  <div className="text-center p-3 rounded-lg bg-muted/30">
+                    <div className="text-xs text-muted-foreground">Impressions</div>
+                    <div className="text-lg font-semibold">{formatNumber(selectedCreative.impressions)}</div>
+                  </div>
+                  <div className="text-center p-3 rounded-lg bg-muted/30">
+                    <div className="text-xs text-muted-foreground">CTR</div>
+                    <div className="text-lg font-semibold">{selectedCreative.ctr.toFixed(1)}%</div>
+                  </div>
+                  <div className="text-center p-3 rounded-lg bg-muted/30">
+                    <div className="text-xs text-muted-foreground">Installs</div>
+                    <div className="text-lg font-semibold">{formatNumber(selectedCreative.installs)}</div>
+                  </div>
+                  <div className="text-center p-3 rounded-lg bg-muted/30">
+                    <div className="text-xs text-muted-foreground">CPD</div>
+                    <div className="text-lg font-semibold">{formatCurrency(selectedCreative.cpd)}</div>
+                  </div>
+                  <div className="text-center p-3 rounded-lg bg-muted/30">
+                    <div className="text-xs text-muted-foreground">ROAS 7</div>
+                    <div className="text-lg font-semibold">{formatPercent(selectedCreative.roas_7)}</div>
+                  </div>
+                </div>
+
+                {/* Campaign breakdown table */}
+                <div>
+                  <h4 className="text-sm font-medium mb-3 flex items-center gap-2">
+                    <div className="relative w-4 h-4">
+                      <div className="absolute left-0 top-1/2 w-3 h-0.5 -translate-y-1/2 bg-current" />
+                      <div className="absolute right-0 top-1/2 w-2 h-2 -translate-y-1/2 rotate-45 border-t-2 border-r-2 border-current" />
+                    </div>
+
+                    Campaign Performance Breakdown
+                  </h4>
+                  <div className="rounded-md border border-border/50 overflow-hidden">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-muted/30">
+                          <TableHead>Campaign</TableHead>
+                          <TableHead className="text-right">Spend</TableHead>
+                          <TableHead className="text-right">Impressions</TableHead>
+                          <TableHead className="text-right">CTR</TableHead>
+                          <TableHead className="text-right">Installs</TableHead>
+                          <TableHead className="text-right">CPD</TableHead>
+                          <TableHead className="text-right">ROAS 7</TableHead>
+                          <TableHead className="text-center">Trend</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      {/* <TableBody>
+                        {campaignBreakdown.map((row, idx) => (
+                          <TableRow key={idx} className="hover:bg-muted/20">
+                            <TableCell className="font-medium">{row.campaign}</TableCell>
+                            <TableCell className="text-right">${formatNumber(row.spend)}</TableCell>
+                            <TableCell className="text-right">{formatNumber(row.impressions)}</TableCell>
+                            <TableCell className="text-right">{row.ctr.toFixed(1)}%</TableCell>
+                            <TableCell className="text-right">{formatNumber(row.installs)}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(row.cpd)}</TableCell>
+                            <TableCell className="text-right">{formatPercent(row.roas7)}</TableCell>
+                            <TableCell className="text-center">{getTrendIcon(row.trend)}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody> */}
+                    </Table>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 };
 
