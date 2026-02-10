@@ -4,7 +4,6 @@ import {
   getUaOverallApi,
   getUaPerformanceDetailApi,
   getUaPerformanceDailyApi,
-  UaPerformanceDailyRequestDto,
   UaPerformanceRequestDto,
   UaOverallRequestDto,
 } from './api-dashboard'
@@ -22,6 +21,9 @@ import {
   visualizationTypes,
   creativeTableData as fallbackCreativeTableData,
   audienceTableData as fallbackAudienceTableData,
+  timeSeriesBreakdownByGeo,
+  timeSeriesBreakdownByChannel,
+  timeSeriesBreakdownByPlatform,
 } from './mockData'
 
 import {UaDashboardBreakdownAnalysis} from './type-dashboard'
@@ -79,9 +81,9 @@ export async function fetchDefaultBreakdown() {
 
         return {
           name,
-          roas0: latest.roas0 ?? 0,
-          roas7: latest.roas7 ?? 0,
-          roas30: latest.roas30 ?? 0,
+          roas0: latest.roas_0 ?? 0,
+          roas7: latest.roas_7 ?? 0,
+          roas30: latest.roas_30 ?? 0,
           spending: latest.spend ?? 0,
           cpd: latest.cpd ?? 0,
         }
@@ -149,17 +151,6 @@ export async function fetchPerformanceDetail(
   }
 }
 
-export async function fetchPerformanceDaily(
-  request: UaPerformanceDailyRequestDto
-) {
-  try {
-    const resp = await getUaPerformanceDailyApi(request)
-    return resp.items ?? []
-  } catch (error) {
-    console.error('fetchPerformanceDaily error', error)
-    return []
-  }
-}
 
 export function getFallbacks() {
   return {
@@ -176,9 +167,9 @@ export function getFallbacks() {
     adTableData: fallbackAdTableData,
     creativeTableData: fallbackCreativeTableData,
     audienceTableData: fallbackAudienceTableData,
-    timeSeriesBreakdownByGeo: (require('./mockData').timeSeriesBreakdownByGeo),
-    timeSeriesBreakdownByChannel: (require('./mockData').timeSeriesBreakdownByChannel),
-    timeSeriesBreakdownByPlatform: (require('./mockData').timeSeriesBreakdownByPlatform),
+    timeSeriesBreakdownByGeo: (timeSeriesBreakdownByGeo),
+    timeSeriesBreakdownByChannel: (timeSeriesBreakdownByChannel),
+    timeSeriesBreakdownByPlatform: (timeSeriesBreakdownByPlatform),
   }
 }
 
@@ -186,6 +177,5 @@ export default {
   fetchDefaultBreakdown,
   fetchOverall,
   fetchPerformanceDetail,
-  fetchPerformanceDaily,
   getFallbacks,
 }

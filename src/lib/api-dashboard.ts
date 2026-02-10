@@ -33,7 +33,7 @@ export type UaOverallRequestDto = {
 
 export function buildUaDashboardRequest(
   filters: DashboardFilters,
-  dateRange: DateRange | undefined
+  dateRange: DateRange | undefined,
 ): UaOverallRequestDto {
   const from = dateRange?.from ?? new Date();
   const to = dateRange?.to ?? new Date();
@@ -49,46 +49,46 @@ export function buildUaDashboardRequest(
 }
 
 function mapSummaryToKpis(summary: any) {
-  if (!summary) return []
+  if (!summary) return [];
 
   return [
     {
-      label: 'Spend',
+      label: "Spend",
       value: summary.spend?.value ?? 0,
       lastPeriod: summary.spend?.last_period ?? 0,
       changePct: summary.spend?.change_pct ?? 0,
     },
     {
-      label: 'CPD',
+      label: "CPD",
       value: summary.cpd?.value ?? 0,
       lastPeriod: summary.cpd?.last_period ?? 0,
       changePct: summary.cpd?.change_pct ?? 0,
     },
     {
-      label: 'ROAS 0',
-      value: summary.roas0?.value ?? 0,
-      lastPeriod: summary.roas0?.last_period ?? 0,
-      changePct: summary.roas0?.change_pct ?? 0,
+      label: "ROAS 0",
+      value: summary.roas_0?.value ?? 0,
+      lastPeriod: summary.roas_0?.last_period ?? 0,
+      changePct: summary.roas_0?.change_pct ?? 0,
     },
     {
-      label: 'ROAS 1',
-      value: summary.roas1?.value ?? 0,
-      lastPeriod: summary.roas1?.last_period ?? 0,
-      changePct: summary.roas1?.change_pct ?? 0,
+      label: "ROAS 1",
+      value: summary.roas_1?.value ?? 0,
+      lastPeriod: summary.roas_1?.last_period ?? 0,
+      changePct: summary.roas_1?.change_pct ?? 0,
     },
     {
-      label: 'ROAS 3',
-      value: summary.roas3?.value ?? 0,
-      lastPeriod: summary.roas3?.last_period ?? 0,
-      changePct: summary.roas3?.change_pct ?? 0,
+      label: "ROAS 3",
+      value: summary.roas_3?.value ?? 0,
+      lastPeriod: summary.roas_3?.last_period ?? 0,
+      changePct: summary.roas_3?.change_pct ?? 0,
     },
     {
-      label: 'ROAS 7',
-      value: summary.roas7?.value ?? 0,
-      lastPeriod: summary.roas7?.last_period ?? 0,
-      changePct: summary.roas7?.change_pct ?? 0,
+      label: "ROAS 7",
+      value: summary.roas_7?.value ?? 0,
+      lastPeriod: summary.roas_7?.last_period ?? 0,
+      changePct: summary.roas_7?.change_pct ?? 0,
     },
-  ]
+  ];
 }
 
 function mapDailyMetricToChartData(raw: any): UaDashboardChartData {
@@ -97,27 +97,27 @@ function mapDailyMetricToChartData(raw: any): UaDashboardChartData {
     spend: raw.spend ?? 0,
     cpd: raw.cpd ?? 0,
 
-    roas0: raw.roas0 ?? 0,
-    roas1: raw.roas1 ?? 0,
-    roas3: raw.roas3 ?? 0,
-    roas7: raw.roas7 ?? 0,
-    roas15: raw.roas15 ?? 0,
-    roas30: raw.roas30 ?? 0,
+    roas0: raw.roas_0 ?? 0,
+    roas1: raw.roas_1 ?? 0,
+    roas3: raw.roas_3 ?? 0,
+    roas7: raw.roas_7 ?? 0,
+    roas15: raw.roas_15 ?? 0,
+    roas30: raw.roas_30 ?? 0,
 
-    cv0: raw.cv0 ?? 0,
-    cv1: raw.cv1 ?? 0,
-    cv3: raw.cv3 ?? 0,
-    cv7: raw.cv7 ?? 0,
+    cv0: raw.cv_0 ?? 0,
+    cv1: raw.cv_1 ?? 0,
+    cv3: raw.cv_3 ?? 0,
+    cv7: raw.cv_7 ?? 0,
 
-    arpd0: raw.arpd0 ?? 0,
-    arpd1: raw.arpd1 ?? 0,
-    arpd3: raw.arpd3 ?? 0,
-    arpd7: raw.arpd7 ?? 0,
+    arpd0: raw.arpd_0 ?? 0,
+    arpd1: raw.arpd_1 ?? 0,
+    arpd3: raw.arpd_3 ?? 0,
+    arpd7: raw.arpd_7 ?? 0,
 
-    arppd0: raw.arppd0 ?? 0,
-    arppd1: raw.arppd1 ?? 0,
-    arppd3: raw.arppd3 ?? 0,
-    arppd7: raw.arppd7 ?? 0,
+    arppd0: raw.arppd_0 ?? 0,
+    arppd1: raw.arppd_1 ?? 0,
+    arppd3: raw.arppd_3 ?? 0,
+    arppd7: raw.arppd_7 ?? 0,
   };
 }
 

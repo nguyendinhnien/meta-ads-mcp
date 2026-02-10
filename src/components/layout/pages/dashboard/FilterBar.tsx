@@ -124,10 +124,10 @@ const FilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateRangeC
     }
 
     const filtered = games
-      .filter((game: any) => manageGames.includes(game.id))
+      .filter((game: any) => manageGames.includes(game.appNameID))
       .map((game: any) => ({
-        value: game.id,
-        label: game.name
+        value: game.appName,
+        label: `${game.appNameID} - ${game.appName}`
       }));
 
     return [{ value: 'All', label: 'All' }, ...filtered];
@@ -166,7 +166,7 @@ const FilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateRangeC
             onChange={(v) => onFilterChange('game', v)}
           />
           <FilterSelect
-            label="Country"
+            label="Geo"
             value={filters.geo}
             options={geoOptions}
             onChange={(v) => onFilterChange('geo', v)}
@@ -330,8 +330,10 @@ const FilterSelect = ({ label, value, options, onChange }: FilterSelectProps) =>
           onChange(v === 'All' ? '' : v);
         }}
       >
-        <SelectTrigger className="w-[160px] h-8 text-sm">
-          <SelectValue>{selectedLabel}</SelectValue>
+        <SelectTrigger className="w-40 h-8 text-sm ">
+          <span className="truncate flex-1 text-left">
+            <SelectValue>{selectedLabel}</SelectValue>
+          </span>
         </SelectTrigger>
 
         <SelectContent>
