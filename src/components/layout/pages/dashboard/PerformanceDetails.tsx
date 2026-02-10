@@ -18,29 +18,6 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 type ViewType = 'campaign' | 'adset' | 'ad';
 type MetricPreset = 'cpi' | 'roas';
 
-interface DayByDayData {
-  date: string;
-  spending: number;
-  cpi?: number;
-  cpm?: number;
-  ctr?: number;
-  cti?: number;
-  cpd?: number;
-  roas0?: number;
-  roas1?: number;
-  roas3?: number;
-  roas7?: number;
-  cpp0?: number;
-  cpp7?: number;
-  cppu0?: number;
-  cppu7?: number;
-  cv0?: number;
-  cv1?: number;
-  cv3?: number;
-  cv7?: number;
-}
-
-
 const DateCellWithAction = ({ date }: { date: string }) => {
   const hasActions = hasActionsForDate(date);
   const actions = getActionsForDate(date);
@@ -88,6 +65,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
   const [errorDaily, setErrorDaily] = useState<string | null>(null);
   const [dataDaily, setDataDaily] = useState<UaDashboardPerformanceDailyResponseDto | null>(null);
 
+  const [searchName, setSearchName] = useState('');
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -131,6 +109,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
       cancelled = true;
     };
   }, [request]);
+
   useEffect(() => {
     let cancelled = false;
     setLoadingDaily(true);
@@ -161,7 +140,10 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
   };
 
   const getStatusBadge = (status: string) => {
-    switch (status) {
+    if (!status || status == null || status == undefined) {
+      return <Badge variant="outline">{status}</Badge>;
+    }
+    switch (status.toLowerCase()) {
       case 'active':
         return <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30">Active</Badge>;
       case 'paused':
@@ -186,10 +168,21 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
     return num.toLocaleString();
   };
 
-  const getDataItems = () => {
-    if (!data) return [];
-    return data.items ?? [];
-  }
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchName, viewType]);
+
+  const filteredItems = useMemo(() => {
+    if (!data?.items) return [];
+
+    if (!searchName.trim()) return data.items;
+
+    const keyword = searchName.toLowerCase();
+
+    return data.items.filter(item =>
+      item.name?.toLowerCase().includes(keyword)
+    );
+  }, [data, searchName]);
 
   const renderDayByDayTable = (targetId: string) => {
     if (loadingDaily || !dataDaily)
@@ -332,7 +325,19 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
               <CardTitle className="text-lg">Performance Details</CardTitle>
               <CardDescription>Detailed analytics with expandable day-by-day breakdown</CardDescription>
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-2 flex-wrap">
+              <input
+                type="text"
+                placeholder={`Search ${viewType} name...`}
+                value={searchName}
+                onChange={(e) => setSearchName(e.target.value)}
+                className="
+                  h-9 w-[220px] rounded-md border border-border bg-background
+                  px-3 text-sm placeholder:text-muted-foreground
+                  focus:outline-none focus:ring-2 focus:ring-primary/40
+                "
+              />
+
               <Select value={viewType} onValueChange={(v: ViewType) => setViewType(v)}>
                 <SelectTrigger className="w-[130px]">
                   <SelectValue />
@@ -343,6 +348,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                   <SelectItem value="ad">Ad</SelectItem>
                 </SelectContent>
               </Select>
+
               <Select value={metricPreset} onValueChange={(v: MetricPreset) => setMetricPreset(v)}>
                 <SelectTrigger className="w-[160px]">
                   <SelectValue />
@@ -396,7 +402,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {getDataItems().map((item: UaPerformanceEntityDto) => {
+                {filteredItems.map((item: UaPerformanceEntityDto) => {
                   const isRowExpanded = expandedRows.has(item.id);
 
                   return (
