@@ -347,6 +347,7 @@ export interface UaPerformanceGroupResult {
   group_id: string;
   group_name: string;
   group_type: string;
+  status: string;
   target_ids: string[];
   group_metrics: UaPerformanceEntityDto;
   daily_metrics: (UaPerformanceEntityDto & { date: string })[];
