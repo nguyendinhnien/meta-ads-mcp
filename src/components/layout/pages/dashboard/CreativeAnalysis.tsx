@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { getFallbacks, fetchPerformanceDetail, fetchPerformanceDaily } from '@/lib/dashboard-adapter';
+import { getFallbacks, fetchPerformanceDetail } from '@/lib/dashboard-adapter';
 import { buildUaDashboardRequest, buildUaPerformanceRequest, DashboardFilters } from '@/lib/api-dashboard';
 import { useKeys } from '@/providers/keys-provider';
 import type { DateRange } from 'react-day-picker';
