@@ -127,6 +127,7 @@ export interface UaPerformanceEntityDto extends UaPerformanceMetricDto {
   id: string;
   name: string;
   status: string;
+  campaign_id?: string;
 }
 
 export interface UaPerformanceDailyMetricDto extends UaPerformanceMetricDto {
