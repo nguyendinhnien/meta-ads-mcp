@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef, Fragment } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import PaginationComponent from '@/components/custom/campaign-rules/PaginationComponent';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
@@ -152,6 +153,10 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: PerformanceDetailsProps)
     setIsRestored(true);
   }, []);
 
+  useEffect(() => {
+    setSelectedRows(new Set())
+  }, [viewType]);
+
   const baseRequest = useMemo(
     () => buildUaDashboardRequest(filters, dateRange),
     [filters, dateRange]
@@ -175,6 +180,10 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: PerformanceDetailsProps)
   useEffect(() => {
     if (data && !originalDataRef.current) originalDataRef.current = data;
   }, [data]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchName, viewType]);
 
   useEffect(() => {
     if (dataDaily && !originalDailyRef.current) originalDailyRef.current = dataDaily;
@@ -1145,26 +1154,35 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: PerformanceDetailsProps)
           </div>
 
           <div className="flex items-center justify-between text-sm text-muted-foreground">
-            <span>Showing {filteredData.length} creatives</span>
+            <span>Showing {searchFilteredData.length} {viewType}</span>
             <div className="flex gap-4">
               <span className="flex items-center gap-1">
-                <div className="w-2 h-2 rounded-full bg-emerald-500" /> Top Performers: {filteredData.filter(c => c.status === 'top_performer').length}
+                <div className="w-2 h-2 rounded-full bg-emerald-500" /> Active: {searchFilteredData.filter(c => c.status?.toLowerCase() === 'active').length}
               </span>
               <span className="flex items-center gap-1">
-                <div className="w-2 h-2 rounded-full bg-muted-foreground" /> Average: {filteredData.filter(c => c.status === 'average').length}
+                <div className="w-2 h-2 rounded-full bg-muted-foreground" /> Paused: {searchFilteredData.filter(c => c.status?.toLowerCase() === 'paused').length}
               </span>
               <span className="flex items-center gap-1">
-                <div className="w-2 h-2 rounded-full bg-destructive" /> Underperformers: {filteredData.filter(c => c.status === 'underperformer').length}
+                <div className="w-2 h-2 rounded-full bg-destructive" /> Others: {searchFilteredData.filter(c => c.status?.toLowerCase() !== 'active' && c.status?.toLowerCase() !== 'paused').length}
               </span>
             </div>
           </div>
         </CardContent>
+
+        <CardFooter className="flex flex-col items-center w-fit mx-auto">
+          <PaginationComponent
+            currentPage={currentPage}
+            totalPages={data?.metadata?.total_pages || 1}
+            totalItems={data?.metadata?.total || 0}
+            onPageChange={setCurrentPage}
+          />
+        </CardFooter>
       </Card>
 
       {/* Group Details Dialog */}
       <GroupDetailsDialog
         group={viewingGroup}
-        data={filteredData}
+        data={searchFilteredData}
         onClose={() => setViewingGroup(null)}
         formatCurrency={formatCurrency}
         formatPercent={formatPercent}
@@ -1271,7 +1289,7 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: PerformanceDetailsProps)
               <div className="space-y-6 mt-4">
                 {/* Creative Preview Frame */}
                 <Card className="border-border/50 bg-muted/20">
-                  <CardContent className="p-6">
+                  <CardContent className="p-2">
                     <div className="aspect-video bg-gradient-to-br from-muted to-muted/50 rounded-lg flex items-center justify-center relative overflow-hidden">
                       <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-transparent" />
                       <div className="text-center z-10">

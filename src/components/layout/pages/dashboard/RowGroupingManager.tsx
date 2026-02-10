@@ -47,7 +47,7 @@ export function RowGroupingManager<T extends { id: string; name: string }>({
     }, [selectedRows, onSelectionChange]);
 
     const handleCreateGroup = () => {
-        if (selectedRows.size >= 2) {
+        if (selectedRows.size >= 2 && groupName.length > 0) {
             const selectedNames = data
                 .filter(d => selectedRows.has(d.id))
                 .map(d => d.name);
@@ -133,7 +133,7 @@ export function RowGroupingManager<T extends { id: string; name: string }>({
                     </DialogHeader>
                     <div className="space-y-4 py-4">
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Group Name (optional)</label>
+                            <label className="text-sm font-medium">Group Name (required)</label>
                             <input
                                 type="text"
                                 value={groupName}

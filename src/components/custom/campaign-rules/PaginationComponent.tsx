@@ -29,8 +29,8 @@ function PaginationComponent({
 
     return (
         <>
-            {totalPages > 1 && (
-                <div className="mt-4 flex justify-center">
+            {totalPages >= 1 && (
+                <div className="mb-1 flex justify-center">
                     <Pagination>
                         <PaginationContent>
                             {currentPage > 1 && (
@@ -67,7 +67,7 @@ function PaginationComponent({
                     </Pagination>
                 </div>
             )}
-            {totalItems > 1 && (
+            {totalItems >= 1 && (
                 <div className="mt-1 text-center text-xs text-muted-foreground">
                     Page {currentPage} of {totalPages} ({totalItems} items)
                 </div>
