@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, Fragment } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef, Fragment } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -19,9 +19,23 @@ import { buildUaDashboardRequest, buildUaPerformanceRequest, getUaPerformanceDai
 import type { UaDashboardPerformanceDailyResponseDto, UaDashboardPerformanceDetailResponseDto, UaPerformanceEntityDto, UaPerformanceDailyEntityDto, UaPerformanceDailyMetricDto } from '@/lib/type-dashboard';
 import type { DashboardFilters } from '@/lib/api-dashboard';
 import type { DateRange } from 'react-day-picker';
+import { saveLS, loadLS } from './local-storage';
 
 type MetricPreset = 'cpi' | 'roas';
 type ViewType = 'ad' | 'adset' | 'campaign';
+
+// Helper: Generate a storage key based on filters + viewType
+function generateGroupStorageKey(filters: DashboardFilters, viewType: ViewType): string {
+  const filterStr = JSON.stringify({
+    game: filters.game,
+    geo: filters.geo,
+    platform: filters.platform,
+    channel: filters.channel,
+    viewType,
+  });
+  // Simple hash to make key shorter
+  return `creative_groups_${Buffer.from(filterStr).toString('base64').substring(0, 20)}`;
+}
 
 const DateCellWithAction = ({ date }: { date: string }) => {
   const hasActions = hasActionsForDate(date);
@@ -57,6 +71,8 @@ interface PerformanceDetailsProps {
   dateRange: DateRange | undefined;
 }
 
+const CREATIVE_VIEW_LS_KEY = 'creative_analysis_view_v1';
+
 const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
   const [channelFilter, setChannelFilter] = useState('All');
   const [metricPreset, setMetricPreset] = useState<MetricPreset>('roas');
@@ -83,11 +99,52 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
   const [errorDaily, setErrorDaily] = useState<string | null>(null);
   const [dataDaily, setDataDaily] = useState<UaDashboardPerformanceDailyResponseDto | null>(null);
 
+  const originalDataRef = useRef<UaDashboardPerformanceDetailResponseDto | null>(null);
+  const originalDailyRef = useRef<UaDashboardPerformanceDailyResponseDto | null>(null);
+
+  // Prevent duplicate group rebuild calls (incl. dev StrictMode double-invoke)
+  const lastGroupRebuildKeyRef = useRef<string | null>(null);
+
   const [searchName, setSearchName] = useState('');
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
 
+  useEffect(() => {
+    saveLS(CREATIVE_VIEW_LS_KEY, {
+      viewType,
+      metricPreset,
+    });
+  }, [viewType, metricPreset]);
+
+  // Save customGroups per filter+viewType combination
+  useEffect(() => {
+    if (customGroups.length > 0) {
+      const groupKey = generateGroupStorageKey(filters, viewType);
+      // Include viewType in saved groups so we can filter on load
+      const groupsToSave = customGroups.map(g => ({
+        ...g,
+        viewType,
+      }));
+      saveLS(groupKey, groupsToSave);
+    }
+  }, [customGroups, filters, viewType]);
+
+  const [isRestored, setIsRestored] = useState(false);
+
+  useEffect(() => {
+    const saved = loadLS<{
+      viewType: ViewType;
+      metricPreset: MetricPreset;
+    }>(CREATIVE_VIEW_LS_KEY);
+
+    if (saved) {
+      setViewType(saved.viewType);
+      setMetricPreset(saved.metricPreset);
+    }
+
+    setIsRestored(true);
+  }, []);
 
   const baseRequest = useMemo(
     () => buildUaDashboardRequest(filters, dateRange),
@@ -107,6 +164,138 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
       ),
     [baseRequest, currentPage, viewType]
   )
+
+  // Capture original snapshots (used for remove/restore)
+  useEffect(() => {
+    if (data && !originalDataRef.current) originalDataRef.current = data;
+  }, [data]);
+
+  useEffect(() => {
+    if (dataDaily && !originalDailyRef.current) originalDailyRef.current = dataDaily;
+  }, [dataDaily]);
+
+  // Load customGroups and rebuild metrics ONCE per (filters + viewType)
+  useEffect(() => {
+    if (!isRestored) return;
+    if (!request) return;
+    if (!data || !dataDaily) return;
+    if (loading || loadingDaily) return;
+
+    const groupKey = generateGroupStorageKey(filters, viewType);
+    const rebuildKey = `${groupKey}|${viewType}`;
+
+    if (lastGroupRebuildKeyRef.current === rebuildKey) return;
+    lastGroupRebuildKeyRef.current = rebuildKey;
+
+    const loadGroupsAndRebuild = async () => {
+      const savedGroups = loadLS<(GroupedRow & { viewType?: ViewType })[]>(groupKey);
+
+      if (!savedGroups || savedGroups.length === 0) {
+        setCustomGroups([]);
+        return;
+      }
+
+      // Filter groups for current viewType only (support older entries without viewType)
+      const groupsForViewType = savedGroups.filter(g => (g.viewType ?? viewType) === viewType);
+
+      if (groupsForViewType.length === 0) {
+        setCustomGroups([]);
+        return;
+      }
+
+      try {
+        const groupParams = groupsForViewType.map(g => ({
+          group_name: g.name,
+          viewType: viewType,
+          target_ids: g.memberIds,
+        }));
+
+        const res = await getUaPerformanceGroupApi(request, {
+          group_params: groupParams,
+        });
+
+        if (!res?.results?.length) {
+          setCustomGroups([]);
+          return;
+        }
+
+        const allMemberIds = new Set<string>();
+        groupsForViewType.forEach(g => {
+          g.memberIds.forEach(id => allMemberIds.add(id));
+        });
+
+        setData(prev => {
+          if (!prev) return prev;
+
+          const nonGroupItems = prev.items.filter(
+            item =>
+              !groupsForViewType.some(g => g.id === item.id) &&
+              !allMemberIds.has(item.id)
+          );
+
+          const rebuiltGroups = res.results.map(r => ({
+            ...r.group_metrics,
+            id: r.group_id,
+            name: r.group_name,
+            status: r.status,
+          }));
+
+          return {
+            ...prev,
+            items: [...rebuiltGroups, ...nonGroupItems],
+            metadata: {
+              ...prev.metadata,
+              total: nonGroupItems.length + rebuiltGroups.length,
+            },
+          };
+        });
+
+        setDataDaily(prev => {
+          if (!prev) return prev;
+
+          const nonGroupDailyItems = prev.items.filter(
+            item =>
+              !groupsForViewType.some(g => g.id === item.id) &&
+              !allMemberIds.has(item.id)
+          );
+
+          const rebuiltDailyGroups = res.results.map(r => ({
+            id: r.group_id,
+            name: r.group_name,
+            daily_metrics: r.daily_metrics,
+          }));
+
+          return {
+            ...prev,
+            items: [...rebuiltDailyGroups, ...nonGroupDailyItems],
+            metadata: {
+              ...prev.metadata,
+              total: nonGroupDailyItems.length + rebuiltDailyGroups.length,
+            },
+          };
+        });
+
+        setCustomGroups(groupsForViewType);
+      } catch (e) {
+        console.error('Failed to rebuild groups:', e);
+        setCustomGroups([]);
+      }
+    };
+
+    loadGroupsAndRebuild();
+  }, [
+    filters.game,
+    filters.geo,
+    filters.platform,
+    filters.channel,
+    viewType,
+    isRestored,
+    request,
+    data,
+    dataDaily,
+    loading,
+    loadingDaily,
+  ]);
 
   useEffect(() => {
     let cancelled = false;
@@ -329,7 +518,7 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
         group_params: [
           {
             group_name: groupName,
-            group_type: 'campaign',
+            viewType: viewType,
             target_ids: memberIds,
           },
         ],
@@ -363,6 +552,14 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
       // daily metrics handled below 👇
       mergeDailyGroupMetrics(groupResult.group_id, groupResult.group_name, groupResult.daily_metrics);
 
+      const newGroup: GroupedRow = {
+        id: groupResult.group_id,
+        name: groupResult.group_name,
+        memberIds,
+        memberNames: filteredData.filter(d => memberIds.includes(d.id)).map(d => d.name),
+      };
+      setCustomGroups(prev => [...prev, newGroup]);
+
       generateOverallAiSummary();
     } catch (e) {
       toast.error('Create group failed');
@@ -370,9 +567,87 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
   };
 
   const handleRemoveGroup = (groupId: string) => {
-    setCustomGroups(prev => prev.filter(g => g.id !== groupId));
+    const group = customGroups.find(g => g.id === groupId);
+    if (!group) return;
+
+    setData(prev => {
+      if (!prev || !originalDataRef.current) return prev;
+
+      // remove group row
+      const withoutGroup = prev.items.filter(
+        item => item.id !== groupId
+      );
+
+      // restore originals from cache
+      const restored = originalDataRef.current.items.filter(
+        item => group.memberIds.includes(item.id)
+      );
+
+      return {
+        metadata: {
+          ...prev.metadata,
+          total: withoutGroup.length + restored.length,
+        },
+        items: [...restored, ...withoutGroup], // restore on top or adjust order
+      };
+    });
+
+    handleRemoveDailyGroup(groupId, group.memberIds);
+
+    // Remove from customGroups and update localStorage
+    setCustomGroups(prev => {
+      const updated = prev.filter(g => g.id !== groupId);
+
+      // Delete from localStorage
+      if (updated.length > 0) {
+        const groupKey = generateGroupStorageKey(filters, viewType);
+        const groupsToSave = updated.map(g => ({
+          ...g,
+          viewType,
+        }));
+        saveLS(groupKey, groupsToSave);
+      } else {
+        // If no groups left, clear localStorage for this filter+viewType combo
+        const groupKey = generateGroupStorageKey(filters, viewType);
+        try {
+          localStorage.removeItem(groupKey);
+        } catch (e) {
+          console.error('Failed to clear localStorage:', e);
+        }
+      }
+
+      return updated;
+    });
+
     toast.info('Group removed');
     generateOverallAiSummary();
+  };
+
+  const handleRemoveDailyGroup = (
+    groupKey: string,
+    memberIds: string[]
+  ) => {
+    setDataDaily(prev => {
+      if (!prev || !originalDailyRef.current) return prev;
+
+      // remove group daily entity
+      const withoutGroup = prev.items.filter(
+        item => item.id !== groupKey
+      );
+
+      // restore original daily entities
+      const restored = originalDailyRef.current.items.filter(
+        item => memberIds.includes(item.id)
+      );
+
+      return {
+        metadata: {
+          ...prev.metadata,
+          total: withoutGroup.length + restored.length,
+        },
+        items: [...restored, ...withoutGroup],
+      };
+    });
   };
 
   const handleViewCreative = async (creative: UaPerformanceEntityDto) => {
@@ -862,7 +1137,7 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
                       searchFilteredData.map((item) => {
                         const isRowExpanded = expandedRows.has(item.id);
                         const isSelected = selectedRows.has(item.id);
-                        const isCustomGroup = item.id.startsWith('custom_group_');
+                        const isCustomGroup = customGroups.some(group => group.id === item.id);
 
                         return (
                           <Fragment key={item.id}>

@@ -363,7 +363,7 @@ export async function getUaPerformanceGroupApi(
   body: {
     group_params: {
       group_name: string;
-      group_type: 'campaign' | 'adset' | 'ad';
+      viewType: 'campaign' | 'adset' | 'ad';
       target_ids: string[];
     }[];
   }

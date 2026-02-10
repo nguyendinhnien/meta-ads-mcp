@@ -1,5 +1,6 @@
 "use client";
-import { useState } from 'react';
+
+import { useState, useEffect, useCallback } from 'react';
 import { DateRange } from 'react-day-picker';
 import { addDays } from 'date-fns';
 import Header from '@/components/layout/pages/dashboard/Header';
@@ -15,19 +16,85 @@ import CustomDashboard from '@/components/layout/pages/dashboard/CustomDashboard
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { LayoutDashboardIcon, WrenchIcon } from 'lucide-react';
 import { toast } from 'sonner';
+import { loadLS, saveLS } from './local-storage';
 
-const DashboardSection = () => {
-  const [filters, setFilters] = useState({
+const DASHBOARD_STATE_KEY = 'dashboard_state_v1';
+
+type Filters = {
+  game: string;
+  geo: string;
+  platform: string;
+  channel: string;
+};
+
+type StoredDashboardState = {
+  filters: Filters;
+  dateRange?: {
+    from?: string;
+    to?: string;
+  };
+};
+
+// Helper: Load initial state from localStorage
+function loadInitialState() {
+  try {
+    if (typeof window === 'undefined') return null;
+    const saved = loadLS<StoredDashboardState>(DASHBOARD_STATE_KEY);
+    return saved;
+  } catch {
+    return null;
+  }
+}
+
+// Helper: Get default filters
+function getDefaultFilters(): Filters {
+  return {
     game: '',
     geo: '',
     platform: '',
     channel: '',
-  });
+  };
+}
 
-  const [dateRange, setDateRange] = useState<DateRange | undefined>({
+// Helper: Get default date range
+function getDefaultDateRange(): DateRange {
+  return {
     from: addDays(new Date(), -14),
     to: new Date(),
+  };
+}
+
+const DashboardSection = () => {
+  // Initialize state from localStorage or defaults
+  const [filters, setFilters] = useState<Filters>(() => {
+    const saved = loadInitialState();
+    return saved?.filters || getDefaultFilters();
   });
+
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(() => {
+    const saved = loadInitialState();
+    if (saved?.dateRange?.from && saved?.dateRange?.to) {
+      const from = new Date(saved.dateRange.from);
+      const to = new Date(saved.dateRange.to);
+      if (!isNaN(from.getTime()) && !isNaN(to.getTime())) {
+        return { from, to };
+      }
+    }
+    return getDefaultDateRange();
+  });
+
+  // 🔹 Persist on change
+  useEffect(() => {
+    saveLS(DASHBOARD_STATE_KEY, {
+      filters,
+      dateRange: dateRange
+        ? {
+          from: dateRange.from?.toISOString(),
+          to: dateRange.to?.toISOString(),
+        }
+        : undefined,
+    });
+  }, [filters, dateRange]);
 
   const handleFilterChange = (key: string, value: string) => {
     setFilters(prev => ({ ...prev, [key]: value }));
@@ -36,7 +103,7 @@ const DashboardSection = () => {
 
   const handleDateRangeChange = (range: DateRange | undefined) => {
     setDateRange(range);
-    toast.success(`Date range updated`);
+    toast.success('Date range updated');
   };
 
   const handleRefresh = () => {
@@ -70,26 +137,11 @@ const DashboardSection = () => {
           </TabsList>
 
           <TabsContent value="default" className="space-y-6">
-            {/* Section 1: UA Overall */}
             <UAOverallSection filters={filters} dateRange={dateRange} />
-
-            {/* Section 2: AI Analysis */}
-            <div id="ai-analysis" className="scroll-mt-20">
-              <AIAnalysisSection filters={filters} dateRange={dateRange} />
-            </div>
-
-            {/* Section 3: Breakdown Analysis */}
+            <AIAnalysisSection filters={filters} dateRange={dateRange} />
             <BreakdownAnalysis filters={filters} dateRange={dateRange} />
-
-            {/* Section 4: Performance Details */}
             <PerformanceDetails filters={filters} dateRange={dateRange} />
-
-            {/* Section 5: Creative Analysis */}
-            <div id="creative-analysis" className="scroll-mt-20">
-              <CreativeAnalysis filters={filters} dateRange={dateRange} />
-            </div>
-
-            {/* Section 6: Target Audience Analysis */}
+            <CreativeAnalysis filters={filters} dateRange={dateRange} />
             <TargetAudienceAnalysis filters={filters} dateRange={dateRange} />
           </TabsContent>
 
