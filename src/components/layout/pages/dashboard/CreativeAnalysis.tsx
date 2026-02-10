@@ -15,6 +15,9 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { toast } from 'sonner';
 import { RowGroupingManager, GroupedRow, aggregateGroupMetrics, GroupDetailsDialog } from './RowGroupingManager';
 import { TrendingUpIcon, TrendingDownIcon, ArrowRightIcon } from 'lucide-react';
+import { buildUaDashboardRequest, buildUaPerformanceRequest, getUaPerformanceDailyApi, getUaPerformanceDetailApi } from '@/lib/api-dashboard';
+import type { DashboardFilters } from '@/lib/api-dashboard';
+import type { DateRange } from 'react-day-picker';
 
 interface CampaignBreakdown {
   campaign: string;
@@ -28,7 +31,7 @@ interface CampaignBreakdown {
 }
 
 type MetricPreset = 'cpi' | 'roas';
-type GroupBy = 'ad' | 'adset' | 'campaign';
+type ViewType = 'ad' | 'adset' | 'campaign';
 
 interface DayByDayData {
   date: string;
@@ -97,14 +100,14 @@ const DateCellWithAction = ({ date }: { date: string }) => {
 };
 
 // Group creatives by similar name pattern
-const groupCreatives = (data: CreativeData[], groupBy: GroupBy): CreativeData[] => {
+const groupCreatives = (data: CreativeData[], viewType: ViewType): CreativeData[] => {
   const grouped = new Map<string, CreativeData[]>();
 
   data.forEach(creative => {
     let baseName = creative.name;
-    if (groupBy === 'campaign') {
+    if (viewType === 'campaign') {
       baseName = creative.campaign;
-    } else if (groupBy === 'adset') {
+    } else if (viewType === 'adset') {
       baseName = creative.name.split(' ').slice(0, 2).join(' ');
     }
 
@@ -142,10 +145,15 @@ const groupCreatives = (data: CreativeData[], groupBy: GroupBy): CreativeData[] 
   });
 };
 
-const CreativeAnalysis = ({ filters, dateRange }) => {
+interface PerformanceDetailsProps {
+  filters: DashboardFilters;
+  dateRange: DateRange | undefined;
+}
+
+const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
   const [channelFilter, setChannelFilter] = useState('All');
   const [metricPreset, setMetricPreset] = useState<MetricPreset>('roas');
-  const [groupBy, setGroupBy] = useState<GroupBy>('campaign');
+  const [viewType, setViewType] = useState<ViewType>('campaign');
   const [selectedCreative, setSelectedCreative] = useState<CreativeData | null>(null);
   const [campaignBreakdown, setCampaignBreakdown] = useState<CampaignBreakdown[]>([]);
   const [aiSummary, setAiSummary] = useState<string>('');
@@ -166,14 +174,34 @@ const CreativeAnalysis = ({ filters, dateRange }) => {
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
 
+
+  const baseRequest = useMemo(
+    () => buildUaDashboardRequest(filters, dateRange),
+    [filters, dateRange]
+  )
+
+  const request = useMemo(
+    () =>
+      buildUaPerformanceRequest(
+        baseRequest,
+        viewType,
+        {
+          page: currentPage,
+          page_size: 10,
+          search_name: undefined,
+        }
+      ),
+    [baseRequest, currentPage, viewType]
+  )
+
   const filteredData = useMemo(() => {
     let data = creativeTableData.filter(creative => {
       if (channelFilter !== 'All' && creative.channel !== channelFilter) return false;
       return true;
     });
 
-    return groupCreatives(data, groupBy);
-  }, [channelFilter, groupBy]);
+    return groupCreatives(data, viewType);
+  }, [channelFilter, viewType]);
 
 
   // Apply custom groups to the data
@@ -386,7 +414,7 @@ const CreativeAnalysis = ({ filters, dateRange }) => {
             <div className="flex flex-wrap gap-2">
               <input
                 type="text"
-                placeholder={`Search ${groupBy} name...`}
+                placeholder={`Search ${viewType} name...`}
                 value={searchName}
                 onChange={(e) => setSearchName(e.target.value)}
                 className="
@@ -395,7 +423,7 @@ const CreativeAnalysis = ({ filters, dateRange }) => {
                   focus:outline-none focus:ring-2 focus:ring-primary/40
                 "
               />
-              <Select value={groupBy} onValueChange={(v: GroupBy) => setGroupBy(v)}>
+              <Select value={viewType} onValueChange={(v: ViewType) => setViewType(v)}>
                 <SelectTrigger className="w-[140px]">
                   <SelectValue />
                 </SelectTrigger>
