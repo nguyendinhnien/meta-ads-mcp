@@ -409,7 +409,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
 
                                     {
                                       adset?.ads && adset.ads.length > 0 && adset.ads.filter((ad: any) => ad?.zps_action != 'no_change').map((ad: any, adIndex: number) => (
-                                        <div key={`${indx}-${adsetIndex}-${adIndex}`} className="flex items-center flex-nowrap text-xs text-gray-500">
+                                        <div key={`${indx}-${adsetIndex}-${adIndex}`} className="flex items-center flex-nowrap text-xs text-gray-500 gap-2">
 
                                           {
                                             (ad?.current_name && ad?.name && ad?.name != ad?.current_name) ? <div className="flex flex-col items-start justify-start">
