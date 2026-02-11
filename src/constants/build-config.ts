@@ -16,6 +16,7 @@ type FeatureFlags = {
   adminExport: boolean;
   campaignAEO: boolean;
   budgetManage: boolean;
+  agent: boolean;
 };
 
 type BuildVersion = string;
@@ -36,6 +37,7 @@ const defaultFeatures: FeatureFlags = {
   adminExport: false,
   campaignAEO: false,
   budgetManage: false,
+  agent: false,
 };
 
 export const FeaturesBuildConst: Record<BuildVersion, FeatureFlags> = {
@@ -73,6 +75,10 @@ export const FeaturesBuildConst: Record<BuildVersion, FeatureFlags> = {
     ...defaultFeatures,
     creatorMachine: true,
     adminExport: true,
+  },
+  "1.8": {
+    ...defaultFeatures,
+    agent: true,
   },
   "2.2": {
     ...defaultFeatures,

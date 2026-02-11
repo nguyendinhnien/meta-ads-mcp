@@ -21,7 +21,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <div className={cn(activeThemeValue ? `theme-${activeThemeValue}` : "")}>
       <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-        <ActiveThemeProvider initialTheme={activeThemeValue}>{children}</ActiveThemeProvider>
+        <ActiveThemeProvider initialTheme={activeThemeValue}>
+          {children}
+        </ActiveThemeProvider>
       </ThemeProvider>
     </div>
   );
