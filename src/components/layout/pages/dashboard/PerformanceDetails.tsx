@@ -476,7 +476,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
           </div>
 
           <div className="flex items-center justify-between text-sm text-muted-foreground">
-            <span>Showing {filteredItems.length} {viewType}</span>
+            <span>Showing {filteredItems.length} {viewType}{filteredItems.length > 1 ? 's' : ''}</span>
             <div className="flex gap-4">
               <span className="flex items-center gap-1">
                 <div className="w-2 h-2 rounded-full bg-emerald-500" /> Active: {filteredItems.filter(c => c.status?.toLowerCase() === 'active').length}

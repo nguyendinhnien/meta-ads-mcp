@@ -47,11 +47,13 @@ function normalizeFilterValue(
 function generateGroupStorageKey(
   filters: DashboardFilters,
   viewType: ViewType,
+  page: Number,
   metricPreset: MetricPreset
 ) {
   return [
     'creative_groups',
     filters.game ?? 'all',
+    page.toString(),
     normalizeFilterValue(filters.geo),
     normalizeFilterValue(filters.platform),
     normalizeFilterValue(filters.channel),
@@ -207,7 +209,7 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
     if (!data || !dataDaily) return;
     if (loading || loadingDaily) return;
 
-    const groupKey = generateGroupStorageKey(filters, viewType, metricPreset);
+    const groupKey = generateGroupStorageKey(filters, viewType, currentPage, metricPreset);
     const rebuildKey = `${groupKey}|${viewType}`;
 
     if (lastGroupRebuildKeyRef.current === rebuildKey) return;
@@ -526,7 +528,7 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
       };
 
       // Save customGroups per filter+viewType combination
-      const groupKey = generateGroupStorageKey(filters, viewType, metricPreset);
+      const groupKey = generateGroupStorageKey(filters, viewType, currentPage, metricPreset);
       // Include viewType in saved groups so we can filter on load
       const groupsToSave = [...customGroups, newGroup].map(g => ({
         ...g,
@@ -545,7 +547,7 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
     const group = customGroups.find(g => g.id === groupId);
     if (!group) return;
 
-    const groupKey = generateGroupStorageKey(filters, viewType, metricPreset);
+    const groupKey = generateGroupStorageKey(filters, viewType, currentPage, metricPreset);
 
     // 🔹 DETAIL DATA
     setData(prev => {
@@ -1154,7 +1156,7 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
           </div>
 
           <div className="flex items-center justify-between text-sm text-muted-foreground">
-            <span>Showing {searchFilteredData.length} {viewType}</span>
+            <span>Showing {searchFilteredData.length} {viewType}{searchFilteredData.length > 1 ? 's' : ''}</span>
             <div className="flex gap-4">
               <span className="flex items-center gap-1">
                 <div className="w-2 h-2 rounded-full bg-emerald-500" /> Active: {searchFilteredData.filter(c => c.status?.toLowerCase() === 'active').length}
