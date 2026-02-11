@@ -90,16 +90,16 @@ export const ButtonUpdateAdset = ({
               onChange={(e) => setName(e.target.value)}
             />
           </div>
-          <div className="grid grid-cols-3 items-center gap-2">
+          {/* <div className="grid grid-cols-3 items-center gap-2">
             <Label htmlFor="optimization_goal" className="text-right">
               Performance goal
             </Label>
             {!viewAdset.id ? (
               <Tabs defaultValue={viewAdset.optimization_goal ?? "APP_INSTALLS"} onValueChange={(value) => setViewAdset({ ...viewAdset, optimization_goal: value })} className="col-span-2 w-full">
                 <TabsList className="">
-                  <TabsTrigger value="APP_INSTALLS">MAI</TabsTrigger>
-                  <TabsTrigger value="OFFSITE_CONVERSIONS">AEO</TabsTrigger>
-                  <TabsTrigger value="VALUE">VO</TabsTrigger>
+                  <TabsTrigger disabled value="APP_INSTALLS">MAI</TabsTrigger>
+                  <TabsTrigger disabled value="OFFSITE_CONVERSIONS">AEO</TabsTrigger>
+                  <TabsTrigger disabled value="VALUE">VO</TabsTrigger>
                 </TabsList>
                 <TabsContent value="APP_INSTALLS" className="text-sm">
                   Mobile App Installs
@@ -114,7 +114,7 @@ export const ButtonUpdateAdset = ({
                 disabled
               />
             )}
-          </div>
+          </div> */}
           {action != "edit" && (
             <div className="grid grid-cols-3 items-center gap-2">
               <Label htmlFor="deepLink" className="text-right">

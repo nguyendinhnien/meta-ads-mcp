@@ -9,7 +9,7 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
-import { CaseSensitiveIcon, Loader2Icon, WandSparklesIcon } from "lucide-react";
+import { CaseSensitiveIcon, WandSparklesIcon } from "lucide-react";
 import { PlusCircleIcon, XIcon, InfoIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,14 +20,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { AdvantageCreativeConfig, AssetConfig } from "@/lib/types";
 import { Card, CardContent } from "@/components/ui/card";
-import { useApiAI } from "@/lib/hooks/use-api-ai";
+import { AiGeneratorCard } from "@/components/custom/ai-generator-card";
 import ConfirmAlert from "@/components/custom/confirm-alert";
 
 interface EditGroupAdProps {
   openEditGroupAd: boolean;
   setOpenEditGroupAd: (open: boolean) => void;
   groupAd: any;
-  handleEditGroupAd: (updatedGroupAd: any) => void;
+  handleEditGroupAd: (updatedGroupAd: any, applyAll?: boolean) => void;
   advantageCreatives?: AdvantageCreativeConfig[];
   defaultAssetsSelected?: AssetConfig[];
   workspaceCode: string;
@@ -42,9 +42,6 @@ export const EditGroupAd = ({
   defaultAssetsSelected,
   workspaceCode,
 }: EditGroupAdProps) => {
-
-  const { isLoadingGenerate, doAIMachineGenerateText } = useApiAI();
-
   // get creativeTitles from first asset
   const defaultArray = [""];
   const titles = groupAd?.titles || defaultArray;
@@ -125,6 +122,23 @@ export const EditGroupAd = ({
     });
     setOpenEditGroupAd(false);
   };
+  const [openConfirmApplyAll, setOpenConfirmApplyAll] = useState(false);
+
+  const handleSaveAll = () => {
+    setOpenConfirmApplyAll(true);
+  };
+
+  const confirmSaveAll = () => {
+    handleEditGroupAd({
+      name,
+      titles: headlines,
+      bodies: primaryTexts,
+      callToAction,
+      advantageCreative: advantageCreative
+    }, true);
+    setOpenConfirmApplyAll(false);
+    setOpenEditGroupAd(false);
+  };
 
   const handleChangeAdvantageCreative = (code: string, isEnabled: boolean) => {
     let newAdvantageCreative: AdvantageCreativeConfig[];
@@ -141,62 +155,6 @@ export const EditGroupAd = ({
     setAdvantageCreative(newAdvantageCreative);
     setCheckedAll(newAdvantageCreative.length === advantageCreatives?.length);
   };
-
-  // Generate AI Text
-  const [openConfirm, setOpenConfirm] = useState(false);
-  const [customPrompt, setCustomPrompt] = useState("");
-
-  const handleAiGenerateText = () => {
-
-    if (primaryTexts.length > 0 || headlines.length > 0) {
-      if (primaryTexts[0] !== "" || headlines[0] !== "") {
-        setOpenConfirm(true);
-        return;
-      }
-    }
-    processGenerateText();
-  }
-
-  const processGenerateText = async () => {
-
-    const assetCode = defaultAssetsSelected && defaultAssetsSelected.length > 0 ? defaultAssetsSelected[0].assetCode : "";
-    if (!assetCode) {
-      return;
-    }
-
-    const options = {};
-    // Call API to create prompts based on creative inputs
-    const responseData = await doAIMachineGenerateText({
-      action: "generate_ad_text",
-      customPrompt,
-      workspaceCode,
-      assetCode,
-      options,
-    });
-    if (responseData?.error) {
-      return;
-    }
-
-    setName(responseData.name || "");
-    setPrimaryTexts(responseData.primaryTexts || []);
-    setHeadlines(responseData.headlines || []);
-    /* const name = responseData.name;
-    const primaryTexts = responseData.primaryTexts;
-    const headlines = responseData.headlines; */
-  }
-
-  // Get Prompt from defaultAssetsSelected
-  const getPromptFromAssets = () => {
-    if (!defaultAssetsSelected || defaultAssetsSelected.length === 0) {
-      return [];
-    }
-    const imageAsset = defaultAssetsSelected[0];
-    if (imageAsset && imageAsset.metaData && imageAsset.metaData.prompt) {
-      return imageAsset.metaData.prompt;
-    }
-    return [];
-  };
-  const prompts = getPromptFromAssets();
 
   if (!advantageCreatives || advantageCreatives.length === 0) {
     return (
@@ -404,60 +362,16 @@ export const EditGroupAd = ({
                         </Select>
                       </div>
                     </div>
-                    {prompts.length > 0 && <div className="w-full">
-                      <Card>
-                        <CardContent className="p-4">
-                          <div className=" mt-3 flex items-start justify-between">
-                            <h4 className="text-lg font-semibold">AI generated</h4>
-                          </div>
-
-                          <div className="rounded-md bg-gray-50 p-2 overflow-auto max-h-64 mt-4">
-                            {prompts.map((para: string, i: number) => (
-                              <p key={`prompt-${i}`} className="mb-2 text-sm leading-6 text-gray-700">
-                                {para}
-                              </p>
-                            ))}
-                          </div>
-                          <div className="mt-4">
-                            <Input
-                              name="customPrompt"
-                              placeholder="Enter a custom prompt to guide AI"
-                              className="w-full"
-                              value={customPrompt}
-                              onChange={(e) => setCustomPrompt(e.target.value)}
-                            />
-                          </div>
-
-                          <div className="mt-4 flex items-center justify-center">
-                            <div className="relative">
-                              {isLoadingGenerate && (
-                                <div
-                                  className="absolute inset-0 rounded-md animate-rainbow-border"
-                                  style={{
-                                    background: 'linear-gradient(90deg, #FFB3BA, #FFDFBA, #FFFFBA, #BAFFC9, #BAE1FF, #E0BBE4, #FEC8D8, #FFB3BA)',
-                                    backgroundSize: '400% 400%',
-                                    animation: 'rainbow-move 2s linear infinite',
-                                  }}
-                                />
-                              )}
-                              <Button
-                                disabled={isLoadingGenerate}
-                                className={cn("ml-2", isLoadingGenerate && "m-[2px]")}
-                                variant="outline"
-                                size="sm"
-                                onClick={handleAiGenerateText}
-                              >
-                                {isLoadingGenerate ? (
-                                  <Loader2Icon className="w-4 h-4 animate-spin mr-2" />
-                                ) : null}
-                                AI generate Primaries / Headlines
-                              </Button>
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
+                    <div className="w-full">
+                      <AiGeneratorCard
+                        workspaceCode={workspaceCode}
+                        defaultAssetsSelected={defaultAssetsSelected}
+                        primaryTexts={primaryTexts}
+                        setPrimaryTexts={setPrimaryTexts}
+                        headlines={headlines}
+                        setHeadlines={setHeadlines}
+                      />
                     </div>
-                    }
                   </div>
 
                 </div>
@@ -466,7 +380,10 @@ export const EditGroupAd = ({
                     Cancel
                   </Button>
                   <Button variant="default" onClick={handleSave}>
-                    Save changes
+                    Apply
+                  </Button>
+                  <Button variant="default" onClick={handleSaveAll}>
+                    Apply All
                   </Button>
                 </div>
               </div>
@@ -587,7 +504,7 @@ export const EditGroupAd = ({
                     Cancel
                   </Button>
                   <Button variant="default" onClick={handleSave}>
-                    Save changes
+                    Apply
                   </Button>
                 </div>
               </div>
@@ -596,13 +513,11 @@ export const EditGroupAd = ({
         </DialogContent>
       </Dialog>
       <ConfirmAlert
-        title="Existing texts?"
-        description={`Generate AI will clear your existing texts. Are you sure ?`}
-        open={openConfirm}
-        setOpen={setOpenConfirm}
-        onConfirm={() => {
-          processGenerateText();
-        }}
+        title="Apply to all ads?"
+        description="Apply this text to all ads? This will replace the current text on all ads."
+        open={openConfirmApplyAll}
+        setOpen={setOpenConfirmApplyAll}
+        onConfirm={confirmSaveAll}
         isLoading={false}
       />
     </div>

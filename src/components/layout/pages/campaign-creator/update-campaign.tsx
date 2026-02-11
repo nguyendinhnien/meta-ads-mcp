@@ -38,6 +38,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { FeaturesConst } from "@/constants/build-config";
+import { OptimizationGoalSelect } from "@/components/custom/optimization-goal-select";
 
 export interface ButtonUpdateCampaignModalRef {
   openModal: (open: boolean) => void;
@@ -103,6 +105,8 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
   const [openPageSelect, setOpenPageSelect] = useState(false);
   const [openCountriesSelect, setOpenCountriesSelect] = useState(false);
   const [openBudgetsSelect, setOpenBudgetsSelect] = useState(false);
+
+  const [optimizationGoal, setOptimizationGoal] = useState<string>(dataConfig?.optimizationGoal ?? "APP_INSTALLS");
 
   const handleAppSelect = (currentValue: string) => {
     const app = apps.find((app) => `${app.name} - ${app.platform} - ${app.appCode}` === currentValue);
@@ -347,9 +351,14 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
       countries: countriesSelected,
       game: gameSelected,
       budgets: budgetsSelected.map(budget => budget * 100),
+      optimizationGoal: optimizationGoal,
       // games: gamesSelected,
     });
     setOpen(false);
+  };
+
+  const handleOptimizationGoalChange = (currentValue: string) => {
+    setOptimizationGoal(currentValue);
   };
 
 
@@ -682,6 +691,16 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
               )}
             </div>
           </div>}
+
+
+          {FeaturesConst.campaignAEO && (
+            <OptimizationGoalSelect
+              value={optimizationGoal}
+              onChange={handleOptimizationGoalChange}
+              disabled={false}
+            />
+          )}
+
 
           <div className="grid grid-cols-4 items-center gap-4">
             <Label

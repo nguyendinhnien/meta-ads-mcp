@@ -18,6 +18,8 @@ import { AssetBrowser } from "./../campaign-manage/asset-browser";
 import { CreateQueue } from "@/components/layout/pages/campaign-manage/create-queue";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import { useRouter } from "next/navigation";
+import { ObjectiveBadge } from "@/components/custom/objective-badge";
+
 
 import { toast } from "sonner";
 import {
@@ -39,6 +41,7 @@ import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { EditCampaign } from "./edit-campaign";
 import { EditAdset } from "./edit-adset";
 import HoverZoomImage from "@/components/custom/hover-zoom-image";
+import { FeaturesConst } from "@/constants/build-config";
 
 export const CampaignCreatorSection = () => {
   return (
@@ -308,7 +311,16 @@ function MainComponent() {
     };
 
     const campaigns = generateCampaigns(restructureMode, newData);
-    newData.campaigns = campaigns;
+
+    // Update optimizationGoal
+    const newCampaigns = campaigns.map((campaign: any) => ({
+      ...campaign,
+      optimization_goal: data.optimizationGoal || "APP_INSTALLS",
+    }));
+
+    // console.log("newCampaigns", newCampaigns);
+
+    newData.campaigns = newCampaigns;
     setDataConfig(newData);
 
     // save to local storage
@@ -705,22 +717,29 @@ function MainComponent() {
   const handleShowEditGroupAd = (index: number) => {
 
     setOpenEditGroupAd(true);
+
     setGroupAdIndex(index);
+    setDefaultAssetsSelected(dataConfig?.adGroupConfig?.groups[index]?.dataAssets ?? []);
     setGroupAd(dataConfig?.adGroupConfig?.groups[index]);
 
   }
-  const handleEditGroupAd = (updatedGroupAd: any) => {
+  const handleEditGroupAd = (updatedGroupAd: any, applyAll: boolean = false) => {
     if (!dataConfig) return;
 
     const prevGroups = dataConfig.adGroupConfig?.groups ?? [];
+
+    const { name, ...otherProps } = updatedGroupAd;
+
+    const groups = prevGroups.map((group: any, idx: number) => {
+      if (idx === groupAdIndex) return { ...group, ...otherProps, name };
+      return applyAll ? { ...group, ...otherProps } : group;
+    });
 
     const newData = {
       ...dataConfig,
       adGroupConfig: {
         ...dataConfig.adGroupConfig,
-        groups: prevGroups.map((group: any, idx: number) =>
-          idx === groupAdIndex ? updatedGroupAd : group
-        ),
+        groups,
       },
     };
     newData.campaigns = generateCampaigns(restructureMode, newData) ?? [];
@@ -953,6 +972,7 @@ function MainComponent() {
       storeAppInfo,
       pageInfo,
       zps_action: "create_campaign",
+      optimization_goal: dataConfig?.optimizationGoal || "APP_INSTALLS",
     };
 
     const campaigns = dataConfig?.campaigns?.filter(camp => camp.status == "ACTIVE").map((camp: any) => {
@@ -975,7 +995,6 @@ function MainComponent() {
             ads: adset.adGroups.filter((adGroup: any) => adGroup.status == "ACTIVE").flatMap((adGroup: any) =>
               adGroup.assets.map((assetCode: string) => {
                 const asset = adGroup?.dataAssets?.find((asset: any) => asset.assetCode == assetCode);
-                console.log("adGroup", adGroup);
                 return {
                   zps_action: "create_ad",
                   name: asset.assetName,
@@ -1804,6 +1823,13 @@ function MainComponent() {
                                   ))}
                                 </span>
                               </div>
+                              {FeaturesConst.campaignAEO && (<div className="flex  items-start gap-2">
+                                <span className="text-sm font-medium">•</span>
+                                <span className="text-sm font-medium">Objective:</span>
+                                <span className="text-sm text-gray-600 flex flex-wrap gap-1">
+                                  <ObjectiveBadge value={dataConfig?.optimizationGoal || ''} />
+                                </span>
+                              </div>)}
                             </div>
                             <div className="space-y-2">
                               <div className="flex items-start gap-2">
@@ -2273,6 +2299,8 @@ function MainComponent() {
           groupAd={groupAd}
           handleEditGroupAd={handleEditGroupAd}
           advantageCreatives={keys?.advantageCreatives}
+          defaultAssetsSelected={defaultAssetsSelected}
+          workspaceCode={workspaceCode}
         />
       )}
       {campaignIndex > -1 && (

@@ -30,6 +30,7 @@ import { CampaignConfig, CountryConfig } from "@/lib/types";
 import { Switch } from "@/components/ui/switch";
 import { FeaturesConst } from "@/constants/build-config";
 import OptimizationGoal from "@/components/custom/optimization-goal";
+import { ObjectiveBadge } from "@/components/custom/objective-badge";
 
 export const Adset = ({
   indx,
@@ -222,6 +223,11 @@ export const Adset = ({
               checked={adset.status === "ACTIVE"}
               onCheckedChange={(checked) => handleChangeAdsetStatus(checked)}
             />}
+
+            {FeaturesConst.campaignAEO && !campaign.optimization_goal &&
+              <ObjectiveBadge value={adset.optimization_goal} />
+            }
+
             {adset.name} <ActionStatus zpsAction={adset.zps_action} />
           </span>
           {openDialogEdit && (
@@ -242,7 +248,7 @@ export const Adset = ({
               {/* Daily Budget:  */}{formatCurrency(adset.daily_budget)}
             </small>
           )}
-          <OptimizationGoal optimization_goal={adset.optimization_goal} />
+          {/* <OptimizationGoal optimization_goal={adset.optimization_goal} /> */}
           {/* <Select defaultValue="brazil">
             <SelectTrigger className="w-[120px]">
               <SelectValue placeholder="Brazil" />
@@ -319,7 +325,7 @@ export const Adset = ({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-37.5">
               <DropdownMenuGroup>
-                <DropdownMenuItem onClick={() => setOpenDialogEdit(true)}>
+                <DropdownMenuItem disabled={!campaign.optimization_goal} onClick={() => setOpenDialogEdit(true)}>
                   <EditIcon />
                   Edit
                 </DropdownMenuItem>

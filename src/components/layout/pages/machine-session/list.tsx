@@ -62,7 +62,7 @@ export const ListQueue = () => {
   const [selectedSessions, setSelectedSessions] = useState<SessionConfig[]>([]);
 
   // Memoized fetch function to prevent recreation on every render
-  const fetchList = useCallback(async () => {
+  const fetchList = async () => {
     const responseData = await getListSessions({
       workspaceCode,
       page,
@@ -80,13 +80,13 @@ export const ListQueue = () => {
 
     setListSession(listSessions);
     setTotalPages(totalPages);
-  }, [getListSessions, workspaceCode, page, search, from, to]);
+  };
 
   // Effect for immediate fetch when search params change
   useEffect(() => {
     if (!userInfo) return;
     fetchList();
-  }, [userInfo, fetchList]);
+  }, []);
 
   // Separate effect for periodic refresh interval
   useEffect(() => {
