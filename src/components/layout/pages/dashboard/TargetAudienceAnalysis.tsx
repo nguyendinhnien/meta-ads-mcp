@@ -1,26 +1,26 @@
-import { useState, useEffect, useMemo, useCallback, useRef, Fragment } from 'react';
 import PaginationComponent from '@/components/custom/campaign-rules/PaginationComponent';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { creativeTableData, channelOptions } from '@/lib/mockData';
-import { getActionsForDate, hasActionsForDate } from '@/lib/uaActions';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { toast } from 'sonner';
-import { RowGroupingManager, GroupedRow, aggregateGroupMetrics, GroupDetailsDialog } from './RowGroupingManager';
-import { TrendingUpIcon, TrendingDownIcon, ArrowRightIcon } from 'lucide-react';
-import { buildUaDashboardRequest, buildUaPerformanceRequest, getUaPerformanceDailyApi, getUaPerformanceDetailApi, UaPerformanceGroupRequestDto, getUaPerformanceGroupApi } from '@/lib/api-dashboard';
-import type { UaDashboardPerformanceDailyResponseDto, UaDashboardPerformanceDetailResponseDto, UaPerformanceEntityDto, UaPerformanceDailyEntityDto, UaPerformanceDailyMetricDto } from '@/lib/type-dashboard';
 import type { DashboardFilters } from '@/lib/api-dashboard';
+import { buildUaDashboardRequest, buildUaPerformanceRequest, getUaPerformanceDailyApi, getUaPerformanceDetailApi, getUaPerformanceGroupApi } from '@/lib/api-dashboard';
+import { creativeTableData } from '@/lib/mockData';
+import type { UaDashboardPerformanceDailyResponseDto, UaDashboardPerformanceDetailResponseDto, UaPerformanceDailyEntityDto, UaPerformanceDailyMetricDto, UaPerformanceEntityDto } from '@/lib/type-dashboard';
+import { getActionsForDate, hasActionsForDate } from '@/lib/uaActions';
+import { EllipsisIcon, ExternalLinkIcon, SettingsIcon, TrendingDownIcon, TrendingUpIcon, XIcon } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DateRange } from 'react-day-picker';
-import { saveLS, loadLS } from './local-storage';
+import { toast } from 'sonner';
+import { loadLS, saveLS } from './local-storage';
 import {
   CollapsibleMetricsButton,
   CpiMetricCells,
@@ -29,8 +29,7 @@ import {
   RoasMetricHeaders,
   RowExpandedButton
 } from "./PerformanceDetails.table";
-import { CircleSlash2Icon, EllipsisIcon, ExternalLinkIcon, FlagIcon, SettingsIcon, XIcon } from 'lucide-react';
-import { useSearchParams } from 'next/navigation';
+import { GroupDetailsDialog, GroupedRow, RowGroupingManager } from './RowGroupingManager';
 
 type MetricPreset = 'cpi' | 'roas';
 type ViewType = 'ad' | 'adset' | 'campaign';
@@ -47,7 +46,7 @@ function normalizeFilterValue(
 function generateGroupStorageKey(
   filters: DashboardFilters,
   viewType: ViewType,
-  page: Number,
+  page: number,
   metricPreset: MetricPreset
 ) {
   return [
@@ -778,7 +777,7 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: PerformanceDetailsProps)
                       <div className="absolute inset-[4px] rounded-full bg-emerald-400" />
                     </div>
 
-                    What's Working
+                    What&apos;s Working
 
                     {customGroups.length > 0 && (
                       <Badge variant="secondary" className="ml-auto text-xs flex items-center">
@@ -863,7 +862,7 @@ const TargetAudienceAnalysis = ({ filters, dateRange }: PerformanceDetailsProps)
                       <div className="absolute inset-0 rotate-45 border border-destructive/60" />
                       <div className="absolute inset-1 bg-destructive rounded-sm" />
                     </div>
-                    What's Churning
+                    What&apos;s Churning
                   </CardTitle>
                 </CardHeader>
 
