@@ -722,7 +722,7 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
   };
 
   return (
-    <>
+    <section id="creative-analysis" className="mb-8 scroll-mt-20">
       <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
         <CardHeader>
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -1397,7 +1397,7 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
           )}
         </DialogContent>
       </Dialog>
-    </>
+    </section>
   );
 };
 

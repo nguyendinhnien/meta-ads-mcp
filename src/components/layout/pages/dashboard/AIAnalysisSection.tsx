@@ -269,142 +269,144 @@ const AIAnalysisSection = ({ filters, dateRange }: AIAnalysisSectionProps) => {
   };
 
   return (
-    <div className="rounded-lg border border-border bg-card p-5">
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-primary/10">
-            <BrainIcon className="w-5 h-5 text-primary" />
+    <section id="ai-analysis" className="mb-8 scroll-mt-20">
+      <div className="rounded-lg border border-border bg-card p-5">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-primary/10">
+              <BrainIcon className="w-5 h-5 text-primary" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-foreground/90 flex items-center gap-2">
+                AI Performance Analysis
+                <SparklesIcon className="w-4 h-4 text-primary" />
+              </h3>
+              <p className="text-xs text-muted-foreground mt-0.5">Powered by AI insights and recommendations</p>
+            </div>
           </div>
-          <div>
-            <h3 className="font-semibold text-foreground/90 flex items-center gap-2">
-              AI Performance Analysis
-              <SparklesIcon className="w-4 h-4 text-primary" />
-            </h3>
-            <p className="text-xs text-muted-foreground mt-0.5">Powered by AI insights and recommendations</p>
-          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setIsExpanded(!isExpanded)}
+            className="gap-2"
+          >
+            <MessageSquareIcon className="w-4 h-4" />
+            Chat
+            {isExpanded ? <ChevronUpIcon className="w-3 h-3" /> : <ChevronDownIcon className="w-3 h-3" />}
+          </Button>
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setIsExpanded(!isExpanded)}
-          className="gap-2"
-        >
-          <MessageSquareIcon className="w-4 h-4" />
-          Chat
-          {isExpanded ? <ChevronUpIcon className="w-3 h-3" /> : <ChevronDownIcon className="w-3 h-3" />}
-        </Button>
-      </div>
 
-      {/* Insights Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
-        {insightError && (
-          <div className="col-span-2 rounded-lg border border-border bg-card p-3 text-destructive text-sm">
-            {insightError}
-          </div>
-        )}
-        {isAnalyzing ? (
-          <div className="col-span-2 flex items-center justify-center py-8">
-            <Loader2Icon className="w-6 h-6 animate-spin text-primary" />
-            <span className="ml-2 text-sm text-muted-foreground">Analyzing performance data...</span>
-          </div>
-        ) : (
-          insights.map((insight, idx) => (
-            <div
-              key={idx}
-              className="p-3 rounded-lg border border-border bg-card hover:border-primary/30 transition-colors"
-            >
-              <div className="flex items-start gap-2">
-                {getInsightIcon(insight.type)}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-sm font-medium text-foreground/90 truncate">{insight.title}</span>
-                    <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${getInsightBadge(insight.type)}`}>
-                      {insight.type}
-                    </Badge>
+        {/* Insights Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
+          {insightError && (
+            <div className="col-span-2 rounded-lg border border-border bg-card p-3 text-destructive text-sm">
+              {insightError}
+            </div>
+          )}
+          {isAnalyzing ? (
+            <div className="col-span-2 flex items-center justify-center py-8">
+              <Loader2Icon className="w-6 h-6 animate-spin text-primary" />
+              <span className="ml-2 text-sm text-muted-foreground">Analyzing performance data...</span>
+            </div>
+          ) : (
+            insights.map((insight, idx) => (
+              <div
+                key={idx}
+                className="p-3 rounded-lg border border-border bg-card hover:border-primary/30 transition-colors"
+              >
+                <div className="flex items-start gap-2">
+                  {getInsightIcon(insight.type)}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-sm font-medium text-foreground/90 truncate">{insight.title}</span>
+                      <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${getInsightBadge(insight.type)}`}>
+                        {insight.type}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground line-clamp-2">{insight.description}</p>
+                    {insight.action && (
+                      <Button variant="link" size="sm" className="h-auto p-0 mt-1 text-xs text-primary">
+                        {insight.action} →
+                      </Button>
+                    )}
                   </div>
-                  <p className="text-xs text-muted-foreground line-clamp-2">{insight.description}</p>
-                  {insight.action && (
-                    <Button variant="link" size="sm" className="h-auto p-0 mt-1 text-xs text-primary">
-                      {insight.action} →
-                    </Button>
-                  )}
                 </div>
               </div>
+            ))
+          )}
+        </div>
+
+        {/* Chat Interface */}
+        {isExpanded && (
+          <div className="border-t border-border pt-4">
+            <ScrollArea className="h-[200px] pr-4 mb-3" ref={scrollRef}>
+              {messages.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground text-sm">
+                  <MessageSquareIcon className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                  Ask me anything about your UA performance...
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {messages.map((msg, idx) => (
+                    <div
+                      key={idx}
+                      className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                    >
+                      <div
+                        className={`max-w-[80%] px-3 py-2 rounded-lg text-sm ${msg.role === 'user'
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-secondary text-secondary-foreground'
+                          }`}
+                      >
+                        {msg.content || (isLoading && idx === messages.length - 1 && (
+                          <span className="flex items-center gap-2">
+                            <Loader2Icon className="w-3 h-3 animate-spin" />
+                            Thinking...
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </ScrollArea>
+
+            <div className="flex gap-2">
+              <Input
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                placeholder="Ask about campaign performance, optimization tips..."
+                className="flex-1 h-9 text-sm"
+                disabled={isLoading}
+              />
+              <Button
+                size="sm"
+                onClick={handleSendMessage}
+                disabled={!inputValue.trim() || isLoading}
+                className="px-3"
+              >
+                <SendIcon className="w-4 h-4" />
+              </Button>
             </div>
-          ))
+
+            <div className="flex flex-wrap gap-2 mt-2">
+              {['Why is CPD rising?', 'Best performing geo?', 'Budget optimization tips'].map((suggestion) => (
+                <Button
+                  key={suggestion}
+                  variant="outline"
+                  size="sm"
+                  className="text-xs h-6 px-2"
+                  onClick={() => setInputValue(suggestion)}
+                >
+                  {suggestion}
+                </Button>
+              ))}
+            </div>
+          </div>
         )}
       </div>
-
-      {/* Chat Interface */}
-      {isExpanded && (
-        <div className="border-t border-border pt-4">
-          <ScrollArea className="h-[200px] pr-4 mb-3" ref={scrollRef}>
-            {messages.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground text-sm">
-                <MessageSquareIcon className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                Ask me anything about your UA performance...
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {messages.map((msg, idx) => (
-                  <div
-                    key={idx}
-                    className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                  >
-                    <div
-                      className={`max-w-[80%] px-3 py-2 rounded-lg text-sm ${msg.role === 'user'
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-secondary text-secondary-foreground'
-                        }`}
-                    >
-                      {msg.content || (isLoading && idx === messages.length - 1 && (
-                        <span className="flex items-center gap-2">
-                          <Loader2Icon className="w-3 h-3 animate-spin" />
-                          Thinking...
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </ScrollArea>
-
-          <div className="flex gap-2">
-            <Input
-              value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-              placeholder="Ask about campaign performance, optimization tips..."
-              className="flex-1 h-9 text-sm"
-              disabled={isLoading}
-            />
-            <Button
-              size="sm"
-              onClick={handleSendMessage}
-              disabled={!inputValue.trim() || isLoading}
-              className="px-3"
-            >
-              <SendIcon className="w-4 h-4" />
-            </Button>
-          </div>
-
-          <div className="flex flex-wrap gap-2 mt-2">
-            {['Why is CPD rising?', 'Best performing geo?', 'Budget optimization tips'].map((suggestion) => (
-              <Button
-                key={suggestion}
-                variant="outline"
-                size="sm"
-                className="text-xs h-6 px-2"
-                onClick={() => setInputValue(suggestion)}
-              >
-                {suggestion}
-              </Button>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
+    </section>
   );
 };
 
