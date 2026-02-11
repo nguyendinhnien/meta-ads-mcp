@@ -69,7 +69,8 @@ function PaginationComponent({
             )}
             {totalItems >= 1 && (
                 <div className="mt-1 text-center text-xs text-muted-foreground">
-                    Page {currentPage} of {totalPages} ({totalItems} items)
+                    Page {currentPage} of {totalPages}
+                    {/* ({totalItems} items) */}
                 </div>
             )}
         </>

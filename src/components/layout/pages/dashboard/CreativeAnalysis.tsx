@@ -202,168 +202,149 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
     );
   };
 
-  // Load customGroups and rebuild metrics ONCE per (filters + viewType)
-  useEffect(() => {
-    if (!isRestored) return;
-    if (!request) return;
-    if (!data || !dataDaily) return;
-    if (loading || loadingDaily) return;
-
-    const groupKey = generateGroupStorageKey(filters, viewType, currentPage, metricPreset);
-    const rebuildKey = `${groupKey}|${viewType}`;
-
-    if (lastGroupRebuildKeyRef.current === rebuildKey) return;
-    lastGroupRebuildKeyRef.current = rebuildKey;
-
-    const loadGroupsAndRebuild = async () => {
-      const savedGroups = loadLS<(GroupedRow & { viewType?: ViewType })[]>(groupKey);
-
-      if (!savedGroups || savedGroups.length === 0) {
-        setCustomGroups([]);
-        return;
-      }
-
-      // Filter groups for current viewType only (support older entries without viewType)
-      const groupsForViewType = savedGroups.filter(g => (g.viewType ?? viewType) === viewType);
-
-      if (groupsForViewType.length === 0) {
-        setCustomGroups([]);
-        return;
-      }
-
-      try {
-        const groupParams = groupsForViewType.map(g => ({
-          group_name: g.name,
-          viewType: viewType,
-          target_ids: g.memberIds,
-        }));
-
-        const res = await getUaPerformanceGroupApi(request, {
-          group_params: groupParams,
-        });
-
-        if (!res?.results?.length) {
-          setCustomGroups([]);
-          return;
-        }
-
-        const allMemberIds = new Set<string>();
-        groupsForViewType.forEach(g => {
-          g.memberIds.forEach(id => allMemberIds.add(id));
-        });
-
-        setData(prev => {
-          if (!prev) return prev;
-
-          const nonGroupItems = prev.items.filter(
-            item =>
-              !groupsForViewType.some(g => g.id === item.id) &&
-              !allMemberIds.has(item.id)
-          );
-
-          const rebuiltGroups = res.results.map(r => ({
-            ...r.group_metrics,
-            id: r.group_id,
-            name: r.group_name,
-            status: r.status,
-          }));
-
-          return {
-            ...prev,
-            items: [...rebuiltGroups, ...nonGroupItems],
-            metadata: {
-              ...prev.metadata,
-              total: nonGroupItems.length + rebuiltGroups.length,
-            },
-          };
-        });
-
-        setDataDaily(prev => {
-          if (!prev) return prev;
-
-          const nonGroupDailyItems = prev.items.filter(
-            item =>
-              !groupsForViewType.some(g => g.id === item.id) &&
-              !allMemberIds.has(item.id)
-          );
-
-          const rebuiltDailyGroups = res.results.map(r => ({
-            id: r.group_id,
-            name: r.group_name,
-            daily_metrics: r.daily_metrics,
-          }));
-
-          return {
-            ...prev,
-            items: [...rebuiltDailyGroups, ...nonGroupDailyItems],
-            metadata: {
-              ...prev.metadata,
-              total: nonGroupDailyItems.length + rebuiltDailyGroups.length,
-            },
-          };
-        });
-
-        setCustomGroups(groupsForViewType);
-      } catch (e) {
-        console.error('Failed to rebuild groups:', e);
-        setCustomGroups([]);
-      }
-    };
-
-    loadGroupsAndRebuild();
-  }, [
-    filters.game,
-    filters.geo,
-    filters.platform,
-    filters.channel,
-    viewType,
-    isRestored,
-    request,
-    data,
-    dataDaily,
-    loading,
-    loadingDaily,
-  ]);
+  const [baseReady, setBaseReady] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    setError(null);
+
     getUaPerformanceDetailApi(request)
-      .then((res) => {
-        if (!cancelled) {
-          setData(res);
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) setError(err?.message ?? 'Failed to load performance detail');
+      .then(res => {
+        if (!cancelled) setData(res);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
-    return () => {
-      cancelled = true;
-    };
+
+    return () => { cancelled = true };
   }, [request]);
 
   useEffect(() => {
     let cancelled = false;
     setLoadingDaily(true);
-    setErrorDaily(null);
+
     getUaPerformanceDailyApi(request)
-      .then((res) => {
+      .then(res => {
         if (!cancelled) setDataDaily(res);
-      })
-      .catch((err) => {
-        if (!cancelled) setErrorDaily(err?.message ?? 'Failed to load performance daily');
       })
       .finally(() => {
         if (!cancelled) setLoadingDaily(false);
       });
-    return () => {
-      cancelled = true;
-    };
+
+    return () => { cancelled = true };
   }, [request]);
+
+  useEffect(() => {
+    if (!loading && !loadingDaily && data && dataDaily) {
+      setBaseReady(true);
+    } else {
+      setBaseReady(false);
+    }
+  }, [loading, loadingDaily, data, dataDaily]);
+
+  useEffect(() => {
+    if (!isRestored) return;
+    if (!baseReady) return;
+
+    const groupKey = generateGroupStorageKey(
+      filters,
+      viewType,
+      currentPage,
+      metricPreset
+    );
+
+    if (lastGroupRebuildKeyRef.current === groupKey) return;
+    lastGroupRebuildKeyRef.current = groupKey;
+
+    const savedGroups = loadLS<GroupedRow[]>(groupKey);
+    if (!savedGroups?.length) {
+      setCustomGroups([]);
+      return;
+    }
+
+    applyGroups(savedGroups);
+  }, [
+    baseReady,
+    isRestored,
+    filters.game,
+    filters.geo,
+    filters.platform,
+    filters.channel,
+    viewType,
+    currentPage,
+    metricPreset,
+  ]);
+
+  // Load customGroups and rebuild metrics ONCE per (filters + viewType)
+  const applyGroups = useCallback(async (groups: GroupedRow[]) => {
+    try {
+      const res = await getUaPerformanceGroupApi(request, {
+        group_params: groups.map(g => ({
+          group_name: g.name,
+          viewType,
+          target_ids: g.memberIds,
+        })),
+      });
+
+      if (!res?.results?.length) return;
+
+      const allMemberIds = new Set<string>();
+      groups.forEach(g => g.memberIds.forEach(id => allMemberIds.add(id)));
+
+      // DETAIL
+      setData(prev => {
+        if (!prev) return prev;
+
+        const nonGroup = prev.items.filter(
+          i => !allMemberIds.has(i.id)
+        );
+
+        const grouped = res.results.map(r => ({
+          ...r.group_metrics,
+          id: r.group_id,
+          name: r.group_name,
+          status: r.status,
+        }));
+
+        return {
+          ...prev,
+          items: [...grouped, ...nonGroup],
+          metadata: {
+            ...prev.metadata,
+            total: grouped.length + nonGroup.length,
+          },
+        };
+      });
+
+      // DAILY
+      setDataDaily(prev => {
+        if (!prev) return prev;
+
+        const nonGroup = prev.items.filter(
+          i => !allMemberIds.has(i.id)
+        );
+
+        const grouped = res.results.map(r => ({
+          id: r.group_id,
+          name: r.group_name,
+          daily_metrics: r.daily_metrics,
+        }));
+
+        return {
+          ...prev,
+          items: [...grouped, ...nonGroup],
+          metadata: {
+            ...prev.metadata,
+            total: grouped.length + nonGroup.length,
+          },
+        };
+      });
+
+      setCustomGroups(groups);
+    } catch (e) {
+      console.error('Apply groups failed', e);
+    }
+  }, [request, viewType]);
 
   const renderDayByDayTable = (targetId: string) => {
     if (loadingDaily || !dataDaily)
