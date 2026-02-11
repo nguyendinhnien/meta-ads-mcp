@@ -45,6 +45,9 @@ import {
   validSavedAudiences,
 } from "@/lib/utils";
 import { CreateQueue } from "./create-queue";
+// import OptimizationGoal from "@/components/custom/optimization-goal";
+import { ObjectiveBadge } from "@/components/custom/objective-badge";
+import { FeaturesConst } from "@/constants/build-config";
 
 export const Clone = ({
   campaign,
@@ -224,6 +227,7 @@ export const Clone = ({
         id: fbCampaign.id,
         // ...(action == "edit" && { id: fbCampaign.id }),
         ...(action == "create" && { daily_budget: 1000, bid_strategy: "LOWEST_COST_WITHOUT_CAP" }),
+        optimization_goal: fbCampaign.optimization_goal ?? "APP_INSTALLS",
       },
       fbAdsets,
       fbAds,
@@ -238,7 +242,6 @@ export const Clone = ({
         const newAdset = {
           ...adset,
           zps_action: action == "edit" ? "no_change" : "create_adset",
-          optimization_goal: adset.optimization_goal ?? "APP_INSTALLS",
           ads: adset.ads.map((ad: any) => {
             return {
               ...ad,
@@ -252,7 +255,8 @@ export const Clone = ({
         };
         return newAdset;
       }),
-      zps_action: action == "edit" ? "no_change" : "create_campaign",
+      // zps_action: action == "edit" ? "no_change" : "create_campaign",
+      zps_action: action == "edit" ? "update_campaign" : "create_campaign",
     };
 
     // Fix daily_budget
@@ -285,7 +289,6 @@ export const Clone = ({
         const newAdset = {
           ...adset,
           zps_action: "create_adset",
-          optimization_goal: adset.optimization_goal ?? "APP_INSTALLS",
           ads: adset.ads.map((ad: any) => {
             return {
               ...ad,
@@ -429,7 +432,6 @@ export const Clone = ({
         ...adset,
         name: `${adset.name} - New Adset ${randomNumber}`,
         zps_action: "create_adset",
-        optimization_goal: adset.optimization_goal ?? "APP_INSTALLS",
         ads: [
           ...adset.ads.map((ad: any) => {
             return {
@@ -482,10 +484,11 @@ export const Clone = ({
         // is_skadnetwork_attribution: fbCampaign.is_skadnetwork_attribution,
         // status: "PAUSED",
         adsets: [...newAdsetCopies],
-        zps_action: "no_change_anyway",
+        zps_action: "no_change",
         storeAppInfo: appInfo,
         pageInfo,
         country: firstCountry,
+        optimization_goal: campaign.optimizationGoal,
       };
       currentCampaigns.push(newCampaign);
     });
@@ -496,7 +499,6 @@ export const Clone = ({
     const adset = {
       name: `New Adset ${indx}`,
       zps_action: "create_adset",
-      optimization_goal: "APP_INSTALLS",
       ads: [],
     };
     copyAdset(indx, adset);
@@ -510,7 +512,6 @@ export const Clone = ({
       ...adset,
       name: `${adset.name} - Copy ${stt}`,
       zps_action: "create_adset",
-      optimization_goal: adset.optimization_goal ?? "APP_INSTALLS",
       ads: adset.ads.map((ad: any) => {
         return {
           ...ad,
@@ -547,8 +548,8 @@ export const Clone = ({
         }
 
         // trường hợp duplicate adset vào 1 campaign khác rồi xóa adset đó
-        if (campaign.zps_action == "no_change_anyway" && campaign.adsets.length <= 1) {
-          console.log("no_change_anyway", campaign);
+        if (campaign.zps_action == "no_change" && campaign.adsets.length <= 1) {
+          console.log("no_change", campaign);
           setCloneCampaigns((campaigns) => campaigns.slice(0, indx).concat(campaigns.slice(indx + 1)));
         } else {
           setCloneCampaigns(newCampaigns);
@@ -703,7 +704,7 @@ export const Clone = ({
           errorMessage = "Adset " + adset.name + " has no ads";
         }
       });
-      if (campaign.zps_action != "no_change_anyway") {
+      if (campaign.zps_action != "no_change") {
 
         const checkGame = filteredGames.find((game: any) => game.appNameID === campaign.nameObj.appCode);
 
@@ -729,7 +730,7 @@ export const Clone = ({
       }
 
       // Check budget
-      if (campaign.zps_action != "no_change_anyway") {
+      if (campaign.zps_action != "no_change") {
         if (campaignDailyBudget <= 0) {
           // Adset budget
           campaign.adsets.forEach((adset: any) => {
@@ -795,6 +796,14 @@ export const Clone = ({
         }
 
       });
+
+
+      if (!campaign.zps_action.includes("no_change")) {
+        if (!campaign.optimization_goal) {
+          valid = false;
+          errorMessage = "Optimization goal got error";
+        }
+      }
     });
     // Check if no changes made
     if (updateCounter == 0) {
@@ -859,7 +868,10 @@ export const Clone = ({
             <CardContent className="pt-6">
               <h2 className="mb-2 text-lg font-semibold">Original Campaign</h2>
               <div className="light:text-blue-600">{fbCampaign.name}</div>
-              <div className="mt-4 flex gap-2">
+              <div className="mt-2 flex gap-2">
+                {FeaturesConst.campaignAEO &&
+                  <ObjectiveBadge value={fbCampaign.optimization_goal} />
+                }
                 {/* <Button variant="outline" size="sm">
                 Truco ?
               </Button>
@@ -1015,15 +1027,20 @@ export const Clone = ({
                 <div className="flex flex-col">
                   <h3 className="font-bold">
                     <div className="flex items-center gap-2">
-                      {camp.zps_action != 'no_change_anyway' && <Switch
+                      {camp.zps_action != 'no_change' && <Switch
                         checked={camp.status === "ACTIVE"}
                         onCheckedChange={(checked) => handleCampaignStatus(checked, camp, indx)}
                       />}{" "}
+                      {FeaturesConst.campaignAEO &&
+                        <ObjectiveBadge value={camp.optimization_goal} />
+                      }
                       {camp.name} <ActionStatus zpsAction={camp.zps_action} />
                     </div>
                   </h3>
+
                   {camp.storeAppInfo && (
-                    <small className="mt-2 flex flex-row gap-2">
+                    <small className="mt-2 flex flex-row items-center gap-2">
+
                       {camp.storeAppInfo?.platform == "iOS" ? (
                         <AppleIcon size={18} />
                       ) : (
@@ -1042,7 +1059,7 @@ export const Clone = ({
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  {camp.zps_action != "no_change_anyway" && (
+                  {camp.zps_action != "no_change" && (
                     <>
                       <Button variant="outline" onClick={() => setOpenEditCampaign(indx)}>
                         <EditIcon

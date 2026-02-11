@@ -1,4 +1,4 @@
-export const BuildVersionConst = "1.6";
+export const BuildVersionConst = "2.2";
 
 type FeatureFlags = {
   approvalWorkflowDetail: boolean;
@@ -14,7 +14,9 @@ type FeatureFlags = {
   aiAnalysisCampaign: boolean;
   creatorMachine: boolean;
   adminExport: boolean;
+  campaignAEO: boolean;
   dashboard: boolean;
+  budgetManage: boolean;
 };
 
 type BuildVersion = string;
@@ -30,10 +32,12 @@ const defaultFeatures: FeatureFlags = {
   workspaceUsers: true,
   onOffAdset: true,
   advantageCreative: true,
-  aiAnalysisCampaign: false,
+  aiAnalysisCampaign: true,
   creatorMachine: false,
   adminExport: false,
+  campaignAEO: false,
   dashboard: false,
+  budgetManage: false,
 };
 
 export const FeaturesBuildConst: Record<BuildVersion, FeatureFlags> = {
@@ -59,21 +63,28 @@ export const FeaturesBuildConst: Record<BuildVersion, FeatureFlags> = {
   },
   "1.5": {
     ...defaultFeatures,
-    aiAnalysisCampaign: true,
   },
   "1.6": {
     ...defaultFeatures,
-    aiAnalysisCampaign: true,
+  },
+  "1.6.1": {
+    ...defaultFeatures,
+    campaignAEO: true,
   },
   "1.7": {
     ...defaultFeatures,
-    aiAnalysisCampaign: true,
     creatorMachine: true,
     adminExport: true,
   },
   "2.1": {
     ...defaultFeatures,
     dashboard: true,
+    budgetManage: true,
+  },
+  "2.2": {
+    ...defaultFeatures,
+    dashboard: true,
+    budgetManage: true,
   },
 };
 

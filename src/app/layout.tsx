@@ -6,12 +6,14 @@ import localFont from "next/font/local";
 import { Toaster } from "sonner";
 
 import DevToolsWelcome from '@/components/layout/sections/DevToolsWelcome';
+import Script from "next/script";
+
 
 import "@fancyapps/ui/dist/fancybox/fancybox.css";
 import "./zps_globals.css";
 import "./globals.css";
 import "./themes.scss";
-import { cn } from "@/lib/utils";
+import { cn, collectErrorLog } from "@/lib/utils";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -82,6 +84,16 @@ export default async function RootLayout({
 
   return (
     <html lang="en">
+      <head>
+        {/* put this in the <head> */}
+        {process.env.NODE_ENV === "development" && (
+          <Script
+            src="//unpkg.com/react-grab/dist/index.global.js"
+            crossOrigin="anonymous"
+            strategy="beforeInteractive"
+          />
+        )}
+      </head>
       <body className={cn(`${geistSans.variable} ${geistMono.variable} antialiased`)}>
         <DevToolsWelcome />
         <ServiceWorker />

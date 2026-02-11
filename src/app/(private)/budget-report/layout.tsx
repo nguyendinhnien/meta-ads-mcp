@@ -53,7 +53,7 @@ export default function RootLayout({
     <>
       <SidebarProvider>
         <AppSidebar />
-        <SidebarInset className="w-full overflow-x-auto !m-0">{children}</SidebarInset>
+        <SidebarInset className="w-full overflow-x-auto m-0!">{children}</SidebarInset>
       </SidebarProvider>
     </>
   );

@@ -1,4 +1,4 @@
-import { BudgetProjectionSection } from "@/components/layout/pages/budget-report/budget-projection/home";
+import { BudgetProjectionSection } from "@/features/budget-report/budget-projection/home";
 
 export default function Page() {
     return <BudgetProjectionSection />;
