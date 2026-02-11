@@ -14,6 +14,7 @@ type FeatureFlags = {
   aiAnalysisCampaign: boolean;
   creatorMachine: boolean;
   adminExport: boolean;
+  dashboard: boolean;
 };
 
 type BuildVersion = string;
@@ -32,6 +33,7 @@ const defaultFeatures: FeatureFlags = {
   aiAnalysisCampaign: false,
   creatorMachine: false,
   adminExport: false,
+  dashboard: false,
 };
 
 export const FeaturesBuildConst: Record<BuildVersion, FeatureFlags> = {
@@ -68,6 +70,10 @@ export const FeaturesBuildConst: Record<BuildVersion, FeatureFlags> = {
     aiAnalysisCampaign: true,
     creatorMachine: true,
     adminExport: true,
+  },
+  "2.1": {
+    ...defaultFeatures,
+    dashboard: true,
   },
 };
 
