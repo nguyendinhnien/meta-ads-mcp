@@ -58,7 +58,7 @@ const AIAnalysisSection = ({ filters, dateRange }: AIAnalysisSectionProps) => {
   const [campaignsState, setCampaignsState] = useState<any[]>([]);
 
   useEffect(() => {
-    let cancelled = false;
+    const cancelled = false;
     setIsAnalyzing(true);
     setInsightError(null);
     // getUaAiAnalysisApi(request)
