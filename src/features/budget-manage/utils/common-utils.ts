@@ -31,7 +31,7 @@ export const transformTrackingItemsData = (items: TrackingItem[]): TrackingItemE
       if (channel.official_cost >= 0) {
         if (channel.actual_cost > channel.official_cost) {
           alert = "over";
-        } else if (channel.actual_cost > channel.official_cost * 0.8) {
+        } else if (channel.actual_cost >= channel.official_cost * 0.8) {
           alert = "high";
         }
       } else {
