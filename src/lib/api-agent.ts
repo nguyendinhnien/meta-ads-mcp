@@ -24,8 +24,9 @@ const console_error = (...args: any[]) => {
 };
 
 export interface AgentAction {
+  id: string;
   label: string;
-  data: Record<string, any>;
+  data: string;
 }
 
 export async function streamAgentChat(

@@ -15,8 +15,14 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
 import { cn } from '@/lib/utils'
 import { streamAgentChat, type AgentAction } from '@/lib/api-agent'
+import { MarkdownRenderer } from '@/components/custom/markdown-renderer'
 
 interface Message {
   id: string
@@ -75,6 +81,50 @@ function formatTime(date: Date) {
   return date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
 }
 
+function parseThinking(content: string): { thinking: string | null; rest: string } {
+  const match = content.match(/<thingking>([\s\S]*?)<\/thingking>([\s\S]*)/)
+
+  if (!match) return { thinking: null, rest: content }
+  return { thinking: match[1].trim(), rest: match[2].trim() }
+}
+
+function ThinkingIndicator({ text }: { text: string }) {
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+        <SparklesIcon className="h-3.5 w-3.5 animate-pulse text-primary" />
+        <span>Thinking...</span>
+        <span className="flex items-center gap-0.5">
+          <span className="h-1 w-1 rounded-full bg-muted-foreground/50 animate-bounce [animation-delay:0ms]" />
+          <span className="h-1 w-1 rounded-full bg-muted-foreground/50 animate-bounce [animation-delay:150ms]" />
+          <span className="h-1 w-1 rounded-full bg-muted-foreground/50 animate-bounce [animation-delay:300ms]" />
+        </span>
+      </div>
+      <blockquote className="border-l-2 border-muted-foreground/30 pl-2.5 text-[11px] text-muted-foreground/70 italic">
+        {text}
+      </blockquote>
+    </div>
+  )
+}
+
+function CollapsedThinking({ text }: { text: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <CollapsibleTrigger className="flex items-center gap-1.5 text-[11px] text-muted-foreground/60 hover:text-muted-foreground transition-colors mb-1.5 cursor-pointer">
+        <SparklesIcon className="h-3 w-3" />
+        <span>{open ? 'Thinking' : 'Thinking'}</span>
+        <span className="text-[10px]">{open ? '▲' : '▼'}</span>
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <blockquote className="border-l-2 border-muted-foreground/20 pl-2.5 text-[11px] text-muted-foreground/60 italic mb-2">
+          {text}
+        </blockquote>
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
 function MessageBubble({ message, onAction }: { message: Message; onAction?: (action: AgentAction) => void }) {
   const isAgent = message.role === 'agent'
 
@@ -90,25 +140,48 @@ function MessageBubble({ message, onAction }: { message: Message; onAction?: (ac
       <div className={cn('max-w-[80%] space-y-1')}>
         <div
           className={cn(
-            'rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-line',
+            'rounded-2xl px-4 py-2.5 text-sm leading-relaxed',
             isAgent
               ? 'bg-muted text-foreground rounded-tl-sm'
-              : 'bg-primary text-primary-foreground rounded-tr-sm'
+              : 'bg-primary text-primary-foreground rounded-tr-sm whitespace-pre-line'
           )}
         >
-          {message.content || (
-            <span className="flex items-center gap-1">
-              <span className="h-1.5 w-1.5 text-gray-400 rounded-full bg-current animate-bounce [animation-delay:0ms]" />
-              <span className="h-1.5 w-1.5 text-gray-400 rounded-full bg-current animate-bounce [animation-delay:150ms]" />
-              <span className="h-1.5 w-1.5 text-gray-400 rounded-full bg-current animate-bounce [animation-delay:300ms]" />
-            </span>
-          )}
+          {(() => {
+            if (!message.content) {
+              return (
+                <span className="flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 text-gray-400 rounded-full bg-current animate-bounce [animation-delay:0ms]" />
+                  <span className="h-1.5 w-1.5 text-gray-400 rounded-full bg-current animate-bounce [animation-delay:150ms]" />
+                  <span className="h-1.5 w-1.5 text-gray-400 rounded-full bg-current animate-bounce [animation-delay:300ms]" />
+                </span>
+              )
+            }
+
+            const { thinking, rest } = parseThinking(message.content)
+
+            if (!thinking) {
+              return isAgent
+                ? <MarkdownRenderer content={message.content} />
+                : message.content
+            }
+
+            if (!rest) return <ThinkingIndicator text={thinking} />
+
+            return (
+              <>
+                <CollapsedThinking text={thinking} />
+                {isAgent ? <MarkdownRenderer content={rest} /> : rest}
+
+                {/* {isAgent && <small>{rest}</small>} */}
+              </>
+            )
+          })()}
         </div>
         {message.actions && message.actions.length > 0 && (
           <div className="flex flex-wrap gap-2 pt-1">
             {message.actions.map(action => (
               <Button
-                key={action.label}
+                key={action.id}
                 size="sm"
                 variant="outline"
                 className="rounded-full text-xs h-8 px-4"
@@ -246,7 +319,7 @@ export default function AgentBox() {
   }, [])
 
   const handleAction = useCallback((action: AgentAction) => {
-    handleSend(JSON.stringify(action.data))
+    handleSend(action.data)
   }, [handleSend])
 
   const handleKeyDown = useCallback(
