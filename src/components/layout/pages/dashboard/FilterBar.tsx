@@ -1,13 +1,13 @@
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon, RefreshCwIcon } from 'lucide-react';
-import { useKeys } from '@/providers/keys-provider';
-import { useMemo, useState, useEffect } from 'react';
-import { DateRange } from 'react-day-picker';
-import { addDays, format } from 'date-fns';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { getFallbacks } from '@/lib/dashboard-adapter';
+import { useKeys } from '@/providers/keys-provider';
+import { addDays, format } from 'date-fns';
+import { CalendarIcon, RefreshCwIcon } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { DateRange } from 'react-day-picker';
 
 interface FilterBarProps {
   filters: {
@@ -156,7 +156,7 @@ const FilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateRangeC
   const { platformOptions, channelOptions } = getFallbacks();
 
   return (
-    <div className="rounded-lg border border-border bg-card p-4 mb-6">
+    <div className="rounded-lg border border-border bg-card p-4 mb-6  sticky top-0 z-50">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div className="flex items-center gap-3 flex-wrap">
           <FilterSelect
