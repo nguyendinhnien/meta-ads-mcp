@@ -26,7 +26,7 @@ export function formatPageNumber(value: number | string | null | undefined): str
 // Format currency for page display
 export function formatPageCurrency(value: number | string | null | undefined): string {
   const numberPart = formatPageNumber(value);
-  const vndSymbol = "₫";
+  // const vndSymbol = "₫";
   const usdSymbol = "$";
   return `${usdSymbol}${numberPart}`;
 }
@@ -48,7 +48,11 @@ export function formatPagePercentage(value: number | string | null | undefined):
   const numValue = typeof value === "string" ? parseFloat(value) : value;
   const percentNum = numValue * 1;
   //const sign = numValue >= 0 ? "+" : "";
-  return `${percentNum.toFixed(2)}%`;
+  const formattedNumber = new Intl.NumberFormat("vi-VN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(percentNum);
+  return `${formattedNumber}%`;
 }
 
 /**
