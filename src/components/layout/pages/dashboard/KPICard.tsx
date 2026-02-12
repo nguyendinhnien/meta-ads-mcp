@@ -1,5 +1,6 @@
 import { TrendingUpIcon, TrendingDownIcon, ArrowRightIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { formatPageCurrency, formatPagePercentage } from './utils/format-utils';
 
 interface KPICardProps {
   label: string;
@@ -20,11 +21,9 @@ const KPICard = ({ label, value, lastPeriod, changePct, delay = 0 }: KPICardProp
   const formatValue = (val: number) => {
     switch (format) {
       case 'currency':
-        return val >= 1000
-          ? `$${(val / 1000).toFixed(1)}K`
-          : `$${val.toFixed(2)}`;
+        return formatPageCurrency(val);
       case 'percentage':
-        return `${(val * 100).toFixed(1)}%`;
+        return formatPagePercentage(val);
       default:
         return val.toString();
     }
@@ -58,7 +57,7 @@ const KPICard = ({ label, value, lastPeriod, changePct, delay = 0 }: KPICardProp
           ) : (
             <TrendingDownIcon className="w-3 h-3" />
           )}
-          <span>{(changePct * 100).toFixed(1)}%</span>
+          <span>{formatPagePercentage(changePct)}</span>
         </div>
       </div>
     </div>

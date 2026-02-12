@@ -12,7 +12,7 @@ import { useApiQueue } from '@/lib/hooks/use-api-queue';
 import type { UaDashboardPerformanceDailyResponseDto, UaDashboardPerformanceDetailResponseDto, UaPerformanceEntityDto } from '@/lib/type-dashboard';
 import { getActionsForDate, hasActionsForDate } from '@/lib/uaActions';
 import { useKeys } from '@/providers/keys-provider';
-import { CircleSlash2Icon, EllipsisIcon, ExternalLinkIcon, FlagIcon, SettingsIcon, XIcon } from 'lucide-react';
+import { EllipsisIcon, ExternalLinkIcon, FlagIcon, MinusIcon, SettingsIcon } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import type { DateRange } from 'react-day-picker';
 import { BulkEdit } from '../campaigns/bulk-edit';
@@ -85,6 +85,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
   const [data, setData] = useState<UaDashboardPerformanceDetailResponseDto | null>(null);
 
   const [loadingDaily, setLoadingDaily] = useState(true);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [errorDaily, setErrorDaily] = useState<string | null>(null);
   const [dataDaily, setDataDaily] = useState<UaDashboardPerformanceDailyResponseDto | null>(null);
 
@@ -433,7 +434,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                                   {viewType === 'campaign' ? (
                                     <EllipsisIcon className="h-8 w-8 p-0 hover:cursor-pointer" />
                                   ) : (
-                                    <XIcon className="h-8 w-8 p-0" />
+                                    <MinusIcon className="h-8 w-8 p-0" />
                                   )}
                                 </DropdownMenuTrigger>
 

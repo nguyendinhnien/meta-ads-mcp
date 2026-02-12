@@ -1,7 +1,9 @@
 import { Button } from "@/components/ui/button";
 import { TableCell, TableHead } from "@/components/ui/table";
 import { UaPerformanceMetricDto } from "@/lib/type-dashboard";
+import { cn } from "@/lib/utils";
 import { ChevronDownIcon, ChevronUpIcon, MinusIcon, PlusIcon } from "lucide-react";
+import { formatPageCurrency, formatPageNumber, formatPagePercentage } from "./utils/format-utils";
 
 export const CollapsibleMetricsButton = ({ showSubMetrics, onToggle }: { showSubMetrics: boolean; onToggle: () => void }) => (
   <Button
@@ -56,50 +58,90 @@ const SettingsIcon = () => (
 
 export const formatCurrency = (num: number | null | undefined) => {
   if (num == undefined && num == null) return '-';
-  return `$${num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return formatPageCurrency(num);
 };
 export const formatPercent = (num: number | null | undefined) => {
   if (num == undefined && num == null) return '-';
-  return `${(num * 100).toFixed(1)}%`;
+  return formatPagePercentage(num);
 };
 export const formatNumber = (num: number | null | undefined) => {
   if (num == undefined && num == null) return '-';
-  return num.toLocaleString();
+  return formatPageNumber(num);
 };
+
+const MetricTableHead = ({
+  children,
+  className,
+  ...props
+}: React.ComponentProps<"th">) => (
+  <TableHead className={cn("text-xs text-right", className)} {...props}>
+    {children}
+  </TableHead>
+);
+
+const MetricTableHeadHidden = ({
+  children,
+  className,
+  ...props
+}: React.ComponentProps<"th">) => (
+  <TableHead className={cn("text-xs text-right text-muted-foreground", className)} {...props}>
+    {children}
+  </TableHead>
+);
+const MetricTableCell = ({
+  children,
+  className,
+  ...props
+}: React.ComponentProps<"td">) => (
+  <TableCell className={cn("text-xs text-right", className)} {...props}>
+    {children}
+  </TableCell>
+);
+
+const MetricTableCellHidden = ({
+  children,
+  className,
+  ...props
+}: React.ComponentProps<"td">) => (
+  <TableCell className={cn("text-xs text-right text-muted-foreground", className)} {...props}>
+    {children}
+  </TableCell>
+);
+
 
 // Table Headers
 export const CpiMetricHeaders = () => (
   <>
-    <TableHead className="text-xs text-right">Spending</TableHead>
-    <TableHead className="text-xs text-right">CPI</TableHead>
-    <TableHead className="text-xs text-right">CPM</TableHead>
-    <TableHead className="text-xs text-right">CTR</TableHead>
-    <TableHead className="text-xs text-right">CTI</TableHead>
+    <MetricTableHead>Spending</MetricTableHead>
+    <MetricTableHead>CPI</MetricTableHead>
+    <MetricTableHead>CPM</MetricTableHead>
+    <MetricTableHead>CTR</MetricTableHead>
+    <MetricTableHead>CTI</MetricTableHead>
   </>
 );
 
 export const RoasMetricHeaders = ({ showSubMetrics }: { showSubMetrics: boolean }) => (
   <>
-    <TableHead className="text-xs text-right">Spending</TableHead>
-    <TableHead className="text-xs text-right">CPD</TableHead>
-    <TableHead className="text-xs text-right">ROAS0</TableHead>
-    <TableHead className="text-xs text-right">ROAS1</TableHead>
-    <TableHead className="text-xs text-right">ROAS3</TableHead>
-    <TableHead className="text-xs text-right">ROAS7</TableHead>
+    <MetricTableHead>Spending</MetricTableHead>
+    <MetricTableHead>CPD</MetricTableHead>
+    <MetricTableHead>ROAS0</MetricTableHead>
+    <MetricTableHead>ROAS1</MetricTableHead>
+    <MetricTableHead>ROAS3</MetricTableHead>
+    <MetricTableHead>ROAS7</MetricTableHead>
     {showSubMetrics && (
       <>
-        <TableHead className="text-xs text-right text-muted-foreground">CPP0</TableHead>
-        <TableHead className="text-xs text-right text-muted-foreground">CPP1</TableHead>
-        <TableHead className="text-xs text-right text-muted-foreground">CPP3</TableHead>
-        <TableHead className="text-xs text-right text-muted-foreground">CPP7</TableHead>
-        <TableHead className="text-xs text-right text-muted-foreground">CPPU0</TableHead>
-        <TableHead className="text-xs text-right text-muted-foreground">CPPU1</TableHead>
-        <TableHead className="text-xs text-right text-muted-foreground">CPPU3</TableHead>
-        <TableHead className="text-xs text-right text-muted-foreground">CPPU7</TableHead>
-        <TableHead className="text-xs text-right text-muted-foreground">CV0</TableHead>
-        <TableHead className="text-xs text-right text-muted-foreground">CV1</TableHead>
-        <TableHead className="text-xs text-right text-muted-foreground">CV3</TableHead>
-        <TableHead className="text-xs text-right text-muted-foreground">CV7</TableHead>
+        <MetricTableHeadHidden>CPP0</MetricTableHeadHidden>
+        <MetricTableHeadHidden>CPP1</MetricTableHeadHidden>
+        <MetricTableHeadHidden>CPP3</MetricTableHeadHidden>
+        <MetricTableHeadHidden>CPP7</MetricTableHeadHidden>
+        <MetricTableHeadHidden>CPPU0</MetricTableHeadHidden>
+        <MetricTableHeadHidden>CPPU1</MetricTableHeadHidden>
+        <MetricTableHeadHidden>CPPU3</MetricTableHeadHidden>
+        <MetricTableHeadHidden>CPPU7</MetricTableHeadHidden>
+        <MetricTableHeadHidden>CV0</MetricTableHeadHidden>
+        <MetricTableHeadHidden>CV1</MetricTableHeadHidden>
+        <MetricTableHeadHidden>CV3</MetricTableHeadHidden>
+        <MetricTableHeadHidden>CV7</MetricTableHeadHidden>
       </>
     )}
   </>
@@ -112,11 +154,11 @@ export const CpiMetricCells = ({
   metric: UaPerformanceMetricDto;
 }) => (
   <>
-    <TableCell className="text-xs text-right">{formatCurrency(metric.spend)}</TableCell>
-    <TableCell className="text-xs text-right">{formatCurrency(metric.cpi)}</TableCell>
-    <TableCell className="text-xs text-right">{formatCurrency(metric.cpm)}</TableCell>
-    <TableCell className="text-xs text-right">{formatPercent(metric.ctr)}</TableCell>
-    <TableCell className="text-xs text-right">{formatPercent(metric.cti)}</TableCell>
+    <MetricTableCell>{formatCurrency(metric.spend)}</MetricTableCell>
+    <MetricTableCell>{formatCurrency(metric.cpi)}</MetricTableCell>
+    <MetricTableCell>{formatCurrency(metric.cpm)}</MetricTableCell>
+    <MetricTableCell>{formatPercent(metric.ctr)}</MetricTableCell>
+    <MetricTableCell>{formatPercent(metric.cti)}</MetricTableCell>
   </>
 );
 
@@ -128,26 +170,26 @@ export const RoasMetricCells = ({
   showSubMetrics: boolean;
 }) => (
   <>
-    <TableCell className="text-xs text-right">{formatCurrency(metric.spend)}</TableCell>
-    <TableCell className="text-xs text-right">{formatCurrency(metric.cpd)}</TableCell>
-    <TableCell className="text-xs text-right">{formatPercent(metric.roas_0)}</TableCell>
-    <TableCell className="text-xs text-right">{formatPercent(metric.roas_1)}</TableCell>
-    <TableCell className="text-xs text-right">{formatPercent(metric.roas_3)}</TableCell>
-    <TableCell className="text-xs text-right">{formatPercent(metric.roas_7)}</TableCell>
+    <MetricTableCell>{formatCurrency(metric.spend)}</MetricTableCell>
+    <MetricTableCell>{formatCurrency(metric.cpd)}</MetricTableCell>
+    <MetricTableCell>{formatPercent(metric.roas_0)}</MetricTableCell>
+    <MetricTableCell>{formatPercent(metric.roas_1)}</MetricTableCell>
+    <MetricTableCell>{formatPercent(metric.roas_3)}</MetricTableCell>
+    <MetricTableCell>{formatPercent(metric.roas_7)}</MetricTableCell>
     {showSubMetrics && (
       <>
-        <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(metric.cpp_0)}</TableCell>
-        <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(metric.cpp_1)}</TableCell>
-        <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(metric.cpp_3)}</TableCell>
-        <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(metric.cpp_7)}</TableCell>
-        <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(metric.cppu_0)}</TableCell>
-        <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(metric.cppu_1)}</TableCell>
-        <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(metric.cppu_3)}</TableCell>
-        <TableCell className="text-xs text-right text-muted-foreground">{formatCurrency(metric.cppu_7)}</TableCell>
-        <TableCell className="text-xs text-right text-muted-foreground">{formatNumber(metric.cv_0)}</TableCell>
-        <TableCell className="text-xs text-right text-muted-foreground">{formatNumber(metric.cv_1)}</TableCell>
-        <TableCell className="text-xs text-right text-muted-foreground">{formatNumber(metric.cv_3)}</TableCell>
-        <TableCell className="text-xs text-right text-muted-foreground">{formatNumber(metric.cv_7)}</TableCell>
+        <MetricTableCellHidden>{formatCurrency(metric.cpp_0)}</MetricTableCellHidden>
+        <MetricTableCellHidden>{formatCurrency(metric.cpp_1)}</MetricTableCellHidden>
+        <MetricTableCellHidden>{formatCurrency(metric.cpp_3)}</MetricTableCellHidden>
+        <MetricTableCellHidden>{formatCurrency(metric.cpp_7)}</MetricTableCellHidden>
+        <MetricTableCellHidden>{formatCurrency(metric.cppu_0)}</MetricTableCellHidden>
+        <MetricTableCellHidden>{formatCurrency(metric.cppu_1)}</MetricTableCellHidden>
+        <MetricTableCellHidden>{formatCurrency(metric.cppu_3)}</MetricTableCellHidden>
+        <MetricTableCellHidden>{formatCurrency(metric.cppu_7)}</MetricTableCellHidden>
+        <MetricTableCellHidden>{formatNumber(metric.cv_0)}</MetricTableCellHidden>
+        <MetricTableCellHidden>{formatNumber(metric.cv_1)}</MetricTableCellHidden>
+        <MetricTableCellHidden>{formatNumber(metric.cv_3)}</MetricTableCellHidden>
+        <MetricTableCellHidden>{formatNumber(metric.cv_7)}</MetricTableCellHidden>
       </>
     )}
   </>

@@ -21,6 +21,7 @@ import {
   Legend,
   ResponsiveContainer
 } from 'recharts';
+import { formatPageCurrency, formatPageNumber, formatPagePercentage } from './utils/format-utils';
 
 // Custom tooltip with UA action remarks
 const CustomTooltipWithActions = ({ active, payload, label, formatter }: any) => {
@@ -181,25 +182,27 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
       label: 'Conversions (CV)',
       keys: ['cv0', 'cv1', 'cv3', 'cv7'],
       labels: ['CV0', 'CV1', 'CV3', 'CV7'],
-      format: (v: number) => v.toLocaleString()
+      format: (v: number) => formatPagePercentage(v)
     },
     arpd: {
       label: 'ARPD',
       keys: ['arpd0', 'arpd1', 'arpd3', 'arpd7'],
       labels: ['ARPD0', 'ARPD1', 'ARPD3', 'ARPD7'],
-      format: (v: number) => `$${v.toFixed(2)}`
+      format: (v: number) => formatPageCurrency(v)  
     },
     arppd: {
       label: 'ARPPD',
       keys: ['arppd0', 'arppd1', 'arppd3', 'arppd7'],
       labels: ['ARPPD0', 'ARPPD1', 'ARPPD3', 'ARPPD7'],
-      format: (v: number) => `$${v.toFixed(3)}`
+      format: (v: number) => formatPageCurrency(v)
     },
   };
 
   const currentConfig = conversionMetricConfig[conversionMetric];
 
   const formatCurrencyAxis = (value: number) => {
+    return formatPageCurrency(value);
+
     if (value >= 1_000_000) {
       return `$${(value / 1_000_000).toFixed(value >= 10_000_000 ? 0 : 1)}M`;
     }
@@ -273,7 +276,7 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                     className="text-muted-foreground"
                     axisLine={false}
                     tickLine={false}
-                    tickFormatter={formatCurrencyAxis}
+                    tickFormatter={formatPageCurrency}
                   />
                   <YAxis
                     yAxisId="right"
@@ -282,7 +285,7 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                     className="text-muted-foreground"
                     axisLine={false}
                     tickLine={false}
-                    tickFormatter={(v) => `$${v.toFixed(2)}`}
+                    tickFormatter={formatPageCurrency}
                   />
                   <Tooltip
                     content={
@@ -348,7 +351,7 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                     className="text-muted-foreground"
                     axisLine={false}
                     tickLine={false}
-                    tickFormatter={(v) => `${(v * 100).toFixed(0)}%`}
+                    tickFormatter={formatPagePercentage}
                   />
                   <Tooltip
                     contentStyle={{

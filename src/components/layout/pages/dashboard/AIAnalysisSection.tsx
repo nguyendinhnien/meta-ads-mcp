@@ -269,7 +269,7 @@ const AIAnalysisSection = ({ filters, dateRange }: AIAnalysisSectionProps) => {
   };
 
   return (
-    <section id="ai-analysis" className="mb-8 scroll-mt-20">
+    <section hidden id="ai-analysis" className="mb-8 scroll-mt-20">
       <div className="rounded-lg border border-border bg-card p-5">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
