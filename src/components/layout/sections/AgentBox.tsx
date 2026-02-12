@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { BotIcon, SendIcon, SquareIcon, SparklesIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { ScrollArea } from '@/components/ui/scroll-area'
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { useSearchParams } from "next/navigation";
 
@@ -125,18 +125,18 @@ function CollapsedThinking({ text }: { text: string }) {
   )
 }
 
-function MessageBubble({ message, onAction }: { message: Message; onAction?: (action: AgentAction) => void }) {
+function MessageBubble({ message, onAction, onSendMessage }: { message: Message; onAction?: (action: AgentAction) => void; onSendMessage?: (msg: string) => void }) {
   const isAgent = message.role === 'agent'
 
   return (
     <div className={cn('flex gap-2.5 mb-4', isAgent ? 'justify-start' : 'justify-end')}>
-      {isAgent && (
+      {/* {isAgent && (
         <Avatar className="h-8 w-8 shrink-0 border-2 border-primary/20">
           <AvatarFallback className="bg-primary/10 text-primary text-xs">
             <BotIcon className="h-4 w-4" />
           </AvatarFallback>
         </Avatar>
-      )}
+      )} */}
       <div className={cn('max-w-[80%] space-y-1')}>
         <div
           className={cn(
@@ -161,7 +161,7 @@ function MessageBubble({ message, onAction }: { message: Message; onAction?: (ac
 
             if (!thinking) {
               return isAgent
-                ? <MarkdownRenderer content={message.content} />
+                ? <MarkdownRenderer content={message.content} onInsightClick={(id) => onSendMessage?.(`Insight campaign #${id}`)} onAdsetAction={() => { }} />
                 : message.content
             }
 
@@ -170,7 +170,7 @@ function MessageBubble({ message, onAction }: { message: Message; onAction?: (ac
             return (
               <>
                 <CollapsedThinking text={thinking} />
-                {isAgent ? <MarkdownRenderer content={rest} /> : rest}
+                {isAgent ? <MarkdownRenderer content={rest} onInsightClick={(id) => onSendMessage?.(`Insight campaign #${id}`)} onAdsetAction={() => { }} /> : rest}
 
                 {/* {isAgent && <small>{rest}</small>} */}
               </>
@@ -373,8 +373,9 @@ export default function AgentBox() {
         <div className="flex-1 min-h-0 overflow-hidden">
           <ScrollArea ref={scrollRef} className="h-full px-4 py-4">
             {messages.map(msg => (
-              <MessageBubble key={msg.id} message={msg} onAction={handleAction} />
+              <MessageBubble key={msg.id} message={msg} onAction={handleAction} onSendMessage={handleSend} />
             ))}
+            <ScrollBar orientation="horizontal" />
           </ScrollArea>
         </div>
 
@@ -390,15 +391,20 @@ export default function AgentBox() {
               className="flex-1 rounded-full border-muted-foreground/20 focus-visible:ring-primary/30 h-10"
             />
             {isTyping ? (
-              <Button
-                size="icon"
-                variant="destructive"
-                onClick={handleStop}
-                className="h-10 w-10 rounded-full shrink-0"
-                aria-label="Stop generating"
-              >
-                <SquareIcon className="h-4 w-4" />
-              </Button>
+              <div className="relative shrink-0 h-10 w-10">
+                <div className="absolute inset-0 rounded-full animate-rainbow-border p-[2.5px] animate-spin [animation-duration:2s]">
+                  <div className="h-full w-full rounded-full bg-background" />
+                </div>
+                <Button
+                  size="icon"
+                  variant="destructive"
+                  onClick={handleStop}
+                  className="absolute inset-[3px] h-auto w-auto rounded-full"
+                  aria-label="Stop generating"
+                >
+                  <SquareIcon className="h-4 w-4" />
+                </Button>
+              </div>
             ) : (
               <Button
                 size="icon"
