@@ -359,6 +359,10 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
 
   const handleOptimizationGoalChange = (currentValue: string) => {
     setOptimizationGoal(currentValue);
+
+    if (appSelected && currentValue !== "APP_INSTALLS" && appSelected.haveEvent == 0) {
+      setAppSelected(null);
+    }
   };
 
 
@@ -802,7 +806,11 @@ export const ButtonUpdateCampaignModal = forwardRef<ButtonUpdateCampaignModalRef
                           key={app.appCode}
                           value={`${app.name} - ${app.platform} - ${app.appCode}`}
                           onSelect={handleAppSelect}
-                          disabled={!userManageApps.includes(app.applicationId) && !userManageApps.includes(app.appCode)}
+                          disabled={!userManageApps.includes(app.applicationId) && !userManageApps.includes(app.appCode)
+                            ||
+                            (optimizationGoal !== "APP_INSTALLS" && app.haveEvent == 0)
+
+                          }
                         >
                           <div className="flex items-center gap-2">
                             {app.platform === "iOS" ? (

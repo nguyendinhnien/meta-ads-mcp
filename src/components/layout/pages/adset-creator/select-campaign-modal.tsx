@@ -105,7 +105,7 @@ export default function SelectCampaignModal({
     game: gamesFilter,
     status: [statusFilter || ""],
     platform: ["AND"],
-    hasCbo: false,
+    hasCbo: "",
   };
   const [targetFilters, setTargetFilters] = useState<TargetFilters>(createDefaultFilters(
     initialFilters
@@ -131,6 +131,7 @@ export default function SelectCampaignModal({
       { value: "PAUSED", label: "Paused" }
     ],
     hasCboOptions: [
+      { value: "", label: "All" },
       { value: true, label: "Campaign Budget" },
       { value: false, label: "Ad set Budget" }
     ],
@@ -180,6 +181,9 @@ export default function SelectCampaignModal({
   useEffect(() => {
     if (!adAccountId || !workspaceCode) return;
 
+    const budgetStrategy = Array.isArray(targetFilters.hasCbo) ? targetFilters.hasCbo[0] : targetFilters.hasCbo;
+    const budgetStrategyStr = typeof budgetStrategy === "boolean" ? (budgetStrategy ? "campaign" : "adset") : "";
+
     const fetchCampaigns = async () => {
       const responseData = await getListCampaignsRef.current({
         workspaceCode,
@@ -190,7 +194,7 @@ export default function SelectCampaignModal({
         platform: Array.isArray(targetFilters.platform) ? targetFilters.platform[0] : targetFilters.platform,
         search: targetFilters.campaignName,
         status: Array.isArray(targetFilters.status) ? targetFilters.status[0] : targetFilters.status,
-        budgetStrategy: Array.isArray(targetFilters.hasCbo) ? targetFilters.hasCbo[0] : targetFilters.hasCbo ? "campaign" : "adset",
+        budgetStrategy: budgetStrategyStr,
         include_ids: initialSelectedIds?.map(c => c) || [],
 
       });
@@ -476,8 +480,13 @@ export default function SelectCampaignModal({
                       {
                         campaignsSorted.map((campaign, index) => (
                           <TableRow key={campaign.campaignPlatformId}
-                            className={selectedCampaignIds.some((a) => a === campaign.campaignPlatformId) ? "bg-accent cursor-pointer" : "cursor-pointer"}
+                            className={
+                              campaign.optimizationGoal == "" ? "bg-red-100 cursor-not-allowed" : selectedCampaignIds.some((a) => a === campaign.campaignPlatformId) ? "bg-accent cursor-pointer" : "cursor-pointer"}
                             onClick={(e) => {
+                              if (campaign.optimizationGoal == "") {
+                                toast.error("Campaign objective is not set. Cannot select this campaign.");
+                                return;
+                              }
                               // Prevent toggling if the click originated from the checkbox
                               if (
                                 (e.target as HTMLElement).closest("button,input[type=checkbox],[role=checkbox]")
@@ -496,6 +505,7 @@ export default function SelectCampaignModal({
                           >
                             <TableCell>
                               <Checkbox
+                                disabled={campaign.optimizationGoal == ""}
                                 checked={selectedCampaignIds.some((c) => c === campaign.campaignPlatformId)}
                                 onCheckedChange={() => handleToggleSelection(campaign)}
                               />

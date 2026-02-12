@@ -172,6 +172,7 @@ export const formatApp = (data: any) => {
     deepLink: data.deep_link,
     logoUrl: data.logo_url,
     manageWorkspaces: data.manage_workspaces ?? [],
+    haveEvent: data.have_event ?? 0,
   };
 
   return obj as AppConfig;
@@ -331,10 +332,12 @@ export const formatAdsetCreator = (data: any) => {
     total_ads: data.total_ads,
     lifetime_budget: data.lifetime_budget,
     budget_remaining: data.budget_remaining,
+    optimization_goal: data.optimization_goal,
     status: data.status,
     created_time: data.created_time,
     campaign_name: data.campaign_name,
     campaign_name_obj: formatNameCampaign(data.campaign_name.split("|")),
+    campaign_optimization_goal: data.campaign_optimization_goal,
     ads: data.ads.map(formatAdCreator),
     insights: data?.insights ?? [],
   };

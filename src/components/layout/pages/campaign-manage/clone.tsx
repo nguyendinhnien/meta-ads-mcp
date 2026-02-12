@@ -227,7 +227,7 @@ export const Clone = ({
         id: fbCampaign.id,
         // ...(action == "edit" && { id: fbCampaign.id }),
         ...(action == "create" && { daily_budget: 1000, bid_strategy: "LOWEST_COST_WITHOUT_CAP" }),
-        optimization_goal: fbCampaign.optimization_goal,
+        optimization_goal: fbCampaign.optimization_goal ?? "APP_INSTALLS",
       },
       fbAdsets,
       fbAds,
@@ -797,8 +797,12 @@ export const Clone = ({
 
       });
 
-
-      if (!campaign.zps_action.includes("no_change")) {
+      if (campaign.zps_action.includes("create_campaign")) {
+        if (!campaign.optimization_goal) {
+          valid = false;
+          errorMessage = "Please edit Objective Type";
+        }
+      } else if (!campaign.zps_action.includes("no_change")) {
         if (!campaign.optimization_goal) {
           valid = false;
           errorMessage = "Optimization goal got error";

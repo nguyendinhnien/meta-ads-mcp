@@ -54,6 +54,7 @@ import { useApiTag } from "@/lib/hooks/use-api-tag";
 import { ActionBar } from "./action-bar";
 import { FeaturesConst } from "@/constants/build-config";
 
+
 import CopyId from "@/components/custom/copy-id";
 import { toast } from "sonner";
 
@@ -652,7 +653,7 @@ export const ListCampaigns = () => {
                       {FeaturesConst.campaignAEO &&
                         <ObjectiveBadge value={campaign.optimizationGoal} />
                       }
-                      {/* {campaign?.campaignNameObj?.country && getUnicodeFlagIcon(campaign.campaignNameObj.country.toUpperCase())} */}
+
                       <div className="truncate campaign_name">
                         {campaign.campaignName}
                       </div>

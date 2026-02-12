@@ -34,6 +34,7 @@ import { useApiActivity } from "@/lib/hooks/use-api-activity";
 import { FeaturesConst } from "@/constants/build-config";
 import { toast } from "sonner";
 import CopyId from "@/components/custom/copy-id";
+import { ObjectiveBadge } from "@/components/custom/objective-badge";
 
 
 export interface InfoModalRef {
@@ -169,6 +170,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
       })) : [],
       saved_audiences: uniqueSummaryTa,
       zps_action: item?.zps_action,
+      optimizationGoal: item?.optimization_goal ?? '',
       total_budget_adsets,
       total_old_budget_adsets,
     };
@@ -184,6 +186,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
     if (a.country > b.country) return 1;
     return 0;
   });
+
 
   const totalBudget = groupAppsArray?.reduce((acc: number, item: any) => {
 
@@ -347,11 +350,17 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                 <td className="border border-gray-300 p-2">{item?.appName}</td>
                                 <td className="border border-gray-300 p-2">{showPlatform(item?.platform)}</td>
                                 <td className="border border-gray-300 p-2">
+
                                   {
                                     (item?.current_name && item?.name && item?.name != item?.current_name) ? <div className="flex flex-col items-start justify-start">
+                                      {FeaturesConst.campaignAEO &&
+                                        <ObjectiveBadge value={item?.optimizationGoal} />
+                                      }
                                       <span className="line-through">{truncateName(item.current_name)}</span>
                                       <div className=" flex items-center gap-1 font-semibold"><CopyId id={item?.id} /> {truncateName(item.name)}</div>
-                                    </div> : <div className="flex items-center gap-2"><CopyId id={item?.id} /> {truncateName(item?.name)} </div>
+                                    </div> : <div className="flex items-center gap-2">{FeaturesConst.campaignAEO &&
+                                      <ObjectiveBadge value={item?.optimizationGoal} />
+                                    }<CopyId id={item?.id} /> {truncateName(item?.name)} </div>
                                   }
                                   {
                                     (item?.current_status && item?.status && item?.current_status != item?.status) && <div className="flex items-center justify-start">
@@ -400,7 +409,7 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
 
                                     {
                                       adset?.ads && adset.ads.length > 0 && adset.ads.filter((ad: any) => ad?.zps_action != 'no_change').map((ad: any, adIndex: number) => (
-                                        <div key={`${indx}-${adsetIndex}-${adIndex}`} className="flex items-center flex-nowrap text-xs text-gray-500">
+                                        <div key={`${indx}-${adsetIndex}-${adIndex}`} className="flex items-center flex-nowrap text-xs text-gray-500 gap-2">
 
                                           {
                                             (ad?.current_name && ad?.name && ad?.name != ad?.current_name) ? <div className="flex flex-col items-start justify-start">
@@ -493,7 +502,11 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                 <td className="border border-gray-300 p-2">{item?.appName}</td>
                                 <td className="border border-gray-300 p-2">{showPlatform(item?.platform)}</td>
                                 <td className="border border-gray-300 p-2">
-                                  <div className="flex items-center gap-2"><CopyId id={item?.id} />
+                                  <div className="flex items-center gap-2">
+                                    {FeaturesConst.campaignAEO &&
+                                      <ObjectiveBadge value={item?.optimizationGoal} />
+                                    }
+                                    <CopyId id={item?.id} />
                                     {truncateName(item?.name)}</div>
                                   {
                                     (item?.current_status && item?.status && item?.current_status != item?.status) && <div className="flex items-center justify-start">
@@ -571,8 +584,13 @@ export const InfoModal = forwardRef<InfoModalRef, InfoModalProps>(({
                                 <td className="border border-gray-300 p-2">{item?.appName}</td>
                                 <td className="border border-gray-300 p-2">{showPlatform(item?.platform)}</td>
                                 <td className="border border-gray-300 p-2">
-                                  <div className="flex items-center gap-2"><CopyId id={item?.id} />
-                                    {truncateName(item?.name)}</div>
+                                  <div className="flex items-center gap-2">
+                                    {FeaturesConst.campaignAEO &&
+                                      <ObjectiveBadge value={item?.optimizationGoal} />
+                                    }
+                                    <CopyId id={item?.id} />
+                                    {truncateName(item?.name)}
+                                  </div>
 
                                   {
                                     (item?.current_status && item?.status && item?.current_status != item?.status) && <div className="flex items-center justify-start">
