@@ -1,14 +1,3 @@
-export interface UaDashboardRequestDto {
-  workspaceCode: string; // required
-  adAccountId: string;
-  game: string;
-  geo: string;
-  platform: string;
-  channel: string;
-  fromDate: string;
-  toDate: string;
-}
-
 export interface UaDashboardKpiMetric {
   label: string;
   value: number;
@@ -80,8 +69,7 @@ export interface UaDashboardBreakdownAnalysisResponseDto {
   platform: Record<string, UaDashboardBreakdownAnalysis[]>;
 }
 
-export type UaEntityStatus = "active" | "paused" | "ended";
-
+// Get performance metric fields
 export interface UaPerformanceMetricDto {
   spend: number;
   installs: number;
@@ -123,21 +111,17 @@ export interface UaPerformanceMetricDto {
   cv_30: number;
 }
 
+// Get performance detail api response
 export interface UaPerformanceEntityDto extends UaPerformanceMetricDto {
   id: string;
   name: string;
   status: string;
   campaign_id?: string;
-}
-
-export interface UaPerformanceDailyMetricDto extends UaPerformanceMetricDto {
-  date: string;
-}
-
-export interface UaPerformanceDailyEntityDto {
-  id: string;
-  name: string;
-  daily_metrics: UaPerformanceDailyMetricDto[];
+  campaign_name?: string;
+  adset_id?: string;
+  adset_name?: string;
+  ad_id?: string;
+  ad_name?: string;
 }
 
 export interface UaDashboardPerformanceDetailResponseDto {
@@ -149,6 +133,18 @@ export interface UaDashboardPerformanceDetailResponseDto {
   };
   items: UaPerformanceEntityDto[];
 }
+
+// Get performance daily api response
+export interface UaPerformanceDailyMetricDto extends UaPerformanceMetricDto {
+  date: string;
+}
+
+export interface UaPerformanceDailyEntityDto {
+  id: string;
+  name: string;
+  daily_metrics: UaPerformanceDailyMetricDto[];
+}
+
 export interface UaDashboardPerformanceDailyResponseDto {
   metadata: {
     total: number;
@@ -159,25 +155,30 @@ export interface UaDashboardPerformanceDailyResponseDto {
   items: UaPerformanceDailyEntityDto[];
 }
 
-// Creative analysis
-export interface UaDashboardCreativeItem {
-  id: string;
-  name: string;
-  type: string;
-  thumbnail: string;
-  geo: string;
-  channel: string;
-  campaign: string;
-  impressions: number;
-  clicks: number;
-  ctr: number;
-  installs: number;
-  cpd: number;
-  roas7: number;
-  cv7: number;
+// Get group combine metric api response
+export interface UaPerformanceGroupResult {
+  group_id: string;
+  group_name: string;
+  group_type: string;
   status: string;
+  target_ids: string[];
+  group_metrics: UaPerformanceMetricDto;
+  daily_metrics: UaPerformanceDailyMetricDto[];
+}
+export interface UaPerformanceGroupResponseDto {
+  results: UaPerformanceGroupResult[];
+  total_groups: number;
 }
 
-export interface UaDashboardCreativeAnalysisResponseDto {
-  creatives: UaDashboardCreativeItem[];
+// Get level breakdown metric api response
+// current only support facebook level breakdown
+export interface UaPerformanceBreakdownResponseDto {
+  breakdown_config: {
+    group_level: "campaign" | "adset" | "ad";
+    breakdown_level: "campaign" | "adset" | "ad";
+    member_ids: string[];
+    breakdown_ids: string[];
+  };
+  member_metrics: [UaPerformanceEntityDto];
+  breakdown_metrics: UaPerformanceEntityDto[];
 }

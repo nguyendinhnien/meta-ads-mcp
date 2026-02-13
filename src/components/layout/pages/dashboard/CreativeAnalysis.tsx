@@ -15,7 +15,7 @@ import { buildUaDashboardRequest, buildUaPerformanceRequest, getUaPerformanceDai
 import { creativeTableData } from '@/lib/mockData';
 import type { UaDashboardPerformanceDailyResponseDto, UaDashboardPerformanceDetailResponseDto, UaPerformanceDailyEntityDto, UaPerformanceDailyMetricDto, UaPerformanceEntityDto } from '@/lib/type-dashboard';
 import { getActionsForDate, hasActionsForDate } from '@/lib/uaActions';
-import { EllipsisIcon, ExternalLinkIcon, SettingsIcon, TrendingDownIcon, TrendingUpIcon, XIcon } from 'lucide-react';
+import { EllipsisIcon, ExternalLinkIcon, SettingsIcon, TrendingDownIcon, TrendingUpIcon, MinusIcon } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DateRange } from 'react-day-picker';
@@ -30,6 +30,7 @@ import {
   RowExpandedButton
 } from "./PerformanceDetails.table";
 import { GroupDetailsDialog, GroupedRow, RowGroupingManager } from './RowGroupingManager';
+import { formatPageCurrency, formatPageNumber, formatPagePercentage } from './utils/format-utils';
 
 type MetricPreset = 'cpi' | 'roas';
 type ViewType = 'ad' | 'adset' | 'campaign';
@@ -55,7 +56,7 @@ function generateGroupStorageKey(
     page.toString(),
     normalizeFilterValue(filters.geo),
     normalizeFilterValue(filters.platform),
-    normalizeFilterValue(filters.channel),
+    //normalizeFilterValue(filters.channel),
     viewType,
   ].join('::');
 }
@@ -96,22 +97,28 @@ interface PerformanceDetailsProps {
 
 const CREATIVE_VIEW_LS_KEY = 'creative_analysis_view_v1';
 
-const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
-  const [channelFilter, setChannelFilter] = useState('All');
+export const formatCurrency = (num: number | null | undefined) => {
+  if (num == undefined && num == null) return '-';
+  return formatPageCurrency(num);
+};
+export const formatPercent = (num: number | null | undefined) => {
+  if (num == undefined && num == null) return '-';
+  return formatPagePercentage(num);
+};
+export const formatNumber = (num: number | null | undefined) => {
+  if (num == undefined && num == null) return '-';
+  return formatPageNumber(num);
+};
 
+const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
   const params = useSearchParams();
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
 
   const [metricPreset, setMetricPreset] = useState<MetricPreset>('roas');
   const [viewType, setViewType] = useState<ViewType>('campaign');
-  const [selectedCreative, setSelectedCreative] = useState<UaPerformanceEntityDto | null>(null);
-  const [aiSummary, setAiSummary] = useState<string>('');
-  const [aiLoading, setAiLoading] = useState(false);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [showSubMetrics, setShowSubMetrics] = useState(false);
-  const [actionDialogOpen, setActionDialogOpen] = useState(false);
-  const [selectedForAction, setSelectedForAction] = useState<UaPerformanceEntityDto | null>(null);
 
   // Row grouping state
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
@@ -120,11 +127,9 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
   const [searchQuery, setSearchQuery] = useState('');
 
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<UaDashboardPerformanceDetailResponseDto | null>(null);
 
   const [loadingDaily, setLoadingDaily] = useState(true);
-  const [errorDaily, setErrorDaily] = useState<string | null>(null);
   const [dataDaily, setDataDaily] = useState<UaDashboardPerformanceDailyResponseDto | null>(null);
 
   const originalDataRef = useRef<UaDashboardPerformanceDetailResponseDto | null>(null);
@@ -139,6 +144,7 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
   const [currentPage, setCurrentPage] = useState(1);
 
   const [isRestored, setIsRestored] = useState(false);
+
 
   useEffect(() => {
     const saved = loadLS<{
@@ -268,7 +274,6 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
     filters.game,
     filters.geo,
     filters.platform,
-    filters.channel,
     viewType,
     currentPage,
     metricPreset,
@@ -711,10 +716,6 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
     }
   };
 
-  const formatNumber = (num: number) => num.toLocaleString();
-  const formatCurrency = (num: number) => `$${num.toFixed(2)}`;
-  const formatPercent = (num: number) => `${(num * 100).toFixed(1)}%`;
-
   const getColSpan = () => {
     if (metricPreset === 'cpi') return 10;
     return showSubMetrics ? 14 : 10;
@@ -726,8 +727,7 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
         <CardHeader>
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-              <CardTitle className="text-lg">Creative Analysis</CardTitle>
-              <CardDescription>Breakdown of creative performance across dimensions</CardDescription>
+              <CardTitle className="text-lg">Custom Analysis</CardTitle>
             </div>
             <div className="flex flex-wrap gap-2">
               <input
@@ -765,7 +765,7 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
         </CardHeader>
         <CardContent className="space-y-6">
           {/* AI Summary Section */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4" hidden>
             {/* What's Working Card */}
             <Card className="border-emerald-500/30 bg-emerald-500/5">
               <Collapsible open={expandedCard === 'working'} onOpenChange={() => toggleCard('working')}>
@@ -1091,7 +1091,7 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
                                     {viewType === 'campaign' ? (
                                       <EllipsisIcon className="h-8 w-8 p-0 hover:cursor-pointer" />
                                     ) : (
-                                      <XIcon className="h-8 w-8 p-0" />
+                                      <MinusIcon className="h-8 w-8 p-0" />
                                     )}
                                   </DropdownMenuTrigger>
 
@@ -1177,225 +1177,6 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
         })}
       />
 
-      {/* Action Dialog */}
-      <Dialog open={actionDialogOpen} onOpenChange={setActionDialogOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <div className="relative w-5 h-5">
-                {/* outer ring */}
-                <div className="absolute inset-0 rounded-full border border-current" />
-
-                {/* center dot */}
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="w-1.5 h-1.5 rounded-full bg-current" />
-                </div>
-              </div>
-              Adjust Creative
-            </DialogTitle>
-            <DialogDescription>
-              Make immediate adjustments to {selectedForAction?.name}
-            </DialogDescription>
-          </DialogHeader>
-          {selectedForAction && (
-            <div className="space-y-4 pt-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="p-3 bg-secondary/30 rounded-lg">
-                  <p className="text-xs text-muted-foreground">Current Status</p>
-                  <p className="text-sm font-medium capitalize">{selectedForAction.status.replace('_', ' ')}</p>
-                </div>
-                <div className="p-3 bg-secondary/30 rounded-lg">
-                  <p className="text-xs text-muted-foreground">Current Spending</p>
-                  <p className="text-sm font-medium">{formatCurrency(selectedForAction.cpd * selectedForAction.installs)}</p>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <p className="text-sm font-medium">Quick Actions</p>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      toast.success(`Paused ${selectedForAction.name}`);
-                      setActionDialogOpen(false);
-                    }}
-                  >
-                    Pause
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      toast.success(`Increased budget for ${selectedForAction.name} by 20%`);
-                      setActionDialogOpen(false);
-                    }}
-                  >
-                    Increase Budget 20%
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      toast.success(`Decreased budget for ${selectedForAction.name} by 20%`);
-                      setActionDialogOpen(false);
-                    }}
-                  >
-                    Decrease Budget 20%
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Creative Detail Modal */}
-      <Dialog open={!!selectedCreative} onOpenChange={(open) => !open && setSelectedCreative(null)}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          {selectedCreative && (
-            <>
-              <DialogHeader>
-                <DialogTitle className="flex items-center gap-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      {selectedCreative.name}
-                      {getStatusBadge(selectedCreative.status)}
-                    </div>
-                    <DialogDescription className="mt-1">
-                      Performance breakdown across campaigns
-                    </DialogDescription>
-                  </div>
-                </DialogTitle>
-              </DialogHeader>
-
-              <div className="space-y-6 mt-4">
-                {/* Creative Preview Frame */}
-                <Card className="border-border/50 bg-muted/20">
-                  <CardContent className="p-2">
-                    <div className="aspect-video bg-gradient-to-br from-muted to-muted/50 rounded-lg flex items-center justify-center relative overflow-hidden">
-                      <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-transparent" />
-                      <div className="text-center z-10">
-                        <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-3">
-                          <div
-                            className="w-0 h-0"
-                            style={{
-                              borderTop: '16px solid transparent',
-                              borderBottom: '16px solid transparent',
-                              borderLeft: '24px solid currentColor',
-                            }}
-                          />
-
-                        </div>
-                        <p className="text-sm text-muted-foreground">Creative Preview</p>
-                        <p className="text-xs text-muted-foreground/70 mt-1">{selectedCreative.name}</p>
-                      </div>
-                      <div className="absolute bottom-4 left-4 right-4 flex justify-between text-xs text-muted-foreground">
-                        <span>Duration: 30s</span>
-                        <span>Format: MP4</span>
-                        <span>Size: 1080x1920</span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* AI Summary for this creative */}
-                <Card className="border-primary/30 bg-primary/5">
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm flex items-center gap-2">
-                      <div className="relative w-4 h-4 text-primary">
-                        <div className="absolute inset-0 rounded-full bg-current opacity-20" />
-                        <div className="absolute inset-[4px] rounded-full bg-current" />
-                      </div>
-
-                      AI Analysis
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    {aiLoading ? (
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <div className="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin" />
-                        <span className="text-sm">Analyzing creative performance...</span>
-                      </div>
-                    ) : (
-                      <div className="text-sm text-muted-foreground whitespace-pre-line">
-                        {aiSummary.split('**').map((part, i) =>
-                          i % 2 === 1 ? <strong key={i} className="text-foreground">{part}</strong> : part
-                        )}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-
-                {/* Overall metrics */}
-                <div className="grid grid-cols-5 gap-4">
-                  <div className="text-center p-3 rounded-lg bg-muted/30">
-                    <div className="text-xs text-muted-foreground">Impressions</div>
-                    <div className="text-lg font-semibold">{formatNumber(selectedCreative.impressions)}</div>
-                  </div>
-                  <div className="text-center p-3 rounded-lg bg-muted/30">
-                    <div className="text-xs text-muted-foreground">CTR</div>
-                    <div className="text-lg font-semibold">{selectedCreative.ctr.toFixed(1)}%</div>
-                  </div>
-                  <div className="text-center p-3 rounded-lg bg-muted/30">
-                    <div className="text-xs text-muted-foreground">Installs</div>
-                    <div className="text-lg font-semibold">{formatNumber(selectedCreative.installs)}</div>
-                  </div>
-                  <div className="text-center p-3 rounded-lg bg-muted/30">
-                    <div className="text-xs text-muted-foreground">CPD</div>
-                    <div className="text-lg font-semibold">{formatCurrency(selectedCreative.cpd)}</div>
-                  </div>
-                  <div className="text-center p-3 rounded-lg bg-muted/30">
-                    <div className="text-xs text-muted-foreground">ROAS 7</div>
-                    <div className="text-lg font-semibold">{formatPercent(selectedCreative.roas_7)}</div>
-                  </div>
-                </div>
-
-                {/* Campaign breakdown table */}
-                <div>
-                  <h4 className="text-sm font-medium mb-3 flex items-center gap-2">
-                    <div className="relative w-4 h-4">
-                      <div className="absolute left-0 top-1/2 w-3 h-0.5 -translate-y-1/2 bg-current" />
-                      <div className="absolute right-0 top-1/2 w-2 h-2 -translate-y-1/2 rotate-45 border-t-2 border-r-2 border-current" />
-                    </div>
-
-                    Campaign Performance Breakdown
-                  </h4>
-                  <div className="rounded-md border border-border/50 overflow-hidden">
-                    <Table>
-                      <TableHeader>
-                        <TableRow className="bg-muted/30">
-                          <TableHead>Campaign</TableHead>
-                          <TableHead className="text-right">Spend</TableHead>
-                          <TableHead className="text-right">Impressions</TableHead>
-                          <TableHead className="text-right">CTR</TableHead>
-                          <TableHead className="text-right">Installs</TableHead>
-                          <TableHead className="text-right">CPD</TableHead>
-                          <TableHead className="text-right">ROAS 7</TableHead>
-                          <TableHead className="text-center">Trend</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      {/* <TableBody>
-                        {campaignBreakdown.map((row, idx) => (
-                          <TableRow key={idx} className="hover:bg-muted/20">
-                            <TableCell className="font-medium">{row.campaign}</TableCell>
-                            <TableCell className="text-right">${formatNumber(row.spend)}</TableCell>
-                            <TableCell className="text-right">{formatNumber(row.impressions)}</TableCell>
-                            <TableCell className="text-right">{row.ctr.toFixed(1)}%</TableCell>
-                            <TableCell className="text-right">{formatNumber(row.installs)}</TableCell>
-                            <TableCell className="text-right">{formatCurrency(row.cpd)}</TableCell>
-                            <TableCell className="text-right">{formatPercent(row.roas7)}</TableCell>
-                            <TableCell className="text-center">{getTrendIcon(row.trend)}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody> */}
-                    </Table>
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
     </section>
   );
 };

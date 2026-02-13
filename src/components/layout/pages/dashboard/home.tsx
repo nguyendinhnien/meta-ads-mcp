@@ -10,7 +10,6 @@ import UAOverallSection from '@/components/layout/pages/dashboard/UAOverallSecti
 import BreakdownAnalysis from '@/components/layout/pages/dashboard/BreakdownAnalysis';
 import PerformanceDetails from '@/components/layout/pages/dashboard/PerformanceDetails';
 import CreativeAnalysis from '@/components/layout/pages/dashboard/CreativeAnalysis';
-import TargetAudienceAnalysis from '@/components/layout/pages/dashboard/TargetAudienceAnalysis';
 import AIAnalysisSection from '@/components/layout/pages/dashboard/AIAnalysisSection';
 import CustomDashboard from '@/components/layout/pages/dashboard/CustomDashboard';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -130,7 +129,7 @@ const DashboardSection = () => {
               <LayoutDashboardIcon className="w-4 h-4" />
               Default View
             </TabsTrigger>
-            <TabsTrigger value="custom" className="gap-2">
+            <TabsTrigger value="custom" className="gap-2" hidden>
               <WrenchIcon className="w-4 h-4" />
               Custom View
             </TabsTrigger>
@@ -142,7 +141,7 @@ const DashboardSection = () => {
             <BreakdownAnalysis filters={filters} dateRange={dateRange} />
             <PerformanceDetails filters={filters} dateRange={dateRange} />
             <CreativeAnalysis filters={filters} dateRange={dateRange} />
-            <TargetAudienceAnalysis filters={filters} dateRange={dateRange} />
+            <CreativeAnalysis filters={filters} dateRange={dateRange} />
           </TabsContent>
 
           <TabsContent value="custom">

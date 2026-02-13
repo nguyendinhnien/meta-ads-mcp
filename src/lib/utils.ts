@@ -102,10 +102,6 @@ export const generateBaseApiUrl = () => {
   return process.env.NEXT_PUBLIC_URL_API;
 };
 
-export const generateBaseDashboardApiUrl = () => {
-  return process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API;
-};
-
 export const generateBaseOptimizerUrl = (version: "v1" | "v2" = "v1") => {
   return `${process.env.NEXT_PUBLIC_URL_OPTIMIZER_API}/api/${version}`;
 };
@@ -943,8 +939,7 @@ export async function collectErrorLog({
         "Content-Type": "application/json",
       },
     });
-  } catch (error) {
-  }
+  } catch (error) {}
 }
 
 function replaceParam(key: string, sourceURL: string, strReplace: string): string {
@@ -1238,7 +1233,7 @@ export const parseCampaignFacebook = (
     ...(overwriteCampaign.daily_budget && { daily_budget: overwriteCampaign.daily_budget }),
     ...(overwriteCampaign.bid_strategy && { bid_strategy: overwriteCampaign.bid_strategy }),
     zps_action: overwriteCampaign.zps_action,
-    optimization_goal: overwriteCampaign.optimization_goal??'',
+    optimization_goal: overwriteCampaign.optimization_goal ?? "",
   };
 
   return campaignDefault;
@@ -1933,4 +1928,3 @@ export const imageUrlToBase64 = (url: string): Promise<string> => {
     }
   });
 };
-
