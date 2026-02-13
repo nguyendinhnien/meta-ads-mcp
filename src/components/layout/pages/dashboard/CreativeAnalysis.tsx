@@ -1,10 +1,9 @@
 import PaginationComponent from '@/components/custom/campaign-rules/PaginationComponent';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -15,11 +14,12 @@ import { buildUaDashboardRequest, buildUaPerformanceRequest, getUaPerformanceDai
 import { creativeTableData } from '@/lib/mockData';
 import type { UaDashboardPerformanceDailyResponseDto, UaDashboardPerformanceDetailResponseDto, UaPerformanceDailyEntityDto, UaPerformanceDailyMetricDto, UaPerformanceEntityDto } from '@/lib/type-dashboard';
 import { getActionsForDate, hasActionsForDate } from '@/lib/uaActions';
-import { EllipsisIcon, ExternalLinkIcon, SettingsIcon, TrendingDownIcon, TrendingUpIcon, MinusIcon } from 'lucide-react';
+import { EllipsisIcon, ExternalLinkIcon, SettingsIcon, TrendingDownIcon, TrendingUpIcon } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DateRange } from 'react-day-picker';
 import { toast } from 'sonner';
+import { BreakdownDialog } from './CreativeAnalysis.breakdown';
 import { loadLS, saveLS } from './local-storage';
 import {
   CollapsibleMetricsButton,
@@ -145,6 +145,9 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
 
   const [isRestored, setIsRestored] = useState(false);
 
+  // Breakdown dialog state
+  const [breakdownDialogOpen, setBreakdownDialogOpen] = useState(false);
+  const [selectedForBreakdown, setSelectedForBreakdown] = useState<UaPerformanceEntityDto | null>(null);
 
   useEffect(() => {
     const saved = loadLS<{
@@ -247,37 +250,6 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
     }
   }, [loading, loadingDaily, data, dataDaily]);
 
-  useEffect(() => {
-    if (!isRestored) return;
-    if (!baseReady) return;
-
-    const groupKey = generateGroupStorageKey(
-      filters,
-      viewType,
-      currentPage,
-      metricPreset
-    );
-
-    if (lastGroupRebuildKeyRef.current === groupKey) return;
-    lastGroupRebuildKeyRef.current = groupKey;
-
-    const savedGroups = loadLS<GroupedRow[]>(groupKey);
-    if (!savedGroups?.length) {
-      setCustomGroups([]);
-      return;
-    }
-
-    applyGroups(savedGroups);
-  }, [
-    baseReady,
-    isRestored,
-    filters.game,
-    filters.geo,
-    filters.platform,
-    viewType,
-    currentPage,
-    metricPreset,
-  ]);
 
   // Load customGroups and rebuild metrics ONCE per (filters + viewType)
   const applyGroups = useCallback(async (groups: GroupedRow[]) => {
@@ -349,6 +321,30 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
       console.error('Apply groups failed', e);
     }
   }, [request, viewType]);
+
+  useEffect(() => {
+    if (!isRestored) return;
+    if (!baseReady) return;
+
+    const groupKey = generateGroupStorageKey(
+      filters,
+      viewType,
+      currentPage,
+      metricPreset
+    );
+
+    if (lastGroupRebuildKeyRef.current === groupKey) return;
+    lastGroupRebuildKeyRef.current = groupKey;
+
+    const savedGroups = loadLS<GroupedRow[]>(groupKey);
+    if (!savedGroups?.length) {
+      setCustomGroups([]);
+      return;
+    }
+
+    applyGroups(savedGroups);
+  }, [baseReady, isRestored, filters.game, filters.geo, filters.platform, viewType, currentPage, metricPreset, filters, applyGroups]);
+
 
   const renderDayByDayTable = (targetId: string) => {
     if (loadingDaily || !dataDaily)
@@ -607,39 +603,12 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
     });
   };
 
-  const handleViewCreative = async (creative: UaPerformanceEntityDto) => {
-    setSelectedCreative(creative);
-    setAiSummary('');
-    setAiLoading(true);
 
-    try {
-      setAiSummary(generateFallbackSummary(creative));
-    } catch (error) {
-      setAiSummary(generateFallbackSummary(creative));
-    } finally {
-      setAiLoading(false);
-    }
-  };
 
   const handleActionImmediately = (creative: UaPerformanceEntityDto) => {
-    setSelectedForAction(creative);
-    setActionDialogOpen(true);
+    toast.warning(`Performance action not implemented for ${creative.name}`);
   };
 
-  const handleRedirectToAdsManager = (creative: UaPerformanceEntityDto) => {
-    toast.info(`Redirecting to Ads Manager for: ${creative.name}`);
-    window.open(`https://business.facebook.com/adsmanager?selected=${creative.id}`, '_blank');
-  };
-
-  const generateFallbackSummary = (creative: UaPerformanceEntityDto): string => {
-    const status = creative.status;
-    if (status === 'top_performer') {
-      return `**What's Working:** This creative shows strong performance with ${creative.ctr.toFixed(1)}% CTR and ${(creative.roas_7 * 100).toFixed(0)}% ROAS. It resonates well with users.\n\n**Recommendation:** Scale spend on this creative across more campaigns. Consider creating variations with similar hooks and pacing.`;
-    } else if (status === 'underperformer') {
-      return `**What's Churning:** This creative is underperforming with below-average CTR (${creative.ctr.toFixed(1)}%) and high CPD ($${creative.cpd.toFixed(2)}). User engagement drops off early.\n\n**Creative Direction:** Consider refreshing the opening hook, testing different value propositions, or adjusting the pacing.`;
-    }
-    return `**Performance Summary:** This creative shows average performance metrics. CTR at ${creative.ctr.toFixed(1)}% and ROAS at ${(creative.roas_7 * 100).toFixed(0)}% are within expected ranges.\n\n**Optimization Opportunity:** Test variations with different CTAs or visual treatments to potentially improve conversion rates.`;
-  };
 
   // AI Summary for the overall creative performance
   const [overallAiSummary, setOverallAiSummary] = useState<{
@@ -653,9 +622,6 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
   const [overallAiLoading, setOverallAiLoading] = useState(false);
   const [expandedCard, setExpandedCard] = useState<'working' | 'churning' | 'direction' | null>(null);
 
-  useEffect(() => {
-    generateOverallAiSummary();
-  }, []);
 
   const generateOverallAiSummary = async () => {
     setOverallAiLoading(true);
@@ -684,6 +650,9 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
     });
     setOverallAiLoading(false);
   };
+  useEffect(() => {
+    generateOverallAiSummary();
+  }, []);
 
   const toggleCard = (card: 'working' | 'churning' | 'direction') => {
     setExpandedCard(expandedCard === card ? null : card);
@@ -705,13 +674,14 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
     }
   };
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const getTrendIcon = (trend: 'up' | 'down' | 'stable') => {
     switch (trend) {
       case 'up': return <TrendingUpIcon className="w-4 h-4 text-emerald-400" />;
       case 'down': return <TrendingDownIcon className="w-4 h-4 text-destructive" />;
       default:
         return (
-          <div className="w-4 h-[2px] bg-muted-foreground rounded-full" />
+          <div className="w-4 h-0.5 bg-muted-foreground rounded-full" />
         );
     }
   };
@@ -719,6 +689,19 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
   const getColSpan = () => {
     if (metricPreset === 'cpi') return 10;
     return showSubMetrics ? 14 : 10;
+  };
+
+  const handleShowBreakdown = (item: UaPerformanceEntityDto) => {
+    setSelectedForBreakdown(item);
+    setBreakdownDialogOpen(true);
+  };
+
+  const getBreakdownMemberIds = (itemId: string): string[] => {
+    const group = customGroups.find(g => g.id === itemId);
+    if (group) {
+      return group.memberIds;
+    }
+    return [itemId];
   };
 
   return (
@@ -736,13 +719,13 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
                 value={searchName}
                 onChange={(e) => setSearchName(e.target.value)}
                 className="
-                  h-9 w-[220px] rounded-md border border-border bg-background
+                  h-9 w-55 rounded-md border border-border bg-background
                   px-3 text-sm placeholder:text-muted-foreground
                   focus:outline-none focus:ring-2 focus:ring-primary/40
                 "
               />
               <Select value={viewType} onValueChange={(v: ViewType) => setViewType(v)}>
-                <SelectTrigger className="w-[140px]">
+                <SelectTrigger className="w-35">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -752,7 +735,7 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
                 </SelectContent>
               </Select>
               <Select value={metricPreset} onValueChange={(v: MetricPreset) => setMetricPreset(v)}>
-                <SelectTrigger className="w-[150px]">
+                <SelectTrigger className="w-37.5">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -774,7 +757,7 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
                     {/* sparkle indicator */}
                     <div className="relative w-4 h-4">
                       <div className="absolute inset-0 rounded-full bg-emerald-400/30" />
-                      <div className="absolute inset-[4px] rounded-full bg-emerald-400" />
+                      <div className="absolute inset-1 rounded-full bg-emerald-400" />
                     </div>
 
                     What&apos;s Working
@@ -784,7 +767,7 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
                         {/* layers / count indicator */}
                         <div className="relative w-3 h-3 mr-1">
                           <div className="absolute inset-0 rounded-sm bg-muted-foreground/40" />
-                          <div className="absolute inset-[2px] rounded-sm bg-muted-foreground" />
+                          <div className="absolute inset-0.5 rounded-sm bg-muted-foreground" />
                         </div>
                         {customGroups.length}
                       </Badge>
@@ -858,7 +841,7 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm flex items-center gap-2 text-destructive">
                     {/* alert indicator */}
-                    <div className="relative w-4 h-4 flex-shrink-0">
+                    <div className="relative w-4 h-4 shrink-0">
                       <div className="absolute inset-0 rotate-45 border border-destructive/60" />
                       <div className="absolute inset-1 bg-destructive rounded-sm" />
                     </div>
@@ -907,7 +890,7 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
                               className="flex items-start gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer group"
                             >
                               {/* action marker */}
-                              <div className="mt-1 w-3 h-3 rounded-sm bg-destructive flex-shrink-0" />
+                              <div className="mt-1 w-3 h-3 rounded-sm bg-destructive shrink-0" />
 
                               <span className="group-hover:underline">
                                 {action}
@@ -931,9 +914,9 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm flex items-center gap-2 text-primary">
                     {/* lightbulb indicator */}
-                    <div className="relative w-4 h-4 flex-shrink-0">
+                    <div className="relative w-4 h-4 shrink-0">
                       <div className="absolute inset-0 rounded-full bg-primary/20" />
-                      <div className="absolute inset-[4px] rounded-full bg-primary" />
+                      <div className="absolute inset-1 rounded-full bg-primary" />
                     </div>
                     Creative Direction
                   </CardTitle>
@@ -980,7 +963,7 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
                               className="flex items-start gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer group"
                             >
                               {/* action marker */}
-                              <div className="mt-1 w-3 h-3 rounded-full bg-primary flex-shrink-0" />
+                              <div className="mt-1 w-3 h-3 rounded-full bg-primary shrink-0" />
 
                               <span className="group-hover:underline">
                                 {action}
@@ -1087,21 +1070,26 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
 
                               <TableCell className="sticky right-0 bg-card z-20 border-l border-border/50text-center">
                                 <DropdownMenu >
-                                  <DropdownMenuTrigger asChild disabled={viewType !== 'campaign'}>
-                                    {viewType === 'campaign' ? (
-                                      <EllipsisIcon className="h-8 w-8 p-0 hover:cursor-pointer" />
-                                    ) : (
-                                      <MinusIcon className="h-8 w-8 p-0" />
-                                    )}
+                                  <DropdownMenuTrigger asChild>
+                                    <EllipsisIcon className="h-8 w-8 p-0 hover:cursor-pointer" />
                                   </DropdownMenuTrigger>
 
                                   <DropdownMenuContent align="end">
-                                    <DropdownMenuItem onClick={() => handleActionImmediately(item)} className="gap-2">
+
+                                    <DropdownMenuItem className="gap-2" hidden={viewType === 'campaign'}
+                                      onClick={() => handleShowBreakdown(item)}>
+                                      <ExternalLinkIcon className="w-4 h-4" />
+                                      Show Details
+                                    </DropdownMenuItem>
+
+                                    <DropdownMenuItem className="gap-2" hidden={viewType !== 'campaign'}
+                                      onClick={() => handleActionImmediately(item)} >
                                       <SettingsIcon className="w-4 h-4" />
                                       Action immediately
                                     </DropdownMenuItem>
 
-                                    <DropdownMenuItem onClick={() => handleViewFacebook(item.campaign_id)} className="gap-2">
+                                    <DropdownMenuItem className="gap-2" hidden={viewType !== 'campaign'}
+                                      onClick={() => handleViewFacebook(item.campaign_id)} >
                                       <ExternalLinkIcon className="w-4 h-4" />
                                       Redirect to Ads Manager
                                     </DropdownMenuItem>
@@ -1175,6 +1163,18 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
           roas7: item.roas_7,
           cv7: item.cv_7,
         })}
+      />
+
+      {/* Breakdown Dialog */}
+      <BreakdownDialog
+        open={breakdownDialogOpen}
+        onOpenChange={setBreakdownDialogOpen}
+        targetItem={selectedForBreakdown}
+        groupMemberIds={selectedForBreakdown ? getBreakdownMemberIds(selectedForBreakdown.id) : []}
+        groupLevel={viewType}
+        metricPreset={metricPreset}
+        filters={filters}
+        dateRange={dateRange}
       />
 
     </section>

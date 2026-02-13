@@ -1,5 +1,4 @@
 import PaginationComponent from '@/components/custom/campaign-rules/PaginationComponent';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
@@ -24,6 +23,7 @@ import {
   CollapsibleMetricsButton,
   CpiMetricCells,
   CpiMetricHeaders,
+  getStatusBadge,
   RoasMetricCells,
   RoasMetricHeaders,
   RowExpandedButton
@@ -226,21 +226,6 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
     );
   };
 
-  const getStatusBadge = (status: string) => {
-    if (!status || status == null || status == undefined) {
-      return <Badge variant="outline">{status}</Badge>;
-    }
-    switch (status.toLowerCase()) {
-      case 'active':
-        return <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30">Active</Badge>;
-      case 'paused':
-        return <Badge variant="secondary">Paused</Badge>;
-      case 'ended':
-        return <Badge variant="outline">Ended</Badge>;
-      default:
-        return <Badge variant="outline">{status}</Badge>;
-    }
-  };
 
   useEffect(() => {
     setCurrentPage(1);

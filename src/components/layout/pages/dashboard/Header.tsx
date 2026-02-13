@@ -1,11 +1,15 @@
-import { Gamepad2Icon, BellIcon, UserIcon } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { SidebarTrigger } from '@/components/ui/sidebar';
+import { Gamepad2Icon } from 'lucide-react';
 
 const Header = () => {
   return (
-    <header className="border-b border-border bg-card/95 backdrop-blur-sm">
-      <div className="container mx-auto flex items-center justify-between h-14 px-4">
-        <div className="flex items-center gap-3">
+    <header className="items-centerX mt-2 flex shrink-0 flex-col items-start gap-2">
+      <div className="w-full px-4 flex items-center justify-between gap-2">
+        <div className="flex md:flex-row items-center gap-4 flex-1 min-w-0 overflow-hidden">
+          <div className="self-start shrink-0">
+            <SidebarTrigger className="-ml-1" />
+          </div>
+
           <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
             <Gamepad2Icon className="w-4 h-4 text-primary-foreground" />
           </div>

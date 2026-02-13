@@ -4,6 +4,7 @@ import { UaPerformanceMetricDto } from "@/lib/type-dashboard";
 import { cn } from "@/lib/utils";
 import { ChevronDownIcon, ChevronUpIcon, MinusIcon, PlusIcon } from "lucide-react";
 import { formatPageCurrency, formatPageNumber, formatPagePercentage } from "./utils/format-utils";
+import { Badge } from "@/components/ui/badge";
 
 export const CollapsibleMetricsButton = ({ showSubMetrics, onToggle }: { showSubMetrics: boolean; onToggle: () => void }) => (
   <Button
@@ -29,30 +30,6 @@ export const RowExpandedButton = ({ toggleRow, isRowExpanded, itemId }: { toggle
   >
     {isRowExpanded ? <ChevronUpIcon className="h-4 w-4" /> : <ChevronDownIcon className="h-4 w-4" />}
   </Button>
-);
-
-const KebabMenuIcon = () => (
-  <div className="flex flex-col items-center justify-center gap-0.5">
-    <div className="w-1 h-1 rounded-full bg-current" />
-    <div className="w-1 h-1 rounded-full bg-current" />
-    <div className="w-1 h-1 rounded-full bg-current" />
-  </div>
-);
-
-const ExternalLinkIcon = () => (
-  <div className="relative w-4 h-4">
-    <div className="absolute inset-1 border border-current rounded-sm" />
-    <div className="absolute top-0 right-0 w-2 h-2 border-t-2 border-r-2 border-current" />
-  </div>
-);
-
-const SettingsIcon = () => (
-  <div className="relative w-4 h-4">
-    <div className="absolute inset-1 rounded-full border border-current" />
-    <div className="absolute inset-0 flex items-center justify-center">
-      <div className="w-1 h-1 rounded-full bg-current" />
-    </div>
-  </div>
 );
 
 
@@ -194,3 +171,18 @@ export const RoasMetricCells = ({
     )}
   </>
 );
+
+
+export const getStatusBadge = (status: string) => {
+  if (!status || status == null || status == undefined) {
+    return <Badge variant="outline">Unknown</Badge>;
+  }
+  switch (status.toLowerCase()) {
+    case 'active':
+      return <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30">Active</Badge>;
+    case 'paused':
+      return <Badge variant="secondary">Paused</Badge>;
+    default:
+      return <Badge variant="outline">{status}</Badge>;
+  }
+};
