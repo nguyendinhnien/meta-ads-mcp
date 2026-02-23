@@ -7,14 +7,16 @@ import axios from "axios";
 
 export function formatPageNumber(value: number | string | null | undefined): string {
   if (value === null || value === undefined || isNaN(Number(value)) || value === 0) return "0";
+  const numValue = Number(value);
 
-  const isWhole = Number.isInteger(value);
+  const isCompact = Math.abs(numValue) >= 1_000_000;
+  const isWhole = Number.isInteger(numValue) && Math.abs(numValue) < 1_000_000;
   const minFrac = !isWhole ? 2 : 0;
   const maxFrac = !isWhole ? 2 : 0;
 
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat("vi-VN", {
     style: "decimal",
-    notation: "compact",
+    notation: isCompact ? "compact" : "standard",
     compactDisplay: "short",
     minimumFractionDigits: minFrac,
     maximumFractionDigits: maxFrac,
@@ -23,9 +25,23 @@ export function formatPageNumber(value: number | string | null | undefined): str
 
 // Format currency for page display
 export function formatPageCurrency(value: number | string | null | undefined): string {
-  const numberPart = formatPageNumber(value);
-  const vndSymbol = "₫";
-  return `${vndSymbol}${numberPart}`;
+  const numValue = Number(value);
+  const isNegative = !isNaN(numValue) && numValue < 0;
+  const numberPart = formatPageNumber(Math.abs(numValue));
+  // const vndSymbol = "₫";
+  const usdSymbol = "$";
+  return isNegative ? `-${usdSymbol}${numberPart}` : `${usdSymbol}${numberPart}`;
+}
+
+export function formatPDFNumber(value: number | string | null | undefined): string {
+  if (value === null || value === undefined || isNaN(Number(value)) || value === 0) return "0";
+  const numValue = Number(value);
+
+  return new Intl.NumberFormat("en-US", {
+    style: "decimal",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(numValue);
 }
 
 // Format percentage values
@@ -34,7 +50,11 @@ export function formatPagePercentage(value: number | string | null | undefined):
   const numValue = typeof value === "string" ? parseFloat(value) : value;
   const percentNum = numValue * 1;
   //const sign = numValue >= 0 ? "+" : "";
-  return `${percentNum.toFixed(2)}%`;
+  const formattedNumber = new Intl.NumberFormat("vi-VN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(percentNum);
+  return `${formattedNumber}%`;
 }
 
 /**
@@ -115,4 +135,37 @@ export function extractErrorMessage(error: unknown, prefix?: string, fallback?: 
 
   // Fallback
   return formatMessage(fallback || "An unexpected error occurred");
+}
+
+/**
+ * Get text color classes for run rate based on performance thresholds
+ */
+export function getRunRateBackgroundClass(
+  runRate: number | null | undefined,
+  isPercent: boolean = true,
+  isCost: boolean = false,
+): string {
+  if (runRate === null || runRate === undefined || isNaN(runRate)) {
+    return "";
+  }
+
+  if (!isPercent) {
+    runRate = runRate * 100;
+  }
+
+  if (isCost) {
+    runRate = 100 - runRate;
+  }
+
+  // Thresholds based on decimal values (0-1)
+  if (runRate >= 80) {
+    // >= 80%: Green background
+    return "text-bold text-emerald-500";
+  } else if (runRate >= 50) {
+    // 50-79%: Yellow background
+    return "text-amber-500";
+  } else {
+    // < 50%: Red background
+    return "text-rose-500";
+  }
 }

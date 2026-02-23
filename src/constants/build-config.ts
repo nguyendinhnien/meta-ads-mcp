@@ -1,4 +1,4 @@
-export const BuildVersionConst = "1.6.1";
+export const BuildVersionConst = "2.2";
 
 type FeatureFlags = {
   approvalWorkflowDetail: boolean;
@@ -76,6 +76,7 @@ export const FeaturesBuildConst: Record<BuildVersion, FeatureFlags> = {
   },
   "2.2": {
     ...defaultFeatures,
+    campaignAEO: true,
     budgetManage: true,
   },
 };
