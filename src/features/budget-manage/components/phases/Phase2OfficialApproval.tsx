@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import { AlertCircleIcon, EyeIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { MonthOverviewData, PendingApprovalItem } from "../../budget-manage-types";
@@ -7,7 +8,7 @@ import { useBudgetManage, useBudgetRole } from "../../contexts/BudgetManageConte
 import { useApiBudgetManage } from "../../hooks/use-api-budget-manage";
 import { calculatePhase1Totals as calculateMonthOverviewTotals } from "../../utils/common-utils";
 import { getRoleDescription } from "../../utils/description-helper";
-import { formatPageCurrency, formatPagePercentage } from "../../utils/format-utils";
+import { formatPageCurrency, formatPagePercentage, getRunRateBackgroundClass } from "../../utils/format-utils";
 import { PendingApprovalsList } from "../shared/PendingApprovalsList";
 import { PhaseSkeleton } from "../shared/PhaseSkeleton";
 import { RoleBasedAlert } from "../shared/RoleBasedAlert";
@@ -140,7 +141,9 @@ export const Phase2OfficialApproval = () => {
                       <TableCell>{item.app_name}</TableCell>
                       <TableCell>{item.platform}</TableCell>
                       <TableCell>{channel.channel}</TableCell>
-                      <TableCell className="text-right">{formatPagePercentage(channel.run_rate)}</TableCell>
+                      <TableCell className={cn("text-right", getRunRateBackgroundClass(channel.run_rate))}>
+                        {formatPagePercentage(channel.run_rate)}
+                      </TableCell>
                       <TableCell className="text-right">{formatPageCurrency(channel.init_cost)}</TableCell>
                       <TableCell className="text-right">{formatPageCurrency(channel.actual_cost)}</TableCell>
                       <TableCell className="text-right">{formatPageCurrency(channel.actual_cpi)}</TableCell>
