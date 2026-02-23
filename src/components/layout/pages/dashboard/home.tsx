@@ -10,7 +10,6 @@ import UAOverallSection from '@/components/layout/pages/dashboard/UAOverallSecti
 import BreakdownAnalysis from '@/components/layout/pages/dashboard/BreakdownAnalysis';
 import PerformanceDetails from '@/components/layout/pages/dashboard/PerformanceDetails';
 import CreativeAnalysis from '@/components/layout/pages/dashboard/CreativeAnalysis';
-import TargetAudienceAnalysis from '@/components/layout/pages/dashboard/TargetAudienceAnalysis';
 import AIAnalysisSection from '@/components/layout/pages/dashboard/AIAnalysisSection';
 import CustomDashboard from '@/components/layout/pages/dashboard/CustomDashboard';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -19,6 +18,7 @@ import { toast } from 'sonner';
 import { loadLS, saveLS } from './local-storage';
 
 const DASHBOARD_STATE_KEY = 'dashboard_state_v1';
+const CREATIVE_INSTANCES_KEY = 'creative_analysis_instances_v1';
 
 type Filters = {
   game: string;
@@ -83,6 +83,20 @@ const DashboardSection = () => {
     return getDefaultDateRange();
   });
 
+  const [creativeInstances, setCreativeInstances] = useState<string[]>(() => {
+    try {
+      if (typeof window === 'undefined') return ['default'];
+      const saved = loadLS<string[]>(CREATIVE_INSTANCES_KEY);
+      if (saved && Array.isArray(saved) && saved.length > 0) {
+        // Deduplicate any bad state from previous versions
+        return Array.from(new Set(saved));
+      }
+    } catch {
+      // ignore
+    }
+    return ['default'];
+  });
+
   // 🔹 Persist on change
   useEffect(() => {
     saveLS(DASHBOARD_STATE_KEY, {
@@ -96,6 +110,15 @@ const DashboardSection = () => {
     });
   }, [filters, dateRange]);
 
+  // Persist creative analysis instance layout
+  useEffect(() => {
+    try {
+      saveLS(CREATIVE_INSTANCES_KEY, creativeInstances);
+    } catch {
+      // ignore
+    }
+  }, [creativeInstances]);
+
   const handleFilterChange = (key: string, value: string) => {
     setFilters(prev => ({ ...prev, [key]: value }));
     toast.success(`Filter updated: ${key} → ${value}`);
@@ -108,6 +131,49 @@ const DashboardSection = () => {
 
   const handleRefresh = () => {
     toast.info('Refreshing dashboard data...');
+  };
+
+  const handleCloneCreative = () => {
+    setCreativeInstances(prev => {
+      // Find the highest existing clone index and increment
+      const maxIndex = prev.reduce((max, id) => {
+        if (id.startsWith('clone-')) {
+          const num = Number(id.slice('clone-'.length));
+          if (!Number.isNaN(num) && num > max) return num;
+        }
+        return max;
+      }, 1);
+
+      const nextIndex = maxIndex + 1;
+      const nextId = `clone-${nextIndex}`;
+
+      return [...prev, nextId];
+    });
+  };
+
+  const handleRemoveCreative = (id: string) => {
+    setCreativeInstances(prev => {
+      if (prev.length <= 1) {
+        return prev; // enforce minimum 1 instance
+      }
+      const next = prev.filter(item => item !== id);
+      return next.length > 0 ? next : ['default'];
+    });
+
+    // Clear all group data for this view instance
+    if (typeof window !== 'undefined') {
+      try {
+        const prefix = `creative_groups::${id}::`;
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+          const key = localStorage.key(i);
+          if (key && key.startsWith(prefix)) {
+            localStorage.removeItem(key);
+          }
+        }
+      } catch (e) {
+        console.error('Failed to clear creative groups for instance', id, e);
+      }
+    }
   };
 
   return (
@@ -141,8 +207,17 @@ const DashboardSection = () => {
             <AIAnalysisSection filters={filters} dateRange={dateRange} />
             <BreakdownAnalysis filters={filters} dateRange={dateRange} />
             <PerformanceDetails filters={filters} dateRange={dateRange} />
-            <CreativeAnalysis filters={filters} dateRange={dateRange} />
-            <TargetAudienceAnalysis filters={filters} dateRange={dateRange} />
+            {creativeInstances.map(id => (
+              <CreativeAnalysis
+                key={id}
+                instanceId={id}
+                filters={filters}
+                dateRange={dateRange}
+                onClone={handleCloneCreative}
+                onDelete={handleRemoveCreative}
+                canDelete={creativeInstances.length > 1}
+              />
+            ))}
           </TabsContent>
 
           <TabsContent value="custom">

@@ -43,20 +43,23 @@ function normalizeFilterValue(
   return value;
 }
 
-// Helper: Generate a storage key based on filters + viewType
+// Helper: Generate a storage key per (filters + viewType + page + metricPreset + instance)
 function generateGroupStorageKey(
   filters: DashboardFilters,
   viewType: ViewType,
-  page: Number,
-  metricPreset: MetricPreset
+  page: number,
+  metricPreset: MetricPreset,
+  instanceId: string,
 ) {
   return [
     'creative_groups',
+    instanceId,
     filters.game ?? 'all',
     page.toString(),
     normalizeFilterValue(filters.geo),
     normalizeFilterValue(filters.platform),
     normalizeFilterValue(filters.channel),
+    metricPreset,
     viewType,
   ].join('::');
 }
@@ -93,11 +96,22 @@ const DateCellWithAction = ({ date }: { date: string }) => {
 interface PerformanceDetailsProps {
   filters: DashboardFilters;
   dateRange: DateRange | undefined;
+  instanceId?: string;
+  onClone?: (instanceId: string) => void;
+  onDelete?: (instanceId: string) => void;
+  canDelete?: boolean;
 }
 
 const CREATIVE_VIEW_LS_KEY = 'creative_analysis_view_v1';
 
-const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
+const CreativeAnalysis = ({
+  filters,
+  dateRange,
+  instanceId = 'default',
+  onClone,
+  onDelete,
+  canDelete = false,
+}: PerformanceDetailsProps) => {
   const [channelFilter, setChannelFilter] = useState('All');
 
   const params = useSearchParams();
@@ -250,7 +264,8 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
       filters,
       viewType,
       currentPage,
-      metricPreset
+      metricPreset,
+      instanceId,
     );
 
     if (lastGroupRebuildKeyRef.current === groupKey) return;
@@ -508,8 +523,14 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
         memberNames: filteredData.filter(d => memberIds.includes(d.id)).map(d => d.name),
       };
 
-      // Save customGroups per filter+viewType combination
-      const groupKey = generateGroupStorageKey(filters, viewType, currentPage, metricPreset);
+      // Save customGroups per filter+viewType+instance combination
+      const groupKey = generateGroupStorageKey(
+        filters,
+        viewType,
+        currentPage,
+        metricPreset,
+        instanceId,
+      );
       // Include viewType in saved groups so we can filter on load
       const groupsToSave = [...customGroups, newGroup].map(g => ({
         ...g,
@@ -528,7 +549,13 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
     const group = customGroups.find(g => g.id === groupId);
     if (!group) return;
 
-    const groupKey = generateGroupStorageKey(filters, viewType, currentPage, metricPreset);
+    const groupKey = generateGroupStorageKey(
+      filters,
+      viewType,
+      currentPage,
+      metricPreset,
+      instanceId,
+    );
 
     // 🔹 DETAIL DATA
     setData(prev => {
@@ -730,7 +757,7 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
               <CardTitle className="text-lg">Creative Analysis</CardTitle>
               <CardDescription>Breakdown of creative performance across dimensions</CardDescription>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <input
                 type="text"
                 placeholder={`Search ${viewType} name...`}
@@ -761,6 +788,26 @@ const CreativeAnalysis = ({ filters, dateRange }: PerformanceDetailsProps) => {
                   <SelectItem value="roas">ROAS-optimized</SelectItem>
                 </SelectContent>
               </Select>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="ml-1"
+                onClick={() => onClone?.(instanceId)}
+              >
+                Clone
+              </Button>
+              {canDelete && onDelete && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="text-destructive hover:text-destructive"
+                  onClick={() => onDelete(instanceId)}
+                >
+                  Remove
+                </Button>
+              )}
             </div>
           </div>
         </CardHeader>
