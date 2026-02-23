@@ -134,6 +134,10 @@ const DashboardSection = () => {
   };
 
   const handleCloneCreative = () => {
+    if (creativeInstances.length >= 3) {
+      toast.error('Maximum 3 creative analysis instances allowed');
+      return;
+    }
     setCreativeInstances(prev => {
       // Find the highest existing clone index and increment
       const maxIndex = prev.reduce((max, id) => {
@@ -216,6 +220,7 @@ const DashboardSection = () => {
                 onClone={handleCloneCreative}
                 onDelete={handleRemoveCreative}
                 canDelete={creativeInstances.length > 1}
+                canClone={creativeInstances.length < 3}
               />
             ))}
           </TabsContent>

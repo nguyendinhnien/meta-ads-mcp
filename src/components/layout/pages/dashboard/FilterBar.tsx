@@ -177,12 +177,12 @@ const FilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateRangeC
             options={platformOptions}
             onChange={(v) => onFilterChange('platform', v)}
           />
-          <FilterSelect
+          {/* <FilterSelect
             label="Channel"
             value={filters.channel}
             options={channelOptions}
             onChange={(v) => onFilterChange('channel', v)}
-          />
+          /> */}
         </div>
 
         <div className="flex items-center gap-3">

@@ -19,6 +19,7 @@ import { AdjustCreativeDialog } from './AdjustCreativeDialog';
 
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
+import { ArrowUpIcon, ArrowDownIcon, ArrowUpDownIcon } from 'lucide-react';
 import {
   CollapsibleMetricsButton,
   CpiMetricCells,
@@ -31,6 +32,91 @@ import {
 
 type ViewType = 'campaign' | 'adset' | 'ad';
 type MetricPreset = 'cpi' | 'roas';
+type SortOrder = 'asc' | 'desc' | null;
+
+interface SortState {
+  column: string | null;
+  order: SortOrder;
+}
+
+// Hook for managing sort state with localStorage
+const useSortState = (storageKey: string, viewType: string): [SortState, (column: string) => void] => {
+  const [sortState, setSortState] = useState<SortState>({ column: 'spend', order: 'desc' });
+
+  // Load from localStorage on mount
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(storageKey + '_' + viewType);
+      if (saved) {
+        try {
+          setSortState(JSON.parse(saved));
+        } catch {
+          setSortState({ column: 'spend', order: 'desc' });
+        }
+      }
+    }
+  }, [storageKey, viewType]);
+
+  const handleSort = (column: string) => {
+    setSortState(prev => {
+      let newOrder: SortOrder = null;
+
+      // If clicking the same column, cycle through: desc -> asc -> null
+      if (prev.column === column) {
+        if (prev.order === 'desc') {
+          newOrder = 'asc';
+        } else if (prev.order === 'asc') {
+          newOrder = null;
+        } else {
+          newOrder = 'desc';
+        }
+      } else {
+        // Clicking a new column, start with descending
+        newOrder = 'desc';
+      }
+
+      const newState = { column: newOrder ? column : null, order: newOrder };
+
+      // Save to localStorage
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(storageKey + '_' + viewType, JSON.stringify(newState));
+      }
+
+      return newState;
+    });
+  };
+
+  return [sortState, handleSort];
+};
+
+// Sortable column header component
+const SortableColumnHeader = ({
+  label,
+  column,
+  sortState,
+  onSort
+}: {
+  label: string;
+  column: string;
+  sortState: SortState;
+  onSort: (column: string) => void
+}) => {
+  const isActive = sortState.column === column;
+
+  return (
+    <TableHead
+      onClick={() => onSort(column)}
+      className="cursor-pointer select-none hover:bg-muted/50 transition-colors"
+    >
+      <div className="flex items-center gap-2">
+        <span>{label}</span>
+        {!isActive && <ArrowUpDownIcon className="w-4 h-4 text-muted-foreground" />}
+        {isActive && sortState.order === 'asc' && <ArrowUpIcon className="w-4 h-4 text-primary" />}
+        {isActive && sortState.order === 'desc' && <ArrowDownIcon className="w-4 h-4 text-primary" />}
+      </div>
+    </TableHead>
+  );
+};
 
 const DateCellWithAction = ({ date }: { date: string }) => {
   const hasActions = hasActionsForDate(date);
@@ -101,6 +187,9 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
 
+  // Sort state with localStorage
+  const [sortState, handleSort] = useSortState('performance_details_sort', viewType);
+
   const baseRequest = useMemo(
     () => buildUaDashboardRequest(filters, dateRange),
     [filters, dateRange]
@@ -115,9 +204,11 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
           page: currentPage,
           page_size: 10,
           search_name: undefined,
+          sort_by: sortState.column || undefined,
+          sort_order: sortState.order || undefined,
         }
       ),
-    [baseRequest, currentPage, viewType]
+    [baseRequest, currentPage, viewType, sortState]
   )
 
   useEffect(() => {
@@ -377,11 +468,21 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
                       <TableHead className="w-1/40 sticky left-0 bg-card z-10"></TableHead>
-                      <TableHead className="w-1/10 sticky left-10 bg-card z-10">Name</TableHead>
-                      <TableHead className="w-1/10">Status</TableHead>
-                      {metricPreset === 'cpi' && <CpiMetricHeaders />}
+                      <SortableColumnHeader
+                        label="Name"
+                        column="name"
+                        sortState={sortState}
+                        onSort={handleSort}
+                      />
+                      <SortableColumnHeader
+                        label="Status"
+                        column="status"
+                        sortState={sortState}
+                        onSort={handleSort}
+                      />
+                      {metricPreset === 'cpi' && <CpiMetricHeaders sortState={sortState} onSort={handleSort} />}
                       {metricPreset === 'roas' && <>
-                        <RoasMetricHeaders showSubMetrics={showSubMetrics} />
+                        <RoasMetricHeaders showSubMetrics={showSubMetrics} sortState={sortState} onSort={handleSort} />
                         <TableHead className="w-8">
                           <CollapsibleMetricsButton showSubMetrics={showSubMetrics}
                             onToggle={() => setShowSubMetrics(!showSubMetrics)}

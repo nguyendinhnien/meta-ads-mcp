@@ -213,6 +213,8 @@ export type UaPerformanceRequestDto = {
   page_size?: number;
   search_name?: string;
   role?: string;
+  sort_by?: string;
+  sort_order?: 'asc' | 'desc';
 };
 
 export function buildUaPerformanceRequest(
@@ -222,6 +224,8 @@ export function buildUaPerformanceRequest(
     page?: number;
     page_size?: number;
     search_name?: string;
+    sort_by?: string;
+    sort_order?: 'asc' | 'desc';
   },
 ): UaPerformanceRequestDto {
   return {
@@ -230,6 +234,8 @@ export function buildUaPerformanceRequest(
     page: options?.page ?? 1,
     page_size: options?.page_size ?? 50,
     search_name: options?.search_name,
+    sort_by: options?.sort_by,
+    sort_order: options?.sort_order,
   };
 }
 
