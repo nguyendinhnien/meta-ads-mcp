@@ -26,7 +26,7 @@ export function formatPageNumber(value: number | string | null | undefined): str
 // Format currency for page display
 export function formatPageCurrency(value: number | string | null | undefined): string {
   const numberPart = formatPageNumber(value);
-  const vndSymbol = "₫";
+  // const vndSymbol = "₫";
   const usdSymbol = "$";
   return `${usdSymbol}${numberPart}`;
 }

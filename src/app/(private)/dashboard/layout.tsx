@@ -42,7 +42,7 @@ export default function RootLayout({
     <>
       <SidebarProvider>
         <AppSidebar />
-        <SidebarInset>{children}</SidebarInset>
+        <SidebarInset className="flex flex-col flex-1 min-h-svh min-w-0">{children}</SidebarInset>
       </SidebarProvider>
     </>
   );

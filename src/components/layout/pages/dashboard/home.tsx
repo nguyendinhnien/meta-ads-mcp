@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { DateRange } from 'react-day-picker';
 import { addDays } from 'date-fns';
 import Header from '@/components/layout/pages/dashboard/Header';
@@ -196,7 +196,7 @@ const DashboardSection = () => {
               <LayoutDashboardIcon className="w-4 h-4" />
               Default View
             </TabsTrigger>
-            <TabsTrigger value="custom" className="gap-2">
+            <TabsTrigger value="custom" className="gap-2" hidden>
               <WrenchIcon className="w-4 h-4" />
               Custom View
             </TabsTrigger>

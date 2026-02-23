@@ -1,5 +1,4 @@
 import PaginationComponent from '@/components/custom/campaign-rules/PaginationComponent';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
@@ -12,7 +11,7 @@ import { useApiQueue } from '@/lib/hooks/use-api-queue';
 import type { UaDashboardPerformanceDailyResponseDto, UaDashboardPerformanceDetailResponseDto, UaPerformanceEntityDto } from '@/lib/type-dashboard';
 import { getActionsForDate, hasActionsForDate } from '@/lib/uaActions';
 import { useKeys } from '@/providers/keys-provider';
-import { CircleSlash2Icon, EllipsisIcon, ExternalLinkIcon, FlagIcon, SettingsIcon, XIcon } from 'lucide-react';
+import { EllipsisIcon, ExternalLinkIcon, FlagIcon, MinusIcon, SettingsIcon } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import type { DateRange } from 'react-day-picker';
 import { BulkEdit } from '../campaigns/bulk-edit';
@@ -24,6 +23,7 @@ import {
   CollapsibleMetricsButton,
   CpiMetricCells,
   CpiMetricHeaders,
+  getStatusBadge,
   RoasMetricCells,
   RoasMetricHeaders,
   RowExpandedButton
@@ -85,6 +85,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
   const [data, setData] = useState<UaDashboardPerformanceDetailResponseDto | null>(null);
 
   const [loadingDaily, setLoadingDaily] = useState(true);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [errorDaily, setErrorDaily] = useState<string | null>(null);
   const [dataDaily, setDataDaily] = useState<UaDashboardPerformanceDailyResponseDto | null>(null);
 
@@ -225,21 +226,6 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
     );
   };
 
-  const getStatusBadge = (status: string) => {
-    if (!status || status == null || status == undefined) {
-      return <Badge variant="outline">{status}</Badge>;
-    }
-    switch (status.toLowerCase()) {
-      case 'active':
-        return <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30">Active</Badge>;
-      case 'paused':
-        return <Badge variant="secondary">Paused</Badge>;
-      case 'ended':
-        return <Badge variant="outline">Ended</Badge>;
-      default:
-        return <Badge variant="outline">{status}</Badge>;
-    }
-  };
 
   useEffect(() => {
     setCurrentPage(1);
@@ -433,7 +419,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                                   {viewType === 'campaign' ? (
                                     <EllipsisIcon className="h-8 w-8 p-0 hover:cursor-pointer" />
                                   ) : (
-                                    <XIcon className="h-8 w-8 p-0" />
+                                    <MinusIcon className="h-8 w-8 p-0" />
                                   )}
                                 </DropdownMenuTrigger>
 

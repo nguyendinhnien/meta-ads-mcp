@@ -140,7 +140,7 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
         filters,
         dateRange,
       ),
-    [filters, dateRange, keys.workspace?.workspaceCode, keys.adAccounts]
+    [filters, dateRange]
   );
 
   useEffect(() => {
