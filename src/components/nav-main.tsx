@@ -1,7 +1,7 @@
 "use client";
 
 import LoadingIndicator from "@/components/custom/loading-indicator";
-import { BotIcon, ChevronRightIcon, Settings2Icon } from "lucide-react";
+import { BanknoteIcon, BotIcon, ChevronRightIcon, HandCoinsIcon, Settings2Icon, WalletCardsIcon, WalletIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -508,7 +508,7 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
           <SidebarMenuItem>
             <CollapsibleTrigger asChild>
               <SidebarMenuButton tooltip="Budget Report">
-                <Settings2Icon />
+                <HandCoinsIcon />
                 <span>Budget Report</span>
                 <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
               </SidebarMenuButton>

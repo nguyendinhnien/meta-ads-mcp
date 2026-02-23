@@ -234,7 +234,7 @@ export interface TrackingChannelItem {
   actual_install: number;
   actual_cpi: number;
   // Rationale
-  rationale: string;
+  rationales: string;
 }
 
 // Phase 3 - Tracking item (merged data from init, official, and actual)
@@ -259,6 +259,14 @@ export interface TrackingItem {
 
 export interface TrackingItemExtended extends Omit<TrackingItem, "channels"> {
   channels: TrackingChannelItemExtended[];
+  paltform_total: TrackingTotals;
+}
+
+export interface TrackingAppExtended {
+  report_month: string; // Report month in YYYY-MM format
+  app_name: string; // Tracker app name
+  app_items: TrackingItemExtended[];
+  app_total: TrackingTotals;
 }
 
 // Phase 3 - Tracking Totals
@@ -275,16 +283,6 @@ export interface TrackingTotals {
   actual_cost: number;
   actual_install: number;
   actual_cpi: number;
-}
-
-// Phase 3 - Tracking Total Calculations
-export interface TrackingTotalCalc {
-  initialMktGross: number;
-  initialCPI: number;
-  officialMktGross: number;
-  officialCPI: number;
-  official2MktGross: number;
-  official2CPI: number;
-  actualMktGross: number;
-  actualCPI: number;
+  run_rate_cost: number;
+  run_rate_install: number;
 }

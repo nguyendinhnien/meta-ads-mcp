@@ -126,7 +126,7 @@ export const FilterBar = ({ metadata, onFilter }: FilterBarProps) => {
   useEffect(() => {
     if (!filters.month && filterOptions.report_months.length > 0) {
       setFilters({
-        month: filterOptions.report_months[0].value
+        month: new Date().toISOString().slice(0, 7),
       });
     }
   }, [filterOptions.report_months, filters.month, setFilters]);
