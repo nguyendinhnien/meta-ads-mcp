@@ -510,6 +510,23 @@ const CreativeAnalysis = ({
     applyGroups(savedGroups);
   }, [baseReady, isRestored, filters.game, filters.geo, filters.platform, viewType, currentPage, metricPreset, filters, applyGroups]);
 
+  // If page data returns before group API, ensure groups are applied afterwards.
+  // This watches `data.items` and triggers `applyGroups` once per groupKey.
+  useEffect(() => {
+    if (!isRestored) return;
+    if (!baseReady) return;
+    if (!data || !data.items) return;
+
+    const groupKey = generateGroupStorageKey(viewType, instanceId);
+    if (lastGroupRebuildKeyRef.current === groupKey) return;
+
+    const savedGroups = loadLS<GroupedRow[]>(groupKey);
+    if (!savedGroups?.length) return;
+
+    lastGroupRebuildKeyRef.current = groupKey;
+    applyGroups(savedGroups);
+  }, [data?.items, isRestored, baseReady, viewType, instanceId, applyGroups]);
+
 
   const renderDayByDayTable = (targetId: string) => {
     if (loadingDaily || !dataDaily)
