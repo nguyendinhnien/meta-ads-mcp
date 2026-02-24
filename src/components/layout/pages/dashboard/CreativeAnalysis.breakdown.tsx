@@ -23,11 +23,11 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import {
+    useDashboardApi,
     buildUaDashboardRequest,
     buildUaPerformanceRequest,
-    DashboardFilters,
-    getUaPerformanceBreakdownApi,
-} from '@/lib/api-dashboard';
+    type DashboardFilters,
+} from '@/lib/hooks/use-api-dashboard';
 import type {
     UaPerformanceBreakdownResponseDto,
     UaPerformanceEntityDto
@@ -72,6 +72,7 @@ export const BreakdownDialog = ({
     filters,
     dateRange,
 }: BreakdownDialogProps) => {
+    const { getUaPerformanceBreakdownApi } = useDashboardApi();
     const [breakdownLevel, setBreakdownLevel] = useState<BreakdownLevel>('campaign');
     const [loading, setLoading] = useState(false);
     const [breakdownData, setBreadownData] = useState<UaPerformanceBreakdownResponseDto | null>(null);
@@ -249,7 +250,7 @@ export const BreakdownDialog = ({
                                                         </TableHead>
                                                     </>
                                                 )}
-                                                {groupLevel === 'ad' && (
+                                                {groupLevel === 'ad' && breakdownLevel === 'adset' && (
                                                     <>
                                                         <TableHead className="w-1/10 sticky left-0 bg-muted/30 z-10">
                                                             Ad
@@ -257,12 +258,19 @@ export const BreakdownDialog = ({
                                                         <TableHead className="w-1/20 sticky left-0 bg-muted/30 z-10">
                                                             Adset
                                                         </TableHead>
+                                                    </>
+                                                )}
+                                                {groupLevel === 'ad' && breakdownLevel === 'campaign' && (
+                                                    <>
+                                                        <TableHead className="w-1/10 sticky left-0 bg-muted/30 z-10">
+                                                            Ad
+                                                        </TableHead>
                                                         <TableHead className="w-1/20 sticky left-0 bg-muted/30 z-10">
                                                             Campaign
                                                         </TableHead>
                                                     </>
                                                 )}
-                                                <TableHead className="w-1/10">Status</TableHead>
+                                                <TableHead hidden className="w-1/10">Status</TableHead>
                                                 {metricPreset === 'cpi' && <CpiMetricHeaders />}
                                                 {metricPreset === 'roas' && (
                                                     <>
@@ -275,7 +283,7 @@ export const BreakdownDialog = ({
                                                         </TableHead>
                                                     </>
                                                 )}
-                                                <TableHead className="w-8 text-center">Trend</TableHead>
+                                                <TableHead hidden className="w-8 text-center">Trend</TableHead>
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
@@ -295,7 +303,7 @@ export const BreakdownDialog = ({
                                                                 </TableCell>
                                                             </>
                                                         )}
-                                                        {groupLevel === 'ad' && (
+                                                        {groupLevel === 'ad' && breakdownLevel === 'adset' && (
                                                             <>
                                                                 <TableCell className="font-medium sticky left-0 bg-card z-10">
                                                                     {row.ad_name}
@@ -303,13 +311,20 @@ export const BreakdownDialog = ({
                                                                 <TableCell className="font-medium sticky left-0 bg-card z-10">
                                                                     {row.adset_name}
                                                                 </TableCell>
+                                                            </>
+                                                        )}
+                                                        {groupLevel === 'ad' && breakdownLevel === 'campaign' && (
+                                                            <>
+                                                                <TableCell className="font-medium sticky left-0 bg-card z-10">
+                                                                    {row.ad_name}
+                                                                </TableCell>
                                                                 <TableCell className="w-1/10 sticky left-0 bg-muted/30 z-10">
                                                                     {row.campaign_name}
                                                                 </TableCell>
                                                             </>
                                                         )}
 
-                                                        <TableCell>{getStatusBadge(row.status)}</TableCell>
+                                                        <TableCell hidden>{getStatusBadge(row.status)}</TableCell>
                                                         {metricPreset === 'cpi' && <CpiMetricCells metric={row} />}
                                                         {metricPreset === 'roas' && (
                                                             <>
@@ -320,7 +335,7 @@ export const BreakdownDialog = ({
                                                                 <TableCell className="w-8"></TableCell>
                                                             </>
                                                         )}
-                                                        <TableCell className="text-center">
+                                                        <TableCell hidden className="text-center">
                                                             {prevRow && getTrendIcon(row.roas_7, prevRow.roas_7)}
                                                         </TableCell>
                                                     </TableRow>

@@ -1,11 +1,10 @@
 import { useState, useMemo, useEffect } from 'react';
 import KPICard from './KPICard';
 import { getActionsForDate } from '@/lib/uaActions';
-import { getUaOverallApi, buildUaDashboardRequest } from '@/lib/api-dashboard';
+import { useDashboardApi, buildUaDashboardRequest, type DashboardFilters } from '@/lib/hooks/use-api-dashboard';
 import { useKeys } from '@/providers/keys-provider';
 import type { UaDashboardResponseDto, UaDashboardChartData } from '@/lib/type-dashboard';
 import type { DateRange } from 'react-day-picker';
-import type { DashboardFilters } from '@/lib/api-dashboard';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { FlagIcon } from 'lucide-react';
@@ -69,6 +68,7 @@ interface UAOverallSectionProps {
 
 const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
   const { keys } = useKeys();
+  const { getUaOverallApi } = useDashboardApi();
   const [conversionMetric, setConversionMetric] = useState<'cv' | 'arpd' | 'arppd'>('cv');
   const [data, setData] = useState<UaDashboardResponseDto | null>(null);
   const [loading, setLoading] = useState(true);
@@ -106,7 +106,7 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
         filters,
         dateRange,
       ),
-    [filters, dateRange, keys.workspace?.workspaceCode, keys.adAccounts]
+    [filters, dateRange]
   );
 
   useEffect(() => {
@@ -188,7 +188,7 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
       label: 'ARPD',
       keys: ['arpd0', 'arpd1', 'arpd3', 'arpd7'],
       labels: ['ARPD0', 'ARPD1', 'ARPD3', 'ARPD7'],
-      format: (v: number) => formatPageCurrency(v)  
+      format: (v: number) => formatPageCurrency(v)
     },
     arppd: {
       label: 'ARPPD',

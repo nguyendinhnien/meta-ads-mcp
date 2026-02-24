@@ -2,11 +2,10 @@ import { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { getActionsForDate } from '@/lib/uaActions';
-import { getUaBreakdownAnalysisApi, buildUaDashboardRequest } from '@/lib/api-dashboard';
 import { useKeys } from '@/providers/keys-provider';
 import type { UaDashboardBreakdownAnalysisResponseDto } from '@/lib/type-dashboard';
 import type { DateRange } from 'react-day-picker';
-import type { DashboardFilters } from '@/lib/api-dashboard';
+import { useDashboardApi, buildUaDashboardRequest, type DashboardFilters } from '@/lib/hooks/use-api-dashboard';
 import { FlagIcon } from 'lucide-react';
 import {
   LineChart,
@@ -118,6 +117,8 @@ interface BreakdownAnalysisProps {
 const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
   const { keys } = useKeys();
   const [geoMetric, setGeoMetric] = useState<MetricType>('spend');
+  const { getUaBreakdownAnalysisApi } = useDashboardApi();
+
   const [channelMetric, setChannelMetric] = useState<MetricType>('spend');
   const [data, setData] = useState<UaDashboardBreakdownAnalysisResponseDto | null>(null);
   const [loading, setLoading] = useState(true);
