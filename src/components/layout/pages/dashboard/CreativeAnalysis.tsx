@@ -213,23 +213,27 @@ const CreativeAnalysis = ({
   // Sort state with localStorage by instanceId
   const [sortState, handleSort] = useSortState('creative_analysis_sort', instanceId);
 
-  // Row grouping state
+  // Row grouping state - scoped by (instanceId, viewType)
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
-  const [customGroups, setCustomGroups] = useState<GroupedRow[]>([]);
+  const [groupsByScope, setGroupsByScope] = useState<Record<string, GroupedRow[]>>({});
   const [viewingGroup, setViewingGroup] = useState<GroupedRow | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Scope key for groups
+  const scopeKey = useMemo(() => {
+    return `${instanceId}_${viewType}`;
+  }, [instanceId, viewType]);
+
+  // Get active groups for current scope
+  const customGroups = useMemo(() => {
+    return groupsByScope[scopeKey] || [];
+  }, [groupsByScope, scopeKey]);
 
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<UaDashboardPerformanceDetailResponseDto | null>(null);
 
   const [loadingDaily, setLoadingDaily] = useState(true);
   const [dataDaily, setDataDaily] = useState<UaDashboardPerformanceDailyResponseDto | null>(null);
-
-  const originalDataRef = useRef<UaDashboardPerformanceDetailResponseDto | null>(null);
-  const originalDailyRef = useRef<UaDashboardPerformanceDailyResponseDto | null>(null);
-
-  // Prevent duplicate group rebuild calls (incl. dev StrictMode double-invoke)
-  const lastGroupRebuildKeyRef = useRef<string | null>(null);
 
   const [searchName, setSearchName] = useState('');
   const [searchNameSubmitted, setSearchNameSubmitted] = useState('');
@@ -246,7 +250,7 @@ const CreativeAnalysis = ({
   // Expand view state
   const [isTableExpanded, setIsTableExpanded] = useState(false);
   const [expandedPages, setExpandedPages] = useState<Set<number>>(new Set([1]));
-  const [expandedData, setExpandedData] = useState<UaPerformanceEntityDto[]>([]);
+  const [rawExpandedData, setRawExpandedData] = useState<UaPerformanceEntityDto[]>([]);
   const [expandedLoading, setExpandedLoading] = useState(false);
   const expandedScrollRef = useRef<HTMLDivElement>(null);
 
@@ -301,19 +305,10 @@ const CreativeAnalysis = ({
     [baseRequest, currentPage, viewType, sortState, searchNameSubmitted]
   )
 
-  // Capture original snapshots (used for remove/restore)
-  useEffect(() => {
-    if (data && !originalDataRef.current) originalDataRef.current = data;
-  }, [data]);
-
   useEffect(() => {
     setCurrentPage(1);
     setSearchNameSubmitted('');
   }, [searchName, viewType]);
-
-  useEffect(() => {
-    if (dataDaily && !originalDailyRef.current) originalDailyRef.current = dataDaily;
-  }, [dataDaily]);
 
   const handleViewFacebook = (campaign_platform_id: string | undefined) => {
     if (!campaign_platform_id) {
@@ -380,171 +375,102 @@ const CreativeAnalysis = ({
     }
   }, [loading, loadingDaily, data, dataDaily]);
 
+  // Load saved groups for current scope on mount and when scope changes
   useEffect(() => {
     if (!isRestored) return;
-    if (!baseReady) return;
 
     const groupKey = generateGroupStorageKey(viewType, instanceId);
-
-    if (lastGroupRebuildKeyRef.current === groupKey) return;
-    lastGroupRebuildKeyRef.current = groupKey;
-
     const savedGroups = loadLS<GroupedRow[]>(groupKey);
-    if (!savedGroups?.length) {
-      setCustomGroups([]);
-      // Restore original snapshots if available
-      if (originalDataRef.current) setData(originalDataRef.current);
-      if (originalDailyRef.current) setDataDaily(originalDailyRef.current);
-      setExpandedData(originalDataRef.current?.items || []);
-      return;
+
+    if (savedGroups?.length) {
+      setGroupsByScope(prev => ({
+        ...prev,
+        [scopeKey]: savedGroups,
+      }));
+    }
+  }, [isRestored, scopeKey, viewType, instanceId]);
+
+
+  const renderDayByDayTable = (targetId: string, isExpanded: boolean) => {
+    // Check if target is a group
+    const group = customGroups.find(g => g.id === targetId);
+
+    if (group && group.dailyMetrics) {
+      const content = (
+        <div className="rounded-lg border border-border bg-card overflow-hidden">
+          <ScrollArea className="w-full whitespace-nowrap">
+            <Table
+              className="p-0! table-fixed w-full"
+              wrapperClassName="w-full p-0!"
+            >
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="w-1/40"></TableHead>
+                  {metricPreset === 'roas' ? (showSubMetrics ? <TableHead colSpan={2} className="w-1/10 text-xs">Date</TableHead> :
+                    <TableHead colSpan={2} className="w-2/5 text-xs">Date</TableHead>) : (
+                    <TableHead colSpan={2} className="w-3/5 text-xs">Date</TableHead>
+                  )
+                  }
+
+                  {metricPreset === 'cpi' && <CpiMetricHeaders />}
+
+                  {metricPreset === 'roas' && (
+                    <>
+                      <RoasMetricHeaders showSubMetrics={showSubMetrics} />
+                      <TableHead className="w-8"></TableHead>
+                    </>
+                  )}
+
+                  <TableHead className="w-1/20"></TableHead>
+                </TableRow>
+              </TableHeader>
+
+              <TableBody>
+                {group.dailyMetrics.map((day) => (
+                  <TableRow key={day.date} className="hover:bg-muted/30">
+                    <TableCell></TableCell>
+                    <TableCell colSpan={2} className="text-xs">
+                      <DateCellWithAction date={day.date} />
+                    </TableCell>
+
+                    {metricPreset === 'cpi' && (
+                      <CpiMetricCells metric={day} />
+                    )}
+
+                    {metricPreset === 'roas' && (
+                      <>
+                        <RoasMetricCells
+                          metric={day}
+                          showSubMetrics={showSubMetrics}
+                        />
+                        <TableCell className="w-8"></TableCell>
+                      </>
+                    )}
+
+                    <TableCell></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </ScrollArea>
+        </div>
+      );
+
+      // ✅ If expanded mode → return DIV (no <tr>)
+      if (isExpanded) {
+        return content;
+      }
+
+      // ✅ Normal table mode → return TableRow
+      return (
+        <TableRow>
+          <TableCell colSpan={20} className="p-0">
+            {content}
+          </TableCell>
+        </TableRow>
+      );
     }
 
-    applyGroups(savedGroups);
-  }, [
-    baseReady,
-    isRestored,
-    filters.game,
-    filters.geo,
-    filters.platform,
-    // filters.channel,
-    viewType,
-    currentPage,
-    metricPreset,
-  ]);
-
-  // Load customGroups and rebuild metrics ONCE per (filters + viewType)
-  const applyGroups = useCallback(async (groups: GroupedRow[]) => {
-    try {
-      const res = await getUaPerformanceGroupApi(request, {
-        group_params: groups.map(g => ({
-          group_name: g.name,
-          viewType,
-          target_ids: g.memberIds,
-        })),
-      });
-
-      if (!res?.results?.length) return;
-
-      const allMemberIds = new Set<string>();
-      groups.forEach(g => g.memberIds.forEach(id => allMemberIds.add(id)));
-
-      // DETAIL
-      setData(prev => {
-        if (!prev) return prev;
-
-        const groupIds = new Set(res.results.map(r => r.group_id));
-        const nonGroup = prev.items.filter(
-          i => !allMemberIds.has(i.id) && !groupIds.has(i.id)
-        );
-
-        const grouped = res.results.map(r => ({
-          ...r.group_metrics,
-          id: r.group_id,
-          name: r.group_name,
-          status: r.status,
-        }));
-
-        return {
-          ...prev,
-          items: [...grouped, ...nonGroup],
-          metadata: {
-            ...prev.metadata,
-            total: grouped.length + nonGroup.length,
-          },
-        };
-      });
-
-      // DAILY
-      setDataDaily(prev => {
-        if (!prev) return prev;
-
-        const groupIds = new Set(res.results.map(r => r.group_id));
-        const nonGroup = prev.items.filter(
-          i => !allMemberIds.has(i.id) && !groupIds.has(i.id)
-        );
-
-        const grouped = res.results.map(r => ({
-          id: r.group_id,
-          name: r.group_name,
-          daily_metrics: r.daily_metrics,
-        }));
-
-        return {
-          ...prev,
-          items: [...grouped, ...nonGroup],
-          metadata: {
-            ...prev.metadata,
-            total: grouped.length + nonGroup.length,
-          },
-        };
-      });
-
-      // EXPANDED VIEW DATA: update expandedData to show groups first and hide member items
-      setExpandedData(prev => {
-        const source = (prev && prev.length > 0)
-          ? prev
-          : (originalDataRef.current ? originalDataRef.current.items : (data ? data.items : []));
-
-        const groupIds = new Set(res.results.map(r => r.group_id));
-        const nonGroup = source.filter(i => !allMemberIds.has(i.id) && !groupIds.has(i.id));
-
-        const grouped = res.results.map(r => ({
-          ...r.group_metrics,
-          id: r.group_id,
-          name: r.group_name,
-          status: r.status,
-        }));
-
-        return [...grouped, ...nonGroup];
-      });
-
-      setCustomGroups(groups);
-    } catch (e) {
-      console.error('Apply groups failed', e);
-    }
-  }, [request, viewType]);
-
-  useEffect(() => {
-    if (!isRestored) return;
-    if (!baseReady) return;
-
-    const groupKey = generateGroupStorageKey(viewType, instanceId);
-
-    if (lastGroupRebuildKeyRef.current === groupKey) return;
-    lastGroupRebuildKeyRef.current = groupKey;
-
-    const savedGroups = loadLS<GroupedRow[]>(groupKey);
-    if (!savedGroups?.length) {
-      setCustomGroups([]);
-      // Restore original snapshots if available
-      if (originalDataRef.current) setData(originalDataRef.current);
-      if (originalDailyRef.current) setDataDaily(originalDailyRef.current);
-      setExpandedData(originalDataRef.current?.items || []);
-      return;
-    }
-
-    applyGroups(savedGroups);
-  }, [baseReady, isRestored, filters.game, filters.geo, filters.platform, viewType, currentPage, metricPreset, filters, applyGroups]);
-
-  // If page data returns before group API, ensure groups are applied afterwards.
-  // This watches `data.items` and triggers `applyGroups` once per groupKey.
-  useEffect(() => {
-    if (!isRestored) return;
-    if (!baseReady) return;
-    if (!data || !data.items) return;
-
-    const groupKey = generateGroupStorageKey(viewType, instanceId);
-    if (lastGroupRebuildKeyRef.current === groupKey) return;
-
-    const savedGroups = loadLS<GroupedRow[]>(groupKey);
-    if (!savedGroups?.length) return;
-
-    lastGroupRebuildKeyRef.current = groupKey;
-    applyGroups(savedGroups);
-  }, [data?.items, isRestored, baseReady, viewType, instanceId, applyGroups]);
-
-
-  const renderDayByDayTable = (targetId: string) => {
     if (loadingDaily || !dataDaily)
       return <div className="flex items-center justify-center py-12 text-muted-foreground">
         Loading...
@@ -597,6 +523,63 @@ const CreativeAnalysis = ({
     return data.items;
   }, [data]);
 
+  // 🔥 PURE TRANSFORMATION: Build member ID set from groups
+  const groupedMemberIds = useMemo(() => {
+    const set = new Set<string>();
+    customGroups.forEach(group => {
+      group.memberIds.forEach(id => set.add(id));
+    });
+    return set;
+  }, [customGroups]);
+
+  // 🔥 PURE TRANSFORMATION: Normal view data (page + groups)
+  const normalViewData = useMemo(() => {
+    if (!filteredData) return [];
+
+    // Filter out members that belong to any group
+    const nonGroupItems = filteredData.filter(
+      item => !groupedMemberIds.has(item.id)
+    );
+
+    // Transform groups to proper UaPerformanceEntityDto with metrics
+    const groupItems = customGroups.map(group => ({
+      id: group.id,
+      name: group.name,
+      status: 'active',
+      ...group.metrics,
+    } as UaPerformanceEntityDto));
+
+    // Groups always appear first, then remaining page items
+    return [
+      ...groupItems,
+      ...nonGroupItems
+    ];
+  }, [filteredData, customGroups, groupedMemberIds]);
+
+  // 🔥 PURE TRANSFORMATION: Expanded view data (all loaded + groups)
+  const expandedViewData = useMemo(() => {
+    if (!rawExpandedData) return [];
+
+    // Filter out members that belong to any group
+    const filtered = rawExpandedData.filter(
+      item => !groupedMemberIds.has(item.id)
+    );
+
+    // Transform groups to proper UaPerformanceEntityDto with metrics
+    const groupItems = customGroups.map(group => ({
+      id: group.id,
+      name: group.name,
+      status: 'active',
+      ...group.metrics,
+    } as UaPerformanceEntityDto));
+
+    // Groups always appear first
+    return [
+      ...groupItems,
+      ...filtered
+    ];
+  }, [rawExpandedData, customGroups, groupedMemberIds]);
+
   const toggleRow = (id: string) => {
     const newExpanded = new Set(expandedRows);
     if (newExpanded.has(id)) {
@@ -617,38 +600,8 @@ const CreativeAnalysis = ({
     setSelectedRows(newSelected);
   }, [selectedRows]);
 
-  const mergeDailyGroupMetrics = (
-    groupKey: string,
-    groupName: string,
-    dailyMetrics: UaPerformanceDailyMetricDto[]
-  ) => {
-    setDataDaily(prev => {
-      if (!prev) return prev;
-
-      // remove individual entities
-      const filteredItems = prev.items.filter(
-        item => item.id !== groupKey
-      );
-
-      const groupDailyItem: UaPerformanceDailyEntityDto = {
-        id: groupKey,
-        name: groupName,
-        daily_metrics: dailyMetrics,
-      };
-
-      return {
-        metadata: {
-          ...prev.metadata,
-          total: filteredItems.length + 1,
-        },
-        items: [groupDailyItem, ...filteredItems], // 👈 insert first
-      };
-    });
-  };
-
   const handleCreateGroup = async (memberIds: string[], groupName: string) => {
     try {
-
       const res = await getUaPerformanceGroupApi(request, {
         group_params: [
           {
@@ -661,64 +614,27 @@ const CreativeAnalysis = ({
 
       const groupResult = res.results[0];
 
-      setData(prev => {
-        if (!prev) return prev;
-        const filteredItems = prev.items.filter(
-          item => !memberIds.includes(item.id)
-        );
-
-        const groupItem: UaPerformanceEntityDto = {
-          ...groupResult.group_metrics,
-          id: groupResult.group_id,
-          name: groupResult.group_name,
-          status: groupResult.status,
-        };
-
-        return {
-          ...prev,
-          items: [groupItem, ...filteredItems], // 👈 insert first
-          metadata: {
-            ...prev.metadata,
-            total: filteredItems.length + 1,
-          },
-        };
-      });
-
-      // ALSO update expandedData if expanded
-      setExpandedData(prev => {
-        const filtered = prev.filter(i => !memberIds.includes(i.id));
-
-        const groupItem = {
-          ...groupResult.group_metrics,
-          id: groupResult.group_id,
-          name: groupResult.group_name,
-          status: groupResult.status,
-        };
-
-        return [groupItem, ...filtered];
-      });
-
-      // daily metrics handled below 👇
-      mergeDailyGroupMetrics(groupResult.group_id, groupResult.group_name, groupResult.daily_metrics);
-
       const newGroup: GroupedRow = {
         id: groupResult.group_id,
         name: groupResult.group_name,
         memberIds,
         memberNames: filteredData.filter(d => memberIds.includes(d.id)).map(d => d.name),
+        metrics: groupResult.group_metrics,
+        dailyMetrics: groupResult.daily_metrics,
       };
 
-      // Save customGroups per filter+viewType+instance combination
-      const groupKey = generateGroupStorageKey(viewType, instanceId);
-      // Include viewType in saved groups so we can filter on load
-      const groupsToSave = [...customGroups, newGroup].map(g => ({
-        ...g,
-        viewType,
+      // Update groups state scoped by (instanceId, viewType)
+      setGroupsByScope(prev => ({
+        ...prev,
+        [scopeKey]: [...(prev[scopeKey] || []), newGroup],
       }));
-      setCustomGroups(prev => [...prev, newGroup]);
+
+      // Save to localStorage
+      const groupKey = generateGroupStorageKey(viewType, instanceId);
+      const groupsToSave = [...customGroups, newGroup];
+      saveLS(groupKey, groupsToSave);
 
       generateOverallAiSummary();
-      saveLS(groupKey, groupsToSave);
     } catch (e) {
       toast.error('Create group failed');
     }
@@ -730,91 +646,28 @@ const CreativeAnalysis = ({
 
     const groupKey = generateGroupStorageKey(viewType, instanceId);
 
-    // 🔹 DETAIL DATA
-    setData(prev => {
-      if (!prev || !originalDataRef.current) return prev;
+    // Update groups state
+    const updated = customGroups.filter(g => g.id !== groupId);
 
-      const withoutGroup = prev.items.filter(
-        item => item.id !== groupId
-      );
+    setGroupsByScope(prev => ({
+      ...prev,
+      [scopeKey]: updated,
+    }));
 
-      const restored = originalDataRef.current.items.filter(
-        item => group.memberIds.includes(item.id)
-      );
-
-      return {
-        ...prev,
-        metadata: {
-          ...prev.metadata,
-          total: withoutGroup.length + restored.length,
-        },
-        items: [...restored, ...withoutGroup],
-      };
-    });
-
-    // ALSO update expandedData
-    setExpandedData(prev => {
-      const withoutGroup = prev.filter(i => i.id !== groupId);
-
-      const restored = originalDataRef.current?.items.filter(
-        item => group.memberIds.includes(item.id)
-      ) || [];
-
-      return [...restored, ...withoutGroup];
-    });
-
-    // 🔹 DAILY DATA
-    handleRemoveDailyGroup(groupId, group.memberIds);
-
-    // 🔹 GROUP STATE + LOCAL STORAGE
-    setCustomGroups(prev => {
-      const updated = prev.filter(g => g.id !== groupId);
-
-      try {
-        if (updated.length > 0) {
-          saveLS(groupKey, updated);
-        } else {
-          localStorage.removeItem(groupKey);
-        }
-      } catch (e) {
-        console.error('Failed to update localStorage:', e);
+    // Save to localStorage
+    try {
+      if (updated.length > 0) {
+        saveLS(groupKey, updated);
+      } else {
+        localStorage.removeItem(groupKey);
       }
-
-      return updated;
-    });
+    } catch (e) {
+      console.error('Failed to update localStorage:', e);
+    }
 
     toast.info('Group removed');
     generateOverallAiSummary();
   };
-
-  const handleRemoveDailyGroup = (
-    groupKey: string,
-    memberIds: string[]
-  ) => {
-    setDataDaily(prev => {
-      if (!prev || !originalDailyRef.current) return prev;
-
-      // remove group daily entity
-      const withoutGroup = prev.items.filter(
-        item => item.id !== groupKey
-      );
-
-      // restore original daily entities
-      const restored = originalDailyRef.current.items.filter(
-        item => memberIds.includes(item.id)
-      );
-
-      return {
-        metadata: {
-          ...prev.metadata,
-          total: withoutGroup.length + restored.length,
-        },
-        items: [...restored, ...withoutGroup],
-      };
-    });
-  };
-
-
 
   const handleActionImmediately = (creative: UaPerformanceEntityDto) => {
     toast.warning(`Performance action not implemented for ${creative.name}`);
@@ -897,9 +750,28 @@ const CreativeAnalysis = ({
     }
   };
 
+  const CPI_COLUMNS = 5;
+  const ROAS_COLUMNS_NO_SUB = 5;
+  const ROAS_COLUMNS_WITH_SUB = 9;
   const getColSpan = () => {
-    if (metricPreset === 'cpi') return 10;
-    return showSubMetrics ? 14 : 10;
+    const BASE_COLUMNS = 4; // checkbox + expand + name + status
+    const ACTION_COLUMN = 1;
+
+    let metricColumns = 0;
+
+    if (metricPreset === 'cpi') {
+      metricColumns = CPI_COLUMNS;
+    }
+
+    if (metricPreset === 'roas') {
+      metricColumns = showSubMetrics
+        ? ROAS_COLUMNS_WITH_SUB
+        : ROAS_COLUMNS_NO_SUB;
+
+      metricColumns += 1; // toggle column
+    }
+
+    return BASE_COLUMNS + metricColumns + ACTION_COLUMN + 10;
   };
 
   const handleShowBreakdown = (item: UaPerformanceEntityDto) => {
@@ -918,22 +790,20 @@ const CreativeAnalysis = ({
   // Handle infinite scroll in expanded view
   useEffect(() => {
     if (!isTableExpanded) return;
+    if (expandedLoading) return;
 
     const container = expandedScrollRef.current;
     if (!container) return;
 
-    const handleScroll = () => {
-      if (expandedLoading) return;
+    const totalPages = data?.metadata?.total_pages || 1;
 
-      const { scrollTop, scrollHeight, clientHeight } = container;
-      const distanceToBottom = scrollHeight - (scrollTop + clientHeight);
+    if (expandedPages.size >= totalPages) return;
 
-      const totalPages = data?.metadata?.total_pages || 1;
+    const checkAndLoad = () => {
+      const hasScroll =
+        container.scrollHeight > container.clientHeight;
 
-      if (
-        distanceToBottom < 150 &&
-        expandedPages.size < totalPages
-      ) {
+      if (!hasScroll) {
         const nextPage = expandedPages.size + 1;
 
         setExpandedLoading(true);
@@ -958,20 +828,9 @@ const CreativeAnalysis = ({
               return newSet;
             });
 
-            setExpandedData(prev => {
+            setRawExpandedData(prev => {
               const existingIds = new Set(prev.map(i => i.id));
-
-              let newItems = res.items.filter(i => !existingIds.has(i.id));
-
-              // Remove memberIds that belong to custom groups
-              if (customGroups.length > 0) {
-                const groupedMemberIds = new Set(
-                  customGroups.flatMap(g => g.memberIds)
-                );
-
-                newItems = newItems.filter(i => !groupedMemberIds.has(i.id));
-              }
-
+              const newItems = res.items.filter(i => !existingIds.has(i.id));
               return [...prev, ...newItems];
             });
           })
@@ -979,13 +838,16 @@ const CreativeAnalysis = ({
       }
     };
 
-    container.addEventListener('scroll', handleScroll);
-    return () => container.removeEventListener('scroll', handleScroll);
+    // 🔥 wait for DOM paint
+    requestAnimationFrame(() => {
+      requestAnimationFrame(checkAndLoad);
+    });
 
   }, [
     isTableExpanded,
-    expandedLoading,
+    rawExpandedData.length,  // 👈 important
     expandedPages,
+    expandedLoading,
     data?.metadata?.total_pages,
     baseRequest,
     viewType,
@@ -998,25 +860,10 @@ const CreativeAnalysis = ({
     if (!isTableExpanded) return;
     if (!data) return;
 
-    // If custom groups exist for this instance+viewType, do not overwrite
-    // expandedData here. `applyGroups` will set grouped expandedData when
-    // group API returns. Overwriting here causes page data arriving later
-    // to remove group rows.
-    if (customGroups && customGroups.length > 0) return;
-
-    setExpandedData(prev => {
-      // Preserve already loaded pages > 1
-      const existingIds = new Set(prev.map(i => i.id));
-
-      // First page should always reflect grouped data
-      const firstPageIds = new Set(data.items.map(i => i.id));
-
-      // Remove old first page rows
-      const withoutFirstPage = prev.filter(i => !firstPageIds.has(i.id));
-
-      // Insert fresh first page (with groups applied)
-      return [...data.items, ...withoutFirstPage];
-    });
+    // Initialize expanded data with first page if empty
+    if (rawExpandedData.length === 0) {
+      setRawExpandedData(data.items);
+    }
 
   }, [data?.items, isTableExpanded, customGroups]);
 
@@ -1026,7 +873,7 @@ const CreativeAnalysis = ({
 
     let cancelled = false;
     setExpandedLoading(true);
-    setExpandedData([]);
+    setRawExpandedData([]);
     setExpandedPages(new Set([1]));
 
     const req = buildUaPerformanceRequest(baseRequest, viewType, {
@@ -1040,7 +887,7 @@ const CreativeAnalysis = ({
     getUaPerformanceDetailApi(req)
       .then(res => {
         if (cancelled) return;
-        setExpandedData(res.items || []);
+        setRawExpandedData(res.items || []);
       })
       .catch(err => {
         console.error('Failed to reload expanded data on viewType change', err);
@@ -1053,47 +900,36 @@ const CreativeAnalysis = ({
   }, [isTableExpanded, viewType, baseRequest, sortState]);
 
   // When expanded, ensure any saved groups for this instance+viewType are applied
-  useEffect(() => {
-    if (!isTableExpanded) return;
-    if (!isRestored || !baseReady) return;
-
-    const groupKey = generateGroupStorageKey(viewType, instanceId);
-    const savedGroups = loadLS<GroupedRow[]>(groupKey);
-    if (savedGroups?.length) {
-      applyGroups(savedGroups);
-    }
-  }, [isTableExpanded, isRestored, baseReady, viewType, instanceId, applyGroups]);
 
   // Build filtered data for expanded view (including groups and search filter)
   const expandedFilteredData = useMemo(() => {
-    if (expandedData.length === 0) return [];
+    if (expandedViewData.length === 0) return [];
 
-    if (!searchName.trim()) return expandedData;
+    if (!searchName.trim()) return expandedViewData;
 
     const keyword = searchName.toLowerCase();
-    return expandedData.filter(item =>
+    return expandedViewData.filter(item =>
       item.name?.toLowerCase().includes(keyword)
     );
-  }, [expandedData, searchName]);
+  }, [expandedViewData, searchName]);
 
-  // 🔥 Auto-load nếu nội dung chưa đủ tạo scroll
+  // 🔥 Auto-load if content doesn't fill viewport - keeps loading until content scrollable or all pages loaded
   useEffect(() => {
     if (!isTableExpanded) return;
+    if (expandedLoading) return;
 
     const container = expandedScrollRef.current;
     if (!container) return;
 
-    if (expandedLoading) return;
-
     const totalPages = data?.metadata?.total_pages || 1;
 
-    // Nếu chưa đủ page
+    // Already loaded all pages
     if (expandedPages.size >= totalPages) return;
 
-    const hasScroll =
-      container.scrollHeight > container.clientHeight;
+    // Check if content fills viewport
+    const hasScroll = container.scrollHeight > container.clientHeight;
 
-    // Nếu chưa có scroll → load tiếp
+    // If content doesn't fill viewport, load next page
     if (!hasScroll) {
       const nextPage = expandedPages.size + 1;
 
@@ -1119,7 +955,7 @@ const CreativeAnalysis = ({
             return newSet;
           });
 
-          setExpandedData(prev => {
+          setRawExpandedData(prev => {
             const existingIds = new Set(prev.map(i => i.id));
             const newItems = res.items.filter(i => !existingIds.has(i.id));
             return [...prev, ...newItems];
@@ -1128,10 +964,10 @@ const CreativeAnalysis = ({
         .finally(() => setExpandedLoading(false));
     }
   }, [
-    expandedFilteredData, // 👈 QUAN TRỌNG
     isTableExpanded,
     expandedLoading,
     expandedPages,
+    rawExpandedData.length,
     data?.metadata?.total_pages,
     baseRequest,
     viewType,
@@ -1142,7 +978,7 @@ const CreativeAnalysis = ({
     <>
       {isTableExpanded ? (
         // EXPANDED VIEW - Full page with infinite scroll
-        <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm overflow-hidden flex flex-col">
+        <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex flex-col">
           {/* Header with close button */}
           <div className="flex items-center justify-between border-b border-border/50 bg-card/50 px-6 py-4 flex-shrink-0 gap-4">
             <div className="flex flex-col gap-2 flex-1">
@@ -1182,8 +1018,8 @@ const CreativeAnalysis = ({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="cpi">CPI-optimized</SelectItem>
-                    <SelectItem value="roas">ROAS-optimized</SelectItem>
+                    <SelectItem value="cpi">CPI-view</SelectItem>
+                    <SelectItem value="roas">ROAS-view</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -1195,7 +1031,7 @@ const CreativeAnalysis = ({
               size="sm"
               onClick={() => {
                 setIsTableExpanded(false);
-                setExpandedData([]);
+                setRawExpandedData([]);
                 setExpandedPages(new Set([1]));
               }}
             >
@@ -1215,147 +1051,142 @@ const CreativeAnalysis = ({
           />
 
           {/* Scrollable content area */}
-          <div
-            ref={expandedScrollRef}
-            className="flex-1 overflow-y-auto w-full"
-          >
-            <div className="w-full p-4">
-              <div className="rounded-md border border-border/50 overflow-auto">
-                <table className="w-full border-collapse">
-                  <thead>
-                    <tr className="bg-muted/30 border-b border-border">
-                      <th className="w-10 px-2 py-2 text-left"></th>
-                      <th className="w-10 px-2 py-2 text-left"></th>
-                      <th className="px-3 py-2 text-left cursor-pointer hover:bg-muted/50" onClick={() => handleSort('name')}>
-                        <div className="flex items-center gap-2">
-                          <span>{viewType.charAt(0).toUpperCase() + viewType.slice(1)} Name</span>
-                          {sortState.column === 'name' && sortState.order === 'asc' && <ArrowUpIcon className="w-4 h-4" />}
-                          {sortState.column === 'name' && sortState.order === 'desc' && <ArrowDownIcon className="w-4 h-4" />}
-                          {sortState.column !== 'name' && <ArrowUpDownIcon className="w-4 h-4 text-muted-foreground" />}
-                        </div>
+          <div className="flex-1 overflow-hidden flex flex-col" ref={expandedScrollRef}>
+            <div className="relative flex-1 overflow-auto whitespace-nowrap">
+              <table className="w-full border-collapse">
+                <thead className="sticky top-0 z-20 bg-card border-b border-border">
+                  <tr className="border-b border-border">
+                    <th className="w-10 px-2 py-2 text-left"></th>
+                    <th className="w-10 px-2 py-2 text-left"></th>
+                    <th className="px-3 py-2 text-left cursor-pointer hover:bg-muted/50" onClick={() => handleSort('name')}>
+                      <div className="flex items-center gap-2">
+                        <span>{viewType.charAt(0).toUpperCase() + viewType.slice(1)} Name</span>
+                        {sortState.column === 'name' && sortState.order === 'asc' && <ArrowUpIcon className="w-4 h-4" />}
+                        {sortState.column === 'name' && sortState.order === 'desc' && <ArrowDownIcon className="w-4 h-4" />}
+                        {sortState.column !== 'name' && <ArrowUpDownIcon className="w-4 h-4 text-muted-foreground" />}
+                      </div>
+                    </th>
+                    <th className="px-3 py-2 text-left cursor-pointer hover:bg-muted/50" onClick={() => handleSort('status')}>
+                      <div className="flex items-center gap-2">
+                        <span>Status</span>
+                        {sortState.column === 'status' && sortState.order === 'asc' && <ArrowUpIcon className="w-4 h-4" />}
+                        {sortState.column === 'status' && sortState.order === 'desc' && <ArrowDownIcon className="w-4 h-4" />}
+                        {sortState.column !== 'status' && <ArrowUpDownIcon className="w-4 h-4 text-muted-foreground" />}
+                      </div>
+                    </th>
+                    {metricPreset === 'cpi' && <CpiMetricHeaders sortState={sortState} onSort={handleSort} />}
+                    {metricPreset === 'roas' && <>
+                      <RoasMetricHeaders showSubMetrics={showSubMetrics} sortState={sortState} onSort={handleSort} />
+                      <th className="w-8 px-2 py-2">
+                        <CollapsibleMetricsButton showSubMetrics={showSubMetrics}
+                          onToggle={() => setShowSubMetrics(!showSubMetrics)}
+                        />
                       </th>
-                      <th className="px-3 py-2 text-left cursor-pointer hover:bg-muted/50" onClick={() => handleSort('status')}>
-                        <div className="flex items-center gap-2">
-                          <span>Status</span>
-                          {sortState.column === 'status' && sortState.order === 'asc' && <ArrowUpIcon className="w-4 h-4" />}
-                          {sortState.column === 'status' && sortState.order === 'desc' && <ArrowDownIcon className="w-4 h-4" />}
-                          {sortState.column !== 'status' && <ArrowUpDownIcon className="w-4 h-4 text-muted-foreground" />}
-                        </div>
-                      </th>
-                      {metricPreset === 'cpi' && <CpiMetricHeaders sortState={sortState} onSort={handleSort} />}
-                      {metricPreset === 'roas' && <>
-                        <RoasMetricHeaders showSubMetrics={showSubMetrics} sortState={sortState} onSort={handleSort} />
-                        <th className="w-8 px-2 py-2">
-                          <CollapsibleMetricsButton showSubMetrics={showSubMetrics}
-                            onToggle={() => setShowSubMetrics(!showSubMetrics)}
-                          />
-                        </th>
-                      </>
-                      }
-                      <th className="w-16 px-3 py-2 text-center sticky right-0 bg-muted/30 border-l border-border/50">Actions</th>
+                    </>
+                    }
+                    <th className="w-16 px-3 py-2 text-center sticky right-0 bg-muted/30 border-l border-border/50">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {expandedFilteredData.length === 0 ? (
+                    <tr>
+                      <td colSpan={getColSpan()} className="text-center py-8 text-muted-foreground">
+                        No creatives found
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {expandedFilteredData.length === 0 ? (
-                      <tr>
-                        <td colSpan={getColSpan()} className="text-center py-8 text-muted-foreground">
-                          No creatives found
-                        </td>
-                      </tr>
-                    ) : (
-                      expandedFilteredData.map((item) => {
-                        const isRowExpanded = expandedRows.has(item.id);
-                        const isSelected = selectedRows.has(item.id);
-                        const isCustomGroup = customGroups.some(group => group.id === item.id);
+                  ) : (
+                    expandedFilteredData.map((item) => {
+                      const isRowExpanded = expandedRows.has(item.id);
+                      const isSelected = selectedRows.has(item.id);
+                      const isCustomGroup = customGroups.some(group => group.id === item.id);
 
-                        return (
-                          <Fragment key={item.id}>
-                            {/* MAIN ROW */}
-                            <tr className={`border-b border-border/50 hover:bg-muted/20 ${isSelected ? 'bg-primary/10' : ''}`}>
-                              <td className="sticky left-0 bg-card z-10 px-2 py-2">
-                                <Checkbox
-                                  checked={isSelected}
-                                  onCheckedChange={() => toggleRowSelection(item.id)}
-                                  disabled={isCustomGroup}
-                                />
-                              </td>
+                      return (
+                        <Fragment key={item.id}>
+                          {/* MAIN ROW */}
+                          <tr className={`border-b border-border/50 hover:bg-muted/20 ${isSelected ? 'bg-primary/10' : ''}`}>
+                            <td className="sticky left-0 bg-card z-10 px-2 py-2">
+                              <Checkbox
+                                checked={isSelected}
+                                onCheckedChange={() => toggleRowSelection(item.id)}
+                                disabled={isCustomGroup}
+                              />
+                            </td>
 
-                              <td className="sticky left-8 bg-card z-10 px-2 py-2">
-                                <RowExpandedButton toggleRow={toggleRow} isRowExpanded={isRowExpanded} itemId={item.id} />
-                              </td>
+                            <td className="sticky left-8 bg-card z-10 px-2 py-2">
+                              <RowExpandedButton toggleRow={toggleRow} isRowExpanded={isRowExpanded} itemId={item.id} />
+                            </td>
 
-                              <td className="font-medium sticky left-[72px] bg-card z-10 px-3 py-2">
-                                <div className="flex items-center gap-2">
-                                  {isCustomGroup && (
-                                    <div className="relative w-4 h-4 flex-shrink-0">
-                                      <div className="absolute inset-0 rounded-sm bg-primary/40" />
-                                      <div className="absolute inset-[3px] rounded-sm bg-primary" />
-                                    </div>
-                                  )}
-                                  {item.name}
+                            <td className="font-medium sticky left-[72px] bg-card z-10 px-3 py-2">
+                              <div className="flex items-center gap-2">
+                                {isCustomGroup && (
+                                  <div className="relative w-4 h-4 flex-shrink-0">
+                                    <div className="absolute inset-0 rounded-sm bg-primary/40" />
+                                    <div className="absolute inset-[3px] rounded-sm bg-primary" />
+                                  </div>
+                                )}
+                                {item.name}
+                              </div>
+                            </td>
+
+                            <td className="px-3 py-2">{getStatusBadge(item.status)}</td>
+
+                            {metricPreset === 'cpi' && <CpiMetricCells metric={item} />}
+                            {metricPreset === 'roas' &&
+                              <>
+                                <RoasMetricCells metric={item} showSubMetrics={showSubMetrics} />
+                                <td className="w-8 px-2 py-2"></td>
+                              </>
+                            }
+
+                            <td className="sticky right-0 bg-card z-19 border-l border-border/50 text-center px-2 py-2">
+                              <DropdownMenu >
+                                <DropdownMenuTrigger asChild>
+                                  <EllipsisIcon className="h-8 w-8 p-0 hover:cursor-pointer" />
+                                </DropdownMenuTrigger>
+
+                                <DropdownMenuContent align="end">
+
+                                  <DropdownMenuItem className="gap-2" hidden={viewType === 'campaign'}
+                                    onClick={() => handleShowBreakdown(item)}>
+                                    <ExternalLinkIcon className="w-4 h-4" />
+                                    Show Details
+                                  </DropdownMenuItem>
+
+                                  <DropdownMenuItem className="gap-2" hidden={viewType !== 'campaign'}
+                                    onClick={() => handleActionImmediately(item)} >
+                                    <SettingsIcon className="w-4 h-4" />
+                                    Action immediately
+                                  </DropdownMenuItem>
+
+                                  <DropdownMenuItem className="gap-2" hidden={viewType !== 'campaign'}
+                                    onClick={() => handleViewFacebook(item.campaign_id)} >
+                                    <ExternalLinkIcon className="w-4 h-4" />
+                                    Redirect to Ads Manager
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </td>
+                          </tr>
+
+                          {/* EXPANDED ROW */}
+                          {isRowExpanded && (
+                            <tr className="bg-muted/30 border-b border-border/50">
+                              <td colSpan={getColSpan()} className="p-0">
+                                <div className="p-4 px-0 border-t border-border">
+                                  <p className="px-4 text-xs font-medium text-muted-foreground mb-2">Day by Day Performance</p>
+                                  <div className="rounded-lg border border-border bg-card overflow-hidden">
+                                    {renderDayByDayTable(item.id, true)}
+                                  </div>
                                 </div>
                               </td>
-
-                              <td className="px-3 py-2">{getStatusBadge(item.status)}</td>
-
-                              {metricPreset === 'cpi' && <CpiMetricCells metric={item} />}
-                              {metricPreset === 'roas' &&
-                                <>
-                                  <RoasMetricCells metric={item} showSubMetrics={showSubMetrics} />
-                                  <td className="w-8 px-2 py-2"></td>
-                                </>
-                              }
-
-                              <td className="sticky right-0 bg-card z-20 border-l border-border/50 text-center px-2 py-2">
-                                <DropdownMenu >
-                                  <DropdownMenuTrigger asChild>
-                                    <EllipsisIcon className="h-8 w-8 p-0 hover:cursor-pointer" />
-                                  </DropdownMenuTrigger>
-
-                                  <DropdownMenuContent align="end">
-
-                                    <DropdownMenuItem className="gap-2" hidden={viewType === 'campaign'}
-                                      onClick={() => handleShowBreakdown(item)}>
-                                      <ExternalLinkIcon className="w-4 h-4" />
-                                      Show Details
-                                    </DropdownMenuItem>
-
-                                    <DropdownMenuItem className="gap-2" hidden={viewType !== 'campaign'}
-                                      onClick={() => handleActionImmediately(item)} >
-                                      <SettingsIcon className="w-4 h-4" />
-                                      Action immediately
-                                    </DropdownMenuItem>
-
-                                    <DropdownMenuItem className="gap-2" hidden={viewType !== 'campaign'}
-                                      onClick={() => handleViewFacebook(item.campaign_id)} >
-                                      <ExternalLinkIcon className="w-4 h-4" />
-                                      Redirect to Ads Manager
-                                    </DropdownMenuItem>
-                                  </DropdownMenuContent>
-                                </DropdownMenu>
-                              </td>
                             </tr>
-
-                            {/* EXPANDED ROW */}
-                            {isRowExpanded && (
-                              <tr className="bg-muted/30 border-b border-border/50">
-                                <td colSpan={getColSpan()} className="p-0">
-                                  <div className="p-4 px-0 border-t border-border">
-                                    <p className="px-4 text-xs font-medium text-muted-foreground mb-2">Day by Day Performance</p>
-                                    <div className="rounded-lg border border-border bg-card overflow-hidden">
-                                      {renderDayByDayTable(item.id)}
-                                    </div>
-                                  </div>
-                                </td>
-                              </tr>
-                            )}
-                          </Fragment>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
+                          )}
+                        </Fragment>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
             </div>
 
             {/* Loading indicator at bottom */}
@@ -1409,8 +1240,8 @@ const CreativeAnalysis = ({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="cpi">CPI-optimized</SelectItem>
-                      <SelectItem value="roas">ROAS-optimized</SelectItem>
+                      <SelectItem value="cpi">CPI-view</SelectItem>
+                      <SelectItem value="roas">ROAS-view</SelectItem>
                     </SelectContent>
                   </Select>
                   <Button
@@ -1729,7 +1560,7 @@ const CreativeAnalysis = ({
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {filteredData.length === 0 ? (
+                        {normalViewData.length === 0 ? (
                           <TableRow>
                             <TableCell
                               colSpan={getColSpan()}
@@ -1739,7 +1570,7 @@ const CreativeAnalysis = ({
                             </TableCell>
                           </TableRow>
                         ) : (
-                          filteredData.map((item) => {
+                          normalViewData.map((item) => {
                             const isRowExpanded = expandedRows.has(item.id);
                             const isSelected = selectedRows.has(item.id);
                             const isCustomGroup = customGroups.some(group => group.id === item.id);
@@ -1819,7 +1650,7 @@ const CreativeAnalysis = ({
                                       <div className="p-4 px-0 border-t border-border">
                                         <p className="px-4 text-xs font-medium text-muted-foreground mb-2">Day by Day Performance</p>
                                         <div className="rounded-lg border border-border bg-card overflow-hidden">
-                                          {renderDayByDayTable(item.id)}
+                                          {renderDayByDayTable(item.id, false)}
                                         </div>
                                       </div>
                                     </TableCell>
@@ -1838,16 +1669,16 @@ const CreativeAnalysis = ({
               </div>
 
               <div className="flex items-center justify-between text-sm text-muted-foreground">
-                <span>Showing {filteredData.length} {viewType}{filteredData.length > 1 ? 's' : ''}</span>
+                <span>Showing {normalViewData.length} {viewType}{normalViewData.length > 1 ? 's' : ''}</span>
                 <div className="flex gap-4">
                   <span className="flex items-center gap-1">
-                    <div className="w-2 h-2 rounded-full bg-emerald-500" /> Active: {filteredData.filter(c => c.status?.toLowerCase() === 'active').length}
+                    <div className="w-2 h-2 rounded-full bg-emerald-500" /> Active: {normalViewData.filter(c => c.status?.toLowerCase() === 'active').length}
                   </span>
                   <span className="flex items-center gap-1">
-                    <div className="w-2 h-2 rounded-full bg-muted-foreground" /> Paused: {filteredData.filter(c => c.status?.toLowerCase() === 'paused').length}
+                    <div className="w-2 h-2 rounded-full bg-muted-foreground" /> Paused: {normalViewData.filter(c => c.status?.toLowerCase() === 'paused').length}
                   </span>
                   <span className="flex items-center gap-1">
-                    <div className="w-2 h-2 rounded-full bg-destructive" /> Others: {filteredData.filter(c => c.status?.toLowerCase() !== 'active' && c.status?.toLowerCase() !== 'paused').length}
+                    <div className="w-2 h-2 rounded-full bg-destructive" /> Others: {normalViewData.filter(c => c.status?.toLowerCase() !== 'active' && c.status?.toLowerCase() !== 'paused').length}
                   </span>
                 </div>
               </div>

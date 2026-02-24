@@ -12,14 +12,15 @@ import type { UaDashboardPerformanceDailyResponseDto, UaDashboardPerformanceDeta
 import { getActionsForDate, hasActionsForDate } from '@/lib/uaActions';
 import { useKeys } from '@/providers/keys-provider';
 import { EllipsisIcon, ExternalLinkIcon, FlagIcon, MinusIcon, SettingsIcon } from 'lucide-react';
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState, useRef } from 'react';
 import type { DateRange } from 'react-day-picker';
 import { BulkEdit } from '../campaigns/bulk-edit';
 import { AdjustCreativeDialog } from './AdjustCreativeDialog';
 
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { ArrowUpIcon, ArrowDownIcon, ArrowUpDownIcon } from 'lucide-react';
+import { ArrowUpIcon, ArrowDownIcon, ArrowUpDownIcon, XIcon, Maximize2Icon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import {
   CollapsibleMetricsButton,
   CpiMetricCells,
@@ -188,6 +189,13 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
 
+  // Expand view state
+  const [isTableExpanded, setIsTableExpanded] = useState(false);
+  const [expandedPages, setExpandedPages] = useState<Set<number>>(new Set([1]));
+  const [rawExpandedData, setRawExpandedData] = useState<UaPerformanceEntityDto[]>([]);
+  const [expandedLoading, setExpandedLoading] = useState(false);
+  const expandedScrollRef = useRef<HTMLDivElement>(null);
+
   // Sort state with localStorage
   const [sortState, handleSort] = useSortState('performance_details_sort', viewType);
 
@@ -324,6 +332,120 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
     setSearchNameSubmitted('');
   }, [searchName, viewType]);
 
+  // Handle body overflow when expanded
+  useEffect(() => {
+    if (isTableExpanded) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isTableExpanded]);
+
+  // Load initial expanded data when expanding
+  useEffect(() => {
+    if (!isTableExpanded) return;
+    if (!data) return;
+
+    // Initialize expanded data with first page if empty
+    if (rawExpandedData.length === 0) {
+      setRawExpandedData(data.items);
+    }
+
+  }, [data?.items, isTableExpanded]);
+
+  // When viewType changes while expanded, clear existing expanded data and reload page 1
+  useEffect(() => {
+    if (!isTableExpanded) return;
+
+    let cancelled = false;
+    setExpandedLoading(true);
+    setRawExpandedData([]);
+    setExpandedPages(new Set([1]));
+
+    const req = buildUaPerformanceRequest(baseRequest, viewType, {
+      page: 1,
+      page_size: 10,
+      search_name: undefined,
+      sort_by: sortState.column || undefined,
+      sort_order: sortState.order || undefined,
+    });
+
+    getUaPerformanceDetailApi(req)
+      .then(res => {
+        if (cancelled) return;
+        setRawExpandedData(res.items || []);
+      })
+      .catch(err => {
+        console.error('Failed to reload expanded data on viewType change', err);
+      })
+      .finally(() => {
+        if (!cancelled) setExpandedLoading(false);
+      });
+
+    return () => { cancelled = true };
+  }, [isTableExpanded, viewType, baseRequest, sortState]);
+
+  // 🔥 Auto-load if content doesn't fill viewport
+  useEffect(() => {
+    if (!isTableExpanded) return;
+    if (expandedLoading) return;
+
+    const container = expandedScrollRef.current;
+    if (!container) return;
+
+    const totalPages = data?.metadata?.total_pages || 1;
+
+    // Already loaded all pages
+    if (expandedPages.size >= totalPages) return;
+
+    // Check if content fills viewport
+    const hasScroll = container.scrollHeight > container.clientHeight;
+
+    // If content doesn't fill viewport, load next page
+    if (!hasScroll) {
+      const nextPage = expandedPages.size + 1;
+
+      setExpandedLoading(true);
+
+      const request = buildUaPerformanceRequest(
+        baseRequest,
+        viewType,
+        {
+          page: nextPage,
+          page_size: 10,
+          search_name: undefined,
+          sort_by: sortState.column || undefined,
+          sort_order: sortState.order || undefined,
+        }
+      );
+
+      getUaPerformanceDetailApi(request)
+        .then(res => {
+          setExpandedPages(prev => {
+            const newSet = new Set(prev);
+            newSet.add(nextPage);
+            return newSet;
+          });
+
+          setRawExpandedData(prev => [...prev, ...res.items]);
+        })
+        .finally(() => setExpandedLoading(false));
+    }
+  }, [
+    isTableExpanded,
+    expandedLoading,
+    expandedPages,
+    rawExpandedData.length,
+    data?.metadata?.total_pages,
+    baseRequest,
+    viewType,
+    sortState,
+  ]);
+
   const renderDayByDayTable = (targetId: string) => {
     if (loadingDaily || !dataDaily)
       return <div className="flex items-center justify-center py-12 text-muted-foreground">
@@ -406,271 +528,498 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
   }
 
   return (
-    <section id="performance-details" className="mb-8 scroll-mt-20">
-      <Card className="border-border bg-card">
-        <CardHeader>
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-              <CardTitle className="text-lg">Performance Details</CardTitle>
-              <CardDescription>Detailed analytics with expandable day-by-day breakdown</CardDescription>
+    <>
+      {isTableExpanded ? (
+        // EXPANDED VIEW - Full page with infinite scroll
+        <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm overflow-hidden flex flex-col mb-0">
+          {/* Header */}
+          <div className="flex items-center justify-between border-b border-border/50 px-6 py-4">
+            <h2 className="text-xl font-semibold">Performance Details - Expanded View</h2>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setIsTableExpanded(false);
+                setRawExpandedData([]);
+                setExpandedPages(new Set([1]));
+              }}
+            >
+              <XIcon className="w-4 h-4" />
+            </Button>
+          </div>
+
+          {/* Controls */}
+          <div className="flex items-center gap-3 border-b border-border/50 px-6 py-3 bg-muted/30 flex-wrap">
+            <input
+              type="text"
+              placeholder={`Search ${viewType} name...`}
+              value={searchName}
+              onChange={(e) => setSearchName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  setSearchNameSubmitted(searchName);
+                }
+              }}
+              className="h-9 w-72 rounded-md border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+            />
+
+            {/* View Type */}
+            <Select value={viewType} onValueChange={(v: ViewType) => setViewType(v)}>
+              <SelectTrigger className="w-32">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="campaign">Campaign</SelectItem>
+                <SelectItem value="adset">Ad Set</SelectItem>
+                <SelectItem value="ad">Ad</SelectItem>
+              </SelectContent>
+            </Select>
+
+            {/* Metric Preset */}
+            <Select value={metricPreset} onValueChange={(v: MetricPreset) => setMetricPreset(v)}>
+              <SelectTrigger className="w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="cpi">CPI-view</SelectItem>
+                <SelectItem value="roas">ROAS-view</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Scrollable Table Area */}
+          <div className="flex-1 overflow-hidden flex flex-col" ref={expandedScrollRef}>
+            <div className="relative flex-1 overflow-auto whitespace-nowrap">
+              <table className="w-full border-collapse">
+                <thead className="sticky top-0 z-20 bg-card border-b border-border">
+                  <tr className="hover:bg-transparent">
+                    <th className="w-12 px-2 py-2 text-left"></th>
+                    {viewType === 'ad' && (
+                      <>
+                        <th className="px-3 py-2 text-xs font-medium text-left">Ad Name</th>
+                        <th className="px-3 py-2 text-xs font-medium text-left">Adset Name</th>
+                        <th className="px-3 py-2 text-xs font-medium text-left">Campaign Name</th>
+                      </>
+                    )}
+
+                    {viewType === 'adset' && (
+                      <>
+                        <th className="px-3 py-2 text-xs font-medium text-left">Adset Name</th>
+                        <th className="px-3 py-2 text-xs font-medium text-left">Campaign Name</th>
+                      </>
+                    )}
+
+                    {viewType === 'campaign' && (
+                      <th className="px-3 py-2 text-xs font-medium text-left">Campaign Name</th>
+                    )}
+
+                    <th className="px-3 py-2 text-xs font-medium text-left">Status</th>
+                    {metricPreset === 'cpi' && <CpiMetricHeaders />}
+                    {metricPreset === 'roas' && <>
+                      <RoasMetricHeaders showSubMetrics={showSubMetrics} sortState={sortState} onSort={handleSort} />
+                      <TableHead className="w-8">
+                        <CollapsibleMetricsButton showSubMetrics={showSubMetrics}
+                          onToggle={() => setShowSubMetrics(!showSubMetrics)}
+                        />
+                      </TableHead>
+                    </>
+                    }
+                    <th className="w-12 sticky right-0 z-10 bg-card px-2 py-2 text-left">Actions</th>
+                  </tr>
+                </thead>
+
+                {/* Rows Container */}
+                <tbody>
+                  {rawExpandedData.map((item) => {
+                    const isRowExpanded = expandedRows.has(item.id);
+
+                    return (
+                      <Fragment key={item.id}>
+                        {/* MAIN ROW */}
+                        <tr className={`border-b border-border/50 hover:bg-muted/20`}>
+                          <td className="px-2 py-2">
+                            <RowExpandedButton toggleRow={toggleRow} isRowExpanded={isRowExpanded} itemId={item.id} />
+                          </td>
+
+                          {viewType === 'ad' && (
+                            <>
+                              <td className="font-medium px-3 py-2">{item.ad_name || item.name}</td>
+                              <td className="px-3 py-2">{item.adset_name}</td>
+                              <td className="px-3 py-2">{item.campaign_name}</td>
+                            </>
+                          )}
+
+                          {viewType === 'adset' && (
+                            <>
+                              <td className="font-medium px-3 py-2">{item.adset_name || item.name}</td>
+                              <td className="px-3 py-2">{item.campaign_name}</td>
+                            </>
+                          )}
+
+                          {viewType === 'campaign' && (
+                            <td className="font-medium px-3 py-2">{item.campaign_name || item.name}</td>
+                          )}
+
+                          <td className="px-3 py-2">{getStatusBadge(item.status)}</td>
+
+                          {metricPreset === 'cpi' && <CpiMetricCells metric={item} />}
+                          {metricPreset === 'roas' &&
+                            <>
+                              <RoasMetricCells metric={item} showSubMetrics={showSubMetrics} />
+                              <td className="w-8 px-2 py-2"></td>
+                            </>
+                          }
+
+                          <td className="sticky right-0 bg-card z-19 border-l border-border/50 text-center px-2 py-2">
+                            <DropdownMenu >
+                              <DropdownMenuTrigger asChild disabled={viewType !== 'campaign'}>
+                                {viewType === 'campaign' ? (
+                                  <EllipsisIcon className="h-8 w-8 p-0 hover:cursor-pointer" />
+                                ) : (
+                                  <MinusIcon className="h-8 w-8 p-0" />
+                                )}
+                              </DropdownMenuTrigger>
+
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem onClick={() => handleActionImmediately(item)} className="gap-2">
+                                  <SettingsIcon className="w-4 h-4" />
+                                  Action immediately
+                                </DropdownMenuItem>
+
+                                <DropdownMenuItem onClick={() => handleViewFacebook(item.campaign_id)} className="gap-2">
+                                  <ExternalLinkIcon className="w-4 h-4" />
+                                  Redirect to Ads Manager
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </td>
+                        </tr>
+
+                        {/* EXPANDED ROW */}
+                        {isRowExpanded && (
+                          <tr className="bg-muted/30 border-b border-border/50">
+                            <td colSpan={viewType === 'ad' ? 8 : viewType === 'adset' ? 7 : 6} className="p-0">
+                              <div className="p-4 px-0 border-t border-border">
+                                <p className="px-4 text-xs font-medium text-muted-foreground mb-2">Day by Day Performance</p>
+                                <div className="rounded-lg border border-border bg-card overflow-hidden">
+                                  {renderDayByDayTable(item.id)}
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-            <div className="flex gap-2 flex-wrap">
-              <input
-                type="text"
-                placeholder={`Search ${viewType} name...`}
-                value={searchName}
-                onChange={(e) => setSearchName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    setSearchNameSubmitted(searchName);
-                    setCurrentPage(1);
-                  }
-                }}
-                className="
+
+            {/* Loading indicator at bottom */}
+            {expandedLoading && (
+              <div className="flex items-center justify-center py-8 text-muted-foreground">
+                <div className="w-4 h-4 rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground animate-spin mr-2" />
+                Loading...
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        // NORMAL VIEW
+        <section id="performance-details" className="mb-8 scroll-mt-20">
+          <Card className="border-border bg-card">
+            <CardHeader>
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                  <CardTitle className="text-lg">Performance Details</CardTitle>
+                  <CardDescription>Detailed analytics with expandable day-by-day breakdown</CardDescription>
+                </div>
+                <div className="flex gap-2 flex-wrap">
+                  <input
+                    type="text"
+                    placeholder={`Search ${viewType} name...`}
+                    value={searchName}
+                    onChange={(e) => setSearchName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        setSearchNameSubmitted(searchName);
+                        setCurrentPage(1);
+                      }
+                    }}
+                    className="
                   h-9 w-55 rounded-md border border-border bg-background
                   px-3 text-sm placeholder:text-muted-foreground
                   focus:outline-none focus:ring-2 focus:ring-primary/40
                 "
-              />
+                  />
 
-              <Select value={viewType} onValueChange={(v: ViewType) => setViewType(v)}>
-                <SelectTrigger className="w-32.5">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="campaign">Campaign</SelectItem>
-                  <SelectItem value="adset">Ad Set</SelectItem>
-                  <SelectItem value="ad">Ad</SelectItem>
-                </SelectContent>
-              </Select>
+                  <Select value={viewType} onValueChange={(v: ViewType) => setViewType(v)}>
+                    <SelectTrigger className="w-32.5">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="campaign">Campaign</SelectItem>
+                      <SelectItem value="adset">Ad Set</SelectItem>
+                      <SelectItem value="ad">Ad</SelectItem>
+                    </SelectContent>
+                  </Select>
 
-              <Select value={metricPreset} onValueChange={(v: MetricPreset) => setMetricPreset(v)}>
-                <SelectTrigger className="w-40">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="cpi">CPI-optimized</SelectItem>
-                  <SelectItem value="roas">ROAS-optimized</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className='p-2'>
-          <div className="relative mb-6">
-            <ScrollArea className="w-full whitespace-nowrap">
-              <div className="rounded-md border border-border/50 overflow-hidden">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead className="w-1/40 sticky left-0 bg-card z-10"></TableHead>
-                      {/* Name columns vary by viewType */}
-                      {viewType === 'ad' && (
-                        <>
-                          <SortableColumnHeader
-                            label="Ad Name"
-                            column="ad_name"
-                            sortState={sortState}
-                            onSort={handleSort}
-                          />
-                          <SortableColumnHeader
-                            label="Campaign Name"
-                            column="campaign_name"
-                            sortState={sortState}
-                            onSort={handleSort}
-                          />
-                          <SortableColumnHeader
-                            label="Adset Name"
-                            column="adset_name"
-                            sortState={sortState}
-                            onSort={handleSort}
-                          />
-                        </>
-                      )}
+                  <Select value={metricPreset} onValueChange={(v: MetricPreset) => setMetricPreset(v)}>
+                    <SelectTrigger className="w-40">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="cpi">CPI-view</SelectItem>
+                      <SelectItem value="roas">ROAS-view</SelectItem>
+                    </SelectContent>
+                  </Select>
 
-                      {viewType === 'adset' && (
-                        <>
-                          <SortableColumnHeader
-                            label="Adset Name"
-                            column="adset_name"
-                            sortState={sortState}
-                            onSort={handleSort}
-                          />
-                          <SortableColumnHeader
-                            label="Campaign Name"
-                            column="campaign_name"
-                            sortState={sortState}
-                            onSort={handleSort}
-                          />
-                        </>
-                      )}
-
-                      {viewType === 'campaign' && (
-                        <SortableColumnHeader
-                          label="Campaign Name"
-                          column="campaign_name"
-                          sortState={sortState}
-                          onSort={handleSort}
-                        />
-                      )}
-
-                      <SortableColumnHeader
-                        label="Status"
-                        column="status"
-                        sortState={sortState}
-                        onSort={handleSort}
-                      />
-                      {metricPreset === 'cpi' && <CpiMetricHeaders sortState={sortState} onSort={handleSort} />}
-                      {metricPreset === 'roas' && <>
-                        <RoasMetricHeaders showSubMetrics={showSubMetrics} sortState={sortState} onSort={handleSort} />
-                        <TableHead className="w-8">
-                          <CollapsibleMetricsButton showSubMetrics={showSubMetrics}
-                            onToggle={() => setShowSubMetrics(!showSubMetrics)}
-                          />
-                        </TableHead>
-                      </>
-                      }
-                      <TableHead className="w-1/20 sticky right-0 z-20">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {data?.items.map((item: UaPerformanceEntityDto) => {
-                      const isRowExpanded = expandedRows.has(item.id);
-
-                      return (
-                        <Fragment key={item.id}>
-                          <TableRow className="hover:bg-muted/30">
-                            <TableCell className="sticky left-0 bg-card z-10">
-                              <RowExpandedButton toggleRow={toggleRow} isRowExpanded={isRowExpanded} itemId={item.id} />
-                            </TableCell>
-                            {/* Row name cells depend on level */}
-                            {viewType === 'ad' && (
-                              <>
-                                <TableCell className="font-medium sticky left-10 bg-card z-10">{item.ad_name || item.name}</TableCell>
-                                <TableCell>{item.campaign_name}</TableCell>
-                                <TableCell>{item.adset_name}</TableCell>
-                              </>
-                            )}
-
-                            {viewType === 'adset' && (
-                              <>
-                                <TableCell className="font-medium sticky left-10 bg-card z-10">{item.adset_name || item.name}</TableCell>
-                                <TableCell>{item.campaign_name}</TableCell>
-                              </>
-                            )}
-
-                            {viewType === 'campaign' && (
-                              <><TableCell className="font-medium sticky left-10 bg-card z-10">{item.campaign_name || item.name}</TableCell></>
-                            )}
-
-                            <TableCell>{getStatusBadge(item.status)}</TableCell>
-
-                            {metricPreset === 'cpi' && <CpiMetricCells metric={item} />}
-                            {metricPreset === 'roas' &&
-                              <>
-                                <RoasMetricCells metric={item} showSubMetrics={showSubMetrics} />
-                                <TableCell className="w-8"></TableCell>
-                              </>
-                            }
-
-                            <TableCell className="sticky right-0 bg-card z-20 border-l border-border/50text-center">
-                              <DropdownMenu >
-                                <DropdownMenuTrigger asChild disabled={viewType !== 'campaign'}>
-                                  {viewType === 'campaign' ? (
-                                    <EllipsisIcon className="h-8 w-8 p-0 hover:cursor-pointer" />
-                                  ) : (
-                                    <MinusIcon className="h-8 w-8 p-0" />
-                                  )}
-                                </DropdownMenuTrigger>
-
-                                <DropdownMenuContent align="end">
-                                  <DropdownMenuItem onClick={() => handleActionImmediately(item)} className="gap-2">
-                                    <SettingsIcon className="w-4 h-4" />
-                                    Action immediately
-                                  </DropdownMenuItem>
-
-                                  <DropdownMenuItem onClick={() => handleViewFacebook(item.campaign_id)} className="gap-2">
-                                    <ExternalLinkIcon className="w-4 h-4" />
-                                    Redirect to Ads Manager
-                                  </DropdownMenuItem>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </TableCell>
-                          </TableRow>
-
-                          {/* Day by day breakdown */}
-                          {isRowExpanded && (
-                            <TableRow className="bg-muted/30">
-                              <TableCell colSpan={metricPreset === 'cpi' ? 11 : 24} className="p-0">
-                                <div className="p-4 px-0 border-t border-border">
-                                  <p className="px-4 text-xs font-medium text-muted-foreground mb-2">Day by Day Performance</p>
-                                  <div className="rounded-lg border border-border bg-card overflow-hidden">
-                                    {renderDayByDayTable(item.id)}
-                                  </div>
-                                </div>
-                              </TableCell>
-                            </TableRow>
-                          )}
-                        </Fragment>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setIsTableExpanded(true);
+                      setRawExpandedData([]);
+                      setExpandedPages(new Set([1]));
+                    }}
+                    title="Expand table to full page"
+                  >
+                    <Maximize2Icon className="w-4 h-4" />
+                  </Button>
+                </div>
               </div>
-              <ScrollBar orientation="horizontal" />
-            </ScrollArea>
-          </div>
+            </CardHeader>
+            <CardContent className='p-2'>
+              <div className="relative mb-6">
+                <ScrollArea className="w-full whitespace-nowrap">
+                  <div className="rounded-md border border-border/50 overflow-hidden">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="hover:bg-transparent">
+                          <TableHead className="w-1/40 sticky left-0 bg-card z-10"></TableHead>
+                          <TableHead className="w-1/40 sticky left-0 bg-card z-10" title="Expand view">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setIsTableExpanded(true)}
+                              className="h-6 w-6 p-0"
+                            >
+                              <ArrowUpIcon className="w-4 h-4" />
+                            </Button>
+                          </TableHead>
+                          {/* Name columns vary by viewType */}
+                          {viewType === 'ad' && (
+                            <>
+                              <SortableColumnHeader
+                                label="Ad Name"
+                                column="ad_name"
+                                sortState={sortState}
+                                onSort={handleSort}
+                              />
+                              <SortableColumnHeader
+                                label="Adset Name"
+                                column="adset_name"
+                                sortState={sortState}
+                                onSort={handleSort}
+                              />
+                              <SortableColumnHeader
+                                label="Campaign Name"
+                                column="campaign_name"
+                                sortState={sortState}
+                                onSort={handleSort}
+                              />
+                            </>
+                          )}
 
-          <div className="flex items-center justify-between text-sm text-muted-foreground">
-            <span>Showing {data?.items.length} {viewType}{(data?.items.length ?? 0) > 1 ? 's' : ''}</span>
-            <div className="flex gap-4">
-              <span className="flex items-center gap-1">
-                <div className="w-2 h-2 rounded-full bg-emerald-500" /> Active: {data?.items.filter(c => c.status?.toLowerCase() === 'active').length || 0}
-              </span>
-              <span className="flex items-center gap-1">
-                <div className="w-2 h-2 rounded-full bg-muted-foreground" /> Paused: {data?.items.filter(c => c.status?.toLowerCase() === 'paused').length || 0}
-              </span>
-              <span className="flex items-center gap-1">
-                <div className="w-2 h-2 rounded-full bg-destructive" /> Others: {data?.items.filter(c => c.status?.toLowerCase() !== 'active' && c.status?.toLowerCase() !== 'paused').length || 0}
-              </span>
-            </div>
-          </div>
-        </CardContent>
+                          {viewType === 'adset' && (
+                            <>
+                              <SortableColumnHeader
+                                label="Adset Name"
+                                column="adset_name"
+                                sortState={sortState}
+                                onSort={handleSort}
+                              />
+                              <SortableColumnHeader
+                                label="Campaign Name"
+                                column="campaign_name"
+                                sortState={sortState}
+                                onSort={handleSort}
+                              />
+                            </>
+                          )}
 
-        <CardFooter className="flex flex-col items-center w-fit mx-auto">
-          <PaginationComponent
-            currentPage={currentPage}
-            totalPages={data?.metadata?.total_pages || 1}
-            totalItems={data?.metadata?.total || 0}
-            onPageChange={setCurrentPage}
+                          {viewType === 'campaign' && (
+                            <SortableColumnHeader
+                              label="Campaign Name"
+                              column="campaign_name"
+                              sortState={sortState}
+                              onSort={handleSort}
+                            />
+                          )}
+
+                          <SortableColumnHeader
+                            label="Status"
+                            column="status"
+                            sortState={sortState}
+                            onSort={handleSort}
+                          />
+                          {metricPreset === 'cpi' && <CpiMetricHeaders sortState={sortState} onSort={handleSort} />}
+                          {metricPreset === 'roas' && <>
+                            <RoasMetricHeaders showSubMetrics={showSubMetrics} sortState={sortState} onSort={handleSort} />
+                            <TableHead className="w-8">
+                              <CollapsibleMetricsButton showSubMetrics={showSubMetrics}
+                                onToggle={() => setShowSubMetrics(!showSubMetrics)}
+                              />
+                            </TableHead>
+                          </>
+                          }
+                          <TableHead className="w-1/20 sticky right-0 z-20">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {data?.items.map((item: UaPerformanceEntityDto) => {
+                          const isRowExpanded = expandedRows.has(item.id);
+
+                          return (
+                            <Fragment key={item.id}>
+                              <TableRow className="hover:bg-muted/30">
+                                <TableCell className="sticky left-0 bg-card z-10">
+                                  {/* Empty cell */}
+                                </TableCell>
+                                <TableCell className="sticky left-10 bg-card z-10">
+                                  {/* Expand button - placeholder in normal view */}
+                                </TableCell>
+                                {/* Row name cells depend on level */}
+                                {viewType === 'ad' && (
+                                  <>
+                                    <TableCell className="font-medium">{item.ad_name || item.name}</TableCell>
+                                    <TableCell>{item.adset_name}</TableCell>
+                                    <TableCell>{item.campaign_name}</TableCell>
+                                  </>
+                                )}
+
+                                {viewType === 'adset' && (
+                                  <>
+                                    <TableCell className="font-medium">{item.adset_name || item.name}</TableCell>
+                                    <TableCell>{item.campaign_name}</TableCell>
+                                  </>
+                                )}
+
+                                {viewType === 'campaign' && (
+                                  <><TableCell className="font-medium">{item.campaign_name || item.name}</TableCell></>
+                                )}
+
+                                <TableCell>{getStatusBadge(item.status)}</TableCell>
+
+                                {metricPreset === 'cpi' && <CpiMetricCells metric={item} />}
+                                {metricPreset === 'roas' &&
+                                  <>
+                                    <RoasMetricCells metric={item} showSubMetrics={showSubMetrics} />
+                                    <TableCell className="w-8"></TableCell>
+                                  </>
+                                }
+
+                                <TableCell className="sticky right-0 bg-card z-20 border-l border-border/50text-center">
+                                  <DropdownMenu >
+                                    <DropdownMenuTrigger asChild disabled={viewType !== 'campaign'}>
+                                      {viewType === 'campaign' ? (
+                                        <EllipsisIcon className="h-8 w-8 p-0 hover:cursor-pointer" />
+                                      ) : (
+                                        <MinusIcon className="h-8 w-8 p-0" />
+                                      )}
+                                    </DropdownMenuTrigger>
+
+                                    <DropdownMenuContent align="end">
+                                      <DropdownMenuItem onClick={() => handleActionImmediately(item)} className="gap-2">
+                                        <SettingsIcon className="w-4 h-4" />
+                                        Action immediately
+                                      </DropdownMenuItem>
+
+                                      <DropdownMenuItem onClick={() => handleViewFacebook(item.campaign_id)} className="gap-2">
+                                        <ExternalLinkIcon className="w-4 h-4" />
+                                        Redirect to Ads Manager
+                                      </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                  </DropdownMenu>
+                                </TableCell>
+                              </TableRow>
+
+                              {/* Day by day breakdown */}
+                              {isRowExpanded && (
+                                <TableRow className="bg-muted/30">
+                                  <TableCell colSpan={metricPreset === 'cpi' ? 11 : 24} className="p-0">
+                                    <div className="p-4 px-0 border-t border-border">
+                                      <p className="px-4 text-xs font-medium text-muted-foreground mb-2">Day by Day Performance</p>
+                                      <div className="rounded-lg border border-border bg-card overflow-hidden">
+                                        {renderDayByDayTable(item.id)}
+                                      </div>
+                                    </div>
+                                  </TableCell>
+                                </TableRow>
+                              )}
+                            </Fragment>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+                  <ScrollBar orientation="horizontal" />
+                </ScrollArea>
+              </div>
+
+              <div className="flex items-center justify-between text-sm text-muted-foreground">
+                <span>Showing {data?.items.length} {viewType}{(data?.items.length ?? 0) > 1 ? 's' : ''}</span>
+                <div className="flex gap-4">
+                  <span className="flex items-center gap-1">
+                    <div className="w-2 h-2 rounded-full bg-emerald-500" /> Active: {data?.items.filter(c => c.status?.toLowerCase() === 'active').length || 0}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <div className="w-2 h-2 rounded-full bg-muted-foreground" /> Paused: {data?.items.filter(c => c.status?.toLowerCase() === 'paused').length || 0}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <div className="w-2 h-2 rounded-full bg-destructive" /> Others: {data?.items.filter(c => c.status?.toLowerCase() !== 'active' && c.status?.toLowerCase() !== 'paused').length || 0}
+                  </span>
+                </div>
+              </div>
+            </CardContent>
+
+            <CardFooter className="flex flex-col items-center w-fit mx-auto">
+              <PaginationComponent
+                currentPage={currentPage}
+                totalPages={data?.metadata?.total_pages || 1}
+                totalItems={data?.metadata?.total || 0}
+                onPageChange={setCurrentPage}
+              />
+            </CardFooter>
+          </Card>
+
+          <AdjustCreativeDialog
+            open={adjustDialogOpen}
+            onOpenChange={setAdjustDialogOpen}
+            item={selectedItem}
+            viewType={viewType}
+            onActionComplete={handleActionComplete}
+            onOpenBulkEdit={handleOpenBulkEdit}
           />
-        </CardFooter>
-      </Card>
 
-      <AdjustCreativeDialog
-        open={adjustDialogOpen}
-        onOpenChange={setAdjustDialogOpen}
-        item={selectedItem}
-        viewType={viewType}
-        onActionComplete={handleActionComplete}
-        onOpenBulkEdit={handleOpenBulkEdit}
-      />
-
-      {
-        selectedItem && openBulkSection !== "" && (
-          <BulkEdit
-            workspaceCode={workspaceCode}
-            adAccountId={adAccountId}
-            handleUpdateBulkEdit={handleUpdateBulkEdit}
-            openBulkSection={openBulkSection}
-            setOpenBulkSection={setOpenBulkSection}
-            selectedCampaignIds={[selectedItem.id]}
-            isLoadingQueue={isLoadingQueue}
-            limitBudgetCampaignInput={limitBudgetCampaignInput}
-          />
-        )
-      }
-    </section >
+          {
+            selectedItem && openBulkSection !== "" && (
+              <BulkEdit
+                workspaceCode={workspaceCode}
+                adAccountId={adAccountId}
+                handleUpdateBulkEdit={handleUpdateBulkEdit}
+                openBulkSection={openBulkSection}
+                setOpenBulkSection={setOpenBulkSection}
+                selectedCampaignIds={[selectedItem.id]}
+                isLoadingQueue={isLoadingQueue}
+                limitBudgetCampaignInput={limitBudgetCampaignInput}
+              />
+            )
+          }
+        </section >
+      )}
+    </>
   );
 };
 

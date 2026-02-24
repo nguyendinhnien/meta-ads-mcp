@@ -1,4 +1,3 @@
-
 import { useState, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -6,12 +5,15 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { UaPerformanceMetricDto, UaPerformanceDailyMetricDto } from '@/lib/type-dashboard';
 
 export interface GroupedRow {
     id: string;
     name: string;
     memberIds: string[];
     memberNames: string[];
+    metrics?: UaPerformanceMetricDto;
+    dailyMetrics?: UaPerformanceDailyMetricDto[];
 }
 
 interface RowGroupingManagerProps<T extends { id: string; name: string }> {
@@ -51,8 +53,7 @@ export function RowGroupingManager<T extends { id: string; name: string }>({
             const selectedNames = data
                 .filter(d => selectedRows.has(d.id))
                 .map(d => d.name);
-            const defaultName = `Group: ${selectedNames[0].substring(0, 20)}... +${selectedNames.length - 1}`;
-            onCreateGroup(Array.from(selectedRows), groupName || defaultName);
+            onCreateGroup(Array.from(selectedRows), groupName);
             setGroupDialogOpen(false);
             setGroupName('');
             onSelectionChange(new Set());
