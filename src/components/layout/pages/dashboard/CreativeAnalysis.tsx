@@ -232,6 +232,7 @@ const CreativeAnalysis = ({
   const lastGroupRebuildKeyRef = useRef<string | null>(null);
 
   const [searchName, setSearchName] = useState('');
+  const [searchNameSubmitted, setSearchNameSubmitted] = useState('');
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -292,12 +293,12 @@ const CreativeAnalysis = ({
         {
           page: currentPage,
           page_size: 10,
-          search_name: undefined,
+          search_name: searchNameSubmitted || undefined,
           sort_by: sortState.column || undefined,
           sort_order: sortState.order || undefined,
         }
       ),
-    [baseRequest, currentPage, viewType, sortState]
+    [baseRequest, currentPage, viewType, sortState, searchNameSubmitted]
   )
 
   // Capture original snapshots (used for remove/restore)
@@ -307,6 +308,7 @@ const CreativeAnalysis = ({
 
   useEffect(() => {
     setCurrentPage(1);
+    setSearchNameSubmitted('');
   }, [searchName, viewType]);
 
   useEffect(() => {
@@ -345,7 +347,21 @@ const CreativeAnalysis = ({
     let cancelled = false;
     setLoadingDaily(true);
 
-    getUaPerformanceDailyApi(request)
+    // Create a request without sort and pagination for daily data
+    // This ensures all items' daily metrics are fetched, regardless of sort state
+    const dailyRequest = buildUaPerformanceRequest(
+      baseRequest,
+      viewType,
+      {
+        page: 1,
+        page_size: 100, // Fetch all items for daily data
+        search_name: searchNameSubmitted || undefined,
+        sort_by: undefined, // Don't sort for daily data
+        sort_order: undefined,
+      }
+    );
+
+    getUaPerformanceDailyApi(dailyRequest)
       .then(res => {
         if (!cancelled) setDataDaily(res);
       })
@@ -354,7 +370,7 @@ const CreativeAnalysis = ({
       });
 
     return () => { cancelled = true };
-  }, [request]);
+  }, [baseRequest, viewType, searchNameSubmitted]);
 
   useEffect(() => {
     if (!loading && !loadingDaily && data && dataDaily) {
@@ -580,18 +596,6 @@ const CreativeAnalysis = ({
     if (!data) return [];
     return data.items;
   }, [data]);
-
-  const searchFilteredData = useMemo(() => {
-    if (!filteredData) return [];
-
-    if (!searchName.trim()) return filteredData;
-
-    const keyword = searchName.toLowerCase();
-
-    return filteredData.filter(item =>
-      item.name?.toLowerCase().includes(keyword)
-    );
-  }, [filteredData, searchName]);
 
   const toggleRow = (id: string) => {
     const newExpanded = new Set(expandedRows);
@@ -1151,6 +1155,12 @@ const CreativeAnalysis = ({
                   placeholder={`Search ${viewType} name...`}
                   value={searchName}
                   onChange={(e) => setSearchName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      setSearchNameSubmitted(searchName);
+                      setCurrentPage(1);
+                    }
+                  }}
                   className="h-8 w-72 rounded-md border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
                 />
 
@@ -1372,6 +1382,12 @@ const CreativeAnalysis = ({
                     placeholder={`Search ${viewType} name...`}
                     value={searchName}
                     onChange={(e) => setSearchName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        setSearchNameSubmitted(searchName);
+                        setCurrentPage(1);
+                      }
+                    }}
                     className="
                     h-9 w-55 rounded-md border border-border bg-background
                     px-3 text-sm placeholder:text-muted-foreground
@@ -1713,7 +1729,7 @@ const CreativeAnalysis = ({
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {searchFilteredData.length === 0 ? (
+                        {filteredData.length === 0 ? (
                           <TableRow>
                             <TableCell
                               colSpan={getColSpan()}
@@ -1723,7 +1739,7 @@ const CreativeAnalysis = ({
                             </TableCell>
                           </TableRow>
                         ) : (
-                          searchFilteredData.map((item) => {
+                          filteredData.map((item) => {
                             const isRowExpanded = expandedRows.has(item.id);
                             const isSelected = selectedRows.has(item.id);
                             const isCustomGroup = customGroups.some(group => group.id === item.id);
@@ -1822,16 +1838,16 @@ const CreativeAnalysis = ({
               </div>
 
               <div className="flex items-center justify-between text-sm text-muted-foreground">
-                <span>Showing {searchFilteredData.length} {viewType}{searchFilteredData.length > 1 ? 's' : ''}</span>
+                <span>Showing {filteredData.length} {viewType}{filteredData.length > 1 ? 's' : ''}</span>
                 <div className="flex gap-4">
                   <span className="flex items-center gap-1">
-                    <div className="w-2 h-2 rounded-full bg-emerald-500" /> Active: {searchFilteredData.filter(c => c.status?.toLowerCase() === 'active').length}
+                    <div className="w-2 h-2 rounded-full bg-emerald-500" /> Active: {filteredData.filter(c => c.status?.toLowerCase() === 'active').length}
                   </span>
                   <span className="flex items-center gap-1">
-                    <div className="w-2 h-2 rounded-full bg-muted-foreground" /> Paused: {searchFilteredData.filter(c => c.status?.toLowerCase() === 'paused').length}
+                    <div className="w-2 h-2 rounded-full bg-muted-foreground" /> Paused: {filteredData.filter(c => c.status?.toLowerCase() === 'paused').length}
                   </span>
                   <span className="flex items-center gap-1">
-                    <div className="w-2 h-2 rounded-full bg-destructive" /> Others: {searchFilteredData.filter(c => c.status?.toLowerCase() !== 'active' && c.status?.toLowerCase() !== 'paused').length}
+                    <div className="w-2 h-2 rounded-full bg-destructive" /> Others: {filteredData.filter(c => c.status?.toLowerCase() !== 'active' && c.status?.toLowerCase() !== 'paused').length}
                   </span>
                 </div>
               </div>
@@ -1850,7 +1866,7 @@ const CreativeAnalysis = ({
           {/* Group Details Dialog */}
           <GroupDetailsDialog
             group={viewingGroup}
-            data={searchFilteredData}
+            data={filteredData}
             onClose={() => setViewingGroup(null)}
             formatCurrency={formatCurrency}
             formatPercent={formatPercent}

@@ -176,6 +176,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
   const [dataDaily, setDataDaily] = useState<UaDashboardPerformanceDailyResponseDto | null>(null);
 
   const [searchName, setSearchName] = useState('');
+  const [searchNameSubmitted, setSearchNameSubmitted] = useState('');
 
   // Adjust Creative Dialog
   const [adjustDialogOpen, setAdjustDialogOpen] = useState(false);
@@ -203,12 +204,12 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
         {
           page: currentPage,
           page_size: 10,
-          search_name: undefined,
+          search_name: searchNameSubmitted || undefined,
           sort_by: sortState.column || undefined,
           sort_order: sortState.order || undefined,
         }
       ),
-    [baseRequest, currentPage, viewType, sortState]
+    [baseRequest, currentPage, viewType, sortState, searchNameSubmitted]
   )
 
   useEffect(() => {
@@ -320,19 +321,8 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
 
   useEffect(() => {
     setCurrentPage(1);
+    setSearchNameSubmitted('');
   }, [searchName, viewType]);
-
-  const filteredItems = useMemo(() => {
-    if (!data?.items) return [];
-
-    if (!searchName.trim()) return data.items;
-
-    const keyword = searchName.toLowerCase();
-
-    return data.items.filter(item =>
-      item.name?.toLowerCase().includes(keyword)
-    );
-  }, [data, searchName]);
 
   const renderDayByDayTable = (targetId: string) => {
     if (loadingDaily || !dataDaily)
@@ -430,6 +420,12 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                 placeholder={`Search ${viewType} name...`}
                 value={searchName}
                 onChange={(e) => setSearchName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    setSearchNameSubmitted(searchName);
+                    setCurrentPage(1);
+                  }
+                }}
                 className="
                   h-9 w-55 rounded-md border border-border bg-background
                   px-3 text-sm placeholder:text-muted-foreground
@@ -494,7 +490,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredItems.map((item: UaPerformanceEntityDto) => {
+                    {data?.items.map((item: UaPerformanceEntityDto) => {
                       const isRowExpanded = expandedRows.has(item.id);
 
                       return (
@@ -563,16 +559,16 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
           </div>
 
           <div className="flex items-center justify-between text-sm text-muted-foreground">
-            <span>Showing {filteredItems.length} {viewType}{filteredItems.length > 1 ? 's' : ''}</span>
+            <span>Showing {data?.items.length} {viewType}{(data?.items.length ?? 0) > 1 ? 's' : ''}</span>
             <div className="flex gap-4">
               <span className="flex items-center gap-1">
-                <div className="w-2 h-2 rounded-full bg-emerald-500" /> Active: {filteredItems.filter(c => c.status?.toLowerCase() === 'active').length}
+                <div className="w-2 h-2 rounded-full bg-emerald-500" /> Active: {data?.items.filter(c => c.status?.toLowerCase() === 'active').length || 0}
               </span>
               <span className="flex items-center gap-1">
-                <div className="w-2 h-2 rounded-full bg-muted-foreground" /> Paused: {filteredItems.filter(c => c.status?.toLowerCase() === 'paused').length}
+                <div className="w-2 h-2 rounded-full bg-muted-foreground" /> Paused: {data?.items.filter(c => c.status?.toLowerCase() === 'paused').length || 0}
               </span>
               <span className="flex items-center gap-1">
-                <div className="w-2 h-2 rounded-full bg-destructive" /> Others: {filteredItems.filter(c => c.status?.toLowerCase() !== 'active' && c.status?.toLowerCase() !== 'paused').length}
+                <div className="w-2 h-2 rounded-full bg-destructive" /> Others: {data?.items.filter(c => c.status?.toLowerCase() !== 'active' && c.status?.toLowerCase() !== 'paused').length || 0}
               </span>
             </div>
           </div>

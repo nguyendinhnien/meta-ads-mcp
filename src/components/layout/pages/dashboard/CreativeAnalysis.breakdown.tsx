@@ -73,7 +73,6 @@ export const BreakdownDialog = ({
     dateRange,
 }: BreakdownDialogProps) => {
     const [breakdownLevel, setBreakdownLevel] = useState<BreakdownLevel>('campaign');
-    console.log('BreakdownDialog', groupLevel, breakdownLevel, groupMemberIds);
     const [loading, setLoading] = useState(false);
     const [breakdownData, setBreadownData] = useState<UaPerformanceBreakdownResponseDto | null>(null);
     const [showSubMetrics, setShowSubMetrics] = useState(false);
