@@ -17,12 +17,11 @@ import {
   Loader2Icon
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { getUaAiAnalysisApi, buildUaDashboardRequest } from '@/lib/api-dashboard';
+import { useDashboardApi, buildUaDashboardRequest, type DashboardFilters } from '@/lib/hooks/use-api-dashboard';
 import { useKeys } from '@/providers/keys-provider';
 import { getTrackingSummaryApi, getTrackingCampaignsApi } from '@/lib/api';
 import type { UaDashboardAiAnalysisInsight } from '@/lib/type-dashboard';
 import type { DateRange } from 'react-day-picker';
-import type { DashboardFilters } from '@/lib/api-dashboard';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -36,6 +35,7 @@ interface AIAnalysisSectionProps {
 
 const AIAnalysisSection = ({ filters, dateRange }: AIAnalysisSectionProps) => {
   const { keys } = useKeys();
+  const { getUaAiAnalysisApi } = useDashboardApi();
   const [isExpanded, setIsExpanded] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState('');

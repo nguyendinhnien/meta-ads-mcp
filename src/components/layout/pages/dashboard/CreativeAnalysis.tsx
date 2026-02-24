@@ -9,8 +9,7 @@ import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import type { DashboardFilters } from '@/lib/api-dashboard';
-import { buildUaDashboardRequest, buildUaPerformanceRequest, getUaPerformanceDailyApi, getUaPerformanceDetailApi, getUaPerformanceGroupApi } from '@/lib/api-dashboard';
+import { useDashboardApi, buildUaDashboardRequest, buildUaPerformanceRequest, type DashboardFilters } from '@/lib/hooks/use-api-dashboard';
 import { creativeTableData } from '@/lib/mockData';
 import type { UaDashboardPerformanceDailyResponseDto, UaDashboardPerformanceDetailResponseDto, UaPerformanceDailyEntityDto, UaPerformanceDailyMetricDto, UaPerformanceEntityDto } from '@/lib/type-dashboard';
 import { getActionsForDate, hasActionsForDate } from '@/lib/uaActions';
@@ -204,6 +203,7 @@ const CreativeAnalysis = ({
   const params = useSearchParams();
   const workspaceCode = params.get("workspaceCode") ?? "";
   const adAccountId = params.get("adAccountId") ?? "";
+  const { getUaPerformanceDetailApi, getUaPerformanceDailyApi, getUaPerformanceGroupApi } = useDashboardApi();
 
   const [metricPreset, setMetricPreset] = useState<MetricPreset>('roas');
   const [viewType, setViewType] = useState<ViewType>('campaign');
