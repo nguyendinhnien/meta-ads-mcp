@@ -1228,7 +1228,7 @@ const CreativeAnalysis = ({
                       <th className="w-10 px-2 py-2 text-left"></th>
                       <th className="px-3 py-2 text-left cursor-pointer hover:bg-muted/50" onClick={() => handleSort('name')}>
                         <div className="flex items-center gap-2">
-                          <span>Name</span>
+                          <span>{viewType.charAt(0).toUpperCase() + viewType.slice(1)} Name</span>
                           {sortState.column === 'name' && sortState.order === 'asc' && <ArrowUpIcon className="w-4 h-4" />}
                           {sortState.column === 'name' && sortState.order === 'desc' && <ArrowDownIcon className="w-4 h-4" />}
                           {sortState.column !== 'name' && <ArrowUpDownIcon className="w-4 h-4 text-muted-foreground" />}
@@ -1704,7 +1704,7 @@ const CreativeAnalysis = ({
                           <TableHead className="w-1/40 sticky left-0 bg-card z-10"></TableHead>
                           <TableHead className="w-1/40 sticky left-0 bg-card z-10"></TableHead>
                           <SortableColumnHeader
-                            label="Name"
+                            label={`${viewType.charAt(0).toUpperCase() + viewType.slice(1)} Name`}
                             column="name"
                             sortState={sortState}
                             onSort={handleSort}

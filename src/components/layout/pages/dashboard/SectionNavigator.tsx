@@ -10,11 +10,11 @@ interface Section {
 
 const sections: Section[] = [
   { id: 'ua-overall', label: 'UA Overall', icon: <BarChart3Icon className="w-4 h-4" /> },
-  { id: 'ai-analysis', label: 'AI Analysis', icon: <BrainIcon className="w-4 h-4" /> },
+  // { id: 'ai-analysis', label: 'AI Analysis', icon: <BrainIcon className="w-4 h-4" /> },
   { id: 'breakdown-analysis', label: 'Breakdown Analysis', icon: <TrendingUpIcon className="w-4 h-4" /> },
   { id: 'performance-details', label: 'Performance Details', icon: <TableIcon className="w-4 h-4" /> },
-  { id: 'creative-analysis', label: 'Creative Analysis', icon: <PaletteIcon className="w-4 h-4" /> },
-  { id: 'target-audience', label: 'Target Audience', icon: <UsersIcon className="w-4 h-4" /> },
+  { id: 'creative-analysis', label: 'Custom Analysis', icon: <PaletteIcon className="w-4 h-4" /> },
+  // { id: 'target-audience', label: 'Target Audience', icon: <UsersIcon className="w-4 h-4" /> },
 ];
 
 const SectionNavigator = () => {

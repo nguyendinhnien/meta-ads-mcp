@@ -464,12 +464,56 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
                       <TableHead className="w-1/40 sticky left-0 bg-card z-10"></TableHead>
-                      <SortableColumnHeader
-                        label="Name"
-                        column="name"
-                        sortState={sortState}
-                        onSort={handleSort}
-                      />
+                      {/* Name columns vary by viewType */}
+                      {viewType === 'ad' && (
+                        <>
+                          <SortableColumnHeader
+                            label="Ad Name"
+                            column="ad_name"
+                            sortState={sortState}
+                            onSort={handleSort}
+                          />
+                          <SortableColumnHeader
+                            label="Campaign Name"
+                            column="campaign_name"
+                            sortState={sortState}
+                            onSort={handleSort}
+                          />
+                          <SortableColumnHeader
+                            label="Adset Name"
+                            column="adset_name"
+                            sortState={sortState}
+                            onSort={handleSort}
+                          />
+                        </>
+                      )}
+
+                      {viewType === 'adset' && (
+                        <>
+                          <SortableColumnHeader
+                            label="Adset Name"
+                            column="adset_name"
+                            sortState={sortState}
+                            onSort={handleSort}
+                          />
+                          <SortableColumnHeader
+                            label="Campaign Name"
+                            column="campaign_name"
+                            sortState={sortState}
+                            onSort={handleSort}
+                          />
+                        </>
+                      )}
+
+                      {viewType === 'campaign' && (
+                        <SortableColumnHeader
+                          label="Campaign Name"
+                          column="campaign_name"
+                          sortState={sortState}
+                          onSort={handleSort}
+                        />
+                      )}
+
                       <SortableColumnHeader
                         label="Status"
                         column="status"
@@ -499,7 +543,26 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                             <TableCell className="sticky left-0 bg-card z-10">
                               <RowExpandedButton toggleRow={toggleRow} isRowExpanded={isRowExpanded} itemId={item.id} />
                             </TableCell>
-                            <TableCell className="font-medium sticky left-10 bg-card z-10">{item.name}</TableCell>
+                            {/* Row name cells depend on level */}
+                            {viewType === 'ad' && (
+                              <>
+                                <TableCell className="font-medium sticky left-10 bg-card z-10">{item.ad_name || item.name}</TableCell>
+                                <TableCell>{item.campaign_name}</TableCell>
+                                <TableCell>{item.adset_name}</TableCell>
+                              </>
+                            )}
+
+                            {viewType === 'adset' && (
+                              <>
+                                <TableCell className="font-medium sticky left-10 bg-card z-10">{item.adset_name || item.name}</TableCell>
+                                <TableCell>{item.campaign_name}</TableCell>
+                              </>
+                            )}
+
+                            {viewType === 'campaign' && (
+                              <><TableCell className="font-medium sticky left-10 bg-card z-10">{item.campaign_name || item.name}</TableCell></>
+                            )}
+
                             <TableCell>{getStatusBadge(item.status)}</TableCell>
 
                             {metricPreset === 'cpi' && <CpiMetricCells metric={item} />}
