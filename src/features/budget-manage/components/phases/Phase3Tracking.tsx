@@ -35,7 +35,6 @@ export const Phase3Tracking = () => {
   const ALERT_OPTIONS: { value: AlertType; label: string }[] = [
     { value: "over", label: "Over" },
     { value: "high", label: "High" },
-    { value: "under", label: "Under" },
     { value: "normal", label: "Normal" },
   ];
 
