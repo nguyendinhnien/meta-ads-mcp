@@ -130,7 +130,8 @@ const DashboardSection = () => {
   };
 
   const handleRefresh = () => {
-    toast.info('Refreshing dashboard data...');
+    setFilters(prev => ({ ...prev })); // trigger re-render to refresh data
+    toast.success('Refreshed dashboard data');
   };
 
   const handleCloneCreative = () => {
