@@ -963,7 +963,7 @@ const CreativeAnalysis = ({
     <>
       {isTableExpanded ? (
         // EXPANDED VIEW - Full page with infinite scroll
-        <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex flex-col">
+        <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex flex-col mb-0">
           {/* Header with close button */}
           <div className="flex items-center justify-between border-b border-border/50 bg-card/50 px-6 py-4 flex-shrink-0 gap-4">
             <div className="flex flex-col gap-2 flex-1">
@@ -1073,14 +1073,14 @@ const CreativeAnalysis = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {normalViewData.length === 0 ? (
+                  {expandedViewData.length === 0 ? (
                     <tr>
                       <td colSpan={getColSpan()} className="text-center py-8 text-muted-foreground">
                         No creatives found
                       </td>
                     </tr>
                   ) : (
-                    normalViewData.map((item) => {
+                    expandedViewData.map((item) => {
                       const isRowExpanded = expandedRows.has(item.id);
                       const isSelected = selectedRows.has(item.id);
                       const isCustomGroup = customGroups.some(group => group.id === item.id);
@@ -1235,6 +1235,7 @@ const CreativeAnalysis = ({
                     size="sm"
                     onClick={() => {
                       setIsTableExpanded(true);
+                      setRawExpandedData([]);
                       setExpandedPages(new Set([1]));
                     }}
                     title="Expand table to full page"
