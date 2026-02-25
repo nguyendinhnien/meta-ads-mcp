@@ -29,6 +29,7 @@ import {
   RoasMetricHeaders,
   RowExpandedButton
 } from "./PerformanceDetails.table";
+import { is } from 'node_modules/cypress/types/bluebird';
 
 type ViewType = 'campaign' | 'adset' | 'ad';
 type MetricPreset = 'cpi' | 'roas';
@@ -245,7 +246,22 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
     let cancelled = false;
     setLoadingDaily(true);
     setErrorDaily(null);
-    getUaPerformanceDailyApi(request)
+
+    // Create a request without sort and pagination for daily data
+    // This ensures all items' daily metrics are fetched, regardless of sort state
+    const dailyRequest = buildUaPerformanceRequest(
+      baseRequest,
+      viewType,
+      {
+        page: 1,
+        page_size: 100, // Fetch all items for daily data
+        search_name: searchNameSubmitted || undefined,
+        sort_by: undefined, // Don't sort for daily data
+        sort_order: undefined,
+      }
+    );
+
+    getUaPerformanceDailyApi(dailyRequest)
       .then((res) => {
         if (!cancelled) setDataDaily(res);
       })
@@ -258,7 +274,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
     return () => {
       cancelled = true;
     };
-  }, [request]);
+  }, [baseRequest, viewType, searchNameSubmitted]);
 
   const toggleRow = (id: string) => {
     const newExpanded = new Set(expandedRows);
@@ -326,11 +342,11 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
     );
   };
 
-
   useEffect(() => {
     setCurrentPage(1);
+    setSearchName('');
     setSearchNameSubmitted('');
-  }, [searchName, viewType]);
+  }, [viewType]);
 
   // Handle body overflow when expanded
   useEffect(() => {
@@ -369,7 +385,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
     const req = buildUaPerformanceRequest(baseRequest, viewType, {
       page: 1,
       page_size: 10,
-      search_name: undefined,
+      search_name: searchNameSubmitted || undefined,
       sort_by: sortState.column || undefined,
       sort_order: sortState.order || undefined,
     });
@@ -387,7 +403,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
       });
 
     return () => { cancelled = true };
-  }, [isTableExpanded, viewType, baseRequest, sortState]);
+  }, [isTableExpanded, viewType, baseRequest, sortState, searchNameSubmitted]);
 
   // 🔥 Auto-load if content doesn't fill viewport
   useEffect(() => {
@@ -417,7 +433,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
         {
           page: nextPage,
           page_size: 10,
-          search_name: undefined,
+          search_name: searchNameSubmitted || undefined,
           sort_by: sortState.column || undefined,
           sort_order: sortState.order || undefined,
         }
@@ -446,6 +462,55 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
     sortState,
   ]);
 
+  const CPI_COLUMNS = 5;
+  const ROAS_COLUMNS_NO_SUB = 5;
+  const ROAS_COLUMNS_WITH_SUB = 9;
+  const getColSpan = () => {
+    const BASE_COLUMNS = 5; // checkbox + expand + name + status
+    const ACTION_COLUMN = 1;
+
+    let metricColumns = 0;
+
+    if (metricPreset === 'cpi') {
+      metricColumns = CPI_COLUMNS;
+    }
+
+    if (metricPreset === 'roas') {
+      metricColumns = showSubMetrics
+        ? ROAS_COLUMNS_WITH_SUB
+        : ROAS_COLUMNS_NO_SUB;
+
+      metricColumns += 1; // toggle column
+    }
+
+    if (viewType === 'ad') {
+      metricColumns += 2; // ad set + campaign columns
+    } else if (viewType === 'adset') {
+      metricColumns += 1; // campaign column
+    }
+
+    return BASE_COLUMNS + metricColumns + ACTION_COLUMN + 10;
+  };
+
+  const getWidthRateForDateCol = () => {
+    if (showSubMetrics) {
+      if (viewType === 'ad') {
+        return '30%';
+      } else if (viewType === 'adset') {
+        return '25%';
+      } else {
+        return '18%';
+      }
+    }
+    if (viewType === 'ad') {
+      return '45%';
+    } else if (viewType === 'adset') {
+      return '40%';
+    } else {
+      return '30%';
+    }
+  };
+
   const renderDayByDayTable = (targetId: string) => {
     if (loadingDaily || !dataDaily)
       return <div className="flex items-center justify-center py-12 text-muted-foreground">
@@ -464,7 +529,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead className="w-1/40"></TableHead>
-              <TableHead colSpan={2} className="w-1/5 text-xs">Date</TableHead>
+              <TableHead style={{ width: getWidthRateForDateCol() }} className="text-xs">Date</TableHead>
               {metricPreset === 'cpi' && <CpiMetricHeaders />}
               {metricPreset === 'roas' && <>
                 <RoasMetricHeaders showSubMetrics={showSubMetrics} />
@@ -478,7 +543,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
             {targetData.daily_metrics.map((day) => (
               <TableRow key={day.date} className="hover:bg-muted/30">
                 <TableCell></TableCell>
-                <TableCell colSpan={2} className="text-xs"><DateCellWithAction date={day.date} /></TableCell>
+                <TableCell style={{ width: getWidthRateForDateCol() }} className="text-xs"><DateCellWithAction date={day.date} /></TableCell>
                 {metricPreset === 'cpi' && <CpiMetricCells metric={day} />}
                 {metricPreset === 'roas' && <>
                   <RoasMetricCells metric={day} showSubMetrics={showSubMetrics} />
@@ -494,7 +559,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
     );
   };
 
-  if (loading) {
+  if (!isTableExpanded && loading) {
     return (
       <section id="performance-details" className="mb-8 scroll-mt-20">
         <Card className="border-border bg-card">
@@ -558,6 +623,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   setSearchNameSubmitted(searchName);
+                  setCurrentPage(1);
                 }
               }}
               className="h-9 w-72 rounded-md border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
@@ -698,7 +764,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                         {/* EXPANDED ROW */}
                         {isRowExpanded && (
                           <tr className="bg-muted/30 border-b border-border/50">
-                            <td colSpan={viewType === 'ad' ? 8 : viewType === 'adset' ? 7 : 6} className="p-0">
+                            <td colSpan={getColSpan()} className="p-0">
                               <div className="p-4 px-0 border-t border-border">
                                 <p className="px-4 text-xs font-medium text-muted-foreground mb-2">Day by Day Performance</p>
                                 <div className="rounded-lg border border-border bg-card overflow-hidden">
@@ -798,16 +864,6 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                       <TableHeader>
                         <TableRow className="hover:bg-transparent">
                           <TableHead className="w-1/40 sticky left-0 bg-card z-10"></TableHead>
-                          <TableHead className="w-1/40 sticky left-0 bg-card z-10" title="Expand view">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setIsTableExpanded(true)}
-                              className="h-6 w-6 p-0"
-                            >
-                              <ArrowUpIcon className="w-4 h-4" />
-                            </Button>
-                          </TableHead>
                           {/* Name columns vary by viewType */}
                           {viewType === 'ad' && (
                             <>
@@ -885,10 +941,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                             <Fragment key={item.id}>
                               <TableRow className="hover:bg-muted/30">
                                 <TableCell className="sticky left-0 bg-card z-10">
-                                  {/* Empty cell */}
-                                </TableCell>
-                                <TableCell className="sticky left-10 bg-card z-10">
-                                  {/* Expand button - placeholder in normal view */}
+                                  <RowExpandedButton toggleRow={toggleRow} isRowExpanded={isRowExpanded} itemId={item.id} />
                                 </TableCell>
                                 {/* Row name cells depend on level */}
                                 {viewType === 'ad' && (
@@ -948,7 +1001,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                               {/* Day by day breakdown */}
                               {isRowExpanded && (
                                 <TableRow className="bg-muted/30">
-                                  <TableCell colSpan={metricPreset === 'cpi' ? 11 : 24} className="p-0">
+                                  <TableCell colSpan={getColSpan()} className="p-0">
                                     <div className="p-4 px-0 border-t border-border">
                                       <p className="px-4 text-xs font-medium text-muted-foreground mb-2">Day by Day Performance</p>
                                       <div className="rounded-lg border border-border bg-card overflow-hidden">

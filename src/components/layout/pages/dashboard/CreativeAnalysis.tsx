@@ -281,7 +281,10 @@ const CreativeAnalysis = ({
   }, []);
 
   useEffect(() => {
-    setSelectedRows(new Set())
+    setSelectedRows(new Set());
+    setCurrentPage(1);
+    setSearchName('');
+    setSearchNameSubmitted('');
   }, [viewType]);
 
   const baseRequest = useMemo(
@@ -304,11 +307,6 @@ const CreativeAnalysis = ({
       ),
     [baseRequest, currentPage, viewType, sortState, searchNameSubmitted]
   )
-
-  useEffect(() => {
-    setCurrentPage(1);
-    setSearchNameSubmitted('');
-  }, [searchName, viewType]);
 
   const handleViewFacebook = (campaign_platform_id: string | undefined) => {
     if (!campaign_platform_id) {
@@ -615,7 +613,7 @@ const CreativeAnalysis = ({
       const groupResult = res.results[0];
 
       const newGroup: GroupedRow = {
-        id: groupResult.group_id,
+        id: `group_${groupResult.group_id}`,
         name: groupResult.group_name,
         memberIds,
         memberNames: filteredData.filter(d => memberIds.includes(d.id)).map(d => d.name),
@@ -899,19 +897,6 @@ const CreativeAnalysis = ({
     return () => { cancelled = true };
   }, [isTableExpanded, viewType, baseRequest, sortState]);
 
-  // When expanded, ensure any saved groups for this instance+viewType are applied
-
-  // Build filtered data for expanded view (including groups and search filter)
-  const expandedFilteredData = useMemo(() => {
-    if (expandedViewData.length === 0) return [];
-
-    if (!searchName.trim()) return expandedViewData;
-
-    const keyword = searchName.toLowerCase();
-    return expandedViewData.filter(item =>
-      item.name?.toLowerCase().includes(keyword)
-    );
-  }, [expandedViewData, searchName]);
 
   // 🔥 Auto-load if content doesn't fill viewport - keeps loading until content scrollable or all pages loaded
   useEffect(() => {
@@ -1088,14 +1073,14 @@ const CreativeAnalysis = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {expandedFilteredData.length === 0 ? (
+                  {normalViewData.length === 0 ? (
                     <tr>
                       <td colSpan={getColSpan()} className="text-center py-8 text-muted-foreground">
                         No creatives found
                       </td>
                     </tr>
                   ) : (
-                    expandedFilteredData.map((item) => {
+                    normalViewData.map((item) => {
                       const isRowExpanded = expandedRows.has(item.id);
                       const isSelected = selectedRows.has(item.id);
                       const isCustomGroup = customGroups.some(group => group.id === item.id);
