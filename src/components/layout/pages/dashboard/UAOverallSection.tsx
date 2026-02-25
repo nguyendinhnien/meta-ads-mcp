@@ -20,17 +20,19 @@ import {
   Legend,
   ResponsiveContainer
 } from 'recharts';
-import { formatPageCurrency, formatPageNumber, formatPagePercentage } from './utils/format-utils';
+import { formatChartDateLabel, formatPageCurrency, formatPageNumber, formatPagePercentage } from './utils/format-utils';
+import { fillMissingDatesInChart } from './utils/date-fill-utils';
 
 // Custom tooltip with UA action remarks
 const CustomTooltipWithActions = ({ active, payload, label, formatter }: any) => {
   if (!active || !payload || !payload.length) return null;
 
   const actions = getActionsForDate(label);
+  const formattedLabel = formatChartDateLabel(label);
 
   return (
     <div className="bg-card border border-border rounded-lg p-3 shadow-lg max-w-xs">
-      <div className="text-sm font-medium mb-2">{label}</div>
+      <div className="text-sm font-medium mb-2">{formattedLabel}</div>
       {payload.map((entry: any, index: number) => {
         const [formattedValue, formattedName] = formatter(entry.value, entry.dataKey);
         return (
@@ -128,7 +130,7 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
     };
   }, [request]);
 
-  const chartData = data?.chartData ?? [];
+  const chartData = useMemo(() => data?.chartData ?? [], [data?.chartData]);
 
   // Filter KPIs to only show: Spending, CPD, ROAS0, ROAS1, ROAS3, ROAS7
   const filteredKpis = useMemo(() => {
@@ -138,15 +140,16 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
 
   // Enhanced chart data with all ROAS values and CPD (handle partial API data)
   const spendingCpdData = useMemo(() => {
-    return chartData.map((d: UaDashboardChartData & { roas7?: number }) => ({
+    const mapped = chartData.map((d: UaDashboardChartData & { roas7?: number }) => ({
       date: d.date,
       spend: d.spend,
       cpd: d.cpd,
     }));
+    return fillMissingDatesInChart(mapped);
   }, [chartData]);
 
   const roasData = useMemo(() => {
-    return chartData.map((d: UaDashboardChartData & { roas7?: number }) => ({
+    const mapped = chartData.map((d: UaDashboardChartData & { roas7?: number }) => ({
       date: d.date,
       roas0: d.roas0,
       roas1: d.roas1,
@@ -155,10 +158,11 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
       roas15: d.roas15,
       roas30: d.roas30,
     }));
+    return fillMissingDatesInChart(mapped);
   }, [chartData]);
 
   const conversionData = useMemo(() => {
-    return chartData.map((d: UaDashboardChartData) => {
+    const mapped = chartData.map((d: UaDashboardChartData) => {
       return {
         date: d.date,
         cv0: d.cv0,
@@ -175,6 +179,7 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
         arppd7: d.arppd7,
       };
     });
+    return fillMissingDatesInChart(mapped);
   }, [chartData]);
 
   const conversionMetricConfig = {
@@ -269,6 +274,7 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                     className="text-muted-foreground"
                     axisLine={{ stroke: 'currentColor' }}
                     tickLine={false}
+                    tickFormatter={formatChartDateLabel}
                   />
                   <YAxis
                     yAxisId="left"
@@ -288,6 +294,7 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                     tickFormatter={formatPageCurrency}
                   />
                   <Tooltip
+                    labelFormatter={formatChartDateLabel}
                     content={
                       <CustomTooltipWithActions
                         formatter={(value: number, name: string) => {
@@ -345,6 +352,7 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                     className="text-muted-foreground"
                     axisLine={{ stroke: 'currentColor' }}
                     tickLine={false}
+                    tickFormatter={formatChartDateLabel}
                   />
                   <YAxis
                     tick={{ fill: 'currentColor', fontSize: 10 }}
@@ -354,6 +362,8 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                     tickFormatter={formatPagePercentage}
                   />
                   <Tooltip
+                    labelFormatter={formatChartDateLabel}
+                    labelStyle={{ fontSize: '0.875rem', fontWeight: 500, marginBottom: '0.5rem' }}
                     contentStyle={{
                       backgroundColor: 'var(--card)',
                       border: '1px solid var(--border)',
@@ -426,6 +436,7 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                     className="text-muted-foreground"
                     axisLine={{ stroke: 'currentColor' }}
                     tickLine={false}
+                    tickFormatter={formatChartDateLabel}
                   />
                   <YAxis
                     tick={{ fill: 'currentColor', fontSize: 10 }}
@@ -435,6 +446,8 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                     tickFormatter={currentConfig.format}
                   />
                   <Tooltip
+                    labelFormatter={formatChartDateLabel}
+                    labelStyle={{ fontSize: '0.875rem', fontWeight: 500, marginBottom: '0.5rem' }}
                     contentStyle={{
                       backgroundColor: 'var(--card)',
                       border: '1px solid var(--border)',

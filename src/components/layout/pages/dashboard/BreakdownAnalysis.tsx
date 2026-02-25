@@ -18,7 +18,8 @@ import {
   ResponsiveContainer
 } from 'recharts';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { formatPageNumber } from './utils/format-utils';
+import { fillMissingDatesInChart } from './utils/date-fill-utils';
+import { formatChartDateLabel, formatPageNumber } from './utils/format-utils';
 
 const chartColors = [
   'var(--chart-1)',
@@ -35,10 +36,11 @@ const CustomTooltip = ({ active, payload, label, metric }: any) => {
   if (!active || !payload || !payload.length) return null;
 
   const actions = getActionsForDate(label);
+  const formattedLabel = formatChartDateLabel(label);
 
   return (
     <div className="bg-card border border-border rounded-lg p-3 shadow-lg max-w-xs">
-      <div className="text-sm font-medium mb-2">{label}</div>
+      <div className="text-sm font-medium mb-2">{formattedLabel}</div>
       {payload.map((entry: any, index: number) => {
         const [segment] = entry.dataKey.split('_');
         const value = metric === 'spend'
@@ -164,21 +166,29 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
     };
   }, [request]);
 
-  const timeSeriesBreakdownByGeo = data?.geo ?? {};
-  const timeSeriesBreakdownByChannel = data?.channel ?? {};
-
-  useEffect(() => {
-  }, [timeSeriesBreakdownByGeo, timeSeriesBreakdownByChannel]);
+  const timeSeriesBreakdownByGeo = useMemo(() => data?.geo ?? {}, [data?.geo]);
+  const timeSeriesBreakdownByChannel = useMemo(() => data?.channel ?? {}, [data?.channel]);
 
   // Transform geo data
   const geoData = useMemo(() => {
-    const firstGeo = Object.keys(timeSeriesBreakdownByGeo)[0];
-    const series = firstGeo ? timeSeriesBreakdownByGeo[firstGeo] : [];
-    const dates = series.map((d) => d.date);
+    const geoKeys = Object.keys(timeSeriesBreakdownByGeo);
+    if (geoKeys.length === 0) return [];
+
+    // Fill missing dates for each geo
+    const filledData: Record<string, any[]> = {};
+    geoKeys.forEach((geo) => {
+      filledData[geo] = fillMissingDatesInChart(timeSeriesBreakdownByGeo[geo]);
+    });
+
+    // Get complete date range
+    const firstGeo = geoKeys[0];
+    const dates = filledData[firstGeo]?.map(d => d.date) || [];
+
+    // Transform to chart format
     return dates.map((date, idx) => {
       const row: Record<string, unknown> = { date };
-      Object.keys(timeSeriesBreakdownByGeo).forEach((geo) => {
-        const dayData = timeSeriesBreakdownByGeo[geo][idx];
+      geoKeys.forEach((geo) => {
+        const dayData = filledData[geo][idx];
         if (dayData) {
           row[`${geo}_spend`] = dayData.spend;
           row[`${geo}_cpd`] = dayData.cpd;
@@ -196,16 +206,24 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
 
   // Transform channel data
   const channelData = useMemo(() => {
-    const firstChannel = Object.keys(timeSeriesBreakdownByChannel)[0];
-    const series = firstChannel ? timeSeriesBreakdownByChannel[firstChannel] : [];
+    const channelKeys = Object.keys(timeSeriesBreakdownByChannel);
+    if (channelKeys.length === 0) return [];
 
-    const dates = series.map(d => d.date);
+    // Fill missing dates for each channel
+    const filledData: Record<string, any[]> = {};
+    channelKeys.forEach((channel) => {
+      filledData[channel] = fillMissingDatesInChart(timeSeriesBreakdownByChannel[channel]);
+    });
 
-    const result = dates.map((date, idx) => {
+    // Get complete date range
+    const firstChannel = channelKeys[0];
+    const dates = filledData[firstChannel]?.map(d => d.date) || [];
+
+    // Transform to chart format
+    return dates.map((date, idx) => {
       const row: Record<string, unknown> = { date };
-
-      Object.keys(timeSeriesBreakdownByChannel).forEach((channel) => {
-        const dayData = timeSeriesBreakdownByChannel[channel][idx];
+      channelKeys.forEach((channel) => {
+        const dayData = filledData[channel][idx];
         if (dayData) {
           row[`${channel}_spend`] = dayData.spend;
           row[`${channel}_cpd`] = dayData.cpd;
@@ -217,11 +235,8 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
           row[`${channel}_roas_30`] = dayData.roas_30;
         }
       });
-
       return row;
     });
-
-    return result;
   }, [timeSeriesBreakdownByChannel]);
 
   const geoKeys = Object.keys(timeSeriesBreakdownByGeo);
@@ -341,6 +356,7 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
                     tick={{ fill: 'currentColor', fontSize: 10 }}
                     className="text-muted-foreground"
                     tickLine={false}
+                    tickFormatter={formatChartDateLabel}
                   />
                   <YAxis
                     tick={{ fill: 'currentColor', fontSize: 10 }}
@@ -349,7 +365,10 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
                     tickLine={false}
                     tickFormatter={formatCurrencyAxis}
                   />
-                  <Tooltip content={<CustomTooltip metric={channelMetric} />} />
+                  <Tooltip
+                    labelFormatter={formatChartDateLabel}
+                    content={<CustomTooltip metric={channelMetric} />}
+                  />
                   <Legend formatter={(v) => {
                     const [channel] = v.split('_');
                     return <span className="text-xs text-muted-foreground">{channel}</span>;
@@ -451,6 +470,7 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
                     tick={{ fill: 'currentColor', fontSize: 10 }}
                     className="text-muted-foreground"
                     tickLine={false}
+                    tickFormatter={formatChartDateLabel}
                   />
                   <YAxis
                     tick={{ fill: 'currentColor', fontSize: 10 }}
@@ -460,6 +480,8 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
                     tickFormatter={(v) => `${formatPageNumber(v * 100)}%`}
                   />
                   <Tooltip
+                    labelFormatter={formatChartDateLabel}
+                    labelStyle={{ fontSize: '0.875rem', fontWeight: 500, marginBottom: '0.5rem' }}
                     formatter={(value: number, name: string) => {
                       const [channel] = name.split('_');
                       return [`${formatPageNumber(value * 100)}%`, channel];

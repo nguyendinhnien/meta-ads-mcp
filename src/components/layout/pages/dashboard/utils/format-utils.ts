@@ -106,3 +106,8 @@ export function extractErrorMessage(error: unknown, prefix?: string, fallback?: 
   // Fallback
   return formatMessage(fallback || "An unexpected error occurred");
 }
+
+export const formatChartDateLabel = (value: string): string => {
+  const date = new Date(value);
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+};
