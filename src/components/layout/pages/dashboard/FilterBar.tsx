@@ -166,7 +166,7 @@ const FilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateRangeC
             onChange={(v) => onFilterChange('game', v)}
           />
           <FilterSelect
-            label="Geo"
+            label="IP2Country"
             value={filters.geo}
             options={geoOptions}
             onChange={(v) => onFilterChange('geo', v)}

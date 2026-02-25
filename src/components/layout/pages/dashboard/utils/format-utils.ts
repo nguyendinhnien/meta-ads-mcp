@@ -9,7 +9,7 @@ export function formatPageNumber(value: number | string | null | undefined): str
   const minFrac = !isWhole ? 2 : 0;
   const maxFrac = !isWhole ? 2 : 0;
 
-  return new Intl.NumberFormat("vi-VN", {
+  return new Intl.NumberFormat("en-US", {
     style: "decimal",
     notation: isCompact ? "compact" : "standard",
     compactDisplay: "short",

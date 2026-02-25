@@ -18,6 +18,7 @@ import {
   ResponsiveContainer
 } from 'recharts';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { formatPageNumber } from './utils/format-utils';
 
 const chartColors = [
   'var(--chart-1)',
@@ -88,7 +89,7 @@ const RoasTooltip = ({ active, payload, label }: any) => {
               style={{ backgroundColor: entry.stroke }}
             />
             <span className="text-muted-foreground">{segment} {metric.toUpperCase()}:</span>
-            <span className="font-medium">{(entry.value * 100).toFixed(1)}%</span>
+            <span className="font-medium">{formatPageNumber(entry.value * 100)}%</span>
           </div>
         );
       })}
@@ -456,12 +457,12 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
                     className="text-muted-foreground"
                     axisLine={false}
                     tickLine={false}
-                    tickFormatter={(v) => `${(v * 100).toFixed(0)}%`}
+                    tickFormatter={(v) => `${formatPageNumber(v * 100)}%`}
                   />
                   <Tooltip
                     formatter={(value: number, name: string) => {
                       const [channel] = name.split('_');
-                      return [`${(value * 100).toFixed(2)}%`, channel];
+                      return [`${formatPageNumber(value * 100)}%`, channel];
                     }}
                   />
                   <Legend formatter={(v) => {
