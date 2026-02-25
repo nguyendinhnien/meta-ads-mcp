@@ -14,7 +14,7 @@ export function formatPageNumber(value: number | string | null | undefined): str
   const minFrac = !isWhole ? 2 : 0;
   const maxFrac = !isWhole ? 2 : 0;
 
-  return new Intl.NumberFormat("vi-VN", {
+  return new Intl.NumberFormat("en-US", {
     style: "decimal",
     notation: isCompact ? "compact" : "standard",
     compactDisplay: "short",
@@ -31,6 +31,23 @@ export function formatPageCurrency(value: number | string | null | undefined): s
   // const vndSymbol = "₫";
   const usdSymbol = "$";
   return isNegative ? `-${usdSymbol}${numberPart}` : `${usdSymbol}${numberPart}`;
+}
+
+// Format currency always showing 2 decimal places (for Cost and Daily MKT columns)
+export function formatPageCurrencyCost(value: number | string | null | undefined): string {
+  const numValue = Number(value);
+
+  const isCompact = Math.abs(numValue) >= 1_000_000;
+  const minFrac = isCompact ? 2 : 0;
+  const maxFrac = isCompact ? 2 : 0;
+
+  return new Intl.NumberFormat("en-US", {
+    style: "decimal",
+    notation: isCompact ? "compact" : "standard",
+    compactDisplay: "short",
+    minimumFractionDigits: minFrac,
+    maximumFractionDigits: maxFrac,
+  }).format(value as number);
 }
 
 export function formatPDFNumber(value: number | string | null | undefined): string {
@@ -50,7 +67,7 @@ export function formatPagePercentage(value: number | string | null | undefined):
   const numValue = typeof value === "string" ? parseFloat(value) : value;
   const percentNum = numValue * 1;
   //const sign = numValue >= 0 ? "+" : "";
-  const formattedNumber = new Intl.NumberFormat("vi-VN", {
+  const formattedNumber = new Intl.NumberFormat("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(percentNum);

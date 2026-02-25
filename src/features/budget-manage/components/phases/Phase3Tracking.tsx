@@ -1,12 +1,15 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { AlertCircleIcon, DownloadIcon, FileSpreadsheetIcon, FileTextIcon, InfoIcon, Loader2Icon } from "lucide-react";
+import { AlertCircleIcon, DownloadIcon, FileSpreadsheetIcon, FileTextIcon, FilterIcon, InfoIcon, Loader2Icon } from "lucide-react";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import type { TrackingItemExtended } from "../../budget-manage-types";
+import type { AlertType, TrackingItemExtended } from "../../budget-manage-types";
 import { useBudgetManage } from "../../contexts/BudgetManageContext";
 import { useApiBudgetManage } from "../../hooks/use-api-budget-manage";
 import {
@@ -16,7 +19,7 @@ import {
 } from "../../utils/common-utils";
 import { getRoleDescription } from "../../utils/description-helper";
 import { exportToExcel, exportToPDF } from "../../utils/export-utils";
-import { formatPageCurrency, formatPageNumber, formatPagePercentage, formatPDFNumber, getRunRateBackgroundClass } from "../../utils/format-utils";
+import { formatPageCurrency, formatPageCurrencyCost, formatPageNumber, formatPagePercentage, formatPDFNumber, getRunRateBackgroundClass } from "../../utils/format-utils";
 import { PhaseSkeleton } from "../shared/PhaseSkeleton";
 import { RoleBasedAlert } from "../shared/RoleBasedAlert";
 import { AlertStatusBadge, StatusBadge } from "../shared/StatusBadge";
@@ -26,8 +29,38 @@ export const Phase3Tracking = () => {
   const { getTrackingData, isLoading, isError } = useApiBudgetManage();
 
   const [trackingData, setTrackingData] = useState<TrackingItemExtended[]>([]);
+  const [viewMode, setViewMode] = useState<'overall' | 'detail'>('detail');
+  const [alertFilter, setAlertFilter] = useState<AlertType[]>([]);
+
+  const ALERT_OPTIONS: { value: AlertType; label: string }[] = [
+    { value: "over", label: "Over" },
+    { value: "high", label: "High" },
+    { value: "under", label: "Under" },
+    { value: "normal", label: "Normal" },
+  ];
+
+  const toggleAlertFilter = (value: AlertType) => {
+    setAlertFilter(prev =>
+      prev.includes(value) ? prev.filter(v => v !== value) : [...prev, value]
+    );
+  };
 
   const trackingDataAppGrouped = useMemo(() => transformTrackingItemsDataByApp(trackingData), [trackingData]);
+
+  const filteredTrackingData = useMemo(() => {
+    if (alertFilter.length === 0) return trackingDataAppGrouped;
+    return trackingDataAppGrouped
+      .map(appGroup => ({
+        ...appGroup,
+        app_items: appGroup.app_items
+          .map(item => ({
+            ...item,
+            channels: item.channels.filter(ch => alertFilter.includes(ch.alert)),
+          }))
+          .filter(item => item.channels.length > 0),
+      }))
+      .filter(appGroup => appGroup.app_items.length > 0);
+  }, [trackingDataAppGrouped, alertFilter]);
 
   // Fetch tracking data when filters change
   useEffect(() => {
@@ -215,24 +248,43 @@ export const Phase3Tracking = () => {
               <CardTitle className="text-lg ">Budget & Performance Tracking</CardTitle>
               <CardDescription>Run Rate % (Actual vs Final Plan)</CardDescription>
             </div>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="gap-2 border-slate-300">
-                  <DownloadIcon className="h-4 w-4" />
-                  Export
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={handleExportExcel} className="gap-2 cursor-pointer">
-                  <FileSpreadsheetIcon className="h-4 w-4 text-teal-600" />
-                  Export to Excel
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleExportPDF} className="gap-2 cursor-pointer">
-                  <FileTextIcon className="h-4 w-4 text-red-600" />
-                  Export to PDF
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <div className="flex items-center gap-2">
+              <ToggleGroup
+                type="single"
+                value={viewMode}
+                onValueChange={(value) => value && setViewMode(value as 'overall' | 'detail')}
+                className="bg-muted rounded-full"
+              >
+                {(['overall', 'detail'] as const).map((mode) => (
+                  <ToggleGroupItem
+                    key={mode}
+                    value={mode}
+                    className="font-bold capitalize data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=off]:text-muted-foreground"
+
+                  >
+                    {mode.charAt(0).toUpperCase() + mode.slice(1)}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" className="gap-2 border-slate-300">
+                    <DownloadIcon className="h-4 w-4" />
+                    Export
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={handleExportExcel} className="gap-2 cursor-pointer">
+                    <FileSpreadsheetIcon className="h-4 w-4 text-teal-600" />
+                    Export to Excel
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleExportPDF} className="gap-2 cursor-pointer">
+                    <FileTextIcon className="h-4 w-4 text-red-600" />
+                    Export to PDF
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu></div>
           </div>
         </CardHeader>
         <CardContent className="p-0 overflow-x-auto max-h-[80vh] overflow-y-auto">
@@ -261,7 +313,44 @@ export const Phase3Tracking = () => {
                 </TableHead>
                 <TableHead rowSpan={2} hidden className="w-1/4 align-bottom border-r border-muted font-bold text-slate-700">Rationale</TableHead>
                 <TableHead rowSpan={2} className="w-1/25 align-bottom text-center border-r border-muted font-bold text-slate-700">Status</TableHead>
-                <TableHead rowSpan={2} className="w-1/25 align-bottom text-center border-r border-muted font-bold text-slate-700">Alert</TableHead>
+                <TableHead rowSpan={2} className="w-1/25 align-bottom text-center border-r border-muted font-bold text-slate-700">
+                  <div className="flex items-center justify-center gap-1">
+                    <span>Alert</span>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <button className="relative focus:outline-none">
+                          <FilterIcon className={cn("w-3.5 h-3.5", alertFilter.length > 0 ? "text-primary" : "text-slate-400")} />
+                          {alertFilter.length > 0 && (
+                            <span className="absolute -top-1.5 -right-1.5 bg-primary text-primary-foreground text-[9px] font-bold rounded-full w-3.5 h-3.5 flex items-center justify-center">
+                              {alertFilter.length}
+                            </span>
+                          )}
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-36 p-2" align="center">
+                        <div className="space-y-1.5">
+                          {ALERT_OPTIONS.map(opt => (
+                            <label key={opt.value} className="flex items-center gap-2 cursor-pointer text-sm py-0.5">
+                              <Checkbox
+                                checked={alertFilter.includes(opt.value)}
+                                onCheckedChange={() => toggleAlertFilter(opt.value)}
+                              />
+                              {opt.label}
+                            </label>
+                          ))}
+                          {alertFilter.length > 0 && (
+                            <button
+                              onClick={() => setAlertFilter([])}
+                              className="w-full text-xs text-muted-foreground hover:text-foreground mt-1 pt-1 border-t"
+                            >
+                              Clear
+                            </button>
+                          )}
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+                </TableHead>
               </TableRow>
               <TableRow className="border border-muted bg-slate-100">
                 <TableHead className="text-right border-r border-muted font-bold text-blue-700">Cost</TableHead>
@@ -270,10 +359,10 @@ export const Phase3Tracking = () => {
                 <TableHead className="text-right border-r border-muted font-bold text-blue-700">Cost</TableHead>
                 <TableHead className="text-right border-r border-muted font-bold text-blue-700">Installs</TableHead>
                 <TableHead className="text-right border-r border-muted font-bold text-blue-700">CPI</TableHead>
-                <TableHead className="text-right border-r border-muted font-bold text-blue-700">MKT Cost</TableHead>
+                <TableHead className="text-right border-r border-muted font-bold text-blue-700">Cost</TableHead>
                 <TableHead className="text-right border-r border-muted font-bold text-blue-700">Installs</TableHead>
                 <TableHead className="text-right border-r border-muted font-bold text-blue-700">CPI</TableHead>
-                <TableHead className="text-right border-r border-muted font-bold text-teal-700">MKT Cost</TableHead>
+                <TableHead className="text-right border-r border-muted font-bold text-teal-700">Cost</TableHead>
                 <TableHead className="text-right border-r border-muted font-bold text-teal-700">Daily MKT</TableHead>
                 <TableHead className="text-right border-r border-muted font-bold text-teal-700">Installs</TableHead>
                 <TableHead className="text-right border-r border-muted font-bold text-teal-700">CPI</TableHead>
@@ -291,21 +380,30 @@ export const Phase3Tracking = () => {
                       </Tooltip>
                     </TooltipProvider></div>
                 </TableHead>
-                <TableHead className="text-right border-r border-muted font-bold text-amber-700">MKT Cost</TableHead>
+                <TableHead className="text-right border-r border-muted font-bold text-amber-700">Cost</TableHead>
                 <TableHead className="text-right border-r border-muted font-bold text-amber-700">Installs</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="[&_tr:nth-child(even)]:bg-muted/50">
-              {trackingDataAppGrouped
+              {filteredTrackingData
                 .sort((a, b) => b.app_total.official_cost - a.app_total.official_cost)
                 .map((appGroup, appGroupIndex) => {
                   const appItems = appGroup.app_items;
 
                   const appRowCount = appItems.reduce((acc, item) => acc + item.channels.length, 0) + 1;
 
+                  const alertPriority: Record<string, number> = { normal: 0, high: 1, over: 2 };
+                  const highestAlert = appItems
+                    .flatMap((item) => item.channels)
+                    .reduce<AlertType>((highest, ch) => {
+                      const cp = alertPriority[ch.alert ?? "normal"] ?? 0;
+                      const hp = alertPriority[highest ?? "normal"] ?? 0;
+                      return cp > hp ? ch.alert : highest;
+                    }, "normal");
+
                   return (
                     <Fragment key={`${appGroup.app_name}-${appGroupIndex}`}>
-                      {appItems.map((item, appIndex) => {
+                      {viewMode === 'detail' && appItems.map((item, appIndex) => {
                         const channelCount = item.channels.length;
 
                         return item.channels.map((channel, channelIndex) => (
@@ -325,20 +423,20 @@ export const Phase3Tracking = () => {
 
                             {/* Every row: render channel data */}
                             <TableCell className="border-r border-slate-200"> {channel.channel}</TableCell>
-                            <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.init_cost)}</TableCell>
+                            <TableCell className="border-r border-slate-200 text-right">{formatPageCurrencyCost(channel.init_cost)}</TableCell>
                             <TableCell className="border-r border-slate-200 text-right">{formatPageNumber(channel.init_install)}</TableCell>
                             <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.init_cpi)}</TableCell>
 
-                            <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.adjust_cost)}</TableCell>
+                            <TableCell className="border-r border-slate-200 text-right">{formatPageCurrencyCost(channel.adjust_cost)}</TableCell>
                             <TableCell className="border-r border-slate-200 text-right">{formatPageNumber(channel.adjust_install)}</TableCell>
                             <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.adjust_cpi)}</TableCell>
 
-                            <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.official_cost)}</TableCell>
+                            <TableCell className="border-r border-slate-200 text-right">{formatPageCurrencyCost(channel.official_cost)}</TableCell>
                             <TableCell className="border-r border-slate-200 text-right">{formatPageNumber(channel.official_install)}</TableCell>
                             <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.official_cpi)}</TableCell>
 
-                            <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.actual_cost)}</TableCell>
-                            <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.actual_cost / daysInMonth)}</TableCell>
+                            <TableCell className="border-r border-slate-200 text-right">{formatPageCurrencyCost(channel.actual_cost)}</TableCell>
+                            <TableCell className="border-r border-slate-200 text-right">{formatPageCurrencyCost(channel.actual_cost / daysInMonth)}</TableCell>
                             <TableCell className="border-r border-slate-200 text-right">{formatPageNumber(channel.actual_install)}</TableCell>
                             <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(channel.actual_cpi)}</TableCell>
 
@@ -372,24 +470,31 @@ export const Phase3Tracking = () => {
                       })}
 
                       <TableRow className="bg-accent! font-bold!" key={`${appGroup.app_name}-total`}>
-                        <TableCell colSpan={2} className="border-r text-center">
-                          Total
-                        </TableCell>
+                        {viewMode === 'overall' ? (
+                          <>
+                            <TableCell className="border-r">{appGroup.app_name}</TableCell>
+                            <TableCell colSpan={2} className="border-r text-center">Total</TableCell>
+                          </>
+                        ) : (
+                          <TableCell colSpan={2} className="border-r text-center">
+                            Total
+                          </TableCell>
+                        )}
 
-                        <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(appGroup.app_total.init_cost)}</TableCell>
+                        <TableCell className="border-r border-slate-200 text-right">{formatPageCurrencyCost(appGroup.app_total.init_cost)}</TableCell>
                         <TableCell className="border-r border-slate-200 text-right">{formatPageNumber(appGroup.app_total.init_install)}</TableCell>
                         <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(appGroup.app_total.init_cpi)}</TableCell>
 
-                        <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(appGroup.app_total.adjust_cost)}</TableCell>
+                        <TableCell className="border-r border-slate-200 text-right">{formatPageCurrencyCost(appGroup.app_total.adjust_cost)}</TableCell>
                         <TableCell className="border-r border-slate-200 text-right">{formatPageNumber(appGroup.app_total.adjust_install)}</TableCell>
                         <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(appGroup.app_total.adjust_cpi)}</TableCell>
 
-                        <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(appGroup.app_total.official_cost)}</TableCell>
+                        <TableCell className="border-r border-slate-200 text-right">{formatPageCurrencyCost(appGroup.app_total.official_cost)}</TableCell>
                         <TableCell className="border-r border-slate-200 text-right">{formatPageNumber(appGroup.app_total.official_install)}</TableCell>
                         <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(appGroup.app_total.official_cpi)}</TableCell>
 
-                        <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(appGroup.app_total.actual_cost)}</TableCell>
-                        <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(appGroup.app_total.actual_cost / daysInMonth)}</TableCell>
+                        <TableCell className="border-r border-slate-200 text-right">{formatPageCurrencyCost(appGroup.app_total.actual_cost)}</TableCell>
+                        <TableCell className="border-r border-slate-200 text-right">{formatPageCurrencyCost(appGroup.app_total.actual_cost / daysInMonth)}</TableCell>
                         <TableCell className="border-r border-slate-200 text-right">{formatPageNumber(appGroup.app_total.actual_install)}</TableCell>
                         <TableCell className="border-r border-slate-200 text-right">{formatPageCurrency(appGroup.app_total.actual_cpi)}</TableCell>
 
@@ -403,8 +508,17 @@ export const Phase3Tracking = () => {
                           {formatPagePercentage(appGroup.app_total.run_rate_install)}
                         </TableCell>
 
-                        {/* Add more cells based on your TrackingTotals interface */}
-                        <TableCell colSpan={3} className="" />
+                        {viewMode === 'overall' ? (
+                          <>
+                            <TableCell hidden />
+                            <TableCell className="border-r border-slate-200" />
+                            <TableCell className="border-r border-slate-200 text-center">
+                              {AlertStatusBadge({ status: highestAlert })}
+                            </TableCell>
+                          </>
+                        ) : (
+                          <TableCell colSpan={3} className="" />
+                        )}
                       </TableRow>
 
                     </Fragment>
@@ -417,7 +531,7 @@ export const Phase3Tracking = () => {
               <TableRow>
                 <TableCell className="font-bold text-accent-foreground" colSpan={3}>Total</TableCell>
                 <TableCell className="font-bold text-accent-foreground text-right">
-                  {formatPageCurrency(totals.init_cost)}
+                  {formatPageCurrencyCost(totals.init_cost)}
                 </TableCell>
                 <TableCell className="font-bold text-accent-foreground text-right">
                   {formatPageNumber(totals.init_install)}
@@ -426,7 +540,7 @@ export const Phase3Tracking = () => {
                   {formatPageCurrency(totals.init_cpi)}
                 </TableCell>
                 <TableCell className="font-bold text-accent-foreground text-right">
-                  {formatPageCurrency(totals.adjust_cost)}
+                  {formatPageCurrencyCost(totals.adjust_cost)}
                 </TableCell>
                 <TableCell className="font-bold text-accent-foreground text-right">
                   {formatPageNumber(totals.adjust_install)}
@@ -435,7 +549,7 @@ export const Phase3Tracking = () => {
                   {formatPageCurrency(totals.adjust_cpi)}
                 </TableCell>
                 <TableCell className="font-bold text-accent-foreground text-right">
-                  {formatPageCurrency(totals.official_cost)}
+                  {formatPageCurrencyCost(totals.official_cost)}
                 </TableCell>
                 <TableCell className="font-bold text-accent-foreground text-right">
                   {formatPageNumber(totals.official_install)}
@@ -444,10 +558,10 @@ export const Phase3Tracking = () => {
                   {formatPageCurrency(totals.official_cpi)}
                 </TableCell>
                 <TableCell className="font-bold text-accent-foreground text-right">
-                  {formatPageCurrency(totals.actual_cost)}
+                  {formatPageCurrencyCost(totals.actual_cost)}
                 </TableCell>
                 <TableCell className="font-bold text-accent-foreground text-right">
-                  {formatPageCurrency(totals.actual_cost / daysInMonth)}
+                  {formatPageCurrencyCost(totals.actual_cost / daysInMonth)}
                 </TableCell>
                 <TableCell className="font-bold text-accent-foreground text-right">
                   {formatPageNumber(totals.actual_install)}
