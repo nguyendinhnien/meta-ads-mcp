@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { TriangleAlertIcon } from "lucide-react";
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 type Status = "no_plan" | "pending" | "approved" | "rejected" | "pending_ceo";
 
 interface StatusBadgeProps {
@@ -29,6 +30,7 @@ export const StatusBadge = ({ status }: StatusBadgeProps) => {
   );
 };
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 type AlertStatus = "under" | "normal" | "high" | "over";
 
 const alertStatusConfig: Record<string, { label: string; className: string }> = {
