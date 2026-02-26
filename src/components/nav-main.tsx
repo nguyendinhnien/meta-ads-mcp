@@ -398,7 +398,7 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
         </Collapsible>}
 
 
-        {FeaturesConst.dashboard && <Collapsible asChild>
+        {accountType === TABS.FACEBOOK && FeaturesConst.dashboard && <Collapsible asChild>
           <SidebarMenuItem>
             <CollapsibleTrigger asChild>
               <SidebarMenuButton tooltip="Dashboard">
