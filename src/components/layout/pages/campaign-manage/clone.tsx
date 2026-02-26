@@ -797,8 +797,12 @@ export const Clone = ({
 
       });
 
-
-      if (!campaign.zps_action.includes("no_change")) {
+      if (campaign.zps_action.includes("create_campaign")) {
+        if (!campaign.optimization_goal) {
+          valid = false;
+          errorMessage = "Please edit Objective Type";
+        }
+      } else if (!campaign.zps_action.includes("no_change")) {
         if (!campaign.optimization_goal) {
           valid = false;
           errorMessage = "Optimization goal got error";

@@ -1,7 +1,7 @@
 "use client";
 
 import LoadingIndicator from "@/components/custom/loading-indicator";
-import { BanknoteIcon, BarChart3Icon, BotIcon, ChevronRightIcon, HandCoinsIcon, Settings2Icon, WalletCardsIcon, WalletIcon } from "lucide-react";
+import { BarChart3Icon, BotIcon, ChevronRightIcon, HandCoinsIcon, Settings2Icon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -712,6 +712,6 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
         ))} */}
 
       </SidebarMenu>
-    </SidebarGroup >
+    </SidebarGroup>
   );
 }

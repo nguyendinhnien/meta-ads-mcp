@@ -1,25 +1,25 @@
-import PaginationComponent from '@/components/custom/campaign-rules/PaginationComponent';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { useDashboardApi, buildUaDashboardRequest, buildUaPerformanceRequest, type DashboardFilters } from '@/lib/hooks/use-api-dashboard';
+import { buildUaDashboardRequest, buildUaPerformanceRequest, useDashboardApi, type DashboardFilters } from '@/lib/hooks/use-api-dashboard';
 import { useApiQueue } from '@/lib/hooks/use-api-queue';
 import type { UaDashboardPerformanceDailyResponseDto, UaDashboardPerformanceDetailResponseDto, UaPerformanceEntityDto } from '@/lib/type-dashboard';
 import { getActionsForDate, hasActionsForDate } from '@/lib/uaActions';
 import { useKeys } from '@/providers/keys-provider';
 import { EllipsisIcon, ExternalLinkIcon, FlagIcon, MinusIcon, SettingsIcon } from 'lucide-react';
-import { Fragment, useEffect, useMemo, useState, useRef } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { DateRange } from 'react-day-picker';
 import { BulkEdit } from '../campaigns/bulk-edit';
 import { AdjustCreativeDialog } from './AdjustCreativeDialog';
+import PaginationComponent from './PaginationComponent';
 
+import { Button } from '@/components/ui/button';
+import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, Maximize2Icon, XIcon } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { ArrowUpIcon, ArrowDownIcon, ArrowUpDownIcon, XIcon, Maximize2Icon } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import {
   CollapsibleMetricsButton,
   CpiMetricCells,
@@ -29,7 +29,6 @@ import {
   RoasMetricHeaders,
   RowExpandedButton
 } from "./PerformanceDetails.table";
-import { is } from 'node_modules/cypress/types/bluebird';
 
 type ViewType = 'campaign' | 'adset' | 'ad';
 type MetricPreset = 'cpi' | 'roas';

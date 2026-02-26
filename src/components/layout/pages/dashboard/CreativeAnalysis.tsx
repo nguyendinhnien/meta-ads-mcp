@@ -1,4 +1,3 @@
-import PaginationComponent from '@/components/custom/campaign-rules/PaginationComponent';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,17 +8,18 @@ import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { useDashboardApi, buildUaDashboardRequest, buildUaPerformanceRequest, type DashboardFilters } from '@/lib/hooks/use-api-dashboard';
+import { buildUaDashboardRequest, buildUaPerformanceRequest, useDashboardApi, type DashboardFilters } from '@/lib/hooks/use-api-dashboard';
 import { creativeTableData } from '@/lib/mockData';
-import type { UaDashboardPerformanceDailyResponseDto, UaDashboardPerformanceDetailResponseDto, UaPerformanceDailyEntityDto, UaPerformanceDailyMetricDto, UaPerformanceEntityDto } from '@/lib/type-dashboard';
+import type { UaDashboardPerformanceDailyResponseDto, UaDashboardPerformanceDetailResponseDto, UaPerformanceEntityDto } from '@/lib/type-dashboard';
 import { getActionsForDate, hasActionsForDate } from '@/lib/uaActions';
-import { EllipsisIcon, ExternalLinkIcon, SettingsIcon, TrendingDownIcon, TrendingUpIcon, ArrowUpIcon, ArrowDownIcon, ArrowUpDownIcon, Maximize2Icon, XIcon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, EllipsisIcon, ExternalLinkIcon, Maximize2Icon, SettingsIcon, TrendingDownIcon, TrendingUpIcon, XIcon } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DateRange } from 'react-day-picker';
 import { toast } from 'sonner';
 import { BreakdownDialog } from './CreativeAnalysis.breakdown';
 import { loadLS, saveLS } from './local-storage';
+import PaginationComponent from './PaginationComponent';
 import {
   CollapsibleMetricsButton,
   CpiMetricCells,

@@ -435,6 +435,10 @@ export const ButtonUpdateCampaign = ({
   const handleOptimizationGoalChange = (currentValue: string) => {
     setOptimizationGoal(currentValue);
     updateViewCampaign(appSelected, countrySelected, pageSelected, gameSelected);
+
+    if (appSelected && currentValue !== "APP_INSTALLS" && appSelected.haveEvent == 0) {
+      setAppSelected(null);
+    }
   };
 
   return (
@@ -653,6 +657,7 @@ export const ButtonUpdateCampaign = ({
                           key={app.appCode}
                           value={`${app.name}-${app.appCode}`}
                           onSelect={handleAppSelect}
+                          disabled={optimizationGoal !== "APP_INSTALLS" && app.haveEvent == 0}
                         >
                           <div className="flex items-center gap-2">
                             {app.platform === "iOS" ? (

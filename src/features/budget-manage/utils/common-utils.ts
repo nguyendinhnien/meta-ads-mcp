@@ -161,8 +161,8 @@ export const calculateTrackingTotals = (data: TrackingItem[]): TrackingTotals =>
   totals.adjust_cpi = totals.official_cpi - totals.init_cpi;
 
   // Calculate run rate
-  totals.run_rate_cost = totals.actual_cost / totals.official_cost;
-  totals.run_rate_install = totals.actual_install / totals.official_install;
+  totals.run_rate_cost = (totals.actual_cost * 100) / totals.official_cost;
+  totals.run_rate_install = (totals.actual_install * 100) / totals.official_install;
 
   return totals;
 };

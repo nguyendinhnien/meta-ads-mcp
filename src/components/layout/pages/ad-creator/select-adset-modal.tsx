@@ -1,5 +1,6 @@
 import NameIdCell from "@/components/custom/campaign-rules/name-id-cell";
 import { createDefaultFilters, FilterOptions, TargetFilter, TargetFilters, TargetFilterType } from "@/components/custom/campaign-rules/target-filter";
+import { ObjectiveBadge } from "@/components/custom/objective-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -19,6 +20,7 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
+import { FeaturesConst } from "@/constants/build-config";
 import { getEnabledOptions } from "@/lib/campaign-rules";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import { useApiRule } from "@/lib/hooks/use-api-rule";
@@ -109,7 +111,7 @@ export default function SelectAdsetModal({
         game: gamesFilter,
         status: [statusFilter || ""],
         platform: ["AND"],
-        hasCbo: false,
+        hasCbo: "",
     };
     const [targetFilters, setTargetFilters] = useState<TargetFilters>(createDefaultFilters(
         initialFilters
@@ -136,6 +138,7 @@ export default function SelectAdsetModal({
             label: `${country.code.toUpperCase()} - ${country.name}`
         })),
         hasCboOptions: [
+            { value: "", label: "All" },
             { value: true, label: "Campaign Budget" },
             { value: false, label: "Adset Budget" }
         ],
@@ -175,6 +178,9 @@ export default function SelectAdsetModal({
     useEffect(() => {
         if (!adAccountId || !workspaceCode) return;
 
+        const budgetStrategy = Array.isArray(targetFilters.hasCbo) ? targetFilters.hasCbo[0] : targetFilters.hasCbo;
+        const budgetStrategyStr = typeof budgetStrategy === "boolean" ? (budgetStrategy ? "campaign" : "adset") : "";
+
         const fetchAdsets = async () => {
             const responseData = await getListAdsetsRef.current({
                 workspaceCode,
@@ -185,7 +191,7 @@ export default function SelectAdsetModal({
                 platform: Array.isArray(targetFilters.platform) ? targetFilters.platform[0] : targetFilters.platform,
                 search: targetFilters.adsetName,
                 status: Array.isArray(targetFilters.status) ? targetFilters.status[0] : targetFilters.status,
-                budgetStrategy: Array.isArray(targetFilters.hasCbo) ? targetFilters.hasCbo[0] : targetFilters.hasCbo ? "campaign" : "adset",
+                budgetStrategy: budgetStrategyStr,
                 include_ids: initialSelectedObjAdsetIds?.map(c => c.adsetId) || [],
                 search_campaign: targetFilters.campaignName,
             });
@@ -409,6 +415,7 @@ export default function SelectAdsetModal({
                                                 </div>
                                             </TableHead>
                                             <TableHead>Game</TableHead>
+                                            {FeaturesConst.campaignAEO && (<TableHead></TableHead>)}
                                             <TableHead>Campaign</TableHead>
                                             <TableHead>Adset ({totalRecords})</TableHead>
                                             <TableHead>Platform</TableHead>
@@ -431,8 +438,13 @@ export default function SelectAdsetModal({
                                         ) : (
                                             adsetsSorted.map((adSet) => (
                                                 <TableRow key={adSet.id}
-                                                    className={selectedObjAdsetIds.some(obj => obj.adsetId === adSet.id) ? "bg-accent/30 cursor-pointer" : "cursor-pointer"}
+                                                    className={adSet.campaign_optimization_goal == "" ? "bg-red-100 cursor-not-allowed" : selectedObjAdsetIds.some(obj => obj.adsetId === adSet.id) ? "bg-accent/30 cursor-pointer" : "cursor-pointer"}
                                                     onClick={(e) => {
+
+                                                        if (adSet.campaign_optimization_goal == "") {
+                                                            toast.error("Campaign objective is not set. Cannot select this campaign.");
+                                                            return;
+                                                        }
                                                         // Prevent toggling if the click originated from the checkbox
                                                         if (
                                                             (e.target as HTMLElement).closest("button,input[type=checkbox],[role=checkbox]")
@@ -451,6 +463,7 @@ export default function SelectAdsetModal({
                                                 >
                                                     <TableCell>
                                                         <Checkbox
+                                                            disabled={adSet.campaign_optimization_goal == ""}
                                                             checked={selectedObjAdsetIds.some(obj => obj.adsetId === adSet.id)}
                                                             onCheckedChange={() => handleToggleSelection(adSet)}
                                                         />
@@ -458,6 +471,9 @@ export default function SelectAdsetModal({
                                                     <TableCell>
                                                         <div className="font-medium">{getGameNameByCode(games, adSet?.campaign_name_obj?.appCode)}</div>
                                                     </TableCell>
+                                                    {FeaturesConst.campaignAEO && (<TableCell className="mt-4">
+                                                        <ObjectiveBadge value={adSet.campaign_optimization_goal ?? ''} />
+                                                    </TableCell>)}
                                                     <TableCell>
                                                         <NameIdCell maxLength={50} name={adSet.campaign_name || ""} id={adSet.campaign_id} />
                                                     </TableCell>

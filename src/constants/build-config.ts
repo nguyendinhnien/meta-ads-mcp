@@ -78,12 +78,13 @@ export const FeaturesBuildConst: Record<BuildVersion, FeatureFlags> = {
   },
   "2.1": {
     ...defaultFeatures,
+    campaignAEO: true,
     dashboard: true,
     budgetManage: true,
   },
   "2.2": {
     ...defaultFeatures,
-    dashboard: true,
+    campaignAEO: true,
     budgetManage: true,
   },
 };

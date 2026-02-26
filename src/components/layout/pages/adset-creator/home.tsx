@@ -320,7 +320,7 @@ function MainComponent() {
           instagramUserId: camp.fbInstagramUserId,
         },
         zps_action: "no_change",
-        optimization_goal: camp.optimizationGoal || "APP_INSTALLS",
+        optimization_goal: camp.optimizationGoal,
       }
     });
 
