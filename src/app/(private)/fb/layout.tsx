@@ -6,6 +6,8 @@ import { useKeys } from "@/providers/keys-provider";
 import AppSidebar from "@/components/app-sidebar";
 import { useRouter } from "next/navigation"; // For Client
 import { useEffect } from "react";
+import { FeaturesConst } from "@/constants/build-config";
+import AgentBox from "@/components/layout/sections/AgentBox";
 
 export default function RootLayout({
   children,
@@ -44,6 +46,7 @@ export default function RootLayout({
       <SidebarProvider>
         <AppSidebar userInfo={userInfo} />
         <SidebarInset>{children}</SidebarInset>
+        {FeaturesConst.agent && <AgentBox />}
       </SidebarProvider>
     </>
   );
