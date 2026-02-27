@@ -87,7 +87,7 @@ export const useApiAuthentication = () => {
         }
         return { result: "fail", errorMessage: "" };
       }
-      return { result: "success", errorMessage: "" };
+      return { result: "success", errorMessage: "", access_token: res.access_token };
     } catch (error: unknown) {
       setIsError(true);
       if (error instanceof Error) {
@@ -301,7 +301,7 @@ export const useApiAuthentication = () => {
           return { result: "fail", errorMessage: "" };
         }
       }
-      return { result: "success", errorMessage: "" };
+      return { result: "success", errorMessage: "", access_token: res.access_token };
     } catch (error) {
       setIsError(true);
       console.error("Error fetch:", error);
