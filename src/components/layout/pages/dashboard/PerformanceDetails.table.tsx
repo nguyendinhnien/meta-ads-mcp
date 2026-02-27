@@ -1,64 +1,70 @@
+import {
+  ArrowDownIcon,
+  ArrowUpDownIcon,
+  ArrowUpIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  MinusIcon,
+  PlusIcon,
+} from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableHead } from "@/components/ui/table";
+
 import { UaPerformanceMetricDto } from "@/lib/type-dashboard";
 import { cn } from "@/lib/utils";
-import { ChevronDownIcon, ChevronUpIcon, MinusIcon, PlusIcon, ArrowUpIcon, ArrowDownIcon, ArrowUpDownIcon } from "lucide-react";
-import { formatPageCurrency, formatPageNumber, formatPagePercentage } from "./utils/format-utils";
-import { Badge } from "@/components/ui/badge";
 
-export type SortOrder = 'asc' | 'desc' | null;
+import { formatPageCurrency, formatPageNumber, formatPagePercentage } from "./utils/format-utils";
+
+export type SortOrder = "asc" | "desc" | null;
 
 export interface SortState {
   column: string | null;
   order: SortOrder;
 }
 
-export const CollapsibleMetricsButton = ({ showSubMetrics, onToggle }: { showSubMetrics: boolean; onToggle: () => void }) => (
-  <Button
-    variant="ghost"
-    size="sm"
-    className="h-6 w-6 p-0"
-    onClick={onToggle}
-  >
-    {showSubMetrics ? (
-      <MinusIcon className="w-4 h-4" />
-    ) : (
-      <PlusIcon className="w-4 h-4" />
-    )}
+export const CollapsibleMetricsButton = ({
+  showSubMetrics,
+  onToggle,
+}: {
+  showSubMetrics: boolean;
+  onToggle: () => void;
+}) => (
+  <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={onToggle}>
+    {showSubMetrics ? <MinusIcon className="h-4 w-4" /> : <PlusIcon className="h-4 w-4" />}
   </Button>
 );
 
-export const RowExpandedButton = ({ toggleRow, isRowExpanded, itemId }: { toggleRow: (id: string) => void; isRowExpanded: boolean; itemId: string }) => (
-  <Button
-    variant="ghost"
-    size="sm"
-    className="h-6 w-6 p-0"
-    onClick={() => toggleRow(itemId)}
-  >
+export const RowExpandedButton = ({
+  toggleRow,
+  isRowExpanded,
+  itemId,
+}: {
+  toggleRow: (id: string) => void;
+  isRowExpanded: boolean;
+  itemId: string;
+}) => (
+  <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => toggleRow(itemId)}>
     {isRowExpanded ? <ChevronUpIcon className="h-4 w-4" /> : <ChevronDownIcon className="h-4 w-4" />}
   </Button>
 );
 
-
 export const formatCurrency = (num: number | null | undefined) => {
-  if (num == undefined && num == null) return '-';
+  if (num == undefined && num == null) return "-";
   return formatPageCurrency(num);
 };
 export const formatPercent = (num: number | null | undefined) => {
-  if (num == undefined && num == null) return '-';
+  if (num == undefined && num == null) return "-";
   return formatPagePercentage(num);
 };
 export const formatNumber = (num: number | null | undefined) => {
-  if (num == undefined && num == null) return '-';
+  if (num == undefined && num == null) return "-";
   return formatPageNumber(num);
 };
 
-const MetricTableHead = ({
-  children,
-  className,
-  ...props
-}: React.ComponentProps<"th">) => (
-  <TableHead className={cn("text-xs text-right", className)} {...props}>
+const MetricTableHead = ({ children, className, ...props }: React.ComponentProps<"th">) => (
+  <TableHead className={cn("text-right text-xs", className)} {...props}>
     {children}
   </TableHead>
 );
@@ -81,51 +87,44 @@ const SortableMetricTableHead = ({
   return (
     <TableHead
       onClick={() => onSort(column)}
-      className={cn("text-xs text-right cursor-pointer select-none hover:bg-muted/50 transition-colors", className)}
+      className={cn("hover:bg-muted/50 cursor-pointer text-right text-xs transition-colors select-none", className)}
       {...props}
     >
       <div className="flex items-center justify-end gap-2">
         <span>{label}</span>
-        {!isActive && <ArrowUpDownIcon className="w-3 h-3 text-muted-foreground flex-shrink-0" />}
-        {isActive && sortState.order === 'asc' && <ArrowUpIcon className="w-3 h-3 text-primary flex-shrink-0" />}
-        {isActive && sortState.order === 'desc' && <ArrowDownIcon className="w-3 h-3 text-primary flex-shrink-0" />}
+        {!isActive && <ArrowUpDownIcon className="text-muted-foreground h-3 w-3 flex-shrink-0" />}
+        {isActive && sortState.order === "asc" && <ArrowUpIcon className="text-primary h-3 w-3 flex-shrink-0" />}
+        {isActive && sortState.order === "desc" && <ArrowDownIcon className="text-primary h-3 w-3 flex-shrink-0" />}
       </div>
     </TableHead>
   );
 };
 
-const MetricTableHeadHidden = ({
-  children,
-  className,
-  ...props
-}: React.ComponentProps<"th">) => (
-  <TableHead className={cn("text-xs text-right text-muted-foreground", className)} {...props}>
+const MetricTableHeadHidden = ({ children, className, ...props }: React.ComponentProps<"th">) => (
+  <TableHead className={cn("text-muted-foreground text-right text-xs", className)} {...props}>
     {children}
   </TableHead>
 );
-const MetricTableCell = ({
-  children,
-  className,
-  ...props
-}: React.ComponentProps<"td">) => (
-  <TableCell className={cn("text-xs text-right", className)} {...props}>
+const MetricTableCell = ({ children, className, ...props }: React.ComponentProps<"td">) => (
+  <TableCell className={cn("text-right text-xs", className)} {...props}>
     {children}
   </TableCell>
 );
 
-const MetricTableCellHidden = ({
-  children,
-  className,
-  ...props
-}: React.ComponentProps<"td">) => (
-  <TableCell className={cn("text-xs text-right text-muted-foreground", className)} {...props}>
+const MetricTableCellHidden = ({ children, className, ...props }: React.ComponentProps<"td">) => (
+  <TableCell className={cn("text-muted-foreground text-right text-xs", className)} {...props}>
     {children}
   </TableCell>
 );
-
 
 // Table Headers
-export const CpiMetricHeaders = ({ sortState, onSort }: { sortState?: SortState; onSort?: (column: string) => void }) => {
+export const CpiMetricHeaders = ({
+  sortState,
+  onSort,
+}: {
+  sortState?: SortState;
+  onSort?: (column: string) => void;
+}) => {
   if (!sortState || !onSort) {
     // Non-sortable version
     return (
@@ -151,7 +150,15 @@ export const CpiMetricHeaders = ({ sortState, onSort }: { sortState?: SortState;
   );
 };
 
-export const RoasMetricHeaders = ({ showSubMetrics, sortState, onSort }: { showSubMetrics: boolean; sortState?: SortState; onSort?: (column: string) => void }) => {
+export const RoasMetricHeaders = ({
+  showSubMetrics,
+  sortState,
+  onSort,
+}: {
+  showSubMetrics: boolean;
+  sortState?: SortState;
+  onSort?: (column: string) => void;
+}) => {
   const sortable = sortState && onSort;
 
   return (
@@ -207,11 +214,7 @@ export const RoasMetricHeaders = ({ showSubMetrics, sortState, onSort }: { showS
 };
 
 // Table Cells
-export const CpiMetricCells = ({
-  metric,
-}: {
-  metric: UaPerformanceMetricDto;
-}) => (
+export const CpiMetricCells = ({ metric }: { metric: UaPerformanceMetricDto }) => (
   <>
     <MetricTableCell>{formatCurrency(metric.spend)}</MetricTableCell>
     <MetricTableCell>{formatCurrency(metric.cpi)}</MetricTableCell>
@@ -254,15 +257,14 @@ export const RoasMetricCells = ({
   </>
 );
 
-
 export const getStatusBadge = (status: string) => {
   if (!status || status == null || status == undefined) {
     return <Badge variant="outline">Unknown</Badge>;
   }
   switch (status.toLowerCase()) {
-    case 'active':
-      return <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30">Active</Badge>;
-    case 'paused':
+    case "active":
+      return <Badge className="border-emerald-500/30 bg-emerald-500/20 text-emerald-400">Active</Badge>;
+    case "paused":
       return <Badge variant="secondary">Paused</Badge>;
     default:
       return <Badge variant="outline">{status}</Badge>;

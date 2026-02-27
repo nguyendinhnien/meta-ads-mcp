@@ -1,38 +1,59 @@
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { buildUaDashboardRequest, buildUaPerformanceRequest, useDashboardApi, type DashboardFilters } from '@/lib/hooks/use-api-dashboard';
-import { useApiQueue } from '@/lib/hooks/use-api-queue';
-import type { UaDashboardPerformanceDailyResponseDto, UaDashboardPerformanceDetailResponseDto, UaPerformanceEntityDto } from '@/lib/type-dashboard';
-import { getActionsForDate, hasActionsForDate } from '@/lib/uaActions';
-import { useKeys } from '@/providers/keys-provider';
-import { EllipsisIcon, ExternalLinkIcon, FlagIcon, MinusIcon, SettingsIcon } from 'lucide-react';
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import type { DateRange } from 'react-day-picker';
-import { BulkEdit } from '../campaigns/bulk-edit';
-import { AdjustCreativeDialog } from './AdjustCreativeDialog';
-import PaginationComponent from './PaginationComponent';
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 
-import { Button } from '@/components/ui/button';
-import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, Maximize2Icon, XIcon } from 'lucide-react';
-import { useSearchParams } from 'next/navigation';
-import { toast } from 'sonner';
+import { useSearchParams } from "next/navigation";
+
+import { EllipsisIcon, ExternalLinkIcon, FlagIcon, MinusIcon, SettingsIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, Maximize2Icon, XIcon } from "lucide-react";
+import type { DateRange } from "react-day-picker";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+
+import {
+  type DashboardFilters,
+  buildUaDashboardRequest,
+  buildUaPerformanceRequest,
+  useDashboardApi,
+} from "@/lib/hooks/use-api-dashboard";
+import { useApiQueue } from "@/lib/hooks/use-api-queue";
+import type {
+  UaDashboardPerformanceDailyResponseDto,
+  UaDashboardPerformanceDetailResponseDto,
+  UaPerformanceEntityDto,
+} from "@/lib/type-dashboard";
+
+import { useKeys } from "@/providers/keys-provider";
+
+import { BulkEdit } from "../campaigns/bulk-edit";
+
+import { getActionsForDate, hasActionsForDate } from "./utils/action-utils";
+
+import { AdjustCreativeDialog } from "./AdjustCreativeDialog";
+import PaginationComponent from "./PaginationComponent";
 import {
   CollapsibleMetricsButton,
   CpiMetricCells,
   CpiMetricHeaders,
-  getStatusBadge,
   RoasMetricCells,
   RoasMetricHeaders,
-  RowExpandedButton
+  RowExpandedButton,
+  getStatusBadge,
 } from "./PerformanceDetails.table";
 
-type ViewType = 'campaign' | 'adset' | 'ad';
-type MetricPreset = 'cpi' | 'roas';
-type SortOrder = 'asc' | 'desc' | null;
+type ViewType = "campaign" | "adset" | "ad";
+type MetricPreset = "cpi" | "roas";
+type SortOrder = "asc" | "desc" | null;
 
 interface SortState {
   column: string | null;
@@ -41,45 +62,45 @@ interface SortState {
 
 // Hook for managing sort state with localStorage
 const useSortState = (storageKey: string, viewType: string): [SortState, (column: string) => void] => {
-  const [sortState, setSortState] = useState<SortState>({ column: 'spend', order: 'desc' });
+  const [sortState, setSortState] = useState<SortState>({ column: "spend", order: "desc" });
 
   // Load from localStorage on mount
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem(storageKey + '_' + viewType);
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem(storageKey + "_" + viewType);
       if (saved) {
         try {
           setSortState(JSON.parse(saved));
         } catch {
-          setSortState({ column: 'spend', order: 'desc' });
+          setSortState({ column: "spend", order: "desc" });
         }
       }
     }
   }, [storageKey, viewType]);
 
   const handleSort = (column: string) => {
-    setSortState(prev => {
+    setSortState((prev) => {
       let newOrder: SortOrder = null;
 
       // If clicking the same column, cycle through: desc -> asc -> null
       if (prev.column === column) {
-        if (prev.order === 'desc') {
-          newOrder = 'asc';
-        } else if (prev.order === 'asc') {
+        if (prev.order === "desc") {
+          newOrder = "asc";
+        } else if (prev.order === "asc") {
           newOrder = null;
         } else {
-          newOrder = 'desc';
+          newOrder = "desc";
         }
       } else {
         // Clicking a new column, start with descending
-        newOrder = 'desc';
+        newOrder = "desc";
       }
 
       const newState = { column: newOrder ? column : null, order: newOrder };
 
       // Save to localStorage
-      if (typeof window !== 'undefined') {
-        localStorage.setItem(storageKey + '_' + viewType, JSON.stringify(newState));
+      if (typeof window !== "undefined") {
+        localStorage.setItem(storageKey + "_" + viewType, JSON.stringify(newState));
       }
 
       return newState;
@@ -94,25 +115,25 @@ const SortableColumnHeader = ({
   label,
   column,
   sortState,
-  onSort
+  onSort,
 }: {
   label: string;
   column: string;
   sortState: SortState;
-  onSort: (column: string) => void
+  onSort: (column: string) => void;
 }) => {
   const isActive = sortState.column === column;
 
   return (
     <TableHead
       onClick={() => onSort(column)}
-      className="cursor-pointer select-none hover:bg-muted/50 transition-colors"
+      className="hover:bg-muted/50 cursor-pointer transition-colors select-none"
     >
       <div className="flex items-center gap-2">
         <span>{label}</span>
-        {!isActive && <ArrowUpDownIcon className="w-4 h-4 text-muted-foreground" />}
-        {isActive && sortState.order === 'asc' && <ArrowUpIcon className="w-4 h-4 text-primary" />}
-        {isActive && sortState.order === 'desc' && <ArrowDownIcon className="w-4 h-4 text-primary" />}
+        {!isActive && <ArrowUpDownIcon className="text-muted-foreground h-4 w-4" />}
+        {isActive && sortState.order === "asc" && <ArrowUpIcon className="text-primary h-4 w-4" />}
+        {isActive && sortState.order === "desc" && <ArrowDownIcon className="text-primary h-4 w-4" />}
       </div>
     </TableHead>
   );
@@ -130,15 +151,17 @@ const DateCellWithAction = ({ date }: { date: string }) => {
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>
-          <span className="flex items-center gap-1 cursor-help">
+          <span className="flex cursor-help items-center gap-1">
             {date}
-            <FlagIcon className="w-3 h-3 text-primary" />
+            <FlagIcon className="text-primary h-3 w-3" />
           </span>
         </TooltipTrigger>
         <TooltipContent side="right" className="max-w-xs">
-          <div className="text-xs font-medium text-primary mb-1">UA Actions</div>
+          <div className="text-primary mb-1 text-xs font-medium">UA Actions</div>
           {actions.map((action, idx) => (
-            <div key={idx} className="text-xs">• {action.action}</div>
+            <div key={idx} className="text-xs">
+              • {action.action}
+            </div>
           ))}
         </TooltipContent>
       </Tooltip>
@@ -160,10 +183,10 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
   const adAccountId = params.get("adAccountId") ?? "";
 
   const limits = keys?.limits;
-  const limitBudgetCampaignInput = (Number(limits?.find(l => l.code === 'campaign_budget')?.maxValue) ?? 20000) / 100;
+  const limitBudgetCampaignInput = (Number(limits?.find((l) => l.code === "campaign_budget")?.maxValue) ?? 20000) / 100;
 
-  const [viewType, setViewType] = useState<ViewType>('campaign');
-  const [metricPreset, setMetricPreset] = useState<MetricPreset>('roas');
+  const [viewType, setViewType] = useState<ViewType>("campaign");
+  const [metricPreset, setMetricPreset] = useState<MetricPreset>("roas");
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [showSubMetrics, setShowSubMetrics] = useState(false);
 
@@ -176,8 +199,8 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
   const [errorDaily, setErrorDaily] = useState<string | null>(null);
   const [dataDaily, setDataDaily] = useState<UaDashboardPerformanceDailyResponseDto | null>(null);
 
-  const [searchName, setSearchName] = useState('');
-  const [searchNameSubmitted, setSearchNameSubmitted] = useState('');
+  const [searchName, setSearchName] = useState("");
+  const [searchNameSubmitted, setSearchNameSubmitted] = useState("");
 
   // Adjust Creative Dialog
   const [adjustDialogOpen, setAdjustDialogOpen] = useState(false);
@@ -197,28 +220,21 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
   const expandedScrollRef = useRef<HTMLDivElement>(null);
 
   // Sort state with localStorage
-  const [sortState, handleSort] = useSortState('performance_details_sort', viewType);
+  const [sortState, handleSort] = useSortState("performance_details_sort", viewType);
 
-  const baseRequest = useMemo(
-    () => buildUaDashboardRequest(filters, dateRange),
-    [filters, dateRange]
-  )
+  const baseRequest = useMemo(() => buildUaDashboardRequest(filters, dateRange), [filters, dateRange]);
 
   const request = useMemo(
     () =>
-      buildUaPerformanceRequest(
-        baseRequest,
-        viewType,
-        {
-          page: currentPage,
-          page_size: 10,
-          search_name: searchNameSubmitted || undefined,
-          sort_by: sortState.column || undefined,
-          sort_order: sortState.order || undefined,
-        }
-      ),
-    [baseRequest, currentPage, viewType, sortState, searchNameSubmitted]
-  )
+      buildUaPerformanceRequest(baseRequest, viewType, {
+        page: currentPage,
+        page_size: 10,
+        search_name: searchNameSubmitted || undefined,
+        sort_by: sortState.column || undefined,
+        sort_order: sortState.order || undefined,
+      }),
+    [baseRequest, currentPage, viewType, sortState, searchNameSubmitted],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -231,7 +247,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
         }
       })
       .catch((err) => {
-        if (!cancelled) setError(err?.message ?? 'Failed to load performance detail');
+        if (!cancelled) setError(err?.message ?? "Failed to load performance detail");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -248,24 +264,20 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
 
     // Create a request without sort and pagination for daily data
     // This ensures all items' daily metrics are fetched, regardless of sort state
-    const dailyRequest = buildUaPerformanceRequest(
-      baseRequest,
-      viewType,
-      {
-        page: 1,
-        page_size: 100, // Fetch all items for daily data
-        search_name: searchNameSubmitted || undefined,
-        sort_by: undefined, // Don't sort for daily data
-        sort_order: undefined,
-      }
-    );
+    const dailyRequest = buildUaPerformanceRequest(baseRequest, viewType, {
+      page: 1,
+      page_size: 100, // Fetch all items for daily data
+      search_name: searchNameSubmitted || undefined,
+      sort_by: undefined, // Don't sort for daily data
+      sort_order: undefined,
+    });
 
     getUaPerformanceDailyApi(dailyRequest)
       .then((res) => {
         if (!cancelled) setDataDaily(res);
       })
       .catch((err) => {
-        if (!cancelled) setErrorDaily(err?.message ?? 'Failed to load performance daily');
+        if (!cancelled) setErrorDaily(err?.message ?? "Failed to load performance daily");
       })
       .finally(() => {
         if (!cancelled) setLoadingDaily(false);
@@ -315,7 +327,9 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
     if (res.result === "success") {
       if (res.stats.total) {
         toast.success(
-          res.stats.total + " queues created successfully." + (res.allowAutoApprove ? " Auto-approved" : " Waiting for approval (" + res.finalApproveRole + ")"),
+          res.stats.total +
+            " queues created successfully." +
+            (res.allowAutoApprove ? " Auto-approved" : " Waiting for approval (" + res.finalApproveRole + ")"),
         );
       } else if (res.stats.is_qc) {
         toast.success("QC - Update successfully");
@@ -343,20 +357,20 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
 
   useEffect(() => {
     setCurrentPage(1);
-    setSearchName('');
-    setSearchNameSubmitted('');
+    setSearchName("");
+    setSearchNameSubmitted("");
   }, [viewType]);
 
   // Handle body overflow when expanded
   useEffect(() => {
     if (isTableExpanded) {
-      document.body.style.overflow = 'hidden';
+      document.body.style.overflow = "hidden";
     } else {
-      document.body.style.overflow = '';
+      document.body.style.overflow = "";
     }
 
     return () => {
-      document.body.style.overflow = '';
+      document.body.style.overflow = "";
     };
   }, [isTableExpanded]);
 
@@ -369,7 +383,6 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
     if (rawExpandedData.length === 0) {
       setRawExpandedData(data.items);
     }
-
   }, [data?.items, isTableExpanded]);
 
   // When viewType changes while expanded, clear existing expanded data and reload page 1
@@ -390,18 +403,20 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
     });
 
     getUaPerformanceDetailApi(req)
-      .then(res => {
+      .then((res) => {
         if (cancelled) return;
         setRawExpandedData(res.items || []);
       })
-      .catch(err => {
-        console.error('Failed to reload expanded data on viewType change', err);
+      .catch((err) => {
+        console.error("Failed to reload expanded data on viewType change", err);
       })
       .finally(() => {
         if (!cancelled) setExpandedLoading(false);
       });
 
-    return () => { cancelled = true };
+    return () => {
+      cancelled = true;
+    };
   }, [isTableExpanded, viewType, baseRequest, sortState, searchNameSubmitted]);
 
   // 🔥 Auto-load if content doesn't fill viewport
@@ -426,27 +441,23 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
 
       setExpandedLoading(true);
 
-      const request = buildUaPerformanceRequest(
-        baseRequest,
-        viewType,
-        {
-          page: nextPage,
-          page_size: 10,
-          search_name: searchNameSubmitted || undefined,
-          sort_by: sortState.column || undefined,
-          sort_order: sortState.order || undefined,
-        }
-      );
+      const request = buildUaPerformanceRequest(baseRequest, viewType, {
+        page: nextPage,
+        page_size: 10,
+        search_name: searchNameSubmitted || undefined,
+        sort_by: sortState.column || undefined,
+        sort_order: sortState.order || undefined,
+      });
 
       getUaPerformanceDetailApi(request)
-        .then(res => {
-          setExpandedPages(prev => {
+        .then((res) => {
+          setExpandedPages((prev) => {
             const newSet = new Set(prev);
             newSet.add(nextPage);
             return newSet;
           });
 
-          setRawExpandedData(prev => [...prev, ...res.items]);
+          setRawExpandedData((prev) => [...prev, ...res.items]);
         })
         .finally(() => setExpandedLoading(false));
     }
@@ -470,21 +481,19 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
 
     let metricColumns = 0;
 
-    if (metricPreset === 'cpi') {
+    if (metricPreset === "cpi") {
       metricColumns = CPI_COLUMNS;
     }
 
-    if (metricPreset === 'roas') {
-      metricColumns = showSubMetrics
-        ? ROAS_COLUMNS_WITH_SUB
-        : ROAS_COLUMNS_NO_SUB;
+    if (metricPreset === "roas") {
+      metricColumns = showSubMetrics ? ROAS_COLUMNS_WITH_SUB : ROAS_COLUMNS_NO_SUB;
 
       metricColumns += 1; // toggle column
     }
 
-    if (viewType === 'ad') {
+    if (viewType === "ad") {
       metricColumns += 2; // ad set + campaign columns
-    } else if (viewType === 'adset') {
+    } else if (viewType === "adset") {
       metricColumns += 1; // campaign column
     }
 
@@ -493,34 +502,31 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
 
   const getWidthRateForDateCol = () => {
     if (showSubMetrics) {
-      if (viewType === 'ad') {
-        return '30%';
-      } else if (viewType === 'adset') {
-        return '25%';
+      if (viewType === "ad") {
+        return "30%";
+      } else if (viewType === "adset") {
+        return "25%";
       } else {
-        return '18%';
+        return "18%";
       }
     }
-    if (viewType === 'ad') {
-      return '45%';
-    } else if (viewType === 'adset') {
-      return '40%';
+    if (viewType === "ad") {
+      return "45%";
+    } else if (viewType === "adset") {
+      return "40%";
     } else {
-      return '30%';
+      return "30%";
     }
   };
 
   const renderDayByDayTable = (targetId: string) => {
     if (loadingDaily || !dataDaily)
-      return <div className="flex items-center justify-center py-12 text-muted-foreground">
-        Loading...
-      </div>
+      return <div className="text-muted-foreground flex items-center justify-center py-12">Loading...</div>;
 
-    const targetData = dataDaily.items.find(item => item.id === targetId);
+    const targetData = dataDaily.items.find((item) => item.id === targetId);
 
-    if (!targetData) return <div className="flex items-center justify-center py-12 text-muted-foreground">
-      No data found
-    </div>
+    if (!targetData)
+      return <div className="text-muted-foreground flex items-center justify-center py-12">No data found</div>;
 
     return (
       <ScrollArea className="w-full whitespace-nowrap">
@@ -528,13 +534,16 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead className="w-1/40"></TableHead>
-              <TableHead style={{ width: getWidthRateForDateCol() }} className="text-xs">Date</TableHead>
-              {metricPreset === 'cpi' && <CpiMetricHeaders />}
-              {metricPreset === 'roas' && <>
-                <RoasMetricHeaders showSubMetrics={showSubMetrics} />
-                <TableHead className="w-8"></TableHead>
-              </>
-              }
+              <TableHead style={{ width: getWidthRateForDateCol() }} className="text-xs">
+                Date
+              </TableHead>
+              {metricPreset === "cpi" && <CpiMetricHeaders />}
+              {metricPreset === "roas" && (
+                <>
+                  <RoasMetricHeaders showSubMetrics={showSubMetrics} />
+                  <TableHead className="w-8"></TableHead>
+                </>
+              )}
               <TableHead className="w-1/20"></TableHead>
             </TableRow>
           </TableHeader>
@@ -542,13 +551,16 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
             {targetData.daily_metrics.map((day) => (
               <TableRow key={day.date} className="hover:bg-muted/30">
                 <TableCell></TableCell>
-                <TableCell style={{ width: getWidthRateForDateCol() }} className="text-xs"><DateCellWithAction date={day.date} /></TableCell>
-                {metricPreset === 'cpi' && <CpiMetricCells metric={day} />}
-                {metricPreset === 'roas' && <>
-                  <RoasMetricCells metric={day} showSubMetrics={showSubMetrics} />
-                  <TableCell className="w-8"></TableCell>
-                </>
-                }
+                <TableCell style={{ width: getWidthRateForDateCol() }} className="text-xs">
+                  <DateCellWithAction date={day.date} />
+                </TableCell>
+                {metricPreset === "cpi" && <CpiMetricCells metric={day} />}
+                {metricPreset === "roas" && (
+                  <>
+                    <RoasMetricCells metric={day} showSubMetrics={showSubMetrics} />
+                    <TableCell className="w-8"></TableCell>
+                  </>
+                )}
                 <TableCell></TableCell>
               </TableRow>
             ))}
@@ -567,7 +579,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
             <CardDescription>Detailed analytics with expandable day-by-day breakdown</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center justify-center py-12 text-muted-foreground">
+            <div className="text-muted-foreground flex items-center justify-center py-12">
               Loading performance detail...
             </div>
           </CardContent>
@@ -584,7 +596,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
             <CardTitle className="text-lg">Performance Details</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="rounded-lg border border-border p-4 text-destructive">{error}</div>
+            <div className="border-border text-destructive rounded-lg border p-4">{error}</div>
           </CardContent>
         </Card>
       </section>
@@ -595,9 +607,9 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
     <>
       {isTableExpanded ? (
         // EXPANDED VIEW - Full page with infinite scroll
-        <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm overflow-hidden flex flex-col mb-0">
+        <div className="bg-background/95 fixed inset-0 z-50 mb-0 flex flex-col overflow-hidden backdrop-blur-sm">
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-border/50 px-6 py-4">
+          <div className="border-border/50 flex items-center justify-between border-b px-6 py-4">
             <h2 className="text-xl font-semibold">Performance Details - Expanded View</h2>
             <Button
               variant="ghost"
@@ -608,24 +620,24 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                 setExpandedPages(new Set([1]));
               }}
             >
-              <XIcon className="w-4 h-4" />
+              <XIcon className="h-4 w-4" />
             </Button>
           </div>
 
           {/* Controls */}
-          <div className="flex items-center gap-3 border-b border-border/50 px-6 py-3 bg-muted/30 flex-wrap">
+          <div className="border-border/50 bg-muted/30 flex flex-wrap items-center gap-3 border-b px-6 py-3">
             <input
               type="text"
               placeholder={`Search ${viewType} name...`}
               value={searchName}
               onChange={(e) => setSearchName(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') {
+                if (e.key === "Enter") {
                   setSearchNameSubmitted(searchName);
                   setCurrentPage(1);
                 }
               }}
-              className="h-9 w-72 rounded-md border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="border-border bg-background focus:ring-primary/40 h-9 w-72 rounded-md border px-3 text-sm focus:ring-2 focus:outline-none"
             />
 
             {/* View Type */}
@@ -653,43 +665,45 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
           </div>
 
           {/* Scrollable Table Area */}
-          <div className="flex-1 overflow-hidden flex flex-col" ref={expandedScrollRef}>
+          <div className="flex flex-1 flex-col overflow-hidden" ref={expandedScrollRef}>
             <div className="relative flex-1 overflow-auto whitespace-nowrap">
               <table className="w-full border-collapse">
-                <thead className="sticky top-0 z-20 bg-card border-b border-border">
+                <thead className="bg-card border-border sticky top-0 z-20 border-b">
                   <tr className="hover:bg-transparent">
                     <th className="w-12 px-2 py-2 text-left"></th>
-                    {viewType === 'ad' && (
+                    {viewType === "ad" && (
                       <>
-                        <th className="px-3 py-2 text-xs font-medium text-left">Ad Name</th>
-                        <th className="px-3 py-2 text-xs font-medium text-left">Adset Name</th>
-                        <th className="px-3 py-2 text-xs font-medium text-left">Campaign Name</th>
+                        <th className="px-3 py-2 text-left text-xs font-medium">Ad Name</th>
+                        <th className="px-3 py-2 text-left text-xs font-medium">Adset Name</th>
+                        <th className="px-3 py-2 text-left text-xs font-medium">Campaign Name</th>
                       </>
                     )}
 
-                    {viewType === 'adset' && (
+                    {viewType === "adset" && (
                       <>
-                        <th className="px-3 py-2 text-xs font-medium text-left">Adset Name</th>
-                        <th className="px-3 py-2 text-xs font-medium text-left">Campaign Name</th>
+                        <th className="px-3 py-2 text-left text-xs font-medium">Adset Name</th>
+                        <th className="px-3 py-2 text-left text-xs font-medium">Campaign Name</th>
                       </>
                     )}
 
-                    {viewType === 'campaign' && (
-                      <th className="px-3 py-2 text-xs font-medium text-left">Campaign Name</th>
+                    {viewType === "campaign" && (
+                      <th className="px-3 py-2 text-left text-xs font-medium">Campaign Name</th>
                     )}
 
-                    <th className="px-3 py-2 text-xs font-medium text-left">Status</th>
-                    {metricPreset === 'cpi' && <CpiMetricHeaders />}
-                    {metricPreset === 'roas' && <>
-                      <RoasMetricHeaders showSubMetrics={showSubMetrics} sortState={sortState} onSort={handleSort} />
-                      <TableHead className="w-8">
-                        <CollapsibleMetricsButton showSubMetrics={showSubMetrics}
-                          onToggle={() => setShowSubMetrics(!showSubMetrics)}
-                        />
-                      </TableHead>
-                    </>
-                    }
-                    <th className="w-12 sticky right-0 z-10 bg-card px-2 py-2 text-left">Actions</th>
+                    <th className="px-3 py-2 text-left text-xs font-medium">Status</th>
+                    {metricPreset === "cpi" && <CpiMetricHeaders />}
+                    {metricPreset === "roas" && (
+                      <>
+                        <RoasMetricHeaders showSubMetrics={showSubMetrics} sortState={sortState} onSort={handleSort} />
+                        <TableHead className="w-8">
+                          <CollapsibleMetricsButton
+                            showSubMetrics={showSubMetrics}
+                            onToggle={() => setShowSubMetrics(!showSubMetrics)}
+                          />
+                        </TableHead>
+                      </>
+                    )}
+                    <th className="bg-card sticky right-0 z-10 w-12 px-2 py-2 text-left">Actions</th>
                   </tr>
                 </thead>
 
@@ -701,44 +715,44 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                     return (
                       <Fragment key={item.id}>
                         {/* MAIN ROW */}
-                        <tr className={`border-b border-border/50 hover:bg-muted/20`}>
+                        <tr className={`border-border/50 hover:bg-muted/20 border-b`}>
                           <td className="px-2 py-2">
                             <RowExpandedButton toggleRow={toggleRow} isRowExpanded={isRowExpanded} itemId={item.id} />
                           </td>
 
-                          {viewType === 'ad' && (
+                          {viewType === "ad" && (
                             <>
-                              <td className="font-medium px-3 py-2">{item.ad_name || item.name}</td>
+                              <td className="px-3 py-2 font-medium">{item.ad_name || item.name}</td>
                               <td className="px-3 py-2">{item.adset_name}</td>
                               <td className="px-3 py-2">{item.campaign_name}</td>
                             </>
                           )}
 
-                          {viewType === 'adset' && (
+                          {viewType === "adset" && (
                             <>
-                              <td className="font-medium px-3 py-2">{item.adset_name || item.name}</td>
+                              <td className="px-3 py-2 font-medium">{item.adset_name || item.name}</td>
                               <td className="px-3 py-2">{item.campaign_name}</td>
                             </>
                           )}
 
-                          {viewType === 'campaign' && (
-                            <td className="font-medium px-3 py-2">{item.campaign_name || item.name}</td>
+                          {viewType === "campaign" && (
+                            <td className="px-3 py-2 font-medium">{item.campaign_name || item.name}</td>
                           )}
 
                           <td className="px-3 py-2">{getStatusBadge(item.status)}</td>
 
-                          {metricPreset === 'cpi' && <CpiMetricCells metric={item} />}
-                          {metricPreset === 'roas' &&
+                          {metricPreset === "cpi" && <CpiMetricCells metric={item} />}
+                          {metricPreset === "roas" && (
                             <>
                               <RoasMetricCells metric={item} showSubMetrics={showSubMetrics} />
                               <td className="w-8 px-2 py-2"></td>
                             </>
-                          }
+                          )}
 
-                          <td className="sticky right-0 bg-card z-19 border-l border-border/50 text-center px-2 py-2">
-                            <DropdownMenu >
-                              <DropdownMenuTrigger asChild disabled={viewType !== 'campaign'}>
-                                {viewType === 'campaign' ? (
+                          <td className="bg-card border-border/50 sticky right-0 z-19 border-l px-2 py-2 text-center">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild disabled={viewType !== "campaign"}>
+                                {viewType === "campaign" ? (
                                   <EllipsisIcon className="h-8 w-8 p-0 hover:cursor-pointer" />
                                 ) : (
                                   <MinusIcon className="h-8 w-8 p-0" />
@@ -747,12 +761,15 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
 
                               <DropdownMenuContent align="end">
                                 <DropdownMenuItem onClick={() => handleActionImmediately(item)} className="gap-2">
-                                  <SettingsIcon className="w-4 h-4" />
+                                  <SettingsIcon className="h-4 w-4" />
                                   Action immediately
                                 </DropdownMenuItem>
 
-                                <DropdownMenuItem onClick={() => handleViewFacebook(item.campaign_id)} className="gap-2">
-                                  <ExternalLinkIcon className="w-4 h-4" />
+                                <DropdownMenuItem
+                                  onClick={() => handleViewFacebook(item.campaign_id)}
+                                  className="gap-2"
+                                >
+                                  <ExternalLinkIcon className="h-4 w-4" />
                                   Redirect to Ads Manager
                                 </DropdownMenuItem>
                               </DropdownMenuContent>
@@ -762,11 +779,13 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
 
                         {/* EXPANDED ROW */}
                         {isRowExpanded && (
-                          <tr className="bg-muted/30 border-b border-border/50">
+                          <tr className="bg-muted/30 border-border/50 border-b">
                             <td colSpan={getColSpan()} className="p-0">
-                              <div className="p-4 px-0 border-t border-border">
-                                <p className="px-4 text-xs font-medium text-muted-foreground mb-2">Day by Day Performance</p>
-                                <div className="rounded-lg border border-border bg-card overflow-hidden">
+                              <div className="border-border border-t p-4 px-0">
+                                <p className="text-muted-foreground mb-2 px-4 text-xs font-medium">
+                                  Day by Day Performance
+                                </p>
+                                <div className="border-border bg-card overflow-hidden rounded-lg border">
                                   {renderDayByDayTable(item.id)}
                                 </div>
                               </div>
@@ -782,8 +801,8 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
 
             {/* Loading indicator at bottom */}
             {expandedLoading && (
-              <div className="flex items-center justify-center py-8 text-muted-foreground">
-                <div className="w-4 h-4 rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground animate-spin mr-2" />
+              <div className="text-muted-foreground flex items-center justify-center py-8">
+                <div className="border-muted-foreground/30 border-t-muted-foreground mr-2 h-4 w-4 animate-spin rounded-full border-2" />
                 Loading...
               </div>
             )}
@@ -794,28 +813,24 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
         <section id="performance-details" className="mb-8 scroll-mt-20">
           <Card className="border-border bg-card">
             <CardHeader>
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+              <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div>
                   <CardTitle className="text-lg">Performance Details</CardTitle>
                   <CardDescription>Detailed analytics with expandable day-by-day breakdown</CardDescription>
                 </div>
-                <div className="flex gap-2 flex-wrap">
+                <div className="flex flex-wrap gap-2">
                   <input
                     type="text"
                     placeholder={`Search ${viewType} name...`}
                     value={searchName}
                     onChange={(e) => setSearchName(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
+                      if (e.key === "Enter") {
                         setSearchNameSubmitted(searchName);
                         setCurrentPage(1);
                       }
                     }}
-                    className="
-                  h-9 w-55 rounded-md border border-border bg-background
-                  px-3 text-sm placeholder:text-muted-foreground
-                  focus:outline-none focus:ring-2 focus:ring-primary/40
-                "
+                    className="border-border bg-background placeholder:text-muted-foreground focus:ring-primary/40 h-9 w-55 rounded-md border px-3 text-sm focus:ring-2 focus:outline-none"
                   />
 
                   <Select value={viewType} onValueChange={(v: ViewType) => setViewType(v)}>
@@ -850,21 +865,21 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                     }}
                     title="Expand table to full page"
                   >
-                    <Maximize2Icon className="w-4 h-4" />
+                    <Maximize2Icon className="h-4 w-4" />
                   </Button>
                 </div>
               </div>
             </CardHeader>
-            <CardContent className='p-2'>
+            <CardContent className="p-2">
               <div className="relative mb-6">
                 <ScrollArea className="w-full whitespace-nowrap">
-                  <div className="rounded-md border border-border/50 overflow-hidden">
+                  <div className="border-border/50 overflow-hidden rounded-md border">
                     <Table>
                       <TableHeader>
                         <TableRow className="hover:bg-transparent">
-                          <TableHead className="w-1/40 sticky left-0 bg-card z-10"></TableHead>
+                          <TableHead className="bg-card sticky left-0 z-10 w-1/40"></TableHead>
                           {/* Name columns vary by viewType */}
-                          {viewType === 'ad' && (
+                          {viewType === "ad" && (
                             <>
                               <SortableColumnHeader
                                 label="Ad Name"
@@ -887,7 +902,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                             </>
                           )}
 
-                          {viewType === 'adset' && (
+                          {viewType === "adset" && (
                             <>
                               <SortableColumnHeader
                                 label="Adset Name"
@@ -904,7 +919,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                             </>
                           )}
 
-                          {viewType === 'campaign' && (
+                          {viewType === "campaign" && (
                             <SortableColumnHeader
                               label="Campaign Name"
                               column="campaign_name"
@@ -919,17 +934,23 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                             sortState={sortState}
                             onSort={handleSort}
                           />
-                          {metricPreset === 'cpi' && <CpiMetricHeaders sortState={sortState} onSort={handleSort} />}
-                          {metricPreset === 'roas' && <>
-                            <RoasMetricHeaders showSubMetrics={showSubMetrics} sortState={sortState} onSort={handleSort} />
-                            <TableHead className="w-8">
-                              <CollapsibleMetricsButton showSubMetrics={showSubMetrics}
-                                onToggle={() => setShowSubMetrics(!showSubMetrics)}
+                          {metricPreset === "cpi" && <CpiMetricHeaders sortState={sortState} onSort={handleSort} />}
+                          {metricPreset === "roas" && (
+                            <>
+                              <RoasMetricHeaders
+                                showSubMetrics={showSubMetrics}
+                                sortState={sortState}
+                                onSort={handleSort}
                               />
-                            </TableHead>
-                          </>
-                          }
-                          <TableHead className="w-1/20 sticky right-0 z-20">Actions</TableHead>
+                              <TableHead className="w-8">
+                                <CollapsibleMetricsButton
+                                  showSubMetrics={showSubMetrics}
+                                  onToggle={() => setShowSubMetrics(!showSubMetrics)}
+                                />
+                              </TableHead>
+                            </>
+                          )}
+                          <TableHead className="sticky right-0 z-20 w-1/20">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -939,11 +960,15 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                           return (
                             <Fragment key={item.id}>
                               <TableRow className="hover:bg-muted/30">
-                                <TableCell className="sticky left-0 bg-card z-10">
-                                  <RowExpandedButton toggleRow={toggleRow} isRowExpanded={isRowExpanded} itemId={item.id} />
+                                <TableCell className="bg-card sticky left-0 z-10">
+                                  <RowExpandedButton
+                                    toggleRow={toggleRow}
+                                    isRowExpanded={isRowExpanded}
+                                    itemId={item.id}
+                                  />
                                 </TableCell>
                                 {/* Row name cells depend on level */}
-                                {viewType === 'ad' && (
+                                {viewType === "ad" && (
                                   <>
                                     <TableCell className="font-medium">{item.ad_name || item.name}</TableCell>
                                     <TableCell>{item.adset_name}</TableCell>
@@ -951,31 +976,33 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                                   </>
                                 )}
 
-                                {viewType === 'adset' && (
+                                {viewType === "adset" && (
                                   <>
                                     <TableCell className="font-medium">{item.adset_name || item.name}</TableCell>
                                     <TableCell>{item.campaign_name}</TableCell>
                                   </>
                                 )}
 
-                                {viewType === 'campaign' && (
-                                  <><TableCell className="font-medium">{item.campaign_name || item.name}</TableCell></>
+                                {viewType === "campaign" && (
+                                  <>
+                                    <TableCell className="font-medium">{item.campaign_name || item.name}</TableCell>
+                                  </>
                                 )}
 
                                 <TableCell>{getStatusBadge(item.status)}</TableCell>
 
-                                {metricPreset === 'cpi' && <CpiMetricCells metric={item} />}
-                                {metricPreset === 'roas' &&
+                                {metricPreset === "cpi" && <CpiMetricCells metric={item} />}
+                                {metricPreset === "roas" && (
                                   <>
                                     <RoasMetricCells metric={item} showSubMetrics={showSubMetrics} />
                                     <TableCell className="w-8"></TableCell>
                                   </>
-                                }
+                                )}
 
-                                <TableCell className="sticky right-0 bg-card z-20 border-l border-border/50text-center">
-                                  <DropdownMenu >
-                                    <DropdownMenuTrigger asChild disabled={viewType !== 'campaign'}>
-                                      {viewType === 'campaign' ? (
+                                <TableCell className="bg-card border-border/50text-center sticky right-0 z-20 border-l">
+                                  <DropdownMenu>
+                                    <DropdownMenuTrigger asChild disabled={viewType !== "campaign"}>
+                                      {viewType === "campaign" ? (
                                         <EllipsisIcon className="h-8 w-8 p-0 hover:cursor-pointer" />
                                       ) : (
                                         <MinusIcon className="h-8 w-8 p-0" />
@@ -984,12 +1011,15 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
 
                                     <DropdownMenuContent align="end">
                                       <DropdownMenuItem onClick={() => handleActionImmediately(item)} className="gap-2">
-                                        <SettingsIcon className="w-4 h-4" />
+                                        <SettingsIcon className="h-4 w-4" />
                                         Action immediately
                                       </DropdownMenuItem>
 
-                                      <DropdownMenuItem onClick={() => handleViewFacebook(item.campaign_id)} className="gap-2">
-                                        <ExternalLinkIcon className="w-4 h-4" />
+                                      <DropdownMenuItem
+                                        onClick={() => handleViewFacebook(item.campaign_id)}
+                                        className="gap-2"
+                                      >
+                                        <ExternalLinkIcon className="h-4 w-4" />
                                         Redirect to Ads Manager
                                       </DropdownMenuItem>
                                     </DropdownMenuContent>
@@ -1001,9 +1031,11 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                               {isRowExpanded && (
                                 <TableRow className="bg-muted/30">
                                   <TableCell colSpan={getColSpan()} className="p-0">
-                                    <div className="p-4 px-0 border-t border-border">
-                                      <p className="px-4 text-xs font-medium text-muted-foreground mb-2">Day by Day Performance</p>
-                                      <div className="rounded-lg border border-border bg-card overflow-hidden">
+                                    <div className="border-border border-t p-4 px-0">
+                                      <p className="text-muted-foreground mb-2 px-4 text-xs font-medium">
+                                        Day by Day Performance
+                                      </p>
+                                      <div className="border-border bg-card overflow-hidden rounded-lg border">
                                         {renderDayByDayTable(item.id)}
                                       </div>
                                     </div>
@@ -1020,23 +1052,31 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                 </ScrollArea>
               </div>
 
-              <div className="flex items-center justify-between text-sm text-muted-foreground">
-                <span>Showing {data?.items.length} {viewType}{(data?.items.length ?? 0) > 1 ? 's' : ''}</span>
+              <div className="text-muted-foreground flex items-center justify-between text-sm">
+                <span>
+                  Showing {data?.items.length} {viewType}
+                  {(data?.items.length ?? 0) > 1 ? "s" : ""}
+                </span>
                 <div className="flex gap-4">
                   <span className="flex items-center gap-1">
-                    <div className="w-2 h-2 rounded-full bg-emerald-500" /> Active: {data?.items.filter(c => c.status?.toLowerCase() === 'active').length || 0}
+                    <div className="h-2 w-2 rounded-full bg-emerald-500" /> Active:{" "}
+                    {data?.items.filter((c) => c.status?.toLowerCase() === "active").length || 0}
                   </span>
                   <span className="flex items-center gap-1">
-                    <div className="w-2 h-2 rounded-full bg-muted-foreground" /> Paused: {data?.items.filter(c => c.status?.toLowerCase() === 'paused').length || 0}
+                    <div className="bg-muted-foreground h-2 w-2 rounded-full" /> Paused:{" "}
+                    {data?.items.filter((c) => c.status?.toLowerCase() === "paused").length || 0}
                   </span>
                   <span className="flex items-center gap-1">
-                    <div className="w-2 h-2 rounded-full bg-destructive" /> Others: {data?.items.filter(c => c.status?.toLowerCase() !== 'active' && c.status?.toLowerCase() !== 'paused').length || 0}
+                    <div className="bg-destructive h-2 w-2 rounded-full" /> Others:{" "}
+                    {data?.items.filter(
+                      (c) => c.status?.toLowerCase() !== "active" && c.status?.toLowerCase() !== "paused",
+                    ).length || 0}
                   </span>
                 </div>
               </div>
             </CardContent>
 
-            <CardFooter className="flex flex-col items-center w-fit mx-auto">
+            <CardFooter className="mx-auto flex w-fit flex-col items-center">
               <PaginationComponent
                 currentPage={currentPage}
                 totalPages={data?.metadata?.total_pages || 1}
@@ -1055,21 +1095,19 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
             onOpenBulkEdit={handleOpenBulkEdit}
           />
 
-          {
-            selectedItem && openBulkSection !== "" && (
-              <BulkEdit
-                workspaceCode={workspaceCode}
-                adAccountId={adAccountId}
-                handleUpdateBulkEdit={handleUpdateBulkEdit}
-                openBulkSection={openBulkSection}
-                setOpenBulkSection={setOpenBulkSection}
-                selectedCampaignIds={[selectedItem.id]}
-                isLoadingQueue={isLoadingQueue}
-                limitBudgetCampaignInput={limitBudgetCampaignInput}
-              />
-            )
-          }
-        </section >
+          {selectedItem && openBulkSection !== "" && (
+            <BulkEdit
+              workspaceCode={workspaceCode}
+              adAccountId={adAccountId}
+              handleUpdateBulkEdit={handleUpdateBulkEdit}
+              openBulkSection={openBulkSection}
+              setOpenBulkSection={setOpenBulkSection}
+              selectedCampaignIds={[selectedItem.id]}
+              isLoadingQueue={isLoadingQueue}
+              limitBudgetCampaignInput={limitBudgetCampaignInput}
+            />
+          )}
+        </section>
       )}
     </>
   );

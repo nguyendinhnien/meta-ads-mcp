@@ -1,36 +1,32 @@
-import { useState, useMemo, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { getActionsForDate } from '@/lib/uaActions';
-import { useKeys } from '@/providers/keys-provider';
-import type { UaDashboardBreakdownAnalysisResponseDto } from '@/lib/type-dashboard';
-import type { DateRange } from 'react-day-picker';
-import { useDashboardApi, buildUaDashboardRequest, type DashboardFilters } from '@/lib/hooks/use-api-dashboard';
-import { FlagIcon } from 'lucide-react';
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer
-} from 'recharts';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { fillMissingDatesInChart } from './utils/date-fill-utils';
-import { formatChartDateLabel, formatPageNumber } from './utils/format-utils';
+import { useEffect, useMemo, useState } from "react";
+
+import { FlagIcon } from "lucide-react";
+import type { DateRange } from "react-day-picker";
+import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+
+import { type DashboardFilters, buildUaDashboardRequest, useDashboardApi } from "@/lib/hooks/use-api-dashboard";
+import type { UaDashboardBreakdownAnalysisResponseDto } from "@/lib/type-dashboard";
+
+import { useKeys } from "@/providers/keys-provider";
+
+import { getActionsForDate } from "./utils/action-utils";
+import { fillMissingDatesInChart } from "./utils/date-fill-utils";
+import { formatChartDateLabel, formatPageNumber } from "./utils/format-utils";
 
 const chartColors = [
-  'var(--chart-1)',
-  'var(--chart-2)',
-  'var(--chart-3)',
-  'var(--chart-4)',
-  'var(--chart-5)',
-  'var(--chart-6)',
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+  "var(--chart-6)",
 ];
 
-type MetricType = 'spend' | 'cpd';
+type MetricType = "spend" | "cpd";
 
 const CustomTooltip = ({ active, payload, label, metric }: any) => {
   if (!active || !payload || !payload.length) return null;
@@ -39,32 +35,27 @@ const CustomTooltip = ({ active, payload, label, metric }: any) => {
   const formattedLabel = formatChartDateLabel(label);
 
   return (
-    <div className="bg-card border border-border rounded-lg p-3 shadow-lg max-w-xs">
-      <div className="text-sm font-medium mb-2">{formattedLabel}</div>
+    <div className="bg-card border-border max-w-xs rounded-lg border p-3 shadow-lg">
+      <div className="mb-2 text-sm font-medium">{formattedLabel}</div>
       {payload.map((entry: any, index: number) => {
-        const [segment] = entry.dataKey.split('_');
-        const value = metric === 'spend'
-          ? `$${entry.value.toLocaleString()}`
-          : `$${entry.value.toFixed(2)}`;
+        const [segment] = entry.dataKey.split("_");
+        const value = metric === "spend" ? `$${entry.value.toLocaleString()}` : `$${entry.value.toFixed(2)}`;
         return (
           <div key={index} className="flex items-center gap-2 text-xs">
-            <div
-              className="w-2 h-2 rounded-full flex-shrink-0"
-              style={{ backgroundColor: entry.stroke }}
-            />
+            <div className="h-2 w-2 flex-shrink-0 rounded-full" style={{ backgroundColor: entry.stroke }} />
             <span className="text-muted-foreground">{segment}:</span>
             <span className="font-medium">{value}</span>
           </div>
         );
       })}
       {actions.length > 0 && (
-        <div className="border-t border-border/50 pt-2 mt-2">
-          <div className="flex items-center gap-1 text-xs font-medium text-primary mb-1">
-            <FlagIcon className="w-3 h-3" />
+        <div className="border-border/50 mt-2 border-t pt-2">
+          <div className="text-primary mb-1 flex items-center gap-1 text-xs font-medium">
+            <FlagIcon className="h-3 w-3" />
             UA Actions
           </div>
           {actions.map((action, idx) => (
-            <div key={idx} className="text-xs text-muted-foreground">
+            <div key={idx} className="text-muted-foreground text-xs">
               • {action.action}
             </div>
           ))}
@@ -80,29 +71,28 @@ const RoasTooltip = ({ active, payload, label }: any) => {
   const actions = getActionsForDate(label);
 
   return (
-    <div className="bg-card border border-border rounded-lg p-3 shadow-lg max-w-xs">
-      <div className="text-sm font-medium mb-2">{label}</div>
+    <div className="bg-card border-border max-w-xs rounded-lg border p-3 shadow-lg">
+      <div className="mb-2 text-sm font-medium">{label}</div>
       {payload.map((entry: any, index: number) => {
-        const [segment, metric] = entry.dataKey.split('_');
+        const [segment, metric] = entry.dataKey.split("_");
         return (
           <div key={index} className="flex items-center gap-2 text-xs">
-            <div
-              className="w-2 h-2 rounded-full flex-shrink-0"
-              style={{ backgroundColor: entry.stroke }}
-            />
-            <span className="text-muted-foreground">{segment} {metric.toUpperCase()}:</span>
+            <div className="h-2 w-2 flex-shrink-0 rounded-full" style={{ backgroundColor: entry.stroke }} />
+            <span className="text-muted-foreground">
+              {segment} {metric.toUpperCase()}:
+            </span>
             <span className="font-medium">{formatPageNumber(entry.value * 100)}%</span>
           </div>
         );
       })}
       {actions.length > 0 && (
-        <div className="border-t border-border/50 pt-2 mt-2">
-          <div className="flex items-center gap-1 text-xs font-medium text-primary mb-1">
-            <FlagIcon className="w-3 h-3" />
+        <div className="border-border/50 mt-2 border-t pt-2">
+          <div className="text-primary mb-1 flex items-center gap-1 text-xs font-medium">
+            <FlagIcon className="h-3 w-3" />
             UA Actions
           </div>
           {actions.map((action, idx) => (
-            <div key={idx} className="text-xs text-muted-foreground">
+            <div key={idx} className="text-muted-foreground text-xs">
               • {action.action}
             </div>
           ))}
@@ -119,33 +109,26 @@ interface BreakdownAnalysisProps {
 
 const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
   const { keys } = useKeys();
-  const [geoMetric, setGeoMetric] = useState<MetricType>('spend');
+  const [geoMetric, setGeoMetric] = useState<MetricType>("spend");
   const { getUaBreakdownAnalysisApi } = useDashboardApi();
 
-  const [channelMetric, setChannelMetric] = useState<MetricType>('spend');
+  const [channelMetric, setChannelMetric] = useState<MetricType>("spend");
   const [data, setData] = useState<UaDashboardBreakdownAnalysisResponseDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [channelRoasWindow, setChannelRoasWindow] = useState<
-    'roas_0' | 'roas_1' | 'roas_3' | 'roas_7' | 'roas_15' | 'roas_30'
-  >('roas_7');
+    "roas_0" | "roas_1" | "roas_3" | "roas_7" | "roas_15" | "roas_30"
+  >("roas_7");
   const channelRoasOptions = [
-    { value: 'roas_0', label: 'ROAS 0' },
-    { value: 'roas_1', label: 'ROAS 1' },
-    { value: 'roas_3', label: 'ROAS 3' },
-    { value: 'roas_7', label: 'ROAS 7' },
-    { value: 'roas_15', label: 'ROAS 15' },
-    { value: 'roas_30', label: 'ROAS 30' },
+    { value: "roas_0", label: "ROAS 0" },
+    { value: "roas_1", label: "ROAS 1" },
+    { value: "roas_3", label: "ROAS 3" },
+    { value: "roas_7", label: "ROAS 7" },
+    { value: "roas_15", label: "ROAS 15" },
+    { value: "roas_30", label: "ROAS 30" },
   ] as const;
 
-  const request = useMemo(
-    () =>
-      buildUaDashboardRequest(
-        filters,
-        dateRange,
-      ),
-    [filters, dateRange]
-  );
+  const request = useMemo(() => buildUaDashboardRequest(filters, dateRange), [filters, dateRange]);
 
   useEffect(() => {
     let cancelled = false;
@@ -156,7 +139,7 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
         if (!cancelled) setData(res);
       })
       .catch((err) => {
-        if (!cancelled) setError(err?.message ?? 'Failed to load breakdown data');
+        if (!cancelled) setError(err?.message ?? "Failed to load breakdown data");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -182,7 +165,7 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
 
     // Get complete date range
     const firstGeo = geoKeys[0];
-    const dates = filledData[firstGeo]?.map(d => d.date) || [];
+    const dates = filledData[firstGeo]?.map((d) => d.date) || [];
 
     // Transform to chart format
     return dates.map((date, idx) => {
@@ -217,7 +200,7 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
 
     // Get complete date range
     const firstChannel = channelKeys[0];
-    const dates = filledData[firstChannel]?.map(d => d.date) || [];
+    const dates = filledData[firstChannel]?.map((d) => d.date) || [];
 
     // Transform to chart format
     return dates.map((date, idx) => {
@@ -257,8 +240,8 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
   if (loading) {
     return (
       <section id="breakdown-analysis" className="mb-8 scroll-mt-20">
-        <h2 className="text-lg font-semibold mb-4 text-foreground/90">Breakdown Analysis</h2>
-        <div className="flex items-center justify-center py-12 text-muted-foreground">
+        <h2 className="text-foreground/90 mb-4 text-lg font-semibold">Breakdown Analysis</h2>
+        <div className="text-muted-foreground flex items-center justify-center py-12">
           <span>Loading breakdown data...</span>
         </div>
       </section>
@@ -268,19 +251,17 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
   if (error) {
     return (
       <section id="breakdown-analysis" className="mb-8 scroll-mt-20">
-        <h2 className="text-lg font-semibold mb-4 text-foreground/90">Breakdown Analysis</h2>
-        <div className="rounded-lg border border-border bg-card p-4 text-destructive">
-          {error}
-        </div>
+        <h2 className="text-foreground/90 mb-4 text-lg font-semibold">Breakdown Analysis</h2>
+        <div className="border-border bg-card text-destructive rounded-lg border p-4">{error}</div>
       </section>
     );
   }
 
   return (
     <section id="breakdown-analysis" className="mb-8 scroll-mt-20">
-      <h2 className="text-lg font-semibold mb-4 text-foreground/90">Breakdown Analysis</h2>
+      <h2 className="text-foreground/90 mb-4 text-lg font-semibold">Breakdown Analysis</h2>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Geo Spend/CPD */}
         {/* <Card>
           <CardHeader className="pb-2">
@@ -338,11 +319,20 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium">
-                {channelMetric === 'spend' ? 'Spend' : 'CPD'} by Channel
+                {channelMetric === "spend" ? "Spend" : "CPD"} by Channel
               </CardTitle>
-              <ToggleGroup type="single" value={channelMetric} onValueChange={(v: MetricType) => v && setChannelMetric(v)} size="sm">
-                <ToggleGroupItem value="spend" className="text-xs h-7 px-2">Spend</ToggleGroupItem>
-                <ToggleGroupItem value="cpd" className="text-xs h-7 px-2">CPD</ToggleGroupItem>
+              <ToggleGroup
+                type="single"
+                value={channelMetric}
+                onValueChange={(v: MetricType) => v && setChannelMetric(v)}
+                size="sm"
+              >
+                <ToggleGroupItem value="spend" className="h-7 px-2 text-xs">
+                  Spend
+                </ToggleGroupItem>
+                <ToggleGroupItem value="cpd" className="h-7 px-2 text-xs">
+                  CPD
+                </ToggleGroupItem>
               </ToggleGroup>
             </div>
           </CardHeader>
@@ -353,26 +343,25 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
                   <CartesianGrid strokeDasharray="3 3" className="stroke-border" opacity={0.5} />
                   <XAxis
                     dataKey="date"
-                    tick={{ fill: 'currentColor', fontSize: 10 }}
+                    tick={{ fill: "currentColor", fontSize: 10 }}
                     className="text-muted-foreground"
                     tickLine={false}
                     tickFormatter={formatChartDateLabel}
                   />
                   <YAxis
-                    tick={{ fill: 'currentColor', fontSize: 10 }}
+                    tick={{ fill: "currentColor", fontSize: 10 }}
                     className="text-muted-foreground"
                     axisLine={false}
                     tickLine={false}
                     tickFormatter={formatCurrencyAxis}
                   />
-                  <Tooltip
-                    labelFormatter={formatChartDateLabel}
-                    content={<CustomTooltip metric={channelMetric} />}
+                  <Tooltip labelFormatter={formatChartDateLabel} content={<CustomTooltip metric={channelMetric} />} />
+                  <Legend
+                    formatter={(v) => {
+                      const [channel] = v.split("_");
+                      return <span className="text-muted-foreground text-xs">{channel}</span>;
+                    }}
                   />
-                  <Legend formatter={(v) => {
-                    const [channel] = v.split('_');
-                    return <span className="text-xs text-muted-foreground">{channel}</span>;
-                  }} />
                   {channelKeys.map((channel, i) => (
                     <Line
                       key={channel}
@@ -437,21 +426,17 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
         <Card>
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium">
-                ROAS by Channel ({channelRoasWindow.toUpperCase()})
-              </CardTitle>
+              <CardTitle className="text-sm font-medium">ROAS by Channel ({channelRoasWindow.toUpperCase()})</CardTitle>
 
               <Select
                 value={channelRoasWindow}
-                onValueChange={(v) =>
-                  setChannelRoasWindow(v as typeof channelRoasWindow)
-                }
+                onValueChange={(v) => setChannelRoasWindow(v as typeof channelRoasWindow)}
               >
-                <SelectTrigger className="w-[120px] h-8 text-xs">
+                <SelectTrigger className="h-8 w-[120px] text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {channelRoasOptions.map(opt => (
+                  {channelRoasOptions.map((opt) => (
                     <SelectItem key={opt.value} value={opt.value}>
                       {opt.label}
                     </SelectItem>
@@ -467,13 +452,13 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
                   <CartesianGrid strokeDasharray="3 3" className="stroke-border" opacity={0.5} />
                   <XAxis
                     dataKey="date"
-                    tick={{ fill: 'currentColor', fontSize: 10 }}
+                    tick={{ fill: "currentColor", fontSize: 10 }}
                     className="text-muted-foreground"
                     tickLine={false}
                     tickFormatter={formatChartDateLabel}
                   />
                   <YAxis
-                    tick={{ fill: 'currentColor', fontSize: 10 }}
+                    tick={{ fill: "currentColor", fontSize: 10 }}
                     className="text-muted-foreground"
                     axisLine={false}
                     tickLine={false}
@@ -481,16 +466,18 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
                   />
                   <Tooltip
                     labelFormatter={formatChartDateLabel}
-                    labelStyle={{ fontSize: '0.875rem', fontWeight: 500, marginBottom: '0.5rem' }}
+                    labelStyle={{ fontSize: "0.875rem", fontWeight: 500, marginBottom: "0.5rem" }}
                     formatter={(value: number, name: string) => {
-                      const [channel] = name.split('_');
+                      const [channel] = name.split("_");
                       return [`${formatPageNumber(value * 100)}%`, channel];
                     }}
                   />
-                  <Legend formatter={(v) => {
-                    const [channel] = v.split('_');
-                    return <span className="text-xs text-muted-foreground">{channel}</span>;
-                  }} />
+                  <Legend
+                    formatter={(v) => {
+                      const [channel] = v.split("_");
+                      return <span className="text-muted-foreground text-xs">{channel}</span>;
+                    }}
+                  />
                   {channelKeys.map((channel, i) => (
                     <Line
                       key={`${channel}_${channelRoasWindow}`}

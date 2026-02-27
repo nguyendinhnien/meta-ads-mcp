@@ -1,27 +1,33 @@
-import { useState, useMemo, useEffect } from 'react';
-import KPICard from './KPICard';
-import { getActionsForDate } from '@/lib/uaActions';
-import { useDashboardApi, buildUaDashboardRequest, type DashboardFilters } from '@/lib/hooks/use-api-dashboard';
-import { useKeys } from '@/providers/keys-provider';
-import type { UaDashboardResponseDto, UaDashboardChartData } from '@/lib/type-dashboard';
-import type { DateRange } from 'react-day-picker';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { FlagIcon } from 'lucide-react';
+import { useEffect, useMemo, useState } from "react";
+
+import { FlagIcon } from "lucide-react";
+import type { DateRange } from "react-day-picker";
 import {
-  LineChart,
-  Line,
-  ComposedChart,
   Bar,
+  CartesianGrid,
+  ComposedChart,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer
-} from 'recharts';
-import { formatChartDateLabel, formatPageCurrency, formatPageNumber, formatPagePercentage } from './utils/format-utils';
-import { fillMissingDatesInChart } from './utils/date-fill-utils';
+} from "recharts";
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+import { type DashboardFilters, buildUaDashboardRequest, useDashboardApi } from "@/lib/hooks/use-api-dashboard";
+import type { UaDashboardChartData, UaDashboardResponseDto } from "@/lib/type-dashboard";
+
+import { useKeys } from "@/providers/keys-provider";
+
+import { getActionsForDate } from "./utils/action-utils";
+import { fillMissingDatesInChart } from "./utils/date-fill-utils";
+import { formatChartDateLabel, formatPageCurrency, formatPagePercentage } from "./utils/format-utils";
+
+import KPICard from "./KPICard";
 
 // Custom tooltip with UA action remarks
 const CustomTooltipWithActions = ({ active, payload, label, formatter }: any) => {
@@ -31,14 +37,14 @@ const CustomTooltipWithActions = ({ active, payload, label, formatter }: any) =>
   const formattedLabel = formatChartDateLabel(label);
 
   return (
-    <div className="bg-card border border-border rounded-lg p-3 shadow-lg max-w-xs">
-      <div className="text-sm font-medium mb-2">{formattedLabel}</div>
+    <div className="bg-card border-border max-w-xs rounded-lg border p-3 shadow-lg">
+      <div className="mb-2 text-sm font-medium">{formattedLabel}</div>
       {payload.map((entry: any, index: number) => {
         const [formattedValue, formattedName] = formatter(entry.value, entry.dataKey);
         return (
           <div key={index} className="flex items-center gap-2 text-xs">
             <div
-              className="w-2 h-2 rounded-full flex-shrink-0"
+              className="h-2 w-2 flex-shrink-0 rounded-full"
               style={{ backgroundColor: entry.stroke || entry.fill }}
             />
             <span className="text-muted-foreground">{formattedName}:</span>
@@ -47,13 +53,13 @@ const CustomTooltipWithActions = ({ active, payload, label, formatter }: any) =>
         );
       })}
       {actions.length > 0 && (
-        <div className="border-t border-border/50 pt-2 mt-2">
-          <div className="flex items-center gap-1 text-xs font-medium text-primary mb-1">
-            <FlagIcon className="w-3 h-3" />
+        <div className="border-border/50 mt-2 border-t pt-2">
+          <div className="text-primary mb-1 flex items-center gap-1 text-xs font-medium">
+            <FlagIcon className="h-3 w-3" />
             UA Actions
           </div>
           {actions.map((action, idx) => (
-            <div key={idx} className="text-xs text-muted-foreground">
+            <div key={idx} className="text-muted-foreground text-xs">
               • {action.action}
             </div>
           ))}
@@ -71,7 +77,7 @@ interface UAOverallSectionProps {
 const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
   const { keys } = useKeys();
   const { getUaOverallApi } = useDashboardApi();
-  const [conversionMetric, setConversionMetric] = useState<'cv' | 'arpd' | 'arppd'>('cv');
+  const [conversionMetric, setConversionMetric] = useState<"cv" | "arpd" | "arppd">("cv");
   const [data, setData] = useState<UaDashboardResponseDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -102,14 +108,7 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
     arppd7: true,
   });
 
-  const request = useMemo(
-    () =>
-      buildUaDashboardRequest(
-        filters,
-        dateRange,
-      ),
-    [filters, dateRange]
-  );
+  const request = useMemo(() => buildUaDashboardRequest(filters, dateRange), [filters, dateRange]);
 
   useEffect(() => {
     let cancelled = false;
@@ -120,7 +119,7 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
         if (!cancelled) setData(res);
       })
       .catch((err) => {
-        if (!cancelled) setError(err?.message ?? 'Failed to load UA overall data');
+        if (!cancelled) setError(err?.message ?? "Failed to load UA overall data");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -134,7 +133,7 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
 
   // Filter KPIs to only show: Spending, CPD, ROAS0, ROAS1, ROAS3, ROAS7
   const filteredKpis = useMemo(() => {
-    const allowedLabels = ['Spend', 'CPD', 'ROAS 0', 'ROAS 1', 'ROAS 3', 'ROAS 7'];
+    const allowedLabels = ["Spend", "CPD", "ROAS 0", "ROAS 1", "ROAS 3", "ROAS 7"];
     return (data?.kpiMetrics ?? []).filter((m) => allowedLabels.includes(m.label));
   }, [data?.kpiMetrics]);
 
@@ -184,22 +183,22 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
 
   const conversionMetricConfig = {
     cv: {
-      label: 'Conversions (CV)',
-      keys: ['cv0', 'cv1', 'cv3', 'cv7'],
-      labels: ['CV0', 'CV1', 'CV3', 'CV7'],
-      format: (v: number) => formatPagePercentage(v)
+      label: "Conversions (CV)",
+      keys: ["cv0", "cv1", "cv3", "cv7"],
+      labels: ["CV0", "CV1", "CV3", "CV7"],
+      format: (v: number) => formatPagePercentage(v),
     },
     arpd: {
-      label: 'ARPD',
-      keys: ['arpd0', 'arpd1', 'arpd3', 'arpd7'],
-      labels: ['ARPD0', 'ARPD1', 'ARPD3', 'ARPD7'],
-      format: (v: number) => formatPageCurrency(v)
+      label: "ARPD",
+      keys: ["arpd0", "arpd1", "arpd3", "arpd7"],
+      labels: ["ARPD0", "ARPD1", "ARPD3", "ARPD7"],
+      format: (v: number) => formatPageCurrency(v),
     },
     arppd: {
-      label: 'ARPPD',
-      keys: ['arppd0', 'arppd1', 'arppd3', 'arppd7'],
-      labels: ['ARPPD0', 'ARPPD1', 'ARPPD3', 'ARPPD7'],
-      format: (v: number) => formatPageCurrency(v)
+      label: "ARPPD",
+      keys: ["arppd0", "arppd1", "arppd3", "arppd7"],
+      labels: ["ARPPD0", "ARPPD1", "ARPPD3", "ARPPD7"],
+      format: (v: number) => formatPageCurrency(v),
     },
   };
 
@@ -222,8 +221,8 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
   if (loading) {
     return (
       <section id="ua-overall" className="mb-8 scroll-mt-20">
-        <h2 className="text-lg font-semibold mb-4 text-foreground/90">UA Overall</h2>
-        <div className="flex items-center justify-center py-12 text-muted-foreground">
+        <h2 className="text-foreground/90 mb-4 text-lg font-semibold">UA Overall</h2>
+        <div className="text-muted-foreground flex items-center justify-center py-12">
           <span>Loading UA overall data...</span>
         </div>
       </section>
@@ -233,31 +232,25 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
   if (error) {
     return (
       <section id="ua-overall" className="mb-8 scroll-mt-20">
-        <h2 className="text-lg font-semibold mb-4 text-foreground/90">UA Overall</h2>
-        <div className="rounded-lg border border-border bg-card p-4 text-destructive">
-          {error}
-        </div>
+        <h2 className="text-foreground/90 mb-4 text-lg font-semibold">UA Overall</h2>
+        <div className="border-border bg-card text-destructive rounded-lg border p-4">{error}</div>
       </section>
     );
   }
 
   return (
     <section id="ua-overall" className="mb-8 scroll-mt-20">
-      <h2 className="text-lg font-semibold mb-4 text-foreground/90">UA Overall</h2>
+      <h2 className="text-foreground/90 mb-4 text-lg font-semibold">UA Overall</h2>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
         {filteredKpis.map((metric, index) => (
-          <KPICard
-            key={metric.label}
-            {...metric}
-            delay={index * 50}
-          />
+          <KPICard key={metric.label} {...metric} delay={index * 50} />
         ))}
       </div>
 
       {/* Charts Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Spending & CPD Chart */}
         <Card>
           <CardHeader className="pb-2">
@@ -270,15 +263,15 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                   <CartesianGrid strokeDasharray="3 3" className="stroke-border" opacity={0.5} />
                   <XAxis
                     dataKey="date"
-                    tick={{ fill: 'currentColor', fontSize: 10 }}
+                    tick={{ fill: "currentColor", fontSize: 10 }}
                     className="text-muted-foreground"
-                    axisLine={{ stroke: 'currentColor' }}
+                    axisLine={{ stroke: "currentColor" }}
                     tickLine={false}
                     tickFormatter={formatChartDateLabel}
                   />
                   <YAxis
                     yAxisId="left"
-                    tick={{ fill: 'currentColor', fontSize: 10 }}
+                    tick={{ fill: "currentColor", fontSize: 10 }}
                     className="text-muted-foreground"
                     axisLine={false}
                     tickLine={false}
@@ -287,7 +280,7 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                   <YAxis
                     yAxisId="right"
                     orientation="right"
-                    tick={{ fill: 'currentColor', fontSize: 10 }}
+                    tick={{ fill: "currentColor", fontSize: 10 }}
                     className="text-muted-foreground"
                     axisLine={false}
                     tickLine={false}
@@ -298,28 +291,23 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                     content={
                       <CustomTooltipWithActions
                         formatter={(value: number, name: string) => {
-                          if (name === 'spend') return [`$${value.toLocaleString()}`, 'Spending'];
-                          return [`$${value.toFixed(2)}`, 'CPD'];
+                          if (name === "spend") return [`$${value.toLocaleString()}`, "Spending"];
+                          return [`$${value.toFixed(2)}`, "CPD"];
                         }}
                       />
                     }
                   />
                   <Legend
                     onClick={(e) => {
-                      const key = e.dataKey as 'spend' | 'cpd';
-                      setSpendingVisible(prev => ({
+                      const key = e.dataKey as "spend" | "cpd";
+                      setSpendingVisible((prev) => ({
                         ...prev,
                         [key]: !prev[key],
                       }));
                     }}
                   />
 
-                  <Bar
-                    yAxisId="left"
-                    dataKey="spend"
-                    fill="var(--chart-4)"
-                    hide={!spendingVisible.spend}
-                  />
+                  <Bar yAxisId="left" dataKey="spend" fill="var(--chart-4)" hide={!spendingVisible.spend} />
 
                   <Line
                     yAxisId="right"
@@ -348,14 +336,14 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                   <CartesianGrid strokeDasharray="3 3" className="stroke-border" opacity={0.5} />
                   <XAxis
                     dataKey="date"
-                    tick={{ fill: 'currentColor', fontSize: 10 }}
+                    tick={{ fill: "currentColor", fontSize: 10 }}
                     className="text-muted-foreground"
-                    axisLine={{ stroke: 'currentColor' }}
+                    axisLine={{ stroke: "currentColor" }}
                     tickLine={false}
                     tickFormatter={formatChartDateLabel}
                   />
                   <YAxis
-                    tick={{ fill: 'currentColor', fontSize: 10 }}
+                    tick={{ fill: "currentColor", fontSize: 10 }}
                     className="text-muted-foreground"
                     axisLine={false}
                     tickLine={false}
@@ -363,18 +351,18 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                   />
                   <Tooltip
                     labelFormatter={formatChartDateLabel}
-                    labelStyle={{ fontSize: '0.875rem', fontWeight: 500, marginBottom: '0.5rem' }}
+                    labelStyle={{ fontSize: "0.875rem", fontWeight: 500, marginBottom: "0.5rem" }}
                     contentStyle={{
-                      backgroundColor: 'var(--card)',
-                      border: '1px solid var(--border)',
-                      borderRadius: '8px',
+                      backgroundColor: "var(--card)",
+                      border: "1px solid var(--border)",
+                      borderRadius: "8px",
                     }}
                     formatter={(value: number, name: string) => [`${(value * 100).toFixed(1)}%`, name.toUpperCase()]}
                   />
                   <Legend
                     onClick={(e) => {
                       const key = e.dataKey as keyof typeof roasVisible;
-                      setRoasVisible(prev => ({
+                      setRoasVisible((prev) => ({
                         ...prev,
                         [key]: !prev[key],
                       }));
@@ -383,15 +371,16 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                       const active = roasVisible[value as keyof typeof roasVisible];
                       return (
                         <span
-                          className={`text-xs cursor-pointer ${active ? 'text-muted-foreground' : 'opacity-40 line-through'
-                            }`}
+                          className={`cursor-pointer text-xs ${
+                            active ? "text-muted-foreground" : "line-through opacity-40"
+                          }`}
                         >
                           {value.toUpperCase()}
                         </span>
                       );
                     }}
                   />
-                  {(['roas0', 'roas1', 'roas3', 'roas7', 'roas15', 'roas30'] as const).map((key, i) => (
+                  {(["roas0", "roas1", "roas3", "roas7", "roas15", "roas30"] as const).map((key, i) => (
                     <Line
                       key={key}
                       type="monotone"
@@ -413,8 +402,8 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium">{currentConfig.label} by Date</CardTitle>
-              <Select value={conversionMetric} onValueChange={(v: 'cv' | 'arpd' | 'arppd') => setConversionMetric(v)}>
-                <SelectTrigger className="w-[160px] h-8">
+              <Select value={conversionMetric} onValueChange={(v: "cv" | "arpd" | "arppd") => setConversionMetric(v)}>
+                <SelectTrigger className="h-8 w-[160px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -432,14 +421,14 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                   <CartesianGrid strokeDasharray="3 3" className="stroke-border" opacity={0.5} />
                   <XAxis
                     dataKey="date"
-                    tick={{ fill: 'currentColor', fontSize: 10 }}
+                    tick={{ fill: "currentColor", fontSize: 10 }}
                     className="text-muted-foreground"
-                    axisLine={{ stroke: 'currentColor' }}
+                    axisLine={{ stroke: "currentColor" }}
                     tickLine={false}
                     tickFormatter={formatChartDateLabel}
                   />
                   <YAxis
-                    tick={{ fill: 'currentColor', fontSize: 10 }}
+                    tick={{ fill: "currentColor", fontSize: 10 }}
                     className="text-muted-foreground"
                     axisLine={false}
                     tickLine={false}
@@ -447,11 +436,11 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                   />
                   <Tooltip
                     labelFormatter={formatChartDateLabel}
-                    labelStyle={{ fontSize: '0.875rem', fontWeight: 500, marginBottom: '0.5rem' }}
+                    labelStyle={{ fontSize: "0.875rem", fontWeight: 500, marginBottom: "0.5rem" }}
                     contentStyle={{
-                      backgroundColor: 'var(--card)',
-                      border: '1px solid var(--border)',
-                      borderRadius: '8px',
+                      backgroundColor: "var(--card)",
+                      border: "1px solid var(--border)",
+                      borderRadius: "8px",
                     }}
                     formatter={(value: number, name: string) => {
                       const idx = currentConfig.keys.indexOf(name);
@@ -461,7 +450,7 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                   <Legend
                     onClick={(e) => {
                       const key = e.dataKey as string;
-                      setConversionVisible(prev => ({
+                      setConversionVisible((prev) => ({
                         ...prev,
                         [key]: !prev[key],
                       }));
@@ -471,8 +460,9 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                       const idx = currentConfig.keys.indexOf(value);
                       return (
                         <span
-                          className={`text-xs cursor-pointer ${active ? 'text-muted-foreground' : 'opacity-40 line-through'
-                            }`}
+                          className={`cursor-pointer text-xs ${
+                            active ? "text-muted-foreground" : "line-through opacity-40"
+                          }`}
                         >
                           {currentConfig.labels[idx] || value}
                         </span>

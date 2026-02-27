@@ -1,11 +1,13 @@
-import { TrendingUpIcon, TrendingDownIcon, ArrowRightIcon } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { formatPageCurrency, formatPagePercentage } from './utils/format-utils';
+import { ArrowRightIcon, TrendingDownIcon, TrendingUpIcon } from "lucide-react";
+
+import { cn } from "@/lib/utils";
+
+import { formatPageCurrency, formatPagePercentage } from "./utils/format-utils";
 
 interface KPICardProps {
   label: string;
   value: number;
-  format?: 'currency' | 'percentage';
+  format?: "currency" | "percentage";
   delay?: number;
   lastPeriod: number;
   changePct: number;
@@ -13,16 +15,16 @@ interface KPICardProps {
 
 const KPICard = ({ label, value, lastPeriod, changePct, delay = 0 }: KPICardProps) => {
   const isPositive = changePct >= 0;
-  const isInverse = label.toLowerCase() == 'cpd';
+  const isInverse = label.toLowerCase() == "cpd";
   const effectivePositive = isInverse ? !isPositive : isPositive;
 
-  const format = label.startsWith('ROAS') ? 'percentage' : 'currency';
+  const format = label.startsWith("ROAS") ? "percentage" : "currency";
 
   const formatValue = (val: number) => {
     switch (format) {
-      case 'currency':
+      case "currency":
         return formatPageCurrency(val);
-      case 'percentage':
+      case "percentage":
         return formatPagePercentage(val);
       default:
         return val.toString();
@@ -31,32 +33,26 @@ const KPICard = ({ label, value, lastPeriod, changePct, delay = 0 }: KPICardProp
 
   return (
     <div
-      className="rounded-lg border border-border bg-card p-4 hover:border-primary/30 transition-all duration-300 group"
+      className="border-border bg-card hover:border-primary/30 group rounded-lg border p-4 transition-all duration-300"
       style={{ animationDelay: `${delay}ms` }}
     >
-      <div className="flex items-start justify-between mb-2">
-        <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-          {label}
-        </span>
-        <button className="opacity-0 group-hover:opacity-100 transition-opacity">
-          <ArrowRightIcon className="w-4 h-4 text-muted-foreground hover:text-primary" />
+      <div className="mb-2 flex items-start justify-between">
+        <span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">{label}</span>
+        <button className="opacity-0 transition-opacity group-hover:opacity-100">
+          <ArrowRightIcon className="text-muted-foreground hover:text-primary h-4 w-4" />
         </button>
       </div>
 
       <div className="flex items-end gap-3">
-        <span className="text-2xl font-semibold tracking-tight font-mono">
-          {formatValue(value)}
-        </span>
+        <span className="font-mono text-2xl font-semibold tracking-tight">{formatValue(value)}</span>
 
-        <div className={cn(
-          "flex items-center gap-1 text-xs font-medium pb-1",
-          effectivePositive ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
-        )}>
-          {effectivePositive ? (
-            <TrendingUpIcon className="w-3 h-3" />
-          ) : (
-            <TrendingDownIcon className="w-3 h-3" />
+        <div
+          className={cn(
+            "flex items-center gap-1 pb-1 text-xs font-medium",
+            effectivePositive ? "text-emerald-600 dark:text-emerald-400" : "text-destructive",
           )}
+        >
+          {effectivePositive ? <TrendingUpIcon className="h-3 w-3" /> : <TrendingDownIcon className="h-3 w-3" />}
           <span>{formatPagePercentage(changePct)}</span>
         </div>
       </div>

@@ -1,24 +1,28 @@
 "use client";
 
-import { useState, useEffect } from 'react';
-import { DateRange } from 'react-day-picker';
-import { addDays } from 'date-fns';
-import Header from '@/components/layout/pages/dashboard/Header';
-import FilterBar from '@/components/layout/pages/dashboard/FilterBar';
-import SectionNavigator from '@/components/layout/pages/dashboard/SectionNavigator';
-import UAOverallSection from '@/components/layout/pages/dashboard/UAOverallSection';
-import BreakdownAnalysis from '@/components/layout/pages/dashboard/BreakdownAnalysis';
-import PerformanceDetails from '@/components/layout/pages/dashboard/PerformanceDetails';
-import CreativeAnalysis from '@/components/layout/pages/dashboard/CreativeAnalysis';
-import AIAnalysisSection from '@/components/layout/pages/dashboard/AIAnalysisSection';
-import CustomDashboard from '@/components/layout/pages/dashboard/CustomDashboard';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { LayoutDashboardIcon, WrenchIcon } from 'lucide-react';
-import { toast } from 'sonner';
-import { loadLS, saveLS } from './local-storage';
+import { useEffect, useState } from "react";
 
-const DASHBOARD_STATE_KEY = 'dashboard_state_v1';
-const CREATIVE_INSTANCES_KEY = 'creative_analysis_instances_v1';
+import { addDays } from "date-fns";
+import { LayoutDashboardIcon, WrenchIcon } from "lucide-react";
+import { DateRange } from "react-day-picker";
+import { toast } from "sonner";
+
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+import AIAnalysisSection from "@/components/layout/pages/dashboard/AIAnalysisSection";
+import BreakdownAnalysis from "@/components/layout/pages/dashboard/BreakdownAnalysis";
+import CreativeAnalysis from "@/components/layout/pages/dashboard/CreativeAnalysis";
+import CustomDashboard from "@/components/layout/pages/dashboard/CustomDashboard";
+import FilterBar from "@/components/layout/pages/dashboard/FilterBar";
+import Header from "@/components/layout/pages/dashboard/Header";
+import PerformanceDetails from "@/components/layout/pages/dashboard/PerformanceDetails";
+import SectionNavigator from "@/components/layout/pages/dashboard/SectionNavigator";
+import UAOverallSection from "@/components/layout/pages/dashboard/UAOverallSection";
+
+import { loadLS, saveLS } from "./local-storage";
+
+const DASHBOARD_STATE_KEY = "dashboard_state_v1";
+const CREATIVE_INSTANCES_KEY = "creative_analysis_instances_v1";
 
 type Filters = {
   game: string;
@@ -38,7 +42,7 @@ type StoredDashboardState = {
 // Helper: Load initial state from localStorage
 function loadInitialState() {
   try {
-    if (typeof window === 'undefined') return null;
+    if (typeof window === "undefined") return null;
     const saved = loadLS<StoredDashboardState>(DASHBOARD_STATE_KEY);
     return saved;
   } catch {
@@ -49,10 +53,10 @@ function loadInitialState() {
 // Helper: Get default filters
 function getDefaultFilters(): Filters {
   return {
-    game: '',
-    geo: '',
-    platform: '',
-    channel: '',
+    game: "",
+    geo: "",
+    platform: "",
+    channel: "",
   };
 }
 
@@ -85,7 +89,7 @@ const DashboardSection = () => {
 
   const [creativeInstances, setCreativeInstances] = useState<string[]>(() => {
     try {
-      if (typeof window === 'undefined') return ['default'];
+      if (typeof window === "undefined") return ["default"];
       const saved = loadLS<string[]>(CREATIVE_INSTANCES_KEY);
       if (saved && Array.isArray(saved) && saved.length > 0) {
         // Deduplicate any bad state from previous versions
@@ -94,7 +98,7 @@ const DashboardSection = () => {
     } catch {
       // ignore
     }
-    return ['default'];
+    return ["default"];
   });
 
   // 🔹 Persist on change
@@ -103,9 +107,9 @@ const DashboardSection = () => {
       filters,
       dateRange: dateRange
         ? {
-          from: dateRange.from?.toISOString(),
-          to: dateRange.to?.toISOString(),
-        }
+            from: dateRange.from?.toISOString(),
+            to: dateRange.to?.toISOString(),
+          }
         : undefined,
     });
   }, [filters, dateRange]);
@@ -120,30 +124,30 @@ const DashboardSection = () => {
   }, [creativeInstances]);
 
   const handleFilterChange = (key: string, value: string) => {
-    setFilters(prev => ({ ...prev, [key]: value }));
+    setFilters((prev) => ({ ...prev, [key]: value }));
     toast.success(`Filter updated: ${key} → ${value}`);
   };
 
   const handleDateRangeChange = (range: DateRange | undefined) => {
     setDateRange(range);
-    toast.success('Date range updated');
+    toast.success("Date range updated");
   };
 
   const handleRefresh = () => {
-    setFilters(prev => ({ ...prev })); // trigger re-render to refresh data
-    toast.success('Refreshed dashboard data');
+    setFilters((prev) => ({ ...prev })); // trigger re-render to refresh data
+    toast.success("Refreshed dashboard data");
   };
 
   const handleCloneCreative = () => {
     if (creativeInstances.length >= 3) {
-      toast.error('Maximum 3 creative analysis instances allowed');
+      toast.error("Maximum 3 creative analysis instances allowed");
       return;
     }
-    setCreativeInstances(prev => {
+    setCreativeInstances((prev) => {
       // Find the highest existing clone index and increment
       const maxIndex = prev.reduce((max, id) => {
-        if (id.startsWith('clone-')) {
-          const num = Number(id.slice('clone-'.length));
+        if (id.startsWith("clone-")) {
+          const num = Number(id.slice("clone-".length));
           if (!Number.isNaN(num) && num > max) return num;
         }
         return max;
@@ -157,16 +161,16 @@ const DashboardSection = () => {
   };
 
   const handleRemoveCreative = (id: string) => {
-    setCreativeInstances(prev => {
+    setCreativeInstances((prev) => {
       if (prev.length <= 1) {
         return prev; // enforce minimum 1 instance
       }
-      const next = prev.filter(item => item !== id);
-      return next.length > 0 ? next : ['default'];
+      const next = prev.filter((item) => item !== id);
+      return next.length > 0 ? next : ["default"];
     });
 
     // Clear all group data for this view instance
-    if (typeof window !== 'undefined') {
+    if (typeof window !== "undefined") {
       try {
         const prefix = `creative_groups::${id}::`;
         for (let i = localStorage.length - 1; i >= 0; i--) {
@@ -176,17 +180,17 @@ const DashboardSection = () => {
           }
         }
       } catch (e) {
-        console.error('Failed to clear creative groups for instance', id, e);
+        console.error("Failed to clear creative groups for instance", id, e);
       }
     }
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="bg-background min-h-screen">
       <Header />
       <SectionNavigator />
 
-      <main className="container mx-auto py-6 px-4">
+      <main className="container mx-auto px-4 py-6">
         <FilterBar
           filters={filters}
           onFilterChange={handleFilterChange}
@@ -198,11 +202,11 @@ const DashboardSection = () => {
         <Tabs defaultValue="default" className="w-full">
           <TabsList className="mb-6">
             <TabsTrigger value="default" className="gap-2">
-              <LayoutDashboardIcon className="w-4 h-4" />
+              <LayoutDashboardIcon className="h-4 w-4" />
               Default View
             </TabsTrigger>
             <TabsTrigger value="custom" className="gap-2" hidden>
-              <WrenchIcon className="w-4 h-4" />
+              <WrenchIcon className="h-4 w-4" />
               Custom View
             </TabsTrigger>
           </TabsList>
@@ -212,7 +216,7 @@ const DashboardSection = () => {
             <AIAnalysisSection filters={filters} dateRange={dateRange} />
             <BreakdownAnalysis filters={filters} dateRange={dateRange} />
             <PerformanceDetails filters={filters} dateRange={dateRange} />
-            {creativeInstances.map(id => (
+            {creativeInstances.map((id) => (
               <CreativeAnalysis
                 key={id}
                 instanceId={id}
