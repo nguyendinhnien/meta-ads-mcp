@@ -28,7 +28,11 @@ import {
 import { useApiAuthentication } from "@/lib/hooks/use-api-authentication";
 // import { useMsalAuth } from "@/lib/hooks/use-msal-auth";
 // import { loginRequest } from "@/lib/msal-config";
-import { Loader2Icon } from "lucide-react";
+import { Loader2Icon, TerminalIcon } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useCookies } from "react-cookie";
+
+const CLI_REDIRECT_COOKIE = "cli_redirect_uri";
 
 const formSchema = z.object({
   username: z.string().min(2, "Username is required").max(255),
@@ -53,6 +57,13 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
   useEffect(() => {
     setParams(new URLSearchParams(searchParams));
   }, [searchParams]); */
+
+  const [cliCookies, setCliCookie, removeCliCookie] = useCookies([CLI_REDIRECT_COOKIE]);
+
+  // CLI redirect: from URL param (initial visit) or cookie (after Microsoft redirect back)
+  const cliRedirectUriFromParam = params.get("cli_redirect_uri");
+  const cliRedirectUri = cliRedirectUriFromParam || cliCookies[CLI_REDIRECT_COOKIE] || null;
+  const isCliLogin = !!cliRedirectUri;
 
   const error = params.get("error") ?? "";
   useEffect(() => {
@@ -86,8 +97,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
       const resultSignIn = signInWithAccessToken(accessToken);
 
       if (resultSignIn && resultSignIn.result === "success") {
-        // router.push(`/`);
-        document.location.href = "/";
+        handlePostLoginRedirect(accessToken);
       } else {
         toast.error("Sign in failed: Something wrong, please try again");
         setAccessToken("");
@@ -228,6 +238,18 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
     }
   }; */
 
+  /** Redirect after successful login - CLI redirect or normal navigation */
+  const handlePostLoginRedirect = (token?: string) => {
+    if (isCliLogin && cliRedirectUri && token) {
+      // Clean up CLI cookie before redirecting
+      removeCliCookie(CLI_REDIRECT_COOKIE, { path: "/" });
+      const separator = cliRedirectUri.includes("?") ? "&" : "?";
+      window.location.href = `${cliRedirectUri}${separator}token=${encodeURIComponent(token)}`;
+    } else {
+      document.location.href = "/";
+    }
+  };
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -243,7 +265,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
 
     const resultSignIn = await signIn(username, password, captcha);
     if (resultSignIn && resultSignIn.result === "success") {
-      router.push(`/`);
+      handlePostLoginRedirect(resultSignIn.access_token);
     }
     return false;
   };
@@ -260,7 +282,7 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
     if (data?.accessToken) {
       const resultSignIn = await signInWithSocial(data.accessToken, data.state ?? "", "microsoft");
       if (resultSignIn && resultSignIn.result === "success") {
-        router.push(`/`);
+        handlePostLoginRedirect(resultSignIn.access_token);
       } else {
         toast.error("Sign in failed: Something wrong, please try again");
       }
@@ -271,7 +293,13 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
 
   const handleLoginRedirect = () => {
     try {
-      // Redirect to Microsoft login page
+      // Save cli_redirect_uri to cookie before redirecting to Microsoft
+      if (isCliLogin && cliRedirectUri) {
+        setCliCookie(CLI_REDIRECT_COOKIE, cliRedirectUri, {
+          path: "/",
+          maxAge: 600, // 10 minutes expiry
+        });
+      }
       const microsoftLoginUrl = `${process.env.NEXT_PUBLIC_URL_API}/v1/auth/login/redirect/microsoft/`;
       window.location.href = microsoftLoginUrl;
     } catch (error) {
@@ -298,6 +326,14 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
                       Login to your UA-Booster account
                     </p>
                   </div>
+                  {isCliLogin && (
+                    <Alert className="border-blue-200 bg-blue-50 text-blue-800">
+                      <TerminalIcon className="h-4 w-4 !text-blue-600" />
+                      <AlertDescription>
+                        You are logging in for UA-Booster CLI<br /> After login, you will be redirected back to the CLI automatically.
+                      </AlertDescription>
+                    </Alert>
+                  )}
                   {process.env.NEXT_PUBLIC_ENVIRONMENT !== "productionX" && (
                     <>
                       <div className="grid gap-2">

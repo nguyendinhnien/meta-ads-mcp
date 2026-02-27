@@ -48,14 +48,14 @@ function processInsightChildren(
       if (adsetMatch) {
         const [fullMatch, adsetId, budgetStr, status] = adsetMatch
         const cleanText = children.slice(0, -fullMatch.length)
-        const isActive = status.toUpperCase() === 'ACTIVE'
+        const isPaused = status.toUpperCase() === 'PAUSED'
         return (
           <>
             {cleanText}
             <button
               type="button"
               onClick={() => onAdsetClick(adsetId, Number(budgetStr), status)}
-              className="ml-1.5 inline-flex items-center gap-0.5 rounded-md bg-orange-500/10 px-1.5 py-0.5 text-[10px] font-medium text-orange-600 hover:bg-orange-500/20 transition-colors cursor-pointer align-middle dark:text-orange-400"
+              className={`ml-1.5 inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-medium transition-colors cursor-pointer align-middle ${isPaused ? 'bg-gray-500/10 text-gray-500 hover:bg-gray-500/20 dark:text-gray-400' : 'bg-orange-500/10 text-orange-600 hover:bg-orange-500/20 dark:text-orange-400'}`}
             >
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="size-2.5">
                 <path d="M8 1a.75.75 0 0 1 .75.75V3h1.5a.75.75 0 0 1 0 1.5h-1.5v1.75a.75.75 0 0 1-1.5 0V4.5h-1.5a.75.75 0 0 1 0-1.5h1.5V1.75A.75.75 0 0 1 8 1ZM2 8a.75.75 0 0 1 .75-.75h10.5a.75.75 0 0 1 0 1.5H2.75A.75.75 0 0 1 2 8Zm3.25 3.5a.75.75 0 0 1 .75-.75h4a.75.75 0 0 1 0 1.5H6a.75.75 0 0 1-.75-.75Zm2 2.5a.75.75 0 0 1 .75-.75h.5a.75.75 0 0 1 0 1.5H8a.75.75 0 0 1-.75-.75Z" />

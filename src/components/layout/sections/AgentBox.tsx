@@ -39,7 +39,7 @@ const EXAMPLE_MESSAGES: Message[] = [
     content: 'Xin chào! 👋 Tôi là AI Agent của The Creator. Tôi có thể hỗ trợ bạn quản lý chiến dịch quảng cáo, phân tích hiệu suất, và tối ưu ngân sách. Bạn cần giúp gì hôm nay?',
     timestamp: new Date('2026-02-11T09:00:00'),
   },
-  {
+  /* {
     id: '2',
     role: 'user',
     content: 'Cho tôi xem tổng quan chiến dịch đang chạy hôm nay',
@@ -74,7 +74,7 @@ const EXAMPLE_MESSAGES: Message[] = [
     role: 'agent',
     content: '✅ Đã thực hiện:\n\n1. "Summer Sale 2026" → Ngân sách đã tăng lên 7,000,000 VNĐ/ngày\n2. "Brand Awareness Q1" → Đã tạm dừng 3 ad sets có CPA > 50,000 VNĐ\n\n📈 Dự kiến tiết kiệm ~800,000 VNĐ/ngày cho Brand Awareness và tăng revenue ~2,000,000 VNĐ/ngày cho Summer Sale.\n\nTôi sẽ theo dõi và báo cáo lại sau 2 giờ nữa nhé! 🚀',
     timestamp: new Date('2026-02-11T09:01:05'),
-  },
+  }, */
 ]
 
 function formatTime(date: Date) {

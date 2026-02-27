@@ -10,9 +10,9 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { PauseIcon, PlayIcon, TrendingUpIcon, TrendingDownIcon } from 'lucide-react'
+import { PauseIcon, PlayIcon, SaveIcon } from 'lucide-react'
 
-export type AdsetAction = 'pause' | 'resume' | 'increase' | 'decrease'
+export type AdsetAction = 'pause' | 'resume' | 'save'
 
 interface AdsetActionDialogProps {
   open: boolean
@@ -57,6 +57,15 @@ export function AdsetActionDialog({ open, adsetId, defaultBudget = 0, status = '
               onChange={(e) => setAmount(Number(e.target.value))}
               className="h-8 text-sm"
             />
+            <Button
+              size="sm"
+              variant="default"
+              className="text-xs gap-1.5 shrink-0"
+              onClick={() => handleAction('save')}
+            >
+              <SaveIcon className="size-3" />
+              Save
+            </Button>
           </div>}
 
           <div className="grid grid-cols-2 gap-2">
@@ -81,24 +90,7 @@ export function AdsetActionDialog({ open, adsetId, defaultBudget = 0, status = '
                 Resume
               </Button>
             )}
-            {amount > 0 && <Button
-              size="sm"
-              variant="default"
-              className="text-xs gap-1.5"
-              onClick={() => handleAction('increase')}
-            >
-              <TrendingUpIcon className="size-3" />
-              Increase
-            </Button>}
-            {amount > 0 && <Button
-              size="sm"
-              variant="secondary"
-              className="text-xs gap-1.5"
-              onClick={() => handleAction('decrease')}
-            >
-              <TrendingDownIcon className="size-3" />
-              Decrease
-            </Button>}
+
           </div>
         </div>
       </DialogContent>
