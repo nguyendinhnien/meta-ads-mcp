@@ -8,6 +8,7 @@ import type {
   MonthOverviewTotals,
   PerformanceDataBase,
   PerformanceTotals,
+  TrackingAppExtended,
   TrackingChannelItemExtended,
   TrackingItem,
   TrackingItemExtended,
@@ -27,10 +28,10 @@ export const transformTrackingItemsData = (items: TrackingItem[]): TrackingItemE
     const extendedChannels: TrackingChannelItemExtended[] = item.channels.map((channel) => {
       // Calculate alert based on actual vs official budget variance
       let alert: AlertType = "normal";
-      if (channel.official_cost > 0) {
+      if (channel.official_cost >= 0) {
         if (channel.actual_cost > channel.official_cost) {
           alert = "over";
-        } else if (channel.actual_cost > channel.official_cost * 0.8) {
+        } else if (channel.actual_cost >= channel.official_cost * 0.8) {
           alert = "high";
         }
       } else {
@@ -62,8 +63,31 @@ export const transformTrackingItemsData = (items: TrackingItem[]): TrackingItemE
     return {
       ...item,
       channels: extendedChannels,
+      paltform_total: calculateTrackingTotals([item]),
     };
   });
+};
+
+export const transformTrackingItemsDataByApp = (
+  items: TrackingItemExtended[],
+): TrackingAppExtended[] => {
+  const grouped = items.reduce((acc: Record<string, any>, item) => {
+    if (!acc[item.app_name]) {
+      acc[item.app_name] = {
+        report_month: item.report_month,
+        app_name: item.app_name,
+        app_items: [],
+        app_total: undefined,
+      };
+    }
+    acc[item.app_name].app_items.push(item);
+    return acc;
+  }, {});
+  const result: TrackingAppExtended[] = Object.values(grouped).map((group) => ({
+    ...group,
+    app_total: calculateTrackingTotals(group.app_items),
+  }));
+  return result;
 };
 
 /**
@@ -90,6 +114,10 @@ export const getDaysInMonth = (): number => {
   return new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
 };
 
+export const getDaysPassedInMonth = (): number => {
+  return new Date().getDate();
+};
+
 /**
  * Calculate totals from tracking data (nested TrackingItem structure)
  */
@@ -107,6 +135,8 @@ export const calculateTrackingTotals = (data: TrackingItem[]): TrackingTotals =>
     actual_cost: 0,
     actual_install: 0,
     actual_cpi: 0,
+    run_rate_cost: 0,
+    run_rate_install: 0,
   };
 
   // Iterate over items and their channels
@@ -129,6 +159,10 @@ export const calculateTrackingTotals = (data: TrackingItem[]): TrackingTotals =>
   totals.adjust_cost = totals.official_cost - totals.init_cost;
   totals.adjust_install = totals.official_install - totals.init_install;
   totals.adjust_cpi = totals.official_cpi - totals.init_cpi;
+
+  // Calculate run rate
+  totals.run_rate_cost = (totals.actual_cost * 100) / totals.official_cost;
+  totals.run_rate_install = (totals.actual_install * 100) / totals.official_install;
 
   return totals;
 };

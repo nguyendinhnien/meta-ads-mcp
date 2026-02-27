@@ -2,13 +2,15 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { TriangleAlertIcon } from "lucide-react";
 
-type Status = "pending" | "approved" | "rejected" | "pending_ceo";
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+type Status = "no_plan" | "pending" | "approved" | "rejected" | "pending_ceo";
 
 interface StatusBadgeProps {
   status: string | null;
 }
 
 const statusConfig: Record<string, { label: string; className: string }> = {
+  no_plan: { label: "No Plan", className: "badge-no-plan bg-slate-300 border-slate-500 text-slate-800" },
   pending: { label: "Pending", className: "badge-pending bg-amber-300 border-amber-500 text-amber-800" },
   approved: { label: "Approved", className: "badge-approved  bg-emerald-300 border-emerald-500 text-emerald-800" },
   rejected: { label: "Rejected", className: "badge-rejected  bg-rose-300 border-rose-500 text-rose-800" },
@@ -28,6 +30,7 @@ export const StatusBadge = ({ status }: StatusBadgeProps) => {
   );
 };
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 type AlertStatus = "under" | "normal" | "high" | "over";
 
 const alertStatusConfig: Record<string, { label: string; className: string }> = {
