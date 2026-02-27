@@ -181,10 +181,10 @@ export const DialogSaveAsAdset = ({
                 <Label htmlFor="existing" className="font-semibold">
                   Existing campaign
                 </Label>
-                <p className="text-sm text-gray-600">Duplicate your adset into another campaign.</p>
+                <p className="text-sm text-gray-600">Duplicate your adset into another campaign with the same Game ID</p>
                 <Popover open={openSavedCampaignSelect} onOpenChange={setOpenSavedCampaignSelect}>
                   <PopoverTrigger asChild>
-                    <Button variant="outline" role="combobox" className="text-left">
+                    <Button disabled={selectedOption !== "existing"} variant="outline" role="combobox" className="text-left">
                       <div className="flex w-full items-center gap-2 truncate">
                         <SearchIcon className="h-4 w-4 text-gray-500" />
                         {/* {savedCampaignSelected
