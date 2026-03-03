@@ -15,6 +15,8 @@ import { getActionsForDate } from "./utils/action-utils";
 import { generateDateRange } from "./utils/date-fill-utils";
 import { formatChartDateLabel, formatPageCurrency, formatPagePercentage } from "./utils/format-utils";
 
+import ChartEmptyState from "./ChartEmptyState";
+
 // ─── Constants & Types ────────────────────────────────────────────────────────
 
 const CHART_COLORS = [
@@ -167,39 +169,43 @@ const BreakdownCard = ({
       </div>
     </CardHeader>
     <CardContent>
-      <div className="h-70">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" className="stroke-border" opacity={0.5} />
-            <XAxis
-              dataKey="date"
-              tick={{ fill: "currentColor", fontSize: 10 }}
-              className="text-muted-foreground"
-              tickLine={false}
-              tickFormatter={formatChartDateLabel}
-            />
-            <YAxis
-              tick={{ fill: "currentColor", fontSize: 10 }}
-              className="text-muted-foreground"
-              axisLine={false}
-              tickLine={false}
-              tickFormatter={yAxisFormatter}
-            />
-            <Tooltip content={<BreakdownTooltip formatValue={tooltipFormatValue} />} />
-            <Legend formatter={(v) => <span className="text-muted-foreground text-xs">{v.split("_")[0]}</span>} />
-            {segmentKeys.map((k, i) => (
-              <Line
-                key={activeDataKey(k)}
-                type="monotone"
-                dataKey={activeDataKey(k)}
-                stroke={CHART_COLORS[i % CHART_COLORS.length]}
-                strokeWidth={2}
-                dot={false}
-                isAnimationActive={true}
+      <div className={data.length === 0 || segmentKeys.length === 0 ? "h-30" : "h-70"}>
+        {data.length === 0 || segmentKeys.length === 0 ? (
+          <ChartEmptyState />
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" className="stroke-border" opacity={0.5} />
+              <XAxis
+                dataKey="date"
+                tick={{ fill: "currentColor", fontSize: 10 }}
+                className="text-muted-foreground"
+                tickLine={false}
+                tickFormatter={formatChartDateLabel}
               />
-            ))}
-          </LineChart>
-        </ResponsiveContainer>
+              <YAxis
+                tick={{ fill: "currentColor", fontSize: 10 }}
+                className="text-muted-foreground"
+                axisLine={false}
+                tickLine={false}
+                tickFormatter={yAxisFormatter}
+              />
+              <Tooltip content={<BreakdownTooltip formatValue={tooltipFormatValue} />} />
+              <Legend formatter={(v) => <span className="text-muted-foreground text-xs">{v.split("_")[0]}</span>} />
+              {segmentKeys.map((k, i) => (
+                <Line
+                  key={activeDataKey(k)}
+                  type="monotone"
+                  dataKey={activeDataKey(k)}
+                  stroke={CHART_COLORS[i % CHART_COLORS.length]}
+                  strokeWidth={2}
+                  dot={false}
+                  isAnimationActive={true}
+                />
+              ))}
+            </LineChart>
+          </ResponsiveContainer>
+        )}
       </div>
     </CardContent>
   </Card>
