@@ -526,7 +526,11 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
     const targetData = dataDaily.items.find((item) => item.id === targetId);
 
     if (!targetData)
-      return <div className="text-muted-foreground flex items-center justify-center py-12">No data found</div>;
+      return (
+        <div className="border-border flex items-center justify-center rounded-md border border-dashed py-12">
+          <p className="text-muted-foreground text-sm">No data found</p>
+        </div>
+      );
 
     return (
       <ScrollArea className="w-full whitespace-nowrap">
@@ -673,25 +677,25 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                     <th className="w-12 px-2 py-2 text-left"></th>
                     {viewType === "ad" && (
                       <>
-                        <th className="px-3 py-2 text-left text-xs font-medium">Ad Name</th>
-                        <th className="px-3 py-2 text-left text-xs font-medium">Adset Name</th>
-                        <th className="px-3 py-2 text-left text-xs font-medium">Campaign Name</th>
+                        <SortableColumnHeader label="Ad Name" column="ad_name" sortState={sortState} onSort={handleSort} />
+                        <SortableColumnHeader label="Adset Name" column="adset_name" sortState={sortState} onSort={handleSort} />
+                        <SortableColumnHeader label="Campaign Name" column="campaign_name" sortState={sortState} onSort={handleSort} />
                       </>
                     )}
 
                     {viewType === "adset" && (
                       <>
-                        <th className="px-3 py-2 text-left text-xs font-medium">Adset Name</th>
-                        <th className="px-3 py-2 text-left text-xs font-medium">Campaign Name</th>
+                        <SortableColumnHeader label="Adset Name" column="adset_name" sortState={sortState} onSort={handleSort} />
+                        <SortableColumnHeader label="Campaign Name" column="campaign_name" sortState={sortState} onSort={handleSort} />
                       </>
                     )}
 
                     {viewType === "campaign" && (
-                      <th className="px-3 py-2 text-left text-xs font-medium">Campaign Name</th>
+                      <SortableColumnHeader label="Campaign Name" column="campaign_name" sortState={sortState} onSort={handleSort} />
                     )}
 
-                    <th className="px-3 py-2 text-left text-xs font-medium">Status</th>
-                    {metricPreset === "cpi" && <CpiMetricHeaders />}
+                    <SortableColumnHeader label="Status" column="status" sortState={sortState} onSort={handleSort} />
+                    {metricPreset === "cpi" && <CpiMetricHeaders sortState={sortState} onSort={handleSort} />}
                     {metricPreset === "roas" && (
                       <>
                         <RoasMetricHeaders showSubMetrics={showSubMetrics} sortState={sortState} onSort={handleSort} />

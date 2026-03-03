@@ -492,7 +492,11 @@ const CreativeAnalysis = ({
     const targetData = dataDaily.items.find((item) => item.id === targetId);
 
     if (!targetData)
-      return <div className="text-muted-foreground flex items-center justify-center py-12">No data found</div>;
+      return (
+        <div className="border-border flex items-center justify-center rounded-md border border-dashed py-12">
+          <p className="text-muted-foreground text-sm">No data found</p>
+        </div>
+      );
 
     return (
       <ScrollArea className="w-full whitespace-nowrap">
@@ -1076,8 +1080,10 @@ const CreativeAnalysis = ({
                 <tbody>
                   {expandedViewData.length === 0 ? (
                     <tr>
-                      <td colSpan={getColSpan()} className="text-muted-foreground py-8 text-center">
-                        No creatives found
+                      <td colSpan={getColSpan()} className="py-8">
+                        <div className="border-border mx-4 flex items-center justify-center rounded-md border border-dashed py-6">
+                          <p className="text-muted-foreground text-sm">No creatives found</p>
+                        </div>
                       </td>
                     </tr>
                   ) : (

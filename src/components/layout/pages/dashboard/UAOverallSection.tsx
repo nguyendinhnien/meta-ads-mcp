@@ -27,6 +27,7 @@ import { getActionsForDate } from "./utils/action-utils";
 import { fillMissingDatesInChart } from "./utils/date-fill-utils";
 import { formatChartDateLabel, formatPageCurrency, formatPagePercentage } from "./utils/format-utils";
 
+import ChartEmptyState from "./ChartEmptyState";
 import KPICard from "./KPICard";
 
 // Custom tooltip with UA action remarks
@@ -110,6 +111,9 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
 
   const request = useMemo(() => buildUaDashboardRequest(filters, dateRange), [filters, dateRange]);
 
+  const startDate = dateRange?.from?.toISOString().split("T")[0] ?? "";
+  const endDate = dateRange?.to?.toISOString().split("T")[0] ?? "";
+
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -144,8 +148,8 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
       spend: d.spend,
       cpd: d.cpd,
     }));
-    return fillMissingDatesInChart(mapped);
-  }, [chartData]);
+    return fillMissingDatesInChart(mapped, startDate, endDate);
+  }, [chartData, startDate, endDate]);
 
   const roasData = useMemo(() => {
     const mapped = chartData.map((d: UaDashboardChartData & { roas7?: number }) => ({
@@ -157,8 +161,8 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
       roas15: d.roas15,
       roas30: d.roas30,
     }));
-    return fillMissingDatesInChart(mapped);
-  }, [chartData]);
+    return fillMissingDatesInChart(mapped, startDate, endDate);
+  }, [chartData, startDate, endDate]);
 
   const conversionData = useMemo(() => {
     const mapped = chartData.map((d: UaDashboardChartData) => {
@@ -178,8 +182,8 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
         arppd7: d.arppd7,
       };
     });
-    return fillMissingDatesInChart(mapped);
-  }, [chartData]);
+    return fillMissingDatesInChart(mapped, startDate, endDate);
+  }, [chartData, startDate, endDate]);
 
   const conversionMetricConfig = {
     cv: {
@@ -243,7 +247,7 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
       <h2 className="text-foreground/90 mb-4 text-lg font-semibold">UA Overall</h2>
 
       {/* KPI Cards */}
-      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {filteredKpis.map((metric, index) => (
           <KPICard key={metric.label} {...metric} delay={index * 50} />
         ))}
@@ -257,69 +261,73 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
             <CardTitle className="text-sm font-medium">Spending & CPD by Date</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="h-[280px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={spendingCpdData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-border" opacity={0.5} />
-                  <XAxis
-                    dataKey="date"
-                    tick={{ fill: "currentColor", fontSize: 10 }}
-                    className="text-muted-foreground"
-                    axisLine={{ stroke: "currentColor" }}
-                    tickLine={false}
-                    tickFormatter={formatChartDateLabel}
-                  />
-                  <YAxis
-                    yAxisId="left"
-                    tick={{ fill: "currentColor", fontSize: 10 }}
-                    className="text-muted-foreground"
-                    axisLine={false}
-                    tickLine={false}
-                    tickFormatter={formatPageCurrency}
-                  />
-                  <YAxis
-                    yAxisId="right"
-                    orientation="right"
-                    tick={{ fill: "currentColor", fontSize: 10 }}
-                    className="text-muted-foreground"
-                    axisLine={false}
-                    tickLine={false}
-                    tickFormatter={formatPageCurrency}
-                  />
-                  <Tooltip
-                    labelFormatter={formatChartDateLabel}
-                    content={
-                      <CustomTooltipWithActions
-                        formatter={(value: number, name: string) => {
-                          if (name === "spend") return [`$${value.toLocaleString()}`, "Spending"];
-                          return [`$${value.toFixed(2)}`, "CPD"];
-                        }}
-                      />
-                    }
-                  />
-                  <Legend
-                    onClick={(e) => {
-                      const key = e.dataKey as "spend" | "cpd";
-                      setSpendingVisible((prev) => ({
-                        ...prev,
-                        [key]: !prev[key],
-                      }));
-                    }}
-                  />
+            <div className={chartData.length === 0 ? "h-30" : "h-70"}>
+              {chartData.length === 0 ? (
+                <ChartEmptyState />
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <ComposedChart data={spendingCpdData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" className="stroke-border" opacity={0.5} />
+                    <XAxis
+                      dataKey="date"
+                      tick={{ fill: "currentColor", fontSize: 10 }}
+                      className="text-muted-foreground"
+                      axisLine={{ stroke: "currentColor" }}
+                      tickLine={false}
+                      tickFormatter={formatChartDateLabel}
+                    />
+                    <YAxis
+                      yAxisId="left"
+                      tick={{ fill: "currentColor", fontSize: 10 }}
+                      className="text-muted-foreground"
+                      axisLine={false}
+                      tickLine={false}
+                      tickFormatter={formatPageCurrency}
+                    />
+                    <YAxis
+                      yAxisId="right"
+                      orientation="right"
+                      tick={{ fill: "currentColor", fontSize: 10 }}
+                      className="text-muted-foreground"
+                      axisLine={false}
+                      tickLine={false}
+                      tickFormatter={formatPageCurrency}
+                    />
+                    <Tooltip
+                      labelFormatter={formatChartDateLabel}
+                      content={
+                        <CustomTooltipWithActions
+                          formatter={(value: number, name: string) => {
+                            if (name === "spend") return [`$${value.toLocaleString()}`, "Spending"];
+                            return [`$${value.toFixed(2)}`, "CPD"];
+                          }}
+                        />
+                      }
+                    />
+                    <Legend
+                      onClick={(e) => {
+                        const key = e.dataKey as "spend" | "cpd";
+                        setSpendingVisible((prev) => ({
+                          ...prev,
+                          [key]: !prev[key],
+                        }));
+                      }}
+                    />
 
-                  <Bar yAxisId="left" dataKey="spend" fill="var(--chart-4)" hide={!spendingVisible.spend} />
+                    <Bar yAxisId="left" dataKey="spend" fill="var(--chart-4)" hide={!spendingVisible.spend} />
 
-                  <Line
-                    yAxisId="right"
-                    type="monotone"
-                    dataKey="cpd"
-                    stroke="var(--chart-1)"
-                    strokeWidth={2.5}
-                    dot={false}
-                    hide={!spendingVisible.cpd}
-                  />
-                </ComposedChart>
-              </ResponsiveContainer>
+                    <Line
+                      yAxisId="right"
+                      type="monotone"
+                      dataKey="cpd"
+                      stroke="var(--chart-1)"
+                      strokeWidth={2.5}
+                      dot={false}
+                      hide={!spendingVisible.cpd}
+                    />
+                  </ComposedChart>
+                </ResponsiveContainer>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -330,69 +338,73 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
             <CardTitle className="text-sm font-medium">ROAS by Date</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="h-[280px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={roasData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-border" opacity={0.5} />
-                  <XAxis
-                    dataKey="date"
-                    tick={{ fill: "currentColor", fontSize: 10 }}
-                    className="text-muted-foreground"
-                    axisLine={{ stroke: "currentColor" }}
-                    tickLine={false}
-                    tickFormatter={formatChartDateLabel}
-                  />
-                  <YAxis
-                    tick={{ fill: "currentColor", fontSize: 10 }}
-                    className="text-muted-foreground"
-                    axisLine={false}
-                    tickLine={false}
-                    tickFormatter={formatPagePercentage}
-                  />
-                  <Tooltip
-                    labelFormatter={formatChartDateLabel}
-                    labelStyle={{ fontSize: "0.875rem", fontWeight: 500, marginBottom: "0.5rem" }}
-                    contentStyle={{
-                      backgroundColor: "var(--card)",
-                      border: "1px solid var(--border)",
-                      borderRadius: "8px",
-                    }}
-                    formatter={(value: number, name: string) => [`${(value * 100).toFixed(1)}%`, name.toUpperCase()]}
-                  />
-                  <Legend
-                    onClick={(e) => {
-                      const key = e.dataKey as keyof typeof roasVisible;
-                      setRoasVisible((prev) => ({
-                        ...prev,
-                        [key]: !prev[key],
-                      }));
-                    }}
-                    formatter={(value) => {
-                      const active = roasVisible[value as keyof typeof roasVisible];
-                      return (
-                        <span
-                          className={`cursor-pointer text-xs ${
-                            active ? "text-muted-foreground" : "line-through opacity-40"
-                          }`}
-                        >
-                          {value.toUpperCase()}
-                        </span>
-                      );
-                    }}
-                  />
-                  {(["roas0", "roas1", "roas3", "roas7", "roas15", "roas30"] as const).map((key, i) => (
-                    <Line
-                      key={key}
-                      type="monotone"
-                      dataKey={key}
-                      stroke={`var(--chart-${i + 1})`}
-                      strokeWidth={2}
-                      dot={false}
-                      hide={!roasVisible[key]}
+            <div className={chartData.length === 0 ? "h-30" : "h-70"}>
+              {chartData.length === 0 ? (
+                <ChartEmptyState />
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={roasData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" className="stroke-border" opacity={0.5} />
+                    <XAxis
+                      dataKey="date"
+                      tick={{ fill: "currentColor", fontSize: 10 }}
+                      className="text-muted-foreground"
+                      axisLine={{ stroke: "currentColor" }}
+                      tickLine={false}
+                      tickFormatter={formatChartDateLabel}
                     />
-                  ))}
-                </LineChart>
-              </ResponsiveContainer>
+                    <YAxis
+                      tick={{ fill: "currentColor", fontSize: 10 }}
+                      className="text-muted-foreground"
+                      axisLine={false}
+                      tickLine={false}
+                      tickFormatter={formatPagePercentage}
+                    />
+                    <Tooltip
+                      labelFormatter={formatChartDateLabel}
+                      labelStyle={{ fontSize: "0.875rem", fontWeight: 500, marginBottom: "0.5rem" }}
+                      contentStyle={{
+                        backgroundColor: "var(--card)",
+                        border: "1px solid var(--border)",
+                        borderRadius: "8px",
+                      }}
+                      formatter={(value: number, name: string) => [`${(value * 100).toFixed(1)}%`, name.toUpperCase()]}
+                    />
+                    <Legend
+                      onClick={(e) => {
+                        const key = e.dataKey as keyof typeof roasVisible;
+                        setRoasVisible((prev) => ({
+                          ...prev,
+                          [key]: !prev[key],
+                        }));
+                      }}
+                      formatter={(value) => {
+                        const active = roasVisible[value as keyof typeof roasVisible];
+                        return (
+                          <span
+                            className={`cursor-pointer text-xs ${
+                              active ? "text-muted-foreground" : "line-through opacity-40"
+                            }`}
+                          >
+                            {value.toUpperCase()}
+                          </span>
+                        );
+                      }}
+                    />
+                    {(["roas0", "roas1", "roas3", "roas7", "roas15", "roas30"] as const).map((key, i) => (
+                      <Line
+                        key={key}
+                        type="monotone"
+                        dataKey={key}
+                        stroke={`var(--chart-${i + 1})`}
+                        strokeWidth={2}
+                        dot={false}
+                        hide={!roasVisible[key]}
+                      />
+                    ))}
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -415,73 +427,77 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="h-[280px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={conversionData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-border" opacity={0.5} />
-                  <XAxis
-                    dataKey="date"
-                    tick={{ fill: "currentColor", fontSize: 10 }}
-                    className="text-muted-foreground"
-                    axisLine={{ stroke: "currentColor" }}
-                    tickLine={false}
-                    tickFormatter={formatChartDateLabel}
-                  />
-                  <YAxis
-                    tick={{ fill: "currentColor", fontSize: 10 }}
-                    className="text-muted-foreground"
-                    axisLine={false}
-                    tickLine={false}
-                    tickFormatter={currentConfig.format}
-                  />
-                  <Tooltip
-                    labelFormatter={formatChartDateLabel}
-                    labelStyle={{ fontSize: "0.875rem", fontWeight: 500, marginBottom: "0.5rem" }}
-                    contentStyle={{
-                      backgroundColor: "var(--card)",
-                      border: "1px solid var(--border)",
-                      borderRadius: "8px",
-                    }}
-                    formatter={(value: number, name: string) => {
-                      const idx = currentConfig.keys.indexOf(name);
-                      return [currentConfig.format(value), currentConfig.labels[idx] || name];
-                    }}
-                  />
-                  <Legend
-                    onClick={(e) => {
-                      const key = e.dataKey as string;
-                      setConversionVisible((prev) => ({
-                        ...prev,
-                        [key]: !prev[key],
-                      }));
-                    }}
-                    formatter={(value) => {
-                      const active = conversionVisible[value];
-                      const idx = currentConfig.keys.indexOf(value);
-                      return (
-                        <span
-                          className={`cursor-pointer text-xs ${
-                            active ? "text-muted-foreground" : "line-through opacity-40"
-                          }`}
-                        >
-                          {currentConfig.labels[idx] || value}
-                        </span>
-                      );
-                    }}
-                  />
-                  {currentConfig.keys.map((key, idx) => (
-                    <Line
-                      key={key}
-                      type="monotone"
-                      dataKey={key}
-                      stroke={`var(--chart-${idx + 1})`}
-                      strokeWidth={2}
-                      dot={false}
-                      hide={!conversionVisible[key]}
+            <div className={chartData.length === 0 ? "h-30" : "h-70"}>
+              {chartData.length === 0 ? (
+                <ChartEmptyState />
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={conversionData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" className="stroke-border" opacity={0.5} />
+                    <XAxis
+                      dataKey="date"
+                      tick={{ fill: "currentColor", fontSize: 10 }}
+                      className="text-muted-foreground"
+                      axisLine={{ stroke: "currentColor" }}
+                      tickLine={false}
+                      tickFormatter={formatChartDateLabel}
                     />
-                  ))}
-                </LineChart>
-              </ResponsiveContainer>
+                    <YAxis
+                      tick={{ fill: "currentColor", fontSize: 10 }}
+                      className="text-muted-foreground"
+                      axisLine={false}
+                      tickLine={false}
+                      tickFormatter={currentConfig.format}
+                    />
+                    <Tooltip
+                      labelFormatter={formatChartDateLabel}
+                      labelStyle={{ fontSize: "0.875rem", fontWeight: 500, marginBottom: "0.5rem" }}
+                      contentStyle={{
+                        backgroundColor: "var(--card)",
+                        border: "1px solid var(--border)",
+                        borderRadius: "8px",
+                      }}
+                      formatter={(value: number, name: string) => {
+                        const idx = currentConfig.keys.indexOf(name);
+                        return [currentConfig.format(value), currentConfig.labels[idx] || name];
+                      }}
+                    />
+                    <Legend
+                      onClick={(e) => {
+                        const key = e.dataKey as string;
+                        setConversionVisible((prev) => ({
+                          ...prev,
+                          [key]: !prev[key],
+                        }));
+                      }}
+                      formatter={(value) => {
+                        const active = conversionVisible[value];
+                        const idx = currentConfig.keys.indexOf(value);
+                        return (
+                          <span
+                            className={`cursor-pointer text-xs ${
+                              active ? "text-muted-foreground" : "line-through opacity-40"
+                            }`}
+                          >
+                            {currentConfig.labels[idx] || value}
+                          </span>
+                        );
+                      }}
+                    />
+                    {currentConfig.keys.map((key, idx) => (
+                      <Line
+                        key={key}
+                        type="monotone"
+                        dataKey={key}
+                        stroke={`var(--chart-${idx + 1})`}
+                        strokeWidth={2}
+                        dot={false}
+                        hide={!conversionVisible[key]}
+                      />
+                    ))}
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
             </div>
           </CardContent>
         </Card>
