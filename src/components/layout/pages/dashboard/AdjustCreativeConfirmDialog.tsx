@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,6 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+
 import { UaPerformanceEntityDto } from "@/lib/type-dashboard";
 
 interface AdjustCreativeConfirmDialogProps {
@@ -23,11 +25,7 @@ interface AdjustCreativeConfirmDialogProps {
   onConfirm: () => Promise<void>;
 }
 
-const getConfirmationMessage = (
-  action: string | null,
-  itemName?: string,
-  viewType?: string
-): string => {
+const getConfirmationMessage = (action: string | null, itemName?: string, viewType?: string): string => {
   if (!action || !itemName) return "";
 
   const entityLabel = viewType === "campaign" ? "campaign" : viewType === "adset" ? "ad set" : "ad";
@@ -64,10 +62,10 @@ export function AdjustCreativeConfirmDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Change {viewType === "campaign" ? "campaign" : viewType === "adset" ? "ad set" : "ad"} status</AlertDialogTitle>
-          <AlertDialogDescription>
-            {getConfirmationMessage(action, item?.name, viewType)}
-          </AlertDialogDescription>
+          <AlertDialogTitle>
+            Change {viewType === "campaign" ? "campaign" : viewType === "adset" ? "ad set" : "ad"} status
+          </AlertDialogTitle>
+          <AlertDialogDescription>{getConfirmationMessage(action, item?.name, viewType)}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isExecuting}>Cancel</AlertDialogCancel>

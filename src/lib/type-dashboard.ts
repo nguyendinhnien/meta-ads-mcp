@@ -182,3 +182,13 @@ export interface UaPerformanceBreakdownResponseDto {
   member_metrics: [UaPerformanceEntityDto];
   breakdown_metrics: UaPerformanceEntityDto[];
 }
+
+// ---------------------------------------------------------------------------
+// UA actions timeline
+// ---------------------------------------------------------------------------
+
+export interface UAAction {
+  date: string;
+  action: string;
+  category: "budget" | "creative" | "targeting" | "campaign" | "optimization";
+}

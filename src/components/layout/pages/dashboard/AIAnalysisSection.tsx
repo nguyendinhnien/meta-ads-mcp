@@ -1,30 +1,32 @@
-import { useState, useRef, useEffect, useMemo } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Badge } from '@/components/ui/badge';
+import { useEffect, useMemo, useRef, useState } from "react";
+
 import {
-  BrainIcon,
-  SendIcon,
-  SparklesIcon,
-  TrendingUpIcon,
-  TrendingDownIcon,
   AlertTriangleIcon,
-  LightbulbIcon,
-  MessageSquareIcon,
+  BrainIcon,
   ChevronDownIcon,
   ChevronUpIcon,
-  Loader2Icon
-} from 'lucide-react';
-import { toast } from 'sonner';
-import { useDashboardApi, buildUaDashboardRequest, type DashboardFilters } from '@/lib/hooks/use-api-dashboard';
-import { useKeys } from '@/providers/keys-provider';
-import { getTrackingSummaryApi, getTrackingCampaignsApi } from '@/lib/api';
-import type { UaDashboardAiAnalysisInsight } from '@/lib/type-dashboard';
-import type { DateRange } from 'react-day-picker';
+  LightbulbIcon,
+  Loader2Icon,
+  MessageSquareIcon,
+  SendIcon,
+  SparklesIcon,
+  TrendingDownIcon,
+  TrendingUpIcon,
+} from "lucide-react";
+import type { DateRange } from "react-day-picker";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+
+import { type DashboardFilters, buildUaDashboardRequest, useDashboardApi } from "@/lib/hooks/use-api-dashboard";
+import type { UaDashboardAiAnalysisInsight } from "@/lib/type-dashboard";
+
+import { useKeys } from "@/providers/keys-provider";
 
 interface Message {
-  role: 'user' | 'assistant';
+  role: "user" | "assistant";
   content: string;
 }
 
@@ -38,7 +40,7 @@ const AIAnalysisSection = ({ filters, dateRange }: AIAnalysisSectionProps) => {
   const { getUaAiAnalysisApi } = useDashboardApi();
   const [isExpanded, setIsExpanded] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
-  const [inputValue, setInputValue] = useState('');
+  const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [insights, setInsights] = useState<UaDashboardAiAnalysisInsight[]>([]);
   const [isAnalyzing, setIsAnalyzing] = useState(true);
@@ -46,12 +48,8 @@ const AIAnalysisSection = ({ filters, dateRange }: AIAnalysisSectionProps) => {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const request = useMemo(
-    () =>
-      buildUaDashboardRequest(
-        filters,
-        dateRange,
-      ),
-    [filters, dateRange, keys.workspace?.workspaceCode, keys.adAccounts]
+    () => buildUaDashboardRequest(filters, dateRange),
+    [filters, dateRange, keys.workspace?.workspaceCode, keys.adAccounts],
   );
 
   const [kpisState, setKpisState] = useState<any[]>([]);
@@ -138,7 +136,7 @@ const AIAnalysisSection = ({ filters, dateRange }: AIAnalysisSectionProps) => {
         // setKpisState(kpis);
         // setCampaignsState(campaigns);
       } catch (error) {
-        console.error('Error fetching tracking data for AIAnalysisSection', error);
+        console.error("Error fetching tracking data for AIAnalysisSection", error);
       }
     };
 
@@ -152,9 +150,9 @@ const AIAnalysisSection = ({ filters, dateRange }: AIAnalysisSectionProps) => {
   const handleSendMessage = async () => {
     if (!inputValue.trim() || isLoading) return;
 
-    const userMessage: Message = { role: 'user', content: inputValue };
-    setMessages(prev => [...prev, userMessage]);
-    setInputValue('');
+    const userMessage: Message = { role: "user", content: inputValue };
+    setMessages((prev) => [...prev, userMessage]);
+    setInputValue("");
     setIsLoading(true);
 
     // Prepare context for AI (use real tracking data when available)
@@ -164,7 +162,7 @@ const AIAnalysisSection = ({ filters, dateRange }: AIAnalysisSectionProps) => {
       currentInsights: insights,
     };
 
-    let assistantContent = '';
+    let assistantContent = "";
 
     try {
       // Supabase integration not available - using fallback
@@ -233,99 +231,99 @@ const AIAnalysisSection = ({ filters, dateRange }: AIAnalysisSectionProps) => {
 
       // Fallback response
       setTimeout(() => {
-        assistantContent = 'I can help you analyze your UA performance. Based on your current data, I see strong ROAS 7 performance with a 9.7% increase. Consider scaling high-performing campaigns and reviewing DE market targeting.';
-        setMessages(prev => [...prev, { role: 'assistant', content: assistantContent }]);
+        assistantContent =
+          "I can help you analyze your UA performance. Based on your current data, I see strong ROAS 7 performance with a 9.7% increase. Consider scaling high-performing campaigns and reviewing DE market targeting.";
+        setMessages((prev) => [...prev, { role: "assistant", content: assistantContent }]);
         setIsLoading(false);
       }, 1000);
     } catch (error) {
-      console.error('Error sending message:', error);
+      console.error("Error sending message:", error);
       if (!assistantContent) {
-        setMessages(prev => [
+        setMessages((prev) => [
           ...prev,
-          { role: 'assistant', content: 'I apologize, but I encountered an error. Please try again.' }
+          { role: "assistant", content: "I apologize, but I encountered an error. Please try again." },
         ]);
       }
       setIsLoading(false);
     }
   };
 
-  const getInsightIcon = (type: UaDashboardAiAnalysisInsight['type']) => {
+  const getInsightIcon = (type: UaDashboardAiAnalysisInsight["type"]) => {
     switch (type) {
-      case 'positive': return <TrendingUpIcon className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />;
-      case 'negative': return <TrendingDownIcon className="w-4 h-4 text-destructive" />;
-      case 'warning': return <AlertTriangleIcon className="w-4 h-4 text-amber-600 dark:text-amber-400" />;
-      case 'suggestion': return <LightbulbIcon className="w-4 h-4 text-primary" />;
+      case "positive":
+        return <TrendingUpIcon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />;
+      case "negative":
+        return <TrendingDownIcon className="text-destructive h-4 w-4" />;
+      case "warning":
+        return <AlertTriangleIcon className="h-4 w-4 text-amber-600 dark:text-amber-400" />;
+      case "suggestion":
+        return <LightbulbIcon className="text-primary h-4 w-4" />;
     }
   };
 
-  const getInsightBadge = (type: UaDashboardAiAnalysisInsight['type']) => {
-    const variants: Record<UaDashboardAiAnalysisInsight['type'], string> = {
-      positive: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-      negative: 'bg-destructive/10 text-destructive border-destructive/20',
-      warning: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
-      suggestion: 'bg-primary/10 text-primary border-primary/20',
+  const getInsightBadge = (type: UaDashboardAiAnalysisInsight["type"]) => {
+    const variants: Record<UaDashboardAiAnalysisInsight["type"], string> = {
+      positive: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      negative: "bg-destructive/10 text-destructive border-destructive/20",
+      warning: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
+      suggestion: "bg-primary/10 text-primary border-primary/20",
     };
     return variants[type];
   };
 
   return (
     <section hidden id="ai-analysis" className="mb-8 scroll-mt-20">
-      <div className="rounded-lg border border-border bg-card p-5">
-        <div className="flex items-center justify-between mb-4">
+      <div className="border-border bg-card rounded-lg border p-5">
+        <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-primary/10">
-              <BrainIcon className="w-5 h-5 text-primary" />
+            <div className="bg-primary/10 rounded-lg p-2">
+              <BrainIcon className="text-primary h-5 w-5" />
             </div>
             <div>
-              <h3 className="font-semibold text-foreground/90 flex items-center gap-2">
+              <h3 className="text-foreground/90 flex items-center gap-2 font-semibold">
                 AI Performance Analysis
-                <SparklesIcon className="w-4 h-4 text-primary" />
+                <SparklesIcon className="text-primary h-4 w-4" />
               </h3>
-              <p className="text-xs text-muted-foreground mt-0.5">Powered by AI insights and recommendations</p>
+              <p className="text-muted-foreground mt-0.5 text-xs">Powered by AI insights and recommendations</p>
             </div>
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setIsExpanded(!isExpanded)}
-            className="gap-2"
-          >
-            <MessageSquareIcon className="w-4 h-4" />
+          <Button variant="ghost" size="sm" onClick={() => setIsExpanded(!isExpanded)} className="gap-2">
+            <MessageSquareIcon className="h-4 w-4" />
             Chat
-            {isExpanded ? <ChevronUpIcon className="w-3 h-3" /> : <ChevronDownIcon className="w-3 h-3" />}
+            {isExpanded ? <ChevronUpIcon className="h-3 w-3" /> : <ChevronDownIcon className="h-3 w-3" />}
           </Button>
         </div>
 
         {/* Insights Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
+        <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-2">
           {insightError && (
-            <div className="col-span-2 rounded-lg border border-border bg-card p-3 text-destructive text-sm">
+            <div className="border-border bg-card text-destructive col-span-2 rounded-lg border p-3 text-sm">
               {insightError}
             </div>
           )}
           {isAnalyzing ? (
             <div className="col-span-2 flex items-center justify-center py-8">
-              <Loader2Icon className="w-6 h-6 animate-spin text-primary" />
-              <span className="ml-2 text-sm text-muted-foreground">Analyzing performance data...</span>
+              <Loader2Icon className="text-primary h-6 w-6 animate-spin" />
+              <span className="text-muted-foreground ml-2 text-sm">Analyzing performance data...</span>
             </div>
           ) : (
             insights.map((insight, idx) => (
               <div
                 key={idx}
-                className="p-3 rounded-lg border border-border bg-card hover:border-primary/30 transition-colors"
+                className="border-border bg-card hover:border-primary/30 rounded-lg border p-3 transition-colors"
               >
                 <div className="flex items-start gap-2">
                   {getInsightIcon(insight.type)}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-sm font-medium text-foreground/90 truncate">{insight.title}</span>
-                      <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${getInsightBadge(insight.type)}`}>
+                  <div className="min-w-0 flex-1">
+                    <div className="mb-1 flex items-center gap-2">
+                      <span className="text-foreground/90 truncate text-sm font-medium">{insight.title}</span>
+                      <Badge variant="outline" className={`px-1.5 py-0 text-[10px] ${getInsightBadge(insight.type)}`}>
                         {insight.type}
                       </Badge>
                     </div>
-                    <p className="text-xs text-muted-foreground line-clamp-2">{insight.description}</p>
+                    <p className="text-muted-foreground line-clamp-2 text-xs">{insight.description}</p>
                     {insight.action && (
-                      <Button variant="link" size="sm" className="h-auto p-0 mt-1 text-xs text-primary">
+                      <Button variant="link" size="sm" className="text-primary mt-1 h-auto p-0 text-xs">
                         {insight.action} →
                       </Button>
                     )}
@@ -338,32 +336,31 @@ const AIAnalysisSection = ({ filters, dateRange }: AIAnalysisSectionProps) => {
 
         {/* Chat Interface */}
         {isExpanded && (
-          <div className="border-t border-border pt-4">
-            <ScrollArea className="h-[200px] pr-4 mb-3" ref={scrollRef}>
+          <div className="border-border border-t pt-4">
+            <ScrollArea className="mb-3 h-[200px] pr-4" ref={scrollRef}>
               {messages.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground text-sm">
-                  <MessageSquareIcon className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                <div className="text-muted-foreground py-8 text-center text-sm">
+                  <MessageSquareIcon className="mx-auto mb-2 h-8 w-8 opacity-50" />
                   Ask me anything about your UA performance...
                 </div>
               ) : (
                 <div className="space-y-3">
                   {messages.map((msg, idx) => (
-                    <div
-                      key={idx}
-                      className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                    >
+                    <div key={idx} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
                       <div
-                        className={`max-w-[80%] px-3 py-2 rounded-lg text-sm ${msg.role === 'user'
-                          ? 'bg-primary text-primary-foreground'
-                          : 'bg-secondary text-secondary-foreground'
-                          }`}
+                        className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${
+                          msg.role === "user"
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-secondary text-secondary-foreground"
+                        }`}
                       >
-                        {msg.content || (isLoading && idx === messages.length - 1 && (
-                          <span className="flex items-center gap-2">
-                            <Loader2Icon className="w-3 h-3 animate-spin" />
-                            Thinking...
-                          </span>
-                        ))}
+                        {msg.content ||
+                          (isLoading && idx === messages.length - 1 && (
+                            <span className="flex items-center gap-2">
+                              <Loader2Icon className="h-3 w-3 animate-spin" />
+                              Thinking...
+                            </span>
+                          ))}
                       </div>
                     </div>
                   ))}
@@ -375,28 +372,23 @@ const AIAnalysisSection = ({ filters, dateRange }: AIAnalysisSectionProps) => {
               <Input
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                onKeyDown={(e) => e.key === "Enter" && handleSendMessage()}
                 placeholder="Ask about campaign performance, optimization tips..."
-                className="flex-1 h-9 text-sm"
+                className="h-9 flex-1 text-sm"
                 disabled={isLoading}
               />
-              <Button
-                size="sm"
-                onClick={handleSendMessage}
-                disabled={!inputValue.trim() || isLoading}
-                className="px-3"
-              >
-                <SendIcon className="w-4 h-4" />
+              <Button size="sm" onClick={handleSendMessage} disabled={!inputValue.trim() || isLoading} className="px-3">
+                <SendIcon className="h-4 w-4" />
               </Button>
             </div>
 
-            <div className="flex flex-wrap gap-2 mt-2">
-              {['Why is CPD rising?', 'Best performing geo?', 'Budget optimization tips'].map((suggestion) => (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {["Why is CPD rising?", "Best performing geo?", "Budget optimization tips"].map((suggestion) => (
                 <Button
                   key={suggestion}
                   variant="outline"
                   size="sm"
-                  className="text-xs h-6 px-2"
+                  className="h-6 px-2 text-xs"
                   onClick={() => setInputValue(suggestion)}
                 >
                   {suggestion}

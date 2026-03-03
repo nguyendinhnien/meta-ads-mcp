@@ -42,9 +42,7 @@ export function formatPagePercentage(value: number | string | null | undefined):
  * Formats a date string in YYYY-MM format to date string
  */
 export const formatMonthLabel = (month: string): string => {
-  return new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" }).format(
-    new Date(`${month}-01`),
-  );
+  return new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" }).format(new Date(`${month}-01`));
 };
 
 /**
