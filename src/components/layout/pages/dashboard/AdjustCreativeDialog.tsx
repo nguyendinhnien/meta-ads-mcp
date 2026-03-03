@@ -1,22 +1,21 @@
 "use client";
 
 import { useState } from "react";
+
 import { useSearchParams } from "next/navigation";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { UaPerformanceEntityDto } from "@/lib/type-dashboard";
-import { useApiQueue } from "@/lib/hooks/use-api-queue";
-import { toast } from "sonner";
-import { formatCurrency } from "./PerformanceDetails.table";
-import { AdjustCreativeConfirmDialog } from "./AdjustCreativeConfirmDialog";
+
 import { SettingsIcon } from "lucide-react";
+import { toast } from "sonner";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
+import { useApiQueue } from "@/lib/hooks/use-api-queue";
+import { UaPerformanceEntityDto } from "@/lib/type-dashboard";
+
+import { AdjustCreativeConfirmDialog } from "./AdjustCreativeConfirmDialog";
+import { formatCurrency } from "./PerformanceDetails.table";
 
 interface AdjustCreativeDialogProps {
   open: boolean;
@@ -27,9 +26,7 @@ interface AdjustCreativeDialogProps {
   onOpenBulkEdit?: () => void;
 }
 
-const getStatusVariant = (
-  status?: string
-): "default" | "secondary" | "destructive" => {
+const getStatusVariant = (status?: string): "default" | "secondary" | "destructive" => {
   if (!status) return "secondary";
 
   const statusLower = status.toLowerCase();
@@ -78,7 +75,7 @@ export function AdjustCreativeDialog({
     try {
       const payload = {
         ids: [item.id],
-        status: "off"
+        status: "off",
       };
 
       const res = await doCreateQueueBulkFacebook({
@@ -92,7 +89,9 @@ export function AdjustCreativeDialog({
       if (res.result === "success") {
         if (res.stats.total) {
           toast.success(
-            res.stats.total + " queues created successfully." + (res.allowAutoApprove ? " Auto-approved" : " Waiting for approval (" + res.finalApproveRole + ")"),
+            res.stats.total +
+              " queues created successfully." +
+              (res.allowAutoApprove ? " Auto-approved" : " Waiting for approval (" + res.finalApproveRole + ")"),
           );
         } else if (res.stats.is_qc) {
           toast.success("Update successfully");
@@ -117,12 +116,10 @@ export function AdjustCreativeDialog({
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <SettingsIcon className="w-5 h-5" />
+              <SettingsIcon className="h-5 w-5" />
               Adjust Creative
             </DialogTitle>
-            <DialogDescription>
-              Make immediate adjustments to {item?.name}
-            </DialogDescription>
+            <DialogDescription>Make immediate adjustments to {item?.name}</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-6 py-4">
@@ -130,24 +127,16 @@ export function AdjustCreativeDialog({
             <div className="grid grid-cols-2 gap-8">
               {/* Current Status Section */}
               <div className="space-y-2">
-                <div className="text-md text-muted-foreground">
-                  Current Status
-                </div>
+                <div className="text-md text-muted-foreground">Current Status</div>
                 <div>
-                  <Badge variant={getStatusVariant(item?.status)}>
-                    {formatStatus(item?.status)}
-                  </Badge>
+                  <Badge variant={getStatusVariant(item?.status)}>{formatStatus(item?.status)}</Badge>
                 </div>
               </div>
 
               {/* Current Spending Section */}
               <div className="space-y-2">
-                <div className="text-md text-muted-foreground ">
-                  Current Spending
-                </div>
-                <div className="font-semibold text-lg text-foreground">
-                  {formatCurrency(item?.spend)}
-                </div>
+                <div className="text-md text-muted-foreground">Current Spending</div>
+                <div className="text-foreground text-lg font-semibold">{formatCurrency(item?.spend)}</div>
               </div>
             </div>
 
@@ -159,17 +148,13 @@ export function AdjustCreativeDialog({
                   variant="outline"
                   onClick={handlePauseClick}
                   className="flex-1"
-                  disabled={item?.status.toLowerCase() !== 'active'}
+                  disabled={item?.status.toLowerCase() !== "active"}
                 >
                   Pause
                 </Button>
 
                 <>
-                  <Button
-                    variant="outline"
-                    onClick={() => handleBudgetClick()}
-                    className="flex-1"
-                  >
+                  <Button variant="outline" onClick={() => handleBudgetClick()} className="flex-1">
                     Change Budget
                   </Button>
                 </>
