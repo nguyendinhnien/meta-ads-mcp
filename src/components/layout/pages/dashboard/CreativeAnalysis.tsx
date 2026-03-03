@@ -39,15 +39,21 @@ import {
   buildUaPerformanceRequest,
   useDashboardApi,
 } from "@/lib/hooks/use-api-dashboard";
+import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import type {
   UaDashboardPerformanceDailyResponseDto,
   UaDashboardPerformanceDetailResponseDto,
   UaPerformanceEntityDto,
 } from "@/lib/type-dashboard";
 
+import { useKeys } from "@/providers/keys-provider";
+
+import { BulkEdit } from "../campaigns/bulk-edit";
+
 import { getActionsForDate, hasActionsForDate } from "./utils/action-utils";
 import { formatPageCurrency, formatPageNumber, formatPagePercentage } from "./utils/format-utils";
 
+import { AdjustCreativeDialog } from "./AdjustCreativeDialog";
 import { BreakdownDialog } from "./CreativeAnalysis.breakdown";
 import PaginationComponent from "./PaginationComponent";
 import {
@@ -228,6 +234,12 @@ const CreativeAnalysis = ({
   const adAccountId = params.get("adAccountId") ?? "";
   const { getUaPerformanceDetailApi, getUaPerformanceDailyApi, getUaPerformanceGroupApi } = useDashboardApi();
 
+  const { keys } = useKeys();
+  const limitBudgetCampaignInput =
+    (Number(keys?.limits?.find((l) => l.code === "campaign_budget")?.maxValue) ?? 20000) / 100;
+
+  const { doCreateQueueBulkFacebook, isLoading: isLoadingQueue } = useApiQueue();
+
   const [metricPreset, setMetricPreset] = useState<MetricPreset>("roas");
   const [viewType, setViewType] = useState<ViewType>("campaign");
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
@@ -265,6 +277,11 @@ const CreativeAnalysis = ({
   const [currentPage, setCurrentPage] = useState(1);
 
   const [isRestored, setIsRestored] = useState(false);
+
+  // Adjust Creative Dialog state
+  const [adjustDialogOpen, setAdjustDialogOpen] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<UaPerformanceEntityDto | null>(null);
+  const [openBulkSection, setOpenBulkSection] = useState<string>("");
 
   // Breakdown dialog state
   const [breakdownDialogOpen, setBreakdownDialogOpen] = useState(false);
@@ -690,9 +707,53 @@ const CreativeAnalysis = ({
     generateOverallAiSummary();
   };
 
-  const handleActionImmediately = (creative: UaPerformanceEntityDto) => {
-    toast.warning(`Performance action not implemented for ${creative.name}`);
-  };
+  const handleActionImmediately = useCallback((creative: UaPerformanceEntityDto) => {
+    setSelectedItem(creative);
+    setAdjustDialogOpen(true);
+  }, []);
+
+  const handleActionComplete = useCallback(() => {
+    setAdjustDialogOpen(false);
+    setSelectedItem(null);
+  }, []);
+
+  const handleOpenBulkEdit = useCallback(() => {
+    setOpenBulkSection("budget");
+  }, []);
+
+  const handleUpdateBulkEdit = useCallback(
+    async (type: string, action: string, payloadData: any) => {
+      const payload = { ...payloadData, ids: selectedItem ? [selectedItem.id] : [] };
+
+      const res = await doCreateQueueBulkFacebook({
+        workspaceCode,
+        adAccountId,
+        type,
+        action,
+        payload,
+      });
+
+      if (res.result === "success") {
+        if (res.stats.total) {
+          toast.success(
+            res.stats.total +
+              " queues created successfully." +
+              (res.allowAutoApprove ? " Auto-approved" : " Waiting for approval (" + res.finalApproveRole + ")"),
+          );
+        } else if (res.stats.is_qc) {
+          toast.success("QC - Update successfully");
+          const url = new URL(window.location.href);
+          url.searchParams.set("rand", Math.random().toString());
+          window.history.pushState({}, "", url.toString());
+        } else {
+          toast.error("No queues created. Please check your selection.");
+        }
+        setOpenBulkSection("");
+        setSelectedItem(null);
+      }
+    },
+    [selectedItem, doCreateQueueBulkFacebook, workspaceCode, adAccountId],
+  );
 
   // AI Summary for the overall creative performance
   const [overallAiSummary, setOverallAiSummary] = useState<{
@@ -952,7 +1013,7 @@ const CreativeAnalysis = ({
         // EXPANDED VIEW - Full page with infinite scroll
         <div className="bg-background/95 fixed inset-0 z-50 mb-0 flex flex-col backdrop-blur-sm">
           {/* Header with close button */}
-          <div className="border-border/50 bg-card/50 flex flex-shrink-0 items-center justify-between gap-4 border-b px-6 py-4">
+          <div className="border-border/50 bg-card/50 flex shrink-0 items-center justify-between gap-4 border-b px-6 py-4">
             <div className="flex flex-1 flex-col gap-2">
               <h2 className="text-xl font-semibold">Creative Analysis - Expanded View</h2>
 
@@ -1110,12 +1171,12 @@ const CreativeAnalysis = ({
                               <RowExpandedButton toggleRow={toggleRow} isRowExpanded={isRowExpanded} itemId={item.id} />
                             </td>
 
-                            <td className="bg-card sticky left-[72px] z-10 px-3 py-2 font-medium">
+                            <td className="bg-card sticky left-18 z-10 px-3 py-2 font-medium">
                               <div className="flex items-center gap-2">
                                 {isCustomGroup && (
-                                  <div className="relative h-4 w-4 flex-shrink-0">
+                                  <div className="relative h-4 w-4 shrink-0">
                                     <div className="bg-primary/40 absolute inset-0 rounded-sm" />
-                                    <div className="bg-primary absolute inset-[3px] rounded-sm" />
+                                    <div className="bg-primary absolute inset-0.75 rounded-sm" />
                                   </div>
                                 )}
                                 {item.name}
@@ -1344,7 +1405,7 @@ const CreativeAnalysis = ({
                                   className="text-muted-foreground hover:text-foreground group flex cursor-pointer items-start gap-2 text-sm transition-colors"
                                 >
                                   {/* check indicator */}
-                                  <div className="mt-1 flex h-3 w-3 flex-shrink-0 items-center justify-center rounded-full border border-emerald-400">
+                                  <div className="mt-1 flex h-3 w-3 shrink-0 items-center justify-center rounded-full border border-emerald-400">
                                     <div className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                                   </div>
 
@@ -1572,12 +1633,12 @@ const CreativeAnalysis = ({
                                     />
                                   </TableCell>
 
-                                  <TableCell className="bg-card sticky left-[72px] z-10 font-medium">
+                                  <TableCell className="bg-card sticky left-18 z-10 font-medium">
                                     <div className="flex items-center gap-2">
                                       {isCustomGroup && (
-                                        <div className="relative h-4 w-4 flex-shrink-0">
+                                        <div className="relative h-4 w-4 shrink-0">
                                           <div className="bg-primary/40 absolute inset-0 rounded-sm" />
-                                          <div className="bg-primary absolute inset-[3px] rounded-sm" />
+                                          <div className="bg-primary absolute inset-0.75 rounded-sm" />
                                         </div>
                                       )}
                                       {item.name}
@@ -1721,6 +1782,28 @@ const CreativeAnalysis = ({
             filters={filters}
             dateRange={dateRange}
           />
+
+          <AdjustCreativeDialog
+            open={adjustDialogOpen}
+            onOpenChange={setAdjustDialogOpen}
+            item={selectedItem}
+            viewType={viewType}
+            onActionComplete={handleActionComplete}
+            onOpenBulkEdit={handleOpenBulkEdit}
+          />
+
+          {selectedItem && openBulkSection !== "" && (
+            <BulkEdit
+              workspaceCode={workspaceCode}
+              adAccountId={adAccountId}
+              handleUpdateBulkEdit={handleUpdateBulkEdit}
+              openBulkSection={openBulkSection}
+              setOpenBulkSection={setOpenBulkSection}
+              selectedCampaignIds={getBreakdownMemberIds(selectedItem.id)}
+              isLoadingQueue={isLoadingQueue}
+              limitBudgetCampaignInput={limitBudgetCampaignInput}
+            />
+          )}
         </section>
       )}
     </>
