@@ -12,11 +12,17 @@ export const generateDateRange = (startDate: string, endDate: string): string[] 
   return dates;
 };
 
-export const fillMissingDatesInChart = <T extends { date: string }>(data: T[]): T[] => {
+export const fillMissingDatesInChart = <T extends { date: string }>(
+  data: T[],
+  startDate?: string,
+  endDate?: string,
+): T[] => {
   if (data.length === 0) return [];
 
   const dates = data.map((d) => d.date).sort();
-  const completeRange = generateDateRange(dates[0], dates[dates.length - 1]);
+  const rangeStart = startDate ?? dates[0];
+  const rangeEnd = endDate ?? dates[dates.length - 1];
+  const completeRange = generateDateRange(rangeStart, rangeEnd);
 
   const dataMap = new Map(data.map((item) => [item.date, item]));
 

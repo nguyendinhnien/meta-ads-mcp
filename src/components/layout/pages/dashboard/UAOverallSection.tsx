@@ -110,6 +110,9 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
 
   const request = useMemo(() => buildUaDashboardRequest(filters, dateRange), [filters, dateRange]);
 
+  const startDate = dateRange?.from?.toISOString().split("T")[0] ?? "";
+  const endDate = dateRange?.to?.toISOString().split("T")[0] ?? "";
+
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -144,8 +147,8 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
       spend: d.spend,
       cpd: d.cpd,
     }));
-    return fillMissingDatesInChart(mapped);
-  }, [chartData]);
+    return fillMissingDatesInChart(mapped, startDate, endDate);
+  }, [chartData, startDate, endDate]);
 
   const roasData = useMemo(() => {
     const mapped = chartData.map((d: UaDashboardChartData & { roas7?: number }) => ({
@@ -157,8 +160,8 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
       roas15: d.roas15,
       roas30: d.roas30,
     }));
-    return fillMissingDatesInChart(mapped);
-  }, [chartData]);
+    return fillMissingDatesInChart(mapped, startDate, endDate);
+  }, [chartData, startDate, endDate]);
 
   const conversionData = useMemo(() => {
     const mapped = chartData.map((d: UaDashboardChartData) => {
@@ -178,8 +181,8 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
         arppd7: d.arppd7,
       };
     });
-    return fillMissingDatesInChart(mapped);
-  }, [chartData]);
+    return fillMissingDatesInChart(mapped, startDate, endDate);
+  }, [chartData, startDate, endDate]);
 
   const conversionMetricConfig = {
     cv: {
