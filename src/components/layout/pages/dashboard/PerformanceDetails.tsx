@@ -526,7 +526,11 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
     const targetData = dataDaily.items.find((item) => item.id === targetId);
 
     if (!targetData)
-      return <div className="text-muted-foreground flex items-center justify-center py-12">No data found</div>;
+      return (
+        <div className="border-border flex items-center justify-center rounded-md border border-dashed py-12">
+          <p className="text-muted-foreground text-sm">No data found</p>
+        </div>
+      );
 
     return (
       <ScrollArea className="w-full whitespace-nowrap">

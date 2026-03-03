@@ -43,8 +43,8 @@ const KPICard = ({ label, value, lastPeriod, changePct, delay = 0 }: KPICardProp
         </button>
       </div>
 
-      <div className="flex items-end gap-3">
-        <span className="font-mono text-2xl font-semibold tracking-tight">{formatValue(value)}</span>
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
+        <span className="font-mono text-lg font-semibold tracking-tight">{formatValue(value)}</span>
 
         <div
           className={cn(
