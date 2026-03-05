@@ -30,6 +30,20 @@ import { formatChartDateLabel, formatPageCurrency, formatPagePercentage } from "
 import ChartEmptyState from "./ChartEmptyState";
 import KPICard from "./KPICard";
 
+// Visually distinct colors that work well on both light and dark backgrounds
+const CHART_COLORS = [
+  "#3b82f6", // blue
+  "#10b981", // emerald
+  "#f59e0b", // amber
+  "#ef4444", // red
+  "#8b5cf6", // violet
+  "#06b6d4", // cyan
+  "#f97316", // orange
+  "#84cc16", // lime
+  "#ec4899", // pink
+  "#14b8a6", // teal
+];
+
 // Custom tooltip with UA action remarks
 const CustomTooltipWithActions = ({ active, payload, label, formatter }: any) => {
   if (!active || !payload || !payload.length) return null;
@@ -314,13 +328,13 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                       }}
                     />
 
-                    <Bar yAxisId="left" dataKey="spend" fill="var(--chart-4)" hide={!spendingVisible.spend} />
+                    <Bar yAxisId="left" dataKey="spend" fill={CHART_COLORS[0]} hide={!spendingVisible.spend} />
 
                     <Line
                       yAxisId="right"
                       type="monotone"
                       dataKey="cpd"
-                      stroke="var(--chart-1)"
+                      stroke={CHART_COLORS[2]}
                       strokeWidth={2.5}
                       dot={false}
                       hide={!spendingVisible.cpd}
@@ -396,7 +410,7 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                         key={key}
                         type="monotone"
                         dataKey={key}
-                        stroke={`var(--chart-${i + 1})`}
+                        stroke={CHART_COLORS[i % CHART_COLORS.length]}
                         strokeWidth={2}
                         dot={false}
                         hide={!roasVisible[key]}
@@ -489,7 +503,7 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
                         key={key}
                         type="monotone"
                         dataKey={key}
-                        stroke={`var(--chart-${idx + 1})`}
+                        stroke={CHART_COLORS[idx % CHART_COLORS.length]}
                         strokeWidth={2}
                         dot={false}
                         hide={!conversionVisible[key]}

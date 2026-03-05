@@ -123,7 +123,9 @@ const FilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateRangeC
   // Get filtered games from keys provider (same as GameSelector)
   const gameOptions = useMemo(() => {
     const games = keys.games ?? [];
-    const manageGames = workspace?.manageGames ?? [];
+    const userGames = keys.userInfo?.manageGames ?? [];
+    const workspaceGames = keys.workspace?.manageGames ?? [];
+    const manageGames = userGames.filter((g) => workspaceGames.includes(g));
 
     if (!Array.isArray(games) || !Array.isArray(manageGames)) {
       return [{ value: "All", label: "All" }];
@@ -137,7 +139,7 @@ const FilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateRangeC
       }));
 
     return [{ value: "All", label: "All" }, ...filtered];
-  }, [keys.games, workspace?.manageGames]);
+  }, [keys.games, keys.userInfo?.manageGames, keys.workspace?.manageGames]);
 
   // Get filtered countries from keys provider (same as CountrySelector)
   const geoOptions = useMemo(() => {
