@@ -18,7 +18,6 @@ import {
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 import {
@@ -33,6 +32,7 @@ import type {
   UaDashboardPerformanceDetailResponseDto,
   UaPerformanceEntityDto,
 } from "@/lib/type-dashboard";
+import { cn } from "@/lib/utils";
 
 import { useKeys } from "@/providers/keys-provider";
 
@@ -44,9 +44,9 @@ import { AdjustCreativeDialog } from "./AdjustCreativeDialog";
 import PaginationComponent from "./PaginationComponent";
 import {
   CPI_ALL_COLS,
+  ColumnPicker,
   CpiMetricCells,
   CpiMetricHeaders,
-  ColumnPicker,
   DEFAULT_CPI_VISIBLE,
   DEFAULT_ROAS_VISIBLE,
   ROAS_ALL_COLS,
@@ -206,31 +206,52 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
   const cpiColsKey = `perf_cpi_cols_${viewType}`;
 
   const [roasVisibleCols, setRoasVisibleCols] = useState<Set<string>>(() => {
-    try { const s = localStorage.getItem(roasColsKey); return s ? new Set(JSON.parse(s)) : new Set(DEFAULT_ROAS_VISIBLE); } catch { return new Set(DEFAULT_ROAS_VISIBLE); }
+    try {
+      const s = localStorage.getItem(roasColsKey);
+      return s ? new Set(JSON.parse(s)) : new Set(DEFAULT_ROAS_VISIBLE);
+    } catch {
+      return new Set(DEFAULT_ROAS_VISIBLE);
+    }
   });
   const [cpiVisibleCols, setCpiVisibleCols] = useState<Set<string>>(() => {
-    try { const s = localStorage.getItem(cpiColsKey); return s ? new Set(JSON.parse(s)) : new Set(DEFAULT_CPI_VISIBLE); } catch { return new Set(DEFAULT_CPI_VISIBLE); }
+    try {
+      const s = localStorage.getItem(cpiColsKey);
+      return s ? new Set(JSON.parse(s)) : new Set(DEFAULT_CPI_VISIBLE);
+    } catch {
+      return new Set(DEFAULT_CPI_VISIBLE);
+    }
   });
 
   const updateRoasCols = (cols: Set<string>) => {
     setRoasVisibleCols(cols);
-    try { localStorage.setItem(roasColsKey, JSON.stringify([...cols])); } catch {}
+    try {
+      localStorage.setItem(roasColsKey, JSON.stringify([...cols]));
+    } catch {}
   };
   const updateCpiCols = (cols: Set<string>) => {
     setCpiVisibleCols(cols);
-    try { localStorage.setItem(cpiColsKey, JSON.stringify([...cols])); } catch {}
+    try {
+      localStorage.setItem(cpiColsKey, JSON.stringify([...cols]));
+    } catch {}
   };
 
   // Per-column name widths — each column has its own independent width
   const nameWidthsKey = `perf_name_widths_${viewType}`;
-  const NAME_COL_DEFAULTS = { campaign_name: 180, adset_name: 180, ad_name: 180 };
+  const NAME_COL_DEFAULTS = { campaign_name: 180, adset_name: 180, ad_name: 180, status: 120 };
   const [nameColWidths, setNameColWidths] = useState<Record<string, number>>(() => {
-    try { const s = localStorage.getItem(nameWidthsKey); return s ? { ...NAME_COL_DEFAULTS, ...JSON.parse(s) } : { ...NAME_COL_DEFAULTS }; } catch { return { ...NAME_COL_DEFAULTS }; }
+    try {
+      const s = localStorage.getItem(nameWidthsKey);
+      return s ? { ...NAME_COL_DEFAULTS, ...JSON.parse(s) } : { ...NAME_COL_DEFAULTS };
+    } catch {
+      return { ...NAME_COL_DEFAULTS };
+    }
   });
   const updateNameColWidth = (col: string, w: number) => {
     setNameColWidths((prev) => {
       const next = { ...prev, [col]: w };
-      try { localStorage.setItem(nameWidthsKey, JSON.stringify(next)); } catch {}
+      try {
+        localStorage.setItem(nameWidthsKey, JSON.stringify(next));
+      } catch {}
       return next;
     });
   };
@@ -686,34 +707,110 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                     <th className="bg-card sticky left-0 z-20 w-12 px-2 py-2 text-left"></th>
                     {viewType === "ad" && (
                       <>
-                        <ResizableNameHeader label="Ad Name" width={nameColWidths.ad_name} onWidthChange={(w) => updateNameColWidth("ad_name", w)} align="left" column="ad_name" sortState={sortState} onSort={handleSort} className="bg-card sticky z-20" style={{ left: 48 }} />
-                        <ResizableNameHeader label="Adset Name" width={nameColWidths.adset_name} onWidthChange={(w) => updateNameColWidth("adset_name", w)} align="left" column="adset_name" sortState={sortState} onSort={handleSort} className="bg-card sticky z-20" style={{ left: 48 + nameColWidths.ad_name }} />
-                        <ResizableNameHeader label="Campaign Name" width={nameColWidths.campaign_name} onWidthChange={(w) => updateNameColWidth("campaign_name", w)} align="right" column="campaign_name" sortState={sortState} onSort={handleSort} className="bg-card sticky z-20" style={{ left: 48 + nameColWidths.ad_name + nameColWidths.adset_name }} />
+                        <ResizableNameHeader
+                          label="Ad Name"
+                          width={nameColWidths.ad_name}
+                          onWidthChange={(w) => updateNameColWidth("ad_name", w)}
+                          align="left"
+                          column="ad_name"
+                          sortState={sortState}
+                          onSort={handleSort}
+                          className="bg-card sticky z-20"
+                          style={{ left: 48 }}
+                        />
+                        <ResizableNameHeader
+                          label="Adset Name"
+                          width={nameColWidths.adset_name}
+                          onWidthChange={(w) => updateNameColWidth("adset_name", w)}
+                          align="left"
+                          column="adset_name"
+                          sortState={sortState}
+                          onSort={handleSort}
+                          className="bg-card sticky z-20"
+                          style={{ left: 48 + nameColWidths.ad_name }}
+                        />
+                        <ResizableNameHeader
+                          label="Campaign Name"
+                          width={nameColWidths.campaign_name}
+                          onWidthChange={(w) => updateNameColWidth("campaign_name", w)}
+                          align="right"
+                          column="campaign_name"
+                          sortState={sortState}
+                          onSort={handleSort}
+                          className="bg-card sticky z-20"
+                          style={{ left: 48 + nameColWidths.ad_name + nameColWidths.adset_name }}
+                        />
                       </>
                     )}
 
                     {viewType === "adset" && (
                       <>
-                        <ResizableNameHeader label="Adset Name" width={nameColWidths.adset_name} onWidthChange={(w) => updateNameColWidth("adset_name", w)} align="left" column="adset_name" sortState={sortState} onSort={handleSort} className="bg-card sticky z-20" style={{ left: 48 }} />
-                        <ResizableNameHeader label="Campaign Name" width={nameColWidths.campaign_name} onWidthChange={(w) => updateNameColWidth("campaign_name", w)} align="right" column="campaign_name" sortState={sortState} onSort={handleSort} className="bg-card sticky z-20" style={{ left: 48 + nameColWidths.adset_name }} />
+                        <ResizableNameHeader
+                          label="Adset Name"
+                          width={nameColWidths.adset_name}
+                          onWidthChange={(w) => updateNameColWidth("adset_name", w)}
+                          align="left"
+                          column="adset_name"
+                          sortState={sortState}
+                          onSort={handleSort}
+                          className="bg-card sticky z-20"
+                          style={{ left: 48 }}
+                        />
+                        <ResizableNameHeader
+                          label="Campaign Name"
+                          width={nameColWidths.campaign_name}
+                          onWidthChange={(w) => updateNameColWidth("campaign_name", w)}
+                          align="right"
+                          column="campaign_name"
+                          sortState={sortState}
+                          onSort={handleSort}
+                          className="bg-card sticky z-20"
+                          style={{ left: 48 + nameColWidths.adset_name }}
+                        />
                       </>
                     )}
 
                     {viewType === "campaign" && (
-                      <ResizableNameHeader label="Campaign Name" width={nameColWidths.campaign_name} onWidthChange={(w) => updateNameColWidth("campaign_name", w)} align="right" column="campaign_name" sortState={sortState} onSort={handleSort} className="bg-card sticky z-20" style={{ left: 48 }} />
+                      <ResizableNameHeader
+                        label="Campaign Name"
+                        width={nameColWidths.campaign_name}
+                        onWidthChange={(w) => updateNameColWidth("campaign_name", w)}
+                        align="right"
+                        column="campaign_name"
+                        sortState={sortState}
+                        onSort={handleSort}
+                        className="bg-card sticky z-20"
+                        style={{ left: 48 }}
+                      />
                     )}
 
-                    <SortableColumnHeader
+                    <ResizableNameHeader
                       label="Status"
                       column="status"
+                      align="left"
+                      width={nameColWidths.status}
+                      onWidthChange={(w) => updateNameColWidth("status", w)}
                       sortState={sortState}
                       onSort={handleSort}
                       className="bg-card sticky z-20 min-w-[100px] shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
-                      style={{ left: viewType === "ad" ? 48 + nameColWidths.ad_name + nameColWidths.adset_name + nameColWidths.campaign_name : viewType === "adset" ? 48 + nameColWidths.adset_name + nameColWidths.campaign_name : 48 + nameColWidths.campaign_name }}
+                      style={{
+                        left:
+                          viewType === "ad"
+                            ? 48 + nameColWidths.ad_name + nameColWidths.adset_name + nameColWidths.campaign_name
+                            : viewType === "adset"
+                              ? 48 + nameColWidths.adset_name + nameColWidths.campaign_name
+                              : 48 + nameColWidths.campaign_name,
+                      }}
                     />
-                    {metricPreset === "cpi" && <CpiMetricHeaders visibleCols={cpiVisibleCols} sortState={sortState} onSort={handleSort} />}
-                    {metricPreset === "roas" && <RoasMetricHeaders visibleCols={roasVisibleCols} sortState={sortState} onSort={handleSort} />}
-                    <th className="bg-card sticky right-0 z-20 w-8 border-l border-border/50 px-2 py-2 text-left">Actions</th>
+                    {metricPreset === "cpi" && (
+                      <CpiMetricHeaders visibleCols={cpiVisibleCols} sortState={sortState} onSort={handleSort} />
+                    )}
+                    {metricPreset === "roas" && (
+                      <RoasMetricHeaders visibleCols={roasVisibleCols} sortState={sortState} onSort={handleSort} />
+                    )}
+                    <th className="bg-card border-border/50 sticky right-0 z-20 w-8 border-l px-2 py-2 text-left">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
 
@@ -725,34 +822,103 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                     return (
                       <Fragment key={item.id}>
                         {/* MAIN ROW */}
-                        <tr className={`border-border/50 hover:bg-muted/20 border-b group`}>
+                        <tr className={`border-border/50 hover:bg-muted/20 group border-b`}>
                           <td className="bg-card group-hover:bg-muted/20 sticky left-0 z-10 w-12 px-2 py-2">
                             <RowExpandedButton toggleRow={toggleRow} isRowExpanded={isRowExpanded} itemId={item.id} />
                           </td>
 
                           {viewType === "ad" && (
                             <>
-                              <td className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 font-medium text-left" style={{ left: 48, width: nameColWidths.ad_name, minWidth: nameColWidths.ad_name, maxWidth: nameColWidths.ad_name }}><TruncatedText text={item.ad_name || item.name} /></td>
-                              <td className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 text-left" style={{ left: 48 + nameColWidths.ad_name, width: nameColWidths.adset_name, minWidth: nameColWidths.adset_name, maxWidth: nameColWidths.adset_name }}><TruncatedText text={item.adset_name} /></td>
-                              <td className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 text-right" style={{ left: 48 + nameColWidths.ad_name + nameColWidths.adset_name, width: nameColWidths.campaign_name, minWidth: nameColWidths.campaign_name, maxWidth: nameColWidths.campaign_name }}><TruncatedText text={item.campaign_name} rtl /></td>
+                              <td
+                                className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 text-left font-medium"
+                                style={{
+                                  left: 48,
+                                  width: nameColWidths.ad_name,
+                                  minWidth: nameColWidths.ad_name,
+                                  maxWidth: nameColWidths.ad_name,
+                                }}
+                              >
+                                <TruncatedText text={item.ad_name || item.name} />
+                              </td>
+                              <td
+                                className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 text-left"
+                                style={{
+                                  left: 48 + nameColWidths.ad_name,
+                                  width: nameColWidths.adset_name,
+                                  minWidth: nameColWidths.adset_name,
+                                  maxWidth: nameColWidths.adset_name,
+                                }}
+                              >
+                                <TruncatedText text={item.adset_name} />
+                              </td>
+                              <td
+                                className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 text-right"
+                                style={{
+                                  left: 48 + nameColWidths.ad_name + nameColWidths.adset_name,
+                                  width: nameColWidths.campaign_name,
+                                  minWidth: nameColWidths.campaign_name,
+                                  maxWidth: nameColWidths.campaign_name,
+                                }}
+                              >
+                                <TruncatedText text={item.campaign_name} rtl />
+                              </td>
                             </>
                           )}
 
                           {viewType === "adset" && (
                             <>
-                              <td className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 font-medium text-left" style={{ left: 48, width: nameColWidths.adset_name, minWidth: nameColWidths.adset_name, maxWidth: nameColWidths.adset_name }}><TruncatedText text={item.adset_name || item.name} /></td>
-                              <td className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 text-right" style={{ left: 48 + nameColWidths.adset_name, width: nameColWidths.campaign_name, minWidth: nameColWidths.campaign_name, maxWidth: nameColWidths.campaign_name }}><TruncatedText text={item.campaign_name} rtl /></td>
+                              <td
+                                className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 text-left font-medium"
+                                style={{
+                                  left: 48,
+                                  width: nameColWidths.adset_name,
+                                  minWidth: nameColWidths.adset_name,
+                                  maxWidth: nameColWidths.adset_name,
+                                }}
+                              >
+                                <TruncatedText text={item.adset_name || item.name} />
+                              </td>
+                              <td
+                                className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 text-right"
+                                style={{
+                                  left: 48 + nameColWidths.adset_name,
+                                  width: nameColWidths.campaign_name,
+                                  minWidth: nameColWidths.campaign_name,
+                                  maxWidth: nameColWidths.campaign_name,
+                                }}
+                              >
+                                <TruncatedText text={item.campaign_name} rtl />
+                              </td>
                             </>
                           )}
 
                           {viewType === "campaign" && (
-                            <td className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 font-medium text-right" style={{ left: 48, width: nameColWidths.campaign_name, minWidth: nameColWidths.campaign_name, maxWidth: nameColWidths.campaign_name }}><TruncatedText text={item.campaign_name || item.name} rtl /></td>
+                            <td
+                              className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 text-right font-medium"
+                              style={{
+                                left: 48,
+                                width: nameColWidths.campaign_name,
+                                minWidth: nameColWidths.campaign_name,
+                                maxWidth: nameColWidths.campaign_name,
+                              }}
+                            >
+                              <TruncatedText text={item.campaign_name || item.name} rtl />
+                            </td>
                           )}
 
                           <td
                             className="bg-card group-hover:bg-muted/20 sticky z-10 min-w-[100px] px-3 py-2 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
-                            style={{ left: viewType === "ad" ? 48 + nameColWidths.ad_name + nameColWidths.adset_name + nameColWidths.campaign_name : viewType === "adset" ? 48 + nameColWidths.adset_name + nameColWidths.campaign_name : 48 + nameColWidths.campaign_name }}
-                          >{getStatusBadge(item.status)}</td>
+                            style={{
+                              left:
+                                viewType === "ad"
+                                  ? 48 + nameColWidths.ad_name + nameColWidths.adset_name + nameColWidths.campaign_name
+                                  : viewType === "adset"
+                                    ? 48 + nameColWidths.adset_name + nameColWidths.campaign_name
+                                    : 48 + nameColWidths.campaign_name,
+                            }}
+                          >
+                            {getStatusBadge(item.status)}
+                          </td>
 
                           {metricPreset === "cpi" && <CpiMetricCells metric={item} visibleCols={cpiVisibleCols} />}
                           {metricPreset === "roas" && <RoasMetricCells metric={item} visibleCols={roasVisibleCols} />}
@@ -896,34 +1062,114 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                           {/* Name columns vary by viewType — all sticky */}
                           {viewType === "ad" && (
                             <>
-                              <ResizableNameHeader label="Ad Name" width={nameColWidths.ad_name} onWidthChange={(w) => updateNameColWidth("ad_name", w)} align="left" column="ad_name" sortState={sortState} onSort={handleSort} className="bg-card sticky z-20" style={{ left: 48 }} />
-                              <ResizableNameHeader label="Adset Name" width={nameColWidths.adset_name} onWidthChange={(w) => updateNameColWidth("adset_name", w)} align="left" column="adset_name" sortState={sortState} onSort={handleSort} className="bg-card sticky z-20" style={{ left: 48 + nameColWidths.ad_name }} />
-                              <ResizableNameHeader label="Campaign Name" width={nameColWidths.campaign_name} onWidthChange={(w) => updateNameColWidth("campaign_name", w)} align="right" column="campaign_name" sortState={sortState} onSort={handleSort} className="bg-card sticky z-20" style={{ left: 48 + nameColWidths.ad_name + nameColWidths.adset_name }} />
+                              <ResizableNameHeader
+                                label="Ad Name"
+                                width={nameColWidths.ad_name}
+                                onWidthChange={(w) => updateNameColWidth("ad_name", w)}
+                                align="left"
+                                column="ad_name"
+                                sortState={sortState}
+                                onSort={handleSort}
+                                className="bg-card sticky z-20"
+                                style={{ left: 48 }}
+                              />
+                              <ResizableNameHeader
+                                label="Adset Name"
+                                width={nameColWidths.adset_name}
+                                onWidthChange={(w) => updateNameColWidth("adset_name", w)}
+                                align="left"
+                                column="adset_name"
+                                sortState={sortState}
+                                onSort={handleSort}
+                                className="bg-card sticky z-20"
+                                style={{ left: 48 + nameColWidths.ad_name }}
+                              />
+                              <ResizableNameHeader
+                                label="Campaign Name"
+                                width={nameColWidths.campaign_name}
+                                onWidthChange={(w) => updateNameColWidth("campaign_name", w)}
+                                align="right"
+                                column="campaign_name"
+                                sortState={sortState}
+                                onSort={handleSort}
+                                className="bg-card sticky z-20"
+                                style={{ left: 48 + nameColWidths.ad_name + nameColWidths.adset_name }}
+                              />
                             </>
                           )}
 
                           {viewType === "adset" && (
                             <>
-                              <ResizableNameHeader label="Adset Name" width={nameColWidths.adset_name} onWidthChange={(w) => updateNameColWidth("adset_name", w)} align="left" column="adset_name" sortState={sortState} onSort={handleSort} className="bg-card sticky z-20" style={{ left: 48 }} />
-                              <ResizableNameHeader label="Campaign Name" width={nameColWidths.campaign_name} onWidthChange={(w) => updateNameColWidth("campaign_name", w)} align="right" column="campaign_name" sortState={sortState} onSort={handleSort} className="bg-card sticky z-20" style={{ left: 48 + nameColWidths.adset_name }} />
+                              <ResizableNameHeader
+                                label="Adset Name"
+                                width={nameColWidths.adset_name}
+                                onWidthChange={(w) => updateNameColWidth("adset_name", w)}
+                                align="left"
+                                column="adset_name"
+                                sortState={sortState}
+                                onSort={handleSort}
+                                className="bg-card sticky z-20"
+                                style={{ left: 48 }}
+                              />
+                              <ResizableNameHeader
+                                label="Campaign Name"
+                                width={nameColWidths.campaign_name}
+                                onWidthChange={(w) => updateNameColWidth("campaign_name", w)}
+                                align="right"
+                                column="campaign_name"
+                                sortState={sortState}
+                                onSort={handleSort}
+                                className="bg-card sticky z-20"
+                                style={{ left: 48 + nameColWidths.adset_name }}
+                              />
                             </>
                           )}
 
                           {viewType === "campaign" && (
-                            <ResizableNameHeader label="Campaign Name" width={nameColWidths.campaign_name} onWidthChange={(w) => updateNameColWidth("campaign_name", w)} align="right" column="campaign_name" sortState={sortState} onSort={handleSort} className="bg-card sticky z-20" style={{ left: 48 }} />
+                            <ResizableNameHeader
+                              label="Campaign Name"
+                              width={nameColWidths.campaign_name}
+                              onWidthChange={(w) => updateNameColWidth("campaign_name", w)}
+                              align="right"
+                              column="campaign_name"
+                              sortState={sortState}
+                              onSort={handleSort}
+                              className="bg-card sticky z-20"
+                              style={{ left: 48 }}
+                            />
                           )}
 
-                          <SortableColumnHeader
+                          <ResizableNameHeader
                             label="Status"
                             column="status"
+                            align="left"
+                            width={nameColWidths.status}
+                            onWidthChange={(w) => updateNameColWidth("status", w)}
                             sortState={sortState}
                             onSort={handleSort}
                             className="bg-card sticky z-20 min-w-[100px] shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
-                            style={{ left: viewType === "ad" ? 48 + nameColWidths.ad_name + nameColWidths.adset_name + nameColWidths.campaign_name : viewType === "adset" ? 48 + nameColWidths.adset_name + nameColWidths.campaign_name : 48 + nameColWidths.campaign_name }}
+                            style={{
+                              left:
+                                viewType === "ad"
+                                  ? 48 + nameColWidths.ad_name + nameColWidths.adset_name + nameColWidths.campaign_name
+                                  : viewType === "adset"
+                                    ? 48 + nameColWidths.adset_name + nameColWidths.campaign_name
+                                    : 48 + nameColWidths.campaign_name,
+                            }}
                           />
-                          {metricPreset === "cpi" && <CpiMetricHeaders visibleCols={cpiVisibleCols} sortState={sortState} onSort={handleSort} />}
-                          {metricPreset === "roas" && <RoasMetricHeaders visibleCols={roasVisibleCols} sortState={sortState} onSort={handleSort} />}
-                          <TableHead className="bg-card sticky right-0 z-20 w-8 border-l border-border/50">Actions</TableHead>
+                          {metricPreset === "cpi" && (
+                            <CpiMetricHeaders visibleCols={cpiVisibleCols} sortState={sortState} onSort={handleSort} />
+                          )}
+                          {metricPreset === "roas" && (
+                            <RoasMetricHeaders
+                              visibleCols={roasVisibleCols}
+                              sortState={sortState}
+                              onSort={handleSort}
+                            />
+                          )}
+                          <TableHead className="bg-card border-border/50 sticky right-0 z-20 w-8 border-l">
+                            Actions
+                          </TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -943,32 +1189,108 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                                 {/* Row name cells depend on level — all sticky */}
                                 {viewType === "ad" && (
                                   <>
-                                    <TableCell className="bg-card group-hover:bg-muted/30 sticky z-10 overflow-hidden font-medium text-left" style={{ left: 48, width: nameColWidths.ad_name, minWidth: nameColWidths.ad_name, maxWidth: nameColWidths.ad_name }}><TruncatedText text={item.ad_name || item.name} /></TableCell>
-                                    <TableCell className="bg-card group-hover:bg-muted/30 sticky z-10 overflow-hidden text-left" style={{ left: 48 + nameColWidths.ad_name, width: nameColWidths.adset_name, minWidth: nameColWidths.adset_name, maxWidth: nameColWidths.adset_name }}><TruncatedText text={item.adset_name} /></TableCell>
-                                    <TableCell className="bg-card group-hover:bg-muted/30 sticky z-10 overflow-hidden text-right" style={{ left: 48 + nameColWidths.ad_name + nameColWidths.adset_name, width: nameColWidths.campaign_name, minWidth: nameColWidths.campaign_name, maxWidth: nameColWidths.campaign_name }}><TruncatedText text={item.campaign_name} rtl /></TableCell>
+                                    <TableCell
+                                      className="bg-card group-hover:bg-muted/30 sticky z-10 overflow-hidden text-left font-medium"
+                                      style={{
+                                        left: 48,
+                                        width: nameColWidths.ad_name,
+                                        minWidth: nameColWidths.ad_name,
+                                        maxWidth: nameColWidths.ad_name,
+                                      }}
+                                    >
+                                      <TruncatedText text={item.ad_name || item.name} />
+                                    </TableCell>
+                                    <TableCell
+                                      className="bg-card group-hover:bg-muted/30 sticky z-10 overflow-hidden text-left"
+                                      style={{
+                                        left: 48 + nameColWidths.ad_name,
+                                        width: nameColWidths.adset_name,
+                                        minWidth: nameColWidths.adset_name,
+                                        maxWidth: nameColWidths.adset_name,
+                                      }}
+                                    >
+                                      <TruncatedText text={item.adset_name} />
+                                    </TableCell>
+                                    <TableCell
+                                      className="bg-card group-hover:bg-muted/30 sticky z-10 overflow-hidden text-right"
+                                      style={{
+                                        left: 48 + nameColWidths.ad_name + nameColWidths.adset_name,
+                                        width: nameColWidths.campaign_name,
+                                        minWidth: nameColWidths.campaign_name,
+                                        maxWidth: nameColWidths.campaign_name,
+                                      }}
+                                    >
+                                      <TruncatedText text={item.campaign_name} rtl />
+                                    </TableCell>
                                   </>
                                 )}
 
                                 {viewType === "adset" && (
                                   <>
-                                    <TableCell className="bg-card group-hover:bg-muted/30 sticky z-10 overflow-hidden font-medium text-left" style={{ left: 48, width: nameColWidths.adset_name, minWidth: nameColWidths.adset_name, maxWidth: nameColWidths.adset_name }}><TruncatedText text={item.adset_name || item.name} /></TableCell>
-                                    <TableCell className="bg-card group-hover:bg-muted/30 sticky z-10 overflow-hidden text-right" style={{ left: 48 + nameColWidths.adset_name, width: nameColWidths.campaign_name, minWidth: nameColWidths.campaign_name, maxWidth: nameColWidths.campaign_name }}><TruncatedText text={item.campaign_name} rtl /></TableCell>
+                                    <TableCell
+                                      className="bg-card group-hover:bg-muted/30 sticky z-10 overflow-hidden text-left font-medium"
+                                      style={{
+                                        left: 48,
+                                        width: nameColWidths.adset_name,
+                                        minWidth: nameColWidths.adset_name,
+                                        maxWidth: nameColWidths.adset_name,
+                                      }}
+                                    >
+                                      <TruncatedText text={item.adset_name || item.name} />
+                                    </TableCell>
+                                    <TableCell
+                                      className="bg-card group-hover:bg-muted/30 sticky z-10 overflow-hidden text-right"
+                                      style={{
+                                        left: 48 + nameColWidths.adset_name,
+                                        width: nameColWidths.campaign_name,
+                                        minWidth: nameColWidths.campaign_name,
+                                        maxWidth: nameColWidths.campaign_name,
+                                      }}
+                                    >
+                                      <TruncatedText text={item.campaign_name} rtl />
+                                    </TableCell>
                                   </>
                                 )}
 
                                 {viewType === "campaign" && (
-                                  <TableCell className="bg-card group-hover:bg-muted/30 sticky z-10 overflow-hidden font-medium text-right" style={{ left: 48, width: nameColWidths.campaign_name, minWidth: nameColWidths.campaign_name, maxWidth: nameColWidths.campaign_name }}><TruncatedText text={item.campaign_name || item.name} rtl /></TableCell>
+                                  <TableCell
+                                    className="bg-card group-hover:bg-muted/30 sticky z-10 overflow-hidden text-right font-medium"
+                                    style={{
+                                      left: 48,
+                                      width: nameColWidths.campaign_name,
+                                      minWidth: nameColWidths.campaign_name,
+                                      maxWidth: nameColWidths.campaign_name,
+                                    }}
+                                  >
+                                    <TruncatedText text={item.campaign_name || item.name} rtl />
+                                  </TableCell>
                                 )}
 
                                 <TableCell
                                   className="bg-card group-hover:bg-muted/30 sticky z-10 min-w-[100px] shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
-                                  style={{ left: viewType === "ad" ? 48 + nameColWidths.ad_name + nameColWidths.adset_name + nameColWidths.campaign_name : viewType === "adset" ? 48 + nameColWidths.adset_name + nameColWidths.campaign_name : 48 + nameColWidths.campaign_name }}
-                                >{getStatusBadge(item.status)}</TableCell>
+                                  style={{
+                                    left:
+                                      viewType === "ad"
+                                        ? 48 +
+                                          nameColWidths.ad_name +
+                                          nameColWidths.adset_name +
+                                          nameColWidths.campaign_name
+                                        : viewType === "adset"
+                                          ? 48 + nameColWidths.adset_name + nameColWidths.campaign_name
+                                          : 48 + nameColWidths.campaign_name,
+                                  }}
+                                >
+                                  {getStatusBadge(item.status)}
+                                </TableCell>
 
-                                {metricPreset === "cpi" && <CpiMetricCells metric={item} visibleCols={cpiVisibleCols} />}
-                                {metricPreset === "roas" && <RoasMetricCells metric={item} visibleCols={roasVisibleCols} />}
+                                {metricPreset === "cpi" && (
+                                  <CpiMetricCells metric={item} visibleCols={cpiVisibleCols} />
+                                )}
+                                {metricPreset === "roas" && (
+                                  <RoasMetricCells metric={item} visibleCols={roasVisibleCols} />
+                                )}
 
-                                <TableCell className="bg-card group-hover:bg-muted/30 border-border/50 text-center sticky right-0 z-10 w-8 border-l">
+                                <TableCell className="bg-card group-hover:bg-muted/30 border-border/50 sticky right-0 z-10 w-8 border-l text-center">
                                   <DropdownMenu>
                                     <DropdownMenuTrigger asChild disabled={viewType !== "campaign"}>
                                       {viewType === "campaign" ? (

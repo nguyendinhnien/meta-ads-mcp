@@ -66,22 +66,33 @@ export const DEFAULT_CPI_VISIBLE = new Set(["spend", "cpi", "cpm", "ctr", "cti"]
 // ─── Default column widths ────────────────────────────────────────────────────
 
 export const DEFAULT_COL_WIDTHS: Record<string, number> = {
-  spend: 90, cpi: 90, cpm: 90, ctr: 80, cti: 80,
-  cpd: 90, roas_0: 80, roas_1: 80, roas_3: 80, roas_7: 80,
-  cpp_0: 80, cpp_1: 80, cpp_3: 80, cpp_7: 80,
-  cppu_0: 90, cppu_1: 90, cppu_3: 90, cppu_7: 90,
-  cv_0: 80, cv_1: 80, cv_3: 80, cv_7: 80,
+  spend: 90,
+  cpi: 90,
+  cpm: 90,
+  ctr: 80,
+  cti: 80,
+  cpd: 90,
+  roas_0: 80,
+  roas_1: 80,
+  roas_3: 80,
+  roas_7: 80,
+  cpp_0: 80,
+  cpp_1: 80,
+  cpp_3: 80,
+  cpp_7: 80,
+  cppu_0: 90,
+  cppu_1: 90,
+  cppu_3: 90,
+  cppu_7: 90,
+  cv_0: 80,
+  cv_1: 80,
+  cv_3: 80,
+  cv_7: 80,
 };
 
 // ─── Truncated text with tooltip ─────────────────────────────────────────────
 
-export const TruncatedText = ({
-  text,
-  rtl = false,
-}: {
-  text: string | null | undefined;
-  rtl?: boolean;
-}) => {
+export const TruncatedText = ({ text, rtl = false }: { text: string | null | undefined; rtl?: boolean }) => {
   const str = text ?? "-";
   return (
     <TooltipProvider>
@@ -124,7 +135,10 @@ export const ColumnPicker = ({
       <p className="text-muted-foreground mb-2 px-1 text-xs font-medium">Show / hide columns</p>
       <div className="flex flex-col gap-1">
         {cols.map((col) => (
-          <label key={col.id} className="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-xs hover:bg-muted/50">
+          <label
+            key={col.id}
+            className="hover:bg-muted/50 flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-xs"
+          >
             <Checkbox
               checked={visibleCols.has(col.id)}
               onCheckedChange={(checked) => {
@@ -152,7 +166,13 @@ export const CollapsibleMetricsButton = ({
   showSubMetrics: boolean;
   onToggle: () => void;
 }) => (
-  <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={onToggle} title={showSubMetrics ? "Hide sub-metrics" : "Show sub-metrics"}>
+  <Button
+    variant="ghost"
+    size="sm"
+    className="h-6 w-6 p-0"
+    onClick={onToggle}
+    title={showSubMetrics ? "Hide sub-metrics" : "Show sub-metrics"}
+  >
     {showSubMetrics ? <ChevronUpIcon className="h-3.5 w-3.5" /> : <ChevronDownIcon className="h-3.5 w-3.5" />}
   </Button>
 );
@@ -217,7 +237,7 @@ const MetricHead = ({
     <th
       onClick={sortable ? () => onSort!(id) : undefined}
       className={cn(
-        "text-muted-foreground h-10 px-2 text-xs font-medium align-middle select-none text-right",
+        "text-muted-foreground h-10 px-2 text-right align-middle text-xs font-medium select-none",
         sortable && "hover:bg-muted/50 cursor-pointer transition-colors",
       )}
       style={{ width: w, minWidth: w, maxWidth: w }}
@@ -310,7 +330,7 @@ export const RoasMetricHeaders = ({
   );
   return (
     <>
-      {show("spend") && head("spend", "Cost")}
+      {show("spend") && head("spend", "Spending")}
       {show("cpd") && head("cpd", "CPD")}
       {show("roas_0") && head("roas_0", "ROAS0")}
       {show("roas_1") && head("roas_1", "ROAS1")}
@@ -344,7 +364,11 @@ export const RoasMetricCells = ({
   const show = (id: string) => visibleCols.has(id);
   const w = (id: string) => colWidths?.[id] ?? DEFAULT_COL_WIDTHS[id] ?? 90;
   const cell = (id: string, content: string, dim = false) => (
-    <MetricTableCell key={id} className={dim ? "text-muted-foreground" : undefined} style={{ width: w(id), minWidth: w(id), maxWidth: w(id) }}>
+    <MetricTableCell
+      key={id}
+      className={dim ? "text-muted-foreground" : undefined}
+      style={{ width: w(id), minWidth: w(id), maxWidth: w(id) }}
+    >
       <TruncatedText text={content} />
     </MetricTableCell>
   );
@@ -440,7 +464,7 @@ export const ResizableNameHeader = ({
     <th
       onClick={sortable ? () => onSort!(column!) : undefined}
       className={cn(
-        "text-muted-foreground relative h-10 px-2 text-xs font-medium align-middle select-none",
+        "text-muted-foreground relative h-10 px-2 align-middle text-xs font-medium select-none",
         sortable && "hover:bg-muted/50 cursor-pointer transition-colors",
         align === "right" ? "text-right" : "text-left",
         className,
@@ -456,7 +480,7 @@ export const ResizableNameHeader = ({
       <div
         onMouseDown={onMouseDown}
         onClick={(e) => e.stopPropagation()}
-        className="absolute top-0 right-0 z-10 h-full w-2 cursor-col-resize hover:bg-primary/30"
+        className="hover:bg-primary/30 absolute top-0 right-0 z-10 h-full w-2 cursor-col-resize"
       />
     </th>
   );
