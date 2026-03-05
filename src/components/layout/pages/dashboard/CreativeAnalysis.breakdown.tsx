@@ -18,9 +18,9 @@ import {
 import type { UaPerformanceBreakdownResponseDto, UaPerformanceEntityDto } from "@/lib/type-dashboard";
 
 import {
-  CollapsibleMetricsButton,
   CpiMetricCells,
   CpiMetricHeaders,
+  DEFAULT_ROAS_VISIBLE,
   RoasMetricCells,
   RoasMetricHeaders,
   formatCurrency,
@@ -58,7 +58,7 @@ export const BreakdownDialog = ({
   const [breakdownLevel, setBreakdownLevel] = useState<BreakdownLevel>("campaign");
   const [loading, setLoading] = useState(false);
   const [breakdownData, setBreadownData] = useState<UaPerformanceBreakdownResponseDto | null>(null);
-  const [showSubMetrics, setShowSubMetrics] = useState(false);
+  const [roasVisibleCols] = useState<Set<string>>(new Set(DEFAULT_ROAS_VISIBLE));
 
   const baseRequest = useMemo(() => buildUaDashboardRequest(filters, dateRange), [filters, dateRange]);
 
@@ -223,17 +223,7 @@ export const BreakdownDialog = ({
                           Status
                         </TableHead>
                         {metricPreset === "cpi" && <CpiMetricHeaders />}
-                        {metricPreset === "roas" && (
-                          <>
-                            <RoasMetricHeaders showSubMetrics={showSubMetrics} />
-                            <TableHead className="w-8">
-                              <CollapsibleMetricsButton
-                                showSubMetrics={showSubMetrics}
-                                onToggle={() => setShowSubMetrics(!showSubMetrics)}
-                              />
-                            </TableHead>
-                          </>
-                        )}
+                        {metricPreset === "roas" && <RoasMetricHeaders visibleCols={roasVisibleCols} />}
                         <TableHead hidden className="w-8 text-center">
                           Trend
                         </TableHead>
@@ -273,12 +263,7 @@ export const BreakdownDialog = ({
 
                             <TableCell hidden>{getStatusBadge(row.status)}</TableCell>
                             {metricPreset === "cpi" && <CpiMetricCells metric={row} />}
-                            {metricPreset === "roas" && (
-                              <>
-                                <RoasMetricCells metric={row} showSubMetrics={showSubMetrics} />
-                                <TableCell className="w-8"></TableCell>
-                              </>
-                            )}
+                            {metricPreset === "roas" && <RoasMetricCells metric={row} visibleCols={roasVisibleCols} />}
                             <TableCell hidden className="text-center">
                               {prevRow && getTrendIcon(row.roas_7, prevRow.roas_7)}
                             </TableCell>

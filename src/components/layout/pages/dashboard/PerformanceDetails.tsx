@@ -18,6 +18,7 @@ import {
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 import {
@@ -42,12 +43,18 @@ import { getActionsForDate, hasActionsForDate } from "./utils/action-utils";
 import { AdjustCreativeDialog } from "./AdjustCreativeDialog";
 import PaginationComponent from "./PaginationComponent";
 import {
-  CollapsibleMetricsButton,
+  CPI_ALL_COLS,
   CpiMetricCells,
   CpiMetricHeaders,
+  ColumnPicker,
+  DEFAULT_CPI_VISIBLE,
+  DEFAULT_ROAS_VISIBLE,
+  ROAS_ALL_COLS,
+  ResizableNameHeader,
   RoasMetricCells,
   RoasMetricHeaders,
   RowExpandedButton,
+  TruncatedText,
   getStatusBadge,
 } from "./PerformanceDetails.table";
 
@@ -116,18 +123,23 @@ const SortableColumnHeader = ({
   column,
   sortState,
   onSort,
+  className,
+  style,
 }: {
   label: string;
   column: string;
   sortState: SortState;
   onSort: (column: string) => void;
+  className?: string;
+  style?: React.CSSProperties;
 }) => {
   const isActive = sortState.column === column;
 
   return (
     <TableHead
       onClick={() => onSort(column)}
-      className="hover:bg-muted/50 cursor-pointer transition-colors select-none"
+      className={cn("hover:bg-muted/50 cursor-pointer transition-colors select-none", className)}
+      style={style}
     >
       <div className="flex items-center gap-2">
         <span>{label}</span>
@@ -188,7 +200,40 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
   const [viewType, setViewType] = useState<ViewType>("campaign");
   const [metricPreset, setMetricPreset] = useState<MetricPreset>("roas");
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
-  const [showSubMetrics, setShowSubMetrics] = useState(false);
+
+  // Column visibility (per viewType, persisted to localStorage)
+  const roasColsKey = `perf_roas_cols_${viewType}`;
+  const cpiColsKey = `perf_cpi_cols_${viewType}`;
+
+  const [roasVisibleCols, setRoasVisibleCols] = useState<Set<string>>(() => {
+    try { const s = localStorage.getItem(roasColsKey); return s ? new Set(JSON.parse(s)) : new Set(DEFAULT_ROAS_VISIBLE); } catch { return new Set(DEFAULT_ROAS_VISIBLE); }
+  });
+  const [cpiVisibleCols, setCpiVisibleCols] = useState<Set<string>>(() => {
+    try { const s = localStorage.getItem(cpiColsKey); return s ? new Set(JSON.parse(s)) : new Set(DEFAULT_CPI_VISIBLE); } catch { return new Set(DEFAULT_CPI_VISIBLE); }
+  });
+
+  const updateRoasCols = (cols: Set<string>) => {
+    setRoasVisibleCols(cols);
+    try { localStorage.setItem(roasColsKey, JSON.stringify([...cols])); } catch {}
+  };
+  const updateCpiCols = (cols: Set<string>) => {
+    setCpiVisibleCols(cols);
+    try { localStorage.setItem(cpiColsKey, JSON.stringify([...cols])); } catch {}
+  };
+
+  // Per-column name widths — each column has its own independent width
+  const nameWidthsKey = `perf_name_widths_${viewType}`;
+  const NAME_COL_DEFAULTS = { campaign_name: 180, adset_name: 180, ad_name: 180 };
+  const [nameColWidths, setNameColWidths] = useState<Record<string, number>>(() => {
+    try { const s = localStorage.getItem(nameWidthsKey); return s ? { ...NAME_COL_DEFAULTS, ...JSON.parse(s) } : { ...NAME_COL_DEFAULTS }; } catch { return { ...NAME_COL_DEFAULTS }; }
+  });
+  const updateNameColWidth = (col: string, w: number) => {
+    setNameColWidths((prev) => {
+      const next = { ...prev, [col]: w };
+      try { localStorage.setItem(nameWidthsKey, JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -472,51 +517,17 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
     sortState,
   ]);
 
-  const CPI_COLUMNS = 5;
-  const ROAS_COLUMNS_NO_SUB = 5;
-  const ROAS_COLUMNS_WITH_SUB = 9;
   const getColSpan = () => {
-    const BASE_COLUMNS = 5; // checkbox + expand + name + status
-    const ACTION_COLUMN = 1;
-
-    let metricColumns = 0;
-
-    if (metricPreset === "cpi") {
-      metricColumns = CPI_COLUMNS;
-    }
-
-    if (metricPreset === "roas") {
-      metricColumns = showSubMetrics ? ROAS_COLUMNS_WITH_SUB : ROAS_COLUMNS_NO_SUB;
-
-      metricColumns += 1; // toggle column
-    }
-
-    if (viewType === "ad") {
-      metricColumns += 2; // ad set + campaign columns
-    } else if (viewType === "adset") {
-      metricColumns += 1; // campaign column
-    }
-
-    return BASE_COLUMNS + metricColumns + ACTION_COLUMN + 10;
+    const nameColCount = viewType === "ad" ? 3 : viewType === "adset" ? 2 : 1;
+    const BASE_COLUMNS = 1 + nameColCount + 1 + 1; // expand + names + status + action
+    const metricColumns = metricPreset === "cpi" ? cpiVisibleCols.size : roasVisibleCols.size;
+    return BASE_COLUMNS + metricColumns + 10;
   };
 
   const getWidthRateForDateCol = () => {
-    if (showSubMetrics) {
-      if (viewType === "ad") {
-        return "30%";
-      } else if (viewType === "adset") {
-        return "25%";
-      } else {
-        return "18%";
-      }
-    }
-    if (viewType === "ad") {
-      return "45%";
-    } else if (viewType === "adset") {
-      return "40%";
-    } else {
-      return "30%";
-    }
+    if (viewType === "ad") return "45%";
+    if (viewType === "adset") return "40%";
+    return "30%";
   };
 
   const renderDayByDayTable = (targetId: string) => {
@@ -541,13 +552,8 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
               <TableHead style={{ width: getWidthRateForDateCol() }} className="text-xs">
                 Date
               </TableHead>
-              {metricPreset === "cpi" && <CpiMetricHeaders />}
-              {metricPreset === "roas" && (
-                <>
-                  <RoasMetricHeaders showSubMetrics={showSubMetrics} />
-                  <TableHead className="w-8"></TableHead>
-                </>
-              )}
+              {metricPreset === "cpi" && <CpiMetricHeaders visibleCols={cpiVisibleCols} />}
+              {metricPreset === "roas" && <RoasMetricHeaders visibleCols={roasVisibleCols} />}
               <TableHead className="w-1/20"></TableHead>
             </TableRow>
           </TableHeader>
@@ -558,13 +564,8 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                 <TableCell style={{ width: getWidthRateForDateCol() }} className="text-xs">
                   <DateCellWithAction date={day.date} />
                 </TableCell>
-                {metricPreset === "cpi" && <CpiMetricCells metric={day} />}
-                {metricPreset === "roas" && (
-                  <>
-                    <RoasMetricCells metric={day} showSubMetrics={showSubMetrics} />
-                    <TableCell className="w-8"></TableCell>
-                  </>
-                )}
+                {metricPreset === "cpi" && <CpiMetricCells metric={day} visibleCols={cpiVisibleCols} />}
+                {metricPreset === "roas" && <RoasMetricCells metric={day} visibleCols={roasVisibleCols} />}
                 <TableCell></TableCell>
               </TableRow>
             ))}
@@ -666,6 +667,14 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                 <SelectItem value="roas">ROAS-view</SelectItem>
               </SelectContent>
             </Select>
+
+            {/* Column Picker */}
+            {metricPreset === "roas" && (
+              <ColumnPicker cols={ROAS_ALL_COLS} visibleCols={roasVisibleCols} onChange={updateRoasCols} />
+            )}
+            {metricPreset === "cpi" && (
+              <ColumnPicker cols={CPI_ALL_COLS} visibleCols={cpiVisibleCols} onChange={updateCpiCols} />
+            )}
           </div>
 
           {/* Scrollable Table Area */}
@@ -674,40 +683,37 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
               <table className="w-full border-collapse">
                 <thead className="bg-card border-border sticky top-0 z-20 border-b">
                   <tr className="hover:bg-transparent">
-                    <th className="w-12 px-2 py-2 text-left"></th>
+                    <th className="bg-card sticky left-0 z-20 w-12 px-2 py-2 text-left"></th>
                     {viewType === "ad" && (
                       <>
-                        <SortableColumnHeader label="Ad Name" column="ad_name" sortState={sortState} onSort={handleSort} />
-                        <SortableColumnHeader label="Adset Name" column="adset_name" sortState={sortState} onSort={handleSort} />
-                        <SortableColumnHeader label="Campaign Name" column="campaign_name" sortState={sortState} onSort={handleSort} />
+                        <ResizableNameHeader label="Ad Name" width={nameColWidths.ad_name} onWidthChange={(w) => updateNameColWidth("ad_name", w)} align="left" column="ad_name" sortState={sortState} onSort={handleSort} className="bg-card sticky z-20" style={{ left: 48 }} />
+                        <ResizableNameHeader label="Adset Name" width={nameColWidths.adset_name} onWidthChange={(w) => updateNameColWidth("adset_name", w)} align="left" column="adset_name" sortState={sortState} onSort={handleSort} className="bg-card sticky z-20" style={{ left: 48 + nameColWidths.ad_name }} />
+                        <ResizableNameHeader label="Campaign Name" width={nameColWidths.campaign_name} onWidthChange={(w) => updateNameColWidth("campaign_name", w)} align="right" column="campaign_name" sortState={sortState} onSort={handleSort} className="bg-card sticky z-20" style={{ left: 48 + nameColWidths.ad_name + nameColWidths.adset_name }} />
                       </>
                     )}
 
                     {viewType === "adset" && (
                       <>
-                        <SortableColumnHeader label="Adset Name" column="adset_name" sortState={sortState} onSort={handleSort} />
-                        <SortableColumnHeader label="Campaign Name" column="campaign_name" sortState={sortState} onSort={handleSort} />
+                        <ResizableNameHeader label="Adset Name" width={nameColWidths.adset_name} onWidthChange={(w) => updateNameColWidth("adset_name", w)} align="left" column="adset_name" sortState={sortState} onSort={handleSort} className="bg-card sticky z-20" style={{ left: 48 }} />
+                        <ResizableNameHeader label="Campaign Name" width={nameColWidths.campaign_name} onWidthChange={(w) => updateNameColWidth("campaign_name", w)} align="right" column="campaign_name" sortState={sortState} onSort={handleSort} className="bg-card sticky z-20" style={{ left: 48 + nameColWidths.adset_name }} />
                       </>
                     )}
 
                     {viewType === "campaign" && (
-                      <SortableColumnHeader label="Campaign Name" column="campaign_name" sortState={sortState} onSort={handleSort} />
+                      <ResizableNameHeader label="Campaign Name" width={nameColWidths.campaign_name} onWidthChange={(w) => updateNameColWidth("campaign_name", w)} align="right" column="campaign_name" sortState={sortState} onSort={handleSort} className="bg-card sticky z-20" style={{ left: 48 }} />
                     )}
 
-                    <SortableColumnHeader label="Status" column="status" sortState={sortState} onSort={handleSort} />
-                    {metricPreset === "cpi" && <CpiMetricHeaders sortState={sortState} onSort={handleSort} />}
-                    {metricPreset === "roas" && (
-                      <>
-                        <RoasMetricHeaders showSubMetrics={showSubMetrics} sortState={sortState} onSort={handleSort} />
-                        <TableHead className="w-8">
-                          <CollapsibleMetricsButton
-                            showSubMetrics={showSubMetrics}
-                            onToggle={() => setShowSubMetrics(!showSubMetrics)}
-                          />
-                        </TableHead>
-                      </>
-                    )}
-                    <th className="bg-card sticky right-0 z-10 w-12 px-2 py-2 text-left">Actions</th>
+                    <SortableColumnHeader
+                      label="Status"
+                      column="status"
+                      sortState={sortState}
+                      onSort={handleSort}
+                      className="bg-card sticky z-20 min-w-[100px] shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
+                      style={{ left: viewType === "ad" ? 48 + nameColWidths.ad_name + nameColWidths.adset_name + nameColWidths.campaign_name : viewType === "adset" ? 48 + nameColWidths.adset_name + nameColWidths.campaign_name : 48 + nameColWidths.campaign_name }}
+                    />
+                    {metricPreset === "cpi" && <CpiMetricHeaders visibleCols={cpiVisibleCols} sortState={sortState} onSort={handleSort} />}
+                    {metricPreset === "roas" && <RoasMetricHeaders visibleCols={roasVisibleCols} sortState={sortState} onSort={handleSort} />}
+                    <th className="bg-card sticky right-0 z-20 w-8 border-l border-border/50 px-2 py-2 text-left">Actions</th>
                   </tr>
                 </thead>
 
@@ -719,41 +725,39 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                     return (
                       <Fragment key={item.id}>
                         {/* MAIN ROW */}
-                        <tr className={`border-border/50 hover:bg-muted/20 border-b`}>
-                          <td className="px-2 py-2">
+                        <tr className={`border-border/50 hover:bg-muted/20 border-b group`}>
+                          <td className="bg-card group-hover:bg-muted/20 sticky left-0 z-10 w-12 px-2 py-2">
                             <RowExpandedButton toggleRow={toggleRow} isRowExpanded={isRowExpanded} itemId={item.id} />
                           </td>
 
                           {viewType === "ad" && (
                             <>
-                              <td className="px-3 py-2 font-medium">{item.ad_name || item.name}</td>
-                              <td className="px-3 py-2">{item.adset_name}</td>
-                              <td className="px-3 py-2">{item.campaign_name}</td>
+                              <td className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 font-medium text-left" style={{ left: 48, width: nameColWidths.ad_name, minWidth: nameColWidths.ad_name, maxWidth: nameColWidths.ad_name }}><TruncatedText text={item.ad_name || item.name} /></td>
+                              <td className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 text-left" style={{ left: 48 + nameColWidths.ad_name, width: nameColWidths.adset_name, minWidth: nameColWidths.adset_name, maxWidth: nameColWidths.adset_name }}><TruncatedText text={item.adset_name} /></td>
+                              <td className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 text-right" style={{ left: 48 + nameColWidths.ad_name + nameColWidths.adset_name, width: nameColWidths.campaign_name, minWidth: nameColWidths.campaign_name, maxWidth: nameColWidths.campaign_name }}><TruncatedText text={item.campaign_name} rtl /></td>
                             </>
                           )}
 
                           {viewType === "adset" && (
                             <>
-                              <td className="px-3 py-2 font-medium">{item.adset_name || item.name}</td>
-                              <td className="px-3 py-2">{item.campaign_name}</td>
+                              <td className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 font-medium text-left" style={{ left: 48, width: nameColWidths.adset_name, minWidth: nameColWidths.adset_name, maxWidth: nameColWidths.adset_name }}><TruncatedText text={item.adset_name || item.name} /></td>
+                              <td className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 text-right" style={{ left: 48 + nameColWidths.adset_name, width: nameColWidths.campaign_name, minWidth: nameColWidths.campaign_name, maxWidth: nameColWidths.campaign_name }}><TruncatedText text={item.campaign_name} rtl /></td>
                             </>
                           )}
 
                           {viewType === "campaign" && (
-                            <td className="px-3 py-2 font-medium">{item.campaign_name || item.name}</td>
+                            <td className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 font-medium text-right" style={{ left: 48, width: nameColWidths.campaign_name, minWidth: nameColWidths.campaign_name, maxWidth: nameColWidths.campaign_name }}><TruncatedText text={item.campaign_name || item.name} rtl /></td>
                           )}
 
-                          <td className="px-3 py-2">{getStatusBadge(item.status)}</td>
+                          <td
+                            className="bg-card group-hover:bg-muted/20 sticky z-10 min-w-[100px] px-3 py-2 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
+                            style={{ left: viewType === "ad" ? 48 + nameColWidths.ad_name + nameColWidths.adset_name + nameColWidths.campaign_name : viewType === "adset" ? 48 + nameColWidths.adset_name + nameColWidths.campaign_name : 48 + nameColWidths.campaign_name }}
+                          >{getStatusBadge(item.status)}</td>
 
-                          {metricPreset === "cpi" && <CpiMetricCells metric={item} />}
-                          {metricPreset === "roas" && (
-                            <>
-                              <RoasMetricCells metric={item} showSubMetrics={showSubMetrics} />
-                              <td className="w-8 px-2 py-2"></td>
-                            </>
-                          )}
+                          {metricPreset === "cpi" && <CpiMetricCells metric={item} visibleCols={cpiVisibleCols} />}
+                          {metricPreset === "roas" && <RoasMetricCells metric={item} visibleCols={roasVisibleCols} />}
 
-                          <td className="bg-card border-border/50 sticky right-0 z-19 border-l px-2 py-2 text-center">
+                          <td className="bg-card group-hover:bg-muted/20 border-border/50 sticky right-0 z-10 w-8 border-l px-2 py-2 text-center">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild disabled={viewType !== "campaign"}>
                                 {viewType === "campaign" ? (
@@ -858,6 +862,13 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                     </SelectContent>
                   </Select>
 
+                  {metricPreset === "roas" && (
+                    <ColumnPicker cols={ROAS_ALL_COLS} visibleCols={roasVisibleCols} onChange={updateRoasCols} />
+                  )}
+                  {metricPreset === "cpi" && (
+                    <ColumnPicker cols={CPI_ALL_COLS} visibleCols={cpiVisibleCols} onChange={updateCpiCols} />
+                  )}
+
                   <Button
                     type="button"
                     variant="outline"
@@ -877,59 +888,29 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
             <CardContent className="p-2">
               <div className="relative mb-6">
                 <ScrollArea className="w-full whitespace-nowrap">
-                  <div className="border-border/50 overflow-hidden rounded-md border">
+                  <div className="border-border/50 overflow-clip rounded-md border">
                     <Table>
                       <TableHeader>
                         <TableRow className="hover:bg-transparent">
-                          <TableHead className="bg-card sticky left-0 z-10 w-1/40"></TableHead>
-                          {/* Name columns vary by viewType */}
+                          <TableHead className="bg-card sticky left-0 z-20 w-12"></TableHead>
+                          {/* Name columns vary by viewType — all sticky */}
                           {viewType === "ad" && (
                             <>
-                              <SortableColumnHeader
-                                label="Ad Name"
-                                column="ad_name"
-                                sortState={sortState}
-                                onSort={handleSort}
-                              />
-                              <SortableColumnHeader
-                                label="Adset Name"
-                                column="adset_name"
-                                sortState={sortState}
-                                onSort={handleSort}
-                              />
-                              <SortableColumnHeader
-                                label="Campaign Name"
-                                column="campaign_name"
-                                sortState={sortState}
-                                onSort={handleSort}
-                              />
+                              <ResizableNameHeader label="Ad Name" width={nameColWidths.ad_name} onWidthChange={(w) => updateNameColWidth("ad_name", w)} align="left" column="ad_name" sortState={sortState} onSort={handleSort} className="bg-card sticky z-20" style={{ left: 48 }} />
+                              <ResizableNameHeader label="Adset Name" width={nameColWidths.adset_name} onWidthChange={(w) => updateNameColWidth("adset_name", w)} align="left" column="adset_name" sortState={sortState} onSort={handleSort} className="bg-card sticky z-20" style={{ left: 48 + nameColWidths.ad_name }} />
+                              <ResizableNameHeader label="Campaign Name" width={nameColWidths.campaign_name} onWidthChange={(w) => updateNameColWidth("campaign_name", w)} align="right" column="campaign_name" sortState={sortState} onSort={handleSort} className="bg-card sticky z-20" style={{ left: 48 + nameColWidths.ad_name + nameColWidths.adset_name }} />
                             </>
                           )}
 
                           {viewType === "adset" && (
                             <>
-                              <SortableColumnHeader
-                                label="Adset Name"
-                                column="adset_name"
-                                sortState={sortState}
-                                onSort={handleSort}
-                              />
-                              <SortableColumnHeader
-                                label="Campaign Name"
-                                column="campaign_name"
-                                sortState={sortState}
-                                onSort={handleSort}
-                              />
+                              <ResizableNameHeader label="Adset Name" width={nameColWidths.adset_name} onWidthChange={(w) => updateNameColWidth("adset_name", w)} align="left" column="adset_name" sortState={sortState} onSort={handleSort} className="bg-card sticky z-20" style={{ left: 48 }} />
+                              <ResizableNameHeader label="Campaign Name" width={nameColWidths.campaign_name} onWidthChange={(w) => updateNameColWidth("campaign_name", w)} align="right" column="campaign_name" sortState={sortState} onSort={handleSort} className="bg-card sticky z-20" style={{ left: 48 + nameColWidths.adset_name }} />
                             </>
                           )}
 
                           {viewType === "campaign" && (
-                            <SortableColumnHeader
-                              label="Campaign Name"
-                              column="campaign_name"
-                              sortState={sortState}
-                              onSort={handleSort}
-                            />
+                            <ResizableNameHeader label="Campaign Name" width={nameColWidths.campaign_name} onWidthChange={(w) => updateNameColWidth("campaign_name", w)} align="right" column="campaign_name" sortState={sortState} onSort={handleSort} className="bg-card sticky z-20" style={{ left: 48 }} />
                           )}
 
                           <SortableColumnHeader
@@ -937,24 +918,12 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                             column="status"
                             sortState={sortState}
                             onSort={handleSort}
+                            className="bg-card sticky z-20 min-w-[100px] shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
+                            style={{ left: viewType === "ad" ? 48 + nameColWidths.ad_name + nameColWidths.adset_name + nameColWidths.campaign_name : viewType === "adset" ? 48 + nameColWidths.adset_name + nameColWidths.campaign_name : 48 + nameColWidths.campaign_name }}
                           />
-                          {metricPreset === "cpi" && <CpiMetricHeaders sortState={sortState} onSort={handleSort} />}
-                          {metricPreset === "roas" && (
-                            <>
-                              <RoasMetricHeaders
-                                showSubMetrics={showSubMetrics}
-                                sortState={sortState}
-                                onSort={handleSort}
-                              />
-                              <TableHead className="w-8">
-                                <CollapsibleMetricsButton
-                                  showSubMetrics={showSubMetrics}
-                                  onToggle={() => setShowSubMetrics(!showSubMetrics)}
-                                />
-                              </TableHead>
-                            </>
-                          )}
-                          <TableHead className="sticky right-0 z-20 w-1/20">Actions</TableHead>
+                          {metricPreset === "cpi" && <CpiMetricHeaders visibleCols={cpiVisibleCols} sortState={sortState} onSort={handleSort} />}
+                          {metricPreset === "roas" && <RoasMetricHeaders visibleCols={roasVisibleCols} sortState={sortState} onSort={handleSort} />}
+                          <TableHead className="bg-card sticky right-0 z-20 w-8 border-l border-border/50">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -963,47 +932,43 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
 
                           return (
                             <Fragment key={item.id}>
-                              <TableRow className="hover:bg-muted/30">
-                                <TableCell className="bg-card sticky left-0 z-10">
+                              <TableRow className="hover:bg-muted/30 group">
+                                <TableCell className="bg-card group-hover:bg-muted/30 sticky left-0 z-10 w-12">
                                   <RowExpandedButton
                                     toggleRow={toggleRow}
                                     isRowExpanded={isRowExpanded}
                                     itemId={item.id}
                                   />
                                 </TableCell>
-                                {/* Row name cells depend on level */}
+                                {/* Row name cells depend on level — all sticky */}
                                 {viewType === "ad" && (
                                   <>
-                                    <TableCell className="font-medium">{item.ad_name || item.name}</TableCell>
-                                    <TableCell>{item.adset_name}</TableCell>
-                                    <TableCell>{item.campaign_name}</TableCell>
+                                    <TableCell className="bg-card group-hover:bg-muted/30 sticky z-10 overflow-hidden font-medium text-left" style={{ left: 48, width: nameColWidths.ad_name, minWidth: nameColWidths.ad_name, maxWidth: nameColWidths.ad_name }}><TruncatedText text={item.ad_name || item.name} /></TableCell>
+                                    <TableCell className="bg-card group-hover:bg-muted/30 sticky z-10 overflow-hidden text-left" style={{ left: 48 + nameColWidths.ad_name, width: nameColWidths.adset_name, minWidth: nameColWidths.adset_name, maxWidth: nameColWidths.adset_name }}><TruncatedText text={item.adset_name} /></TableCell>
+                                    <TableCell className="bg-card group-hover:bg-muted/30 sticky z-10 overflow-hidden text-right" style={{ left: 48 + nameColWidths.ad_name + nameColWidths.adset_name, width: nameColWidths.campaign_name, minWidth: nameColWidths.campaign_name, maxWidth: nameColWidths.campaign_name }}><TruncatedText text={item.campaign_name} rtl /></TableCell>
                                   </>
                                 )}
 
                                 {viewType === "adset" && (
                                   <>
-                                    <TableCell className="font-medium">{item.adset_name || item.name}</TableCell>
-                                    <TableCell>{item.campaign_name}</TableCell>
+                                    <TableCell className="bg-card group-hover:bg-muted/30 sticky z-10 overflow-hidden font-medium text-left" style={{ left: 48, width: nameColWidths.adset_name, minWidth: nameColWidths.adset_name, maxWidth: nameColWidths.adset_name }}><TruncatedText text={item.adset_name || item.name} /></TableCell>
+                                    <TableCell className="bg-card group-hover:bg-muted/30 sticky z-10 overflow-hidden text-right" style={{ left: 48 + nameColWidths.adset_name, width: nameColWidths.campaign_name, minWidth: nameColWidths.campaign_name, maxWidth: nameColWidths.campaign_name }}><TruncatedText text={item.campaign_name} rtl /></TableCell>
                                   </>
                                 )}
 
                                 {viewType === "campaign" && (
-                                  <>
-                                    <TableCell className="font-medium">{item.campaign_name || item.name}</TableCell>
-                                  </>
+                                  <TableCell className="bg-card group-hover:bg-muted/30 sticky z-10 overflow-hidden font-medium text-right" style={{ left: 48, width: nameColWidths.campaign_name, minWidth: nameColWidths.campaign_name, maxWidth: nameColWidths.campaign_name }}><TruncatedText text={item.campaign_name || item.name} rtl /></TableCell>
                                 )}
 
-                                <TableCell>{getStatusBadge(item.status)}</TableCell>
+                                <TableCell
+                                  className="bg-card group-hover:bg-muted/30 sticky z-10 min-w-[100px] shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
+                                  style={{ left: viewType === "ad" ? 48 + nameColWidths.ad_name + nameColWidths.adset_name + nameColWidths.campaign_name : viewType === "adset" ? 48 + nameColWidths.adset_name + nameColWidths.campaign_name : 48 + nameColWidths.campaign_name }}
+                                >{getStatusBadge(item.status)}</TableCell>
 
-                                {metricPreset === "cpi" && <CpiMetricCells metric={item} />}
-                                {metricPreset === "roas" && (
-                                  <>
-                                    <RoasMetricCells metric={item} showSubMetrics={showSubMetrics} />
-                                    <TableCell className="w-8"></TableCell>
-                                  </>
-                                )}
+                                {metricPreset === "cpi" && <CpiMetricCells metric={item} visibleCols={cpiVisibleCols} />}
+                                {metricPreset === "roas" && <RoasMetricCells metric={item} visibleCols={roasVisibleCols} />}
 
-                                <TableCell className="bg-card border-border/50text-center sticky right-0 z-20 border-l">
+                                <TableCell className="bg-card group-hover:bg-muted/30 border-border/50 text-center sticky right-0 z-10 w-8 border-l">
                                   <DropdownMenu>
                                     <DropdownMenuTrigger asChild disabled={viewType !== "campaign"}>
                                       {viewType === "campaign" ? (
