@@ -19,13 +19,18 @@ import ChartEmptyState from "./ChartEmptyState";
 
 // ─── Constants & Types ────────────────────────────────────────────────────────
 
+// Visually distinct colors that work well on both light and dark backgrounds
 const CHART_COLORS = [
-  "var(--chart-1)",
-  "var(--chart-2)",
-  "var(--chart-3)",
-  "var(--chart-4)",
-  "var(--chart-5)",
-  "var(--chart-6)",
+  "#3b82f6", // blue
+  "#10b981", // emerald
+  "#f59e0b", // amber
+  "#ef4444", // red
+  "#8b5cf6", // violet
+  "#06b6d4", // cyan
+  "#f97316", // orange
+  "#84cc16", // lime
+  "#ec4899", // pink
+  "#14b8a6", // teal
 ];
 
 const ROAS_OPTIONS = [
@@ -142,6 +147,15 @@ const RoasSelect = ({ value, onChange }: { value: RoasWindow; onChange: (v: Roas
   </Select>
 );
 
+// Returns up to n segment keys sorted by total spend (descending)
+function getTopNKeys(breakdown: Record<string, UaDashboardBreakdownAnalysis[]>, n: number): string[] {
+  return Object.entries(breakdown)
+    .map(([k, items]) => ({ k, total: items.reduce((s, d) => s + (d.spend ?? 0), 0) }))
+    .sort((a, b) => b.total - a.total)
+    .slice(0, n)
+    .map(({ k }) => k);
+}
+
 interface BreakdownCardProps {
   title: string;
   control: React.ReactNode;
@@ -160,56 +174,93 @@ const BreakdownCard = ({
   activeDataKey,
   yAxisFormatter,
   tooltipFormatValue,
-}: BreakdownCardProps) => (
-  <Card>
-    <CardHeader className="pb-2">
-      <div className="flex items-center justify-between">
-        <CardTitle className="text-sm font-medium">{title}</CardTitle>
-        {control}
-      </div>
-    </CardHeader>
-    <CardContent>
-      <div className={data.length === 0 || segmentKeys.length === 0 ? "h-30" : "h-70"}>
-        {data.length === 0 || segmentKeys.length === 0 ? (
-          <ChartEmptyState />
-        ) : (
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" className="stroke-border" opacity={0.5} />
-              <XAxis
-                dataKey="date"
-                tick={{ fill: "currentColor", fontSize: 10 }}
-                className="text-muted-foreground"
-                tickLine={false}
-                tickFormatter={formatChartDateLabel}
-              />
-              <YAxis
-                tick={{ fill: "currentColor", fontSize: 10 }}
-                className="text-muted-foreground"
-                axisLine={false}
-                tickLine={false}
-                tickFormatter={yAxisFormatter}
-              />
-              <Tooltip content={<BreakdownTooltip formatValue={tooltipFormatValue} />} />
-              <Legend formatter={(v) => <span className="text-muted-foreground text-xs">{v.split("_")[0]}</span>} />
-              {segmentKeys.map((k, i) => (
-                <Line
-                  key={activeDataKey(k)}
-                  type="monotone"
-                  dataKey={activeDataKey(k)}
-                  stroke={CHART_COLORS[i % CHART_COLORS.length]}
-                  strokeWidth={2}
-                  dot={false}
-                  isAnimationActive={true}
+}: BreakdownCardProps) => {
+  const [hiddenLines, setHiddenLines] = useState<Set<string>>(new Set());
+
+  // Reset hidden lines when segment set changes
+  const segmentKeyStr = segmentKeys.join(",");
+  useEffect(() => {
+    setHiddenLines(new Set());
+  }, [segmentKeyStr]);
+
+  const handleLegendClick = (entry: any) => {
+    const segment = segmentKeys.find((k) => activeDataKey(k) === entry.dataKey);
+    if (!segment) return;
+    setHiddenLines((prev) => {
+      const next = new Set(prev);
+      if (next.has(segment)) next.delete(segment);
+      else next.add(segment);
+      return next;
+    });
+  };
+
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-sm font-medium">{title}</CardTitle>
+          {control}
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className={data.length === 0 || segmentKeys.length === 0 ? "h-30" : "h-70"}>
+          {data.length === 0 || segmentKeys.length === 0 ? (
+            <ChartEmptyState />
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" className="stroke-border" opacity={0.5} />
+                <XAxis
+                  dataKey="date"
+                  tick={{ fill: "currentColor", fontSize: 10 }}
+                  className="text-muted-foreground"
+                  tickLine={false}
+                  tickFormatter={formatChartDateLabel}
                 />
-              ))}
-            </LineChart>
-          </ResponsiveContainer>
-        )}
-      </div>
-    </CardContent>
-  </Card>
-);
+                <YAxis
+                  tick={{ fill: "currentColor", fontSize: 10 }}
+                  className="text-muted-foreground"
+                  axisLine={false}
+                  tickLine={false}
+                  tickFormatter={yAxisFormatter}
+                />
+                <Tooltip content={<BreakdownTooltip formatValue={tooltipFormatValue} />} />
+                <Legend
+                  onClick={handleLegendClick}
+                  formatter={(v) => {
+                    const segment = segmentKeys.find((k) => activeDataKey(k) === v) ?? v.split("_")[0];
+                    const isHidden = hiddenLines.has(segment);
+                    return (
+                      <span
+                        className={`cursor-pointer text-xs transition-opacity ${
+                          isHidden ? "text-muted-foreground line-through opacity-40" : "text-muted-foreground"
+                        }`}
+                      >
+                        {v.split("_")[0]}
+                      </span>
+                    );
+                  }}
+                />
+                {segmentKeys.map((k, i) => (
+                  <Line
+                    key={activeDataKey(k)}
+                    type="monotone"
+                    dataKey={activeDataKey(k)}
+                    stroke={CHART_COLORS[i % CHART_COLORS.length]}
+                    strokeWidth={2}
+                    dot={false}
+                    hide={hiddenLines.has(k)}
+                    isAnimationActive={true}
+                  />
+                ))}
+              </LineChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
 const formatCurrency = (v: number) => formatPageCurrency(v);
@@ -264,8 +315,8 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
   );
   const geoData = useMemo(() => buildChartData(data?.geo ?? {}, startDate, endDate), [data?.geo, startDate, endDate]);
 
-  const channelKeys = Object.keys(data?.channel ?? {});
-  const geoKeys = Object.keys(data?.geo ?? {});
+  const channelKeys = useMemo(() => getTopNKeys(data?.channel ?? {}, 10), [data?.channel]);
+  const geoKeys = useMemo(() => getTopNKeys(data?.geo ?? {}, 10), [data?.geo]);
 
   if (loading) {
     return (
