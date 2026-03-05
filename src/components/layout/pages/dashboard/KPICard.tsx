@@ -49,7 +49,7 @@ const KPICard = ({ label, value, lastPeriod, changePct, delay = 0 }: KPICardProp
         <div
           className={cn(
             "flex items-center gap-1 pb-1 text-xs font-medium",
-            effectivePositive ? "text-emerald-600 dark:text-emerald-400" : "text-destructive",
+            effectivePositive ? "text-emerald-600 dark:text-emerald-400" : "text-red-500 dark:text-red-400",
           )}
         >
           {effectivePositive ? <TrendingUpIcon className="h-3 w-3" /> : <TrendingDownIcon className="h-3 w-3" />}
