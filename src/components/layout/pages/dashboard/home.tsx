@@ -19,6 +19,8 @@ import PerformanceDetails from "@/components/layout/pages/dashboard/PerformanceD
 import SectionNavigator from "@/components/layout/pages/dashboard/SectionNavigator";
 import UAOverallSection from "@/components/layout/pages/dashboard/UAOverallSection";
 
+import { useKeys } from "@/providers/keys-provider";
+
 import { loadLS, saveLS } from "./local-storage";
 
 const DASHBOARD_STATE_KEY = "dashboard_state_v1";
@@ -39,14 +41,16 @@ type StoredDashboardState = {
   };
 };
 
-// Helper: Load initial state from localStorage
+// Helper: Load initial state from localStorage (called once, result shared via closure)
+let _cachedInitialState: StoredDashboardState | null | undefined = undefined;
 function loadInitialState() {
+  if (_cachedInitialState !== undefined) return _cachedInitialState;
   try {
-    if (typeof window === "undefined") return null;
-    const saved = loadLS<StoredDashboardState>(DASHBOARD_STATE_KEY);
-    return saved;
+    if (typeof window === "undefined") return (_cachedInitialState = null);
+    _cachedInitialState = loadLS<StoredDashboardState>(DASHBOARD_STATE_KEY) ?? null;
+    return _cachedInitialState;
   } catch {
-    return null;
+    return (_cachedInitialState = null);
   }
 }
 
@@ -69,6 +73,7 @@ function getDefaultDateRange(): DateRange {
 }
 
 const DashboardSection = () => {
+  const { keys } = useKeys();
   // Initialize state from localStorage or defaults
   const [filters, setFilters] = useState<Filters>(() => {
     const saved = loadInitialState();
@@ -122,6 +127,47 @@ const DashboardSection = () => {
       // ignore
     }
   }, [creativeInstances]);
+
+  // Validate localStorage filters against manage permissions.
+  // Logic: if stored game/geo is NOT in manage list → reset to default "".
+  //        if stored game/geo IS in manage list → keep localStorage value.
+  // Guard: wait until keys.games and keys.countries are actually populated
+  // (non-empty) to avoid wiping valid filters during an intermediate loading state.
+  useEffect(() => {
+    if (
+      !keys.games?.length ||
+      !keys.countries?.length ||
+      !keys.userInfo?.manageGames ||
+      !keys.workspace?.manageGames ||
+      !keys.workspace?.manageCountries
+    )
+      return;
+
+    const userGames = keys.userInfo.manageGames;
+    const workspaceGames = keys.workspace.manageGames;
+    const manageGames = userGames.filter((g) => workspaceGames.includes(g));
+
+    const validGameIds = keys.games
+      .filter((game: any) => manageGames.includes(game.appNameID))
+      .map((game: any) => game.appName);
+
+    const validGeoCodes = keys.countries
+      .filter((country: any) => keys.workspace?.manageCountries?.includes(country.code))
+      .map((country: any) => country.code);
+
+    setFilters((prev) => {
+      const newGame = prev.game && !validGameIds.includes(prev.game) ? "" : prev.game;
+      const newGeo = prev.geo && !validGeoCodes.includes(prev.geo) ? "" : prev.geo;
+      if (newGame === prev.game && newGeo === prev.geo) return prev; // no change, skip re-render
+      return { ...prev, game: newGame, geo: newGeo };
+    });
+  }, [
+    keys.games,
+    keys.userInfo?.manageGames,
+    keys.workspace?.manageGames,
+    keys.countries,
+    keys.workspace?.manageCountries,
+  ]);
 
   const handleFilterChange = (key: string, value: string) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
