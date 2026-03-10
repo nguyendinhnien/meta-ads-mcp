@@ -13,23 +13,26 @@ import { Separator } from "@/components/ui/separator";
 import { useKeys } from "@/providers/keys-provider";
 import { useSearchParams } from "next/navigation";
 import { FileAssetConfig, TagConfig } from "@/lib/types";
-import UploadSection from "./upload-section";
+// import UploadSection from "./upload-section";
+import UploadSection from "./upload-section-v2";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { TagIcon, SparklesIcon, XIcon } from "lucide-react";
 import { AccountSelector } from "./../campaigns/account-selector";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FeaturesBuildConst, FeaturesConst } from "@/constants/build-config";
 
-export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
-  tags: TagConfig[]; isBrowser?: boolean; selectAdset?: any; handleClose?: (open: boolean) => void;
-
+export const Header = ({
+  tags,
+  isBrowser,
+  selectAdset,
+  handleClose,
+}: {
+  tags: TagConfig[];
+  isBrowser?: boolean;
+  selectAdset?: any;
+  handleClose?: (open: boolean) => void;
 }) => {
   // Tag input and suggestion state
   const [tagInput, setTagInput] = useState("");
@@ -44,21 +47,12 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
   const searchParams = useSearchParams();
 
   // Memoize params to avoid unnecessary recalculation
-  const workspaceCode = useMemo(
-    () => searchParams.get("workspaceCode") ?? "",
-    [searchParams]
-  );
-  const adAccountId = useMemo(
-    () => searchParams.get("adAccountId") ?? "",
-    [searchParams]
-  );
-  const selectedTag = useMemo(
-    () => searchParams.get("tag") ?? "",
-    [searchParams]
-  );
+  const workspaceCode = useMemo(() => searchParams.get("workspaceCode") ?? "", [searchParams]);
+  const adAccountId = useMemo(() => searchParams.get("adAccountId") ?? "", [searchParams]);
+  const selectedTag = useMemo(() => searchParams.get("tag") ?? "", [searchParams]);
   const selectedTags = useMemo(
     () => selectedTag.split(",").filter((tag) => tag !== ""),
-    [selectedTag]
+    [selectedTag],
   );
 
   const view = searchParams.get("view") ?? "personal";
@@ -73,8 +67,7 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
     }
     const filtered = tags.filter(
       (tag) =>
-        tag.tag.toLowerCase().includes(tagInput.toLowerCase()) &&
-        !selectedTags.includes(tag.tag)
+        tag.tag.toLowerCase().includes(tagInput.toLowerCase()) && !selectedTags.includes(tag.tag),
     );
     setFilteredTags(filtered);
     setShowSuggestions(filtered.length > 0);
@@ -116,9 +109,7 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
   };
   const handleInputFocus = () => {
     if (tagInput.trim() === "") {
-      const availableTags = tags.filter(
-        (tag) => !selectedTags.includes(tag.tag)
-      );
+      const availableTags = tags.filter((tag) => !selectedTags.includes(tag.tag));
       setFilteredTags(availableTags);
       setShowSuggestions(availableTags.length > 0);
       setActiveSuggestionIndex(-1);
@@ -141,16 +132,10 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
       setShowSuggestions(false);
       setActiveSuggestionIndex(-1);
       setTagInput("");
-    } else if (
-      e.key === "Backspace" &&
-      !tagInput &&
-      selectedTags.length > 0
-    ) {
+    } else if (e.key === "Backspace" && !tagInput && selectedTags.length > 0) {
       handleRemoveTag(selectedTags[selectedTags.length - 1]);
     } else if (e.key === "ArrowDown") {
-      setActiveSuggestionIndex((prev) =>
-        Math.min(prev + 1, filteredTags.length - 1)
-      );
+      setActiveSuggestionIndex((prev) => Math.min(prev + 1, filteredTags.length - 1));
     } else if (e.key === "ArrowUp") {
       setActiveSuggestionIndex((prev) => Math.max(prev - 1, 0));
     }
@@ -161,7 +146,7 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
     await Promise.all(
       files.map(async (file) => {
         await createAsset(workspaceCode, file, adAccountId);
-      })
+      }),
     );
     const url = new URL(window.location.href);
     url.searchParams.set("page", "1");
@@ -198,7 +183,14 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
     new RegExp(`(?:^|.*;\\s*)${access_token_name}\\s*=\\s*([^;]*).*$|^.*$`),
     "$1",
   );
-  const urlCreativeTool = process.env.NEXT_PUBLIC_URL_CREATIVE + "/?access_token=" + accessToken + "&workspaceCode=" + workspaceCode + "&adAccountId=" + adAccountId;
+  const urlCreativeTool =
+    process.env.NEXT_PUBLIC_URL_CREATIVE +
+    "/?access_token=" +
+    accessToken +
+    "&workspaceCode=" +
+    workspaceCode +
+    "&adAccountId=" +
+    adAccountId;
 
   return (
     <header className="items-centerX mt-2 flex shrink-0 flex-col items-start gap-2">
@@ -242,14 +234,12 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
                 <div
                   className={cn(
                     "min-h-[2.25rem] rounded-md border border-input bg-background px-3 py-1 focus-within:ring-2 focus-within:ring-ring focus-within:border-ring transition-all duration-200",
-                    selectedTags.length === 0 ? "w-48" : "min-w-48 max-w-96"
+                    selectedTags.length === 0 ? "w-48" : "min-w-48 max-w-96",
                   )}
                   onClick={() => {
                     document.getElementById("tag-input")?.focus();
                     if (tagInput.trim() === "") {
-                      const availableTags = tags.filter(
-                        (tag) => !selectedTags.includes(tag.tag)
-                      );
+                      const availableTags = tags.filter((tag) => !selectedTags.includes(tag.tag));
                       setFilteredTags(availableTags);
                       setShowSuggestions(availableTags.length > 0);
                       setActiveSuggestionIndex(-1);
@@ -320,7 +310,7 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
                         }}
                         className={cn(
                           "w-full text-left px-3 py-2 text-sm hover:bg-accent focus:bg-accent focus:outline-none transition-colors flex items-center justify-between gap-2",
-                          activeSuggestionIndex === index && "bg-accent text-accent-foreground"
+                          activeSuggestionIndex === index && "bg-accent text-accent-foreground",
                         )}
                         onClick={() => handleSelectTag(tag.tag)}
                         onMouseEnter={() => setActiveSuggestionIndex(index)}
@@ -350,18 +340,17 @@ export const Header = ({ tags, isBrowser, selectAdset, handleClose }: {
               )}
             </div>
           </div>
-          {FeaturesConst.libraryShared &&
+          {FeaturesConst.libraryShared && (
             <Tabs value={view} onValueChange={handleChangeView}>
               <TabsList>
                 <TabsTrigger value="shared">Shared</TabsTrigger>
                 <TabsTrigger value="personal">Personal</TabsTrigger>
               </TabsList>
             </Tabs>
-          }
+          )}
         </div>
         <div className="flex items-center gap-2">
           {/* {isBrowser && selectAdset?.ads.length > 0 && handleClose && <Button onClick={() => handleClose(false)}>Close</Button>} */}
-
 
           {/* Add this style tag at the top of the component, right after the opening div */}
           <style jsx>{`
