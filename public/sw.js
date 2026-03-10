@@ -73,8 +73,8 @@ const fetchEvent = () => {
       }
     }
 
-    // skip post request
-    if (request.method === "POST") {
+    // skip non-GET requests (POST, PUT, DELETE, etc.)
+    if (request.method !== "GET") {
       return;
     }
 

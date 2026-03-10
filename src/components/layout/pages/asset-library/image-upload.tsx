@@ -146,19 +146,60 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
     });
   };
 
-  const uploadFile = async (
+  const MAX_RETRIES = 3;
+  const RETRY_DELAY_MS = 2000;
+
+  // Build a readable error message from axios error
+  const getUploadErrorMessage = (error: unknown): string => {
+    if (axios.isAxiosError(error)) {
+      const status = error.response?.status;
+      const serverMessage = error.response?.data?.message || error.response?.data?.error;
+      const statusText = error.response?.statusText;
+
+      if (status === 502 || status === 504) {
+        return `Server gateway error (${status}). File may be too large or server timed out.`;
+      }
+      if (status === 413) {
+        return "File too large - server rejected the upload.";
+      }
+      if (serverMessage) {
+        return `Server error ${status}: ${serverMessage}`;
+      }
+      if (status) {
+        return `Upload failed with HTTP ${status} ${statusText || ""}`.trim();
+      }
+      if (error.code === "ERR_NETWORK") {
+        return "Network error - connection lost during upload.";
+      }
+      return error.message || "Unknown upload error";
+    }
+    if (error instanceof Error) return error.message;
+    return "Unknown upload error";
+  };
+
+  const uploadFileWithRetry = async (
     formData: FormData,
     onUploadProgress: (progressEvent: AxiosProgressEvent) => void,
     cancelSource: CancelTokenSource,
   ) => {
-    return uploadFileApi({ formData, onUploadProgress, cancelToken: cancelSource.token });
+    for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+      try {
+        return await uploadFileApi({ formData, onUploadProgress, cancelToken: cancelSource.token });
+      } catch (error) {
+        // Don't retry if user cancelled
+        if (axios.isCancel(error)) throw error;
 
-    /* const url = "/1.0/saveFile";
+        const errorMsg = getUploadErrorMessage(error);
+        console.warn(`Upload attempt ${attempt}/${MAX_RETRIES} failed: ${errorMsg}`);
 
-    return axiosInstance.post(url, formData, {
-      onUploadProgress,
-      cancelToken: cancelSource.token,
-    }); */
+        // Don't retry 413 (file too large) - it will always fail
+        if (axios.isAxiosError(error) && error.response?.status === 413) throw error;
+
+        if (attempt === MAX_RETRIES) throw error;
+
+        await new Promise(resolve => setTimeout(resolve, RETRY_DELAY_MS * attempt));
+      }
+    }
   };
 
   const removeFile = (uploadId: string) => {
@@ -195,88 +236,91 @@ export default function ImageUpload({ filesExist, onSave, multiple = true }: Ima
         formData.append("file", file);
 
         const cancelSource = axios.CancelToken.source();
-        return uploadFile(
+        return uploadFileWithRetry(
           formData,
           (progressEvent) => onUploadProgress(progressEvent, file, cancelSource, uploadId),
           cancelSource,
         ).then((result) => ({ result, uploadId }));
       });
 
-      try {
-        setError(false);
-        setSaving(true);
-        const results = await Promise.all(fileUploadBatch);
+      setError(false);
+      setSaving(true);
 
-        // Update progress to 100% and status to completed AFTER Promise resolution
-        results.forEach(({ uploadId }) => {
-          setFilesToUpload((prevUploadProgress) => {
-            return prevUploadProgress.map((item) => {
-              if (item.uploadId === uploadId) {
-                return {
-                  ...item,
-                  progress: 100,
-                  status: 'completed' as const,
-                };
-              }
-              return item;
-            });
+      // Use allSettled so successful uploads are not lost when others fail
+      const settledResults = await Promise.allSettled(fileUploadBatch);
+
+      const successResults: { result: any; uploadId: string }[] = [];
+      const failedUploadIds: string[] = [];
+
+      const errorMessages: string[] = [];
+
+      settledResults.forEach((settled) => {
+        if (settled.status === 'fulfilled') {
+          successResults.push(settled.value);
+        } else {
+          const errorMsg = getUploadErrorMessage(settled.reason);
+          errorMessages.push(errorMsg);
+          console.error("Upload failed after retries:", errorMsg, settled.reason);
+          collectErrorLog({
+            title: 'upload-files',
+            message: errorMsg,
           });
-        });
+        }
+      });
 
-        // Small delay to show 100% before removing from UI
-        await new Promise(resolve => setTimeout(resolve, 500));
-
-        setSaving(false);
-        const data: any[] = results
-          .map(({ result }) => {
-            const da = result.data;
-
-            if (da.result !== "success") {
-              toast.error("Error uploading file");
-            } else {
-              /* setUploadedFiles((prevUploadedFiles) => {
-            return [...prevUploadedFiles, da.item];
-          }); */
-              return formatFileAsset(da.data.file);
-            }
-          })
-          .filter((item) => item !== undefined);
-
-        // setUploadedFiles((prevUploadedFiles) => [...prevUploadedFiles, ...data]);
-        // onSave([...uploadedFiles, ...data]);
-        onSave([...data]);
-
-        // Remove completed files from progress list
-        setFilesToUpload((prevUploadProgress) => {
-          return prevUploadProgress.filter((item) => item.status !== 'completed');
-        });
-      } catch (error) {
-        console.error("Error uploading files: ", error);
-
-        // Mark all uploading/processing files as error
-        setFilesToUpload((prevUploadProgress) => {
-          return prevUploadProgress.map((item) => {
-            if (item.status === 'uploading' || item.status === 'processing') {
-              return { ...item, status: 'error' as const };
-            }
-            return item;
-          });
-        });
-
-        toast.error(
-          (typeof error === "object" && error !== null && "response" in error && (error as any).response?.data?.message) ||
-          (typeof error === "object" && error !== null && "message" in error && (error as any).message) ||
-          "Error uploading files"
+      // Mark successful uploads as completed
+      successResults.forEach(({ uploadId }) => {
+        setFilesToUpload((prev) =>
+          prev.map((item) =>
+            item.uploadId === uploadId
+              ? { ...item, progress: 100, status: 'completed' as const }
+              : item
+          )
         );
-        setSaving(false);
+      });
+
+      // Mark failed uploads as error
+      setFilesToUpload((prev) =>
+        prev.map((item) => {
+          if (item.status === 'uploading' || item.status === 'processing') {
+            failedUploadIds.push(item.uploadId);
+            return { ...item, status: 'error' as const };
+          }
+          return item;
+        })
+      );
+
+      // Small delay to show 100% before removing from UI
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      setSaving(false);
+
+      // Process successful results
+      const data: any[] = successResults
+        .map(({ result }) => {
+          const da = result.data;
+          if (da.result !== "success") {
+            toast.error("Error uploading file");
+          } else {
+            return formatFileAsset(da.data.file);
+          }
+        })
+        .filter((item) => item !== undefined);
+
+      if (data.length > 0) {
+        onSave([...data]);
+      }
+
+      // Remove completed files from progress list
+      setFilesToUpload((prev) => prev.filter((item) => item.status !== 'completed'));
+
+      // Show error toast with specific reason
+      if (failedUploadIds.length > 0) {
         setError(true);
-
-        // Collection Error logs
-        collectErrorLog({
-          title: 'upload-files',
-          message: JSON.stringify(error),
-        });
-
+        // Show the first unique error message for clarity
+        const uniqueErrors = [...new Set(errorMessages)];
+        const detail = uniqueErrors[0] || "Unknown error";
+        toast.error(`${failedUploadIds.length} file(s) failed: ${detail}`);
       }
     },
     [onSave],
