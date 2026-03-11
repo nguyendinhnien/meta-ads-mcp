@@ -28,7 +28,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -1135,7 +1135,7 @@ const CreativeAnalysis = ({
                       sortState={sortState}
                       onSort={handleSort}
                       className="bg-card sticky z-20"
-                      style={{ left: 72 }}
+                      style={{ left: 252 }}
                     />
                     {metricPreset === "cpi" && (
                       <CpiMetricHeaders visibleCols={cpiVisibleCols} sortState={sortState} onSort={handleSort} />
@@ -1169,7 +1169,7 @@ const CreativeAnalysis = ({
                           <tr
                             className={`border-border/50 hover:bg-muted/20 group border-b ${isSelected ? "bg-primary/10" : ""}`}
                           >
-                            <td className="bg-card group-hover:bg-muted/20 sticky left-0 z-10 w-8 px-2 py-2">
+                            <td className="bg-card group-hover:bg-muted sticky left-0 z-10 w-8 px-2 py-2">
                               <Checkbox
                                 checked={isSelected}
                                 onCheckedChange={() => toggleRowSelection(item.id)}
@@ -1178,14 +1178,14 @@ const CreativeAnalysis = ({
                             </td>
 
                             <td
-                              className="bg-card group-hover:bg-muted/20 sticky z-10 w-10 px-2 py-2"
+                              className="bg-card group-hover:bg-muted sticky z-10 w-10 px-2 py-2"
                               style={{ left: 32 }}
                             >
                               <RowExpandedButton toggleRow={toggleRow} isRowExpanded={isRowExpanded} itemId={item.id} />
                             </td>
 
                             <td
-                              className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 font-medium"
+                              className="bg-card group-hover:bg-muted sticky z-10 overflow-hidden px-3 py-2 font-medium"
                               style={{
                                 left: 72,
                                 width: nameColWidths.name,
@@ -1204,7 +1204,12 @@ const CreativeAnalysis = ({
                               </div>
                             </td>
 
-                            <td className="bg-card group-hover:bg-muted/20 sticky z-10 min-w-[100px] px-3 py-2 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]">
+                            <td
+                              className="bg-card group-hover:bg-muted sticky z-10 min-w-[100px] px-3 py-2 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
+                              style={{
+                                left: 252,
+                              }}
+                            >
                               {getStatusBadge(item.status)}
                             </td>
 
@@ -1584,9 +1589,9 @@ const CreativeAnalysis = ({
 
               {/* Creative Table */}
               <div className="relative">
-                <ScrollArea className="w-full whitespace-nowrap">
-                  <div className="border-border/50 overflow-hidden rounded-md border">
-                    <Table>
+                <div className="w-full overflow-x-auto whitespace-nowrap">
+                  <div className="border-border/50 rounded-md border">
+                    <Table className="border-collapse">
                       <TableHeader>
                         <TableRow className="hover:bg-transparent">
                           <TableHead className="bg-card sticky left-0 z-20 w-8"></TableHead>
@@ -1611,7 +1616,7 @@ const CreativeAnalysis = ({
                             sortState={sortState}
                             onSort={handleSort}
                             className="bg-card sticky z-20"
-                            style={{ left: 72 }}
+                            style={{ left: 252 }}
                           />
                           {metricPreset === "cpi" && (
                             <CpiMetricHeaders visibleCols={cpiVisibleCols} sortState={sortState} onSort={handleSort} />
@@ -1645,7 +1650,7 @@ const CreativeAnalysis = ({
                               <Fragment key={item.id}>
                                 {/* MAIN ROW */}
                                 <TableRow className={`hover:bg-muted/20 group ${isSelected ? "bg-primary/10" : ""}`}>
-                                  <TableCell className="bg-card group-hover:bg-muted/20 sticky left-0 z-10 w-8">
+                                  <TableCell className="bg-card group-hover:bg-muted sticky left-0 z-10 w-8">
                                     <Checkbox
                                       checked={isSelected}
                                       onCheckedChange={() => toggleRowSelection(item.id)}
@@ -1654,7 +1659,7 @@ const CreativeAnalysis = ({
                                   </TableCell>
 
                                   <TableCell
-                                    className="bg-card group-hover:bg-muted/20 sticky z-10 w-10"
+                                    className="bg-card group-hover:bg-muted sticky z-10 w-10"
                                     style={{ left: 32 }}
                                   >
                                     <RowExpandedButton
@@ -1665,7 +1670,7 @@ const CreativeAnalysis = ({
                                   </TableCell>
 
                                   <TableCell
-                                    className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden font-medium"
+                                    className="bg-card group-hover:bg-muted sticky z-10 overflow-hidden font-medium"
                                     style={{
                                       left: 72,
                                       width: nameColWidths.name,
@@ -1684,7 +1689,12 @@ const CreativeAnalysis = ({
                                     </div>
                                   </TableCell>
 
-                                  <TableCell className="bg-card group-hover:bg-muted/20 sticky z-10 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]">
+                                  <TableCell
+                                    className="bg-card group-hover:bg-muted sticky z-10 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
+                                    style={{
+                                      left: 252,
+                                    }}
+                                  >
                                     {getStatusBadge(item.status)}
                                   </TableCell>
 
@@ -1755,8 +1765,7 @@ const CreativeAnalysis = ({
                       </TableBody>
                     </Table>
                   </div>
-                  <ScrollBar orientation="horizontal" />
-                </ScrollArea>
+                </div>
               </div>
 
               <div className="text-muted-foreground flex items-center justify-between text-sm">
