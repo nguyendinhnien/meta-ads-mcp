@@ -69,7 +69,7 @@ interface SortState {
 
 // Hook for managing sort state with localStorage
 const useSortState = (storageKey: string, viewType: string): [SortState, (column: string) => void] => {
-  const [sortState, setSortState] = useState<SortState>({ column: "spend", order: "desc" });
+  const [sortState, setSortState] = useState<SortState>({ column: "spend_roas", order: "desc" });
 
   // Load from localStorage on mount
   useEffect(() => {
@@ -79,7 +79,7 @@ const useSortState = (storageKey: string, viewType: string): [SortState, (column
         try {
           setSortState(JSON.parse(saved));
         } catch {
-          setSortState({ column: "spend", order: "desc" });
+          setSortState({ column: "spend_roas", order: "desc" });
         }
       }
     }

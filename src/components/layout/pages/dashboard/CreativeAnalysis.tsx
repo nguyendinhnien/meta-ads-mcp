@@ -137,7 +137,7 @@ type SortOrder = "asc" | "desc" | null;
 
 // Hook for managing sort state with localStorage by instanceId
 const useSortState = (storageKey: string, instanceId: string): [SortState, (column: string) => void] => {
-  const [sortState, setSortState] = useState<SortState>({ column: "spend", order: "desc" });
+  const [sortState, setSortState] = useState<SortState>({ column: "spend_roas", order: "desc" });
 
   // Load from localStorage on mount
   useEffect(() => {
@@ -147,7 +147,7 @@ const useSortState = (storageKey: string, instanceId: string): [SortState, (colu
         try {
           setSortState(JSON.parse(saved));
         } catch {
-          setSortState({ column: "spend", order: "desc" });
+          setSortState({ column: "spend_roas", order: "desc" });
         }
       }
     }

@@ -31,7 +31,7 @@ export interface SortState {
 // ─── Column Definitions ───────────────────────────────────────────────────────
 
 export const ROAS_ALL_COLS = [
-  { id: "spend", label: "Cost" },
+  { id: "spend_roas", label: "Spend ROAS" },
   { id: "cpd", label: "CPD" },
   { id: "roas_0", label: "ROAS0" },
   { id: "roas_1", label: "ROAS1" },
@@ -51,22 +51,23 @@ export const ROAS_ALL_COLS = [
   { id: "cv_7", label: "CV7" },
 ] as const;
 
-export const DEFAULT_ROAS_VISIBLE = new Set(["spend", "cpd", "roas_0", "roas_1", "roas_3", "roas_7"]);
+export const DEFAULT_ROAS_VISIBLE = new Set(["spend_roas", "cpd", "roas_0", "roas_1", "roas_3", "roas_7"]);
 
 export const CPI_ALL_COLS = [
-  { id: "spend", label: "Spending" },
+  { id: "spend_cpi", label: "Spend CPI" },
   { id: "cpi", label: "CPI" },
   { id: "cpm", label: "CPM" },
   { id: "ctr", label: "CTR" },
   { id: "cti", label: "CTI" },
 ] as const;
 
-export const DEFAULT_CPI_VISIBLE = new Set(["spend", "cpi", "cpm", "ctr", "cti"]);
+export const DEFAULT_CPI_VISIBLE = new Set(["spend_cpi", "cpi", "cpm", "ctr", "cti"]);
 
 // ─── Default column widths ────────────────────────────────────────────────────
 
 export const DEFAULT_COL_WIDTHS: Record<string, number> = {
-  spend: 90,
+  spend_cpi: 90,
+  spend_roas: 90,
   cpi: 90,
   cpm: 90,
   ctr: 80,
@@ -105,7 +106,7 @@ export const TruncatedText = ({ text, rtl = false }: { text: string | null | und
             {str}
           </span>
         </TooltipTrigger>
-        <TooltipContent side="top" className="max-w-xs break-words">
+        <TooltipContent side="top" className="max-w-xs wrap-break-word">
           {str}
         </TooltipContent>
       </Tooltip>
@@ -197,7 +198,7 @@ export const RowExpandedButton = ({
 
 export const formatCurrency = (num: number | null | undefined) => {
   if (num == undefined && num == null) return "-";
-  return formatPageCurrency(Math.round(num));
+  return formatPageCurrency(Math.ceil(num));
 };
 export const formatPercent = (num: number | null | undefined) => {
   if (num == undefined && num == null) return "-";
@@ -244,9 +245,9 @@ const MetricHead = ({
     >
       <div className="flex items-center justify-end gap-1 overflow-hidden">
         <span className="truncate">{label}</span>
-        {sortable && !isActive && <ArrowUpDownIcon className="text-muted-foreground h-3 w-3 flex-shrink-0" />}
-        {isActive && sortState.order === "asc" && <ArrowUpIcon className="text-primary h-3 w-3 flex-shrink-0" />}
-        {isActive && sortState.order === "desc" && <ArrowDownIcon className="text-primary h-3 w-3 flex-shrink-0" />}
+        {sortable && !isActive && <ArrowUpDownIcon className="text-muted-foreground h-3 w-3 shrink-0" />}
+        {isActive && sortState.order === "asc" && <ArrowUpIcon className="text-primary h-3 w-3 shrink-0" />}
+        {isActive && sortState.order === "desc" && <ArrowDownIcon className="text-primary h-3 w-3 shrink-0" />}
       </div>
     </th>
   );
@@ -273,7 +274,7 @@ export const CpiMetricHeaders = ({
   );
   return (
     <>
-      {show("spend") && head("spend", "Spending")}
+      {show("spend_cpi") && head("spend_cpi", "Spend CPI")}
       {show("cpi") && head("cpi", "CPI")}
       {show("cpm") && head("cpm", "CPM")}
       {show("ctr") && head("ctr", "CTR")}
@@ -300,7 +301,7 @@ export const CpiMetricCells = ({
   );
   return (
     <>
-      {show("spend") && cell("spend", formatCurrency(metric.spend))}
+      {show("spend_cpi") && cell("spend_cpi", formatCurrency(metric.spend_cpi))}
       {show("cpi") && cell("cpi", formatCurrency(metric.cpi))}
       {show("cpm") && cell("cpm", formatCurrency(metric.cpm))}
       {show("ctr") && cell("ctr", formatPercent(metric.ctr))}
@@ -330,7 +331,7 @@ export const RoasMetricHeaders = ({
   );
   return (
     <>
-      {show("spend") && head("spend", "Spending")}
+      {show("spend_roas") && head("spend_roas", "Spend ROAS")}
       {show("cpd") && head("cpd", "CPD")}
       {show("roas_0") && head("roas_0", "ROAS0")}
       {show("roas_1") && head("roas_1", "ROAS1")}
@@ -374,7 +375,7 @@ export const RoasMetricCells = ({
   );
   return (
     <>
-      {show("spend") && cell("spend", formatCurrency(metric.spend))}
+      {show("spend_roas") && cell("spend_roas", formatCurrency(metric.spend_roas))}
       {show("cpd") && cell("cpd", formatCurrency(metric.cpd))}
       {show("roas_0") && cell("roas_0", formatPercent(metric.roas_0))}
       {show("roas_1") && cell("roas_1", formatPercent(metric.roas_1))}
@@ -473,9 +474,9 @@ export const ResizableNameHeader = ({
     >
       <div className={cn("flex items-center gap-1", align === "right" ? "justify-end" : "justify-start")}>
         <span>{children ?? label}</span>
-        {sortable && !isActive && <ArrowUpDownIcon className="text-muted-foreground h-3 w-3 flex-shrink-0" />}
-        {isActive && sortState.order === "asc" && <ArrowUpIcon className="text-primary h-3 w-3 flex-shrink-0" />}
-        {isActive && sortState.order === "desc" && <ArrowDownIcon className="text-primary h-3 w-3 flex-shrink-0" />}
+        {sortable && !isActive && <ArrowUpDownIcon className="text-muted-foreground h-3 w-3 shrink-0" />}
+        {isActive && sortState.order === "asc" && <ArrowUpIcon className="text-primary h-3 w-3 shrink-0" />}
+        {isActive && sortState.order === "desc" && <ArrowDownIcon className="text-primary h-3 w-3 shrink-0" />}
       </div>
       <div
         onMouseDown={onMouseDown}
