@@ -15,7 +15,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -565,34 +564,32 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
       );
 
     return (
-      <ScrollArea className="w-full whitespace-nowrap">
-        <Table className="p-0!" wrapperClassName="w-full p-0!">
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="w-1/40"></TableHead>
-              <TableHead style={{ width: getWidthRateForDateCol() }} className="text-xs">
-                Date
-              </TableHead>
-              {metricPreset === "cpi" && <CpiMetricHeaders visibleCols={cpiVisibleCols} />}
-              {metricPreset === "roas" && <RoasMetricHeaders visibleCols={roasVisibleCols} />}
-              <TableHead className="w-1/20"></TableHead>
+      <Table className="w-full table-fixed border-collapse p-0!" wrapperClassName="w-full p-0!">
+        <TableHeader className="bg-card sticky top-0 z-20">
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="bg-card sticky left-0 z-20 w-6"></TableHead>
+            <TableHead className="bg-card sticky left-6 z-20 text-xs" style={{ width: getWidthRateForDateCol() }}>
+              Date
+            </TableHead>
+            {metricPreset === "cpi" && <CpiMetricHeaders visibleCols={cpiVisibleCols} />}
+            {metricPreset === "roas" && <RoasMetricHeaders visibleCols={roasVisibleCols} />}
+            <TableHead className="w-1/20"></TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {targetData.daily_metrics.map((day) => (
+            <TableRow key={day.date} className="hover:bg-muted/30">
+              <TableCell className="bg-card sticky left-0 z-10 w-6"></TableCell>
+              <TableCell className="bg-card sticky left-6 z-10 text-xs" style={{ width: getWidthRateForDateCol() }}>
+                <DateCellWithAction date={day.date} />
+              </TableCell>
+              {metricPreset === "cpi" && <CpiMetricCells metric={day} visibleCols={cpiVisibleCols} />}
+              {metricPreset === "roas" && <RoasMetricCells metric={day} visibleCols={roasVisibleCols} />}
+              <TableCell></TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {targetData.daily_metrics.map((day) => (
-              <TableRow key={day.date} className="hover:bg-muted/30">
-                <TableCell></TableCell>
-                <TableCell style={{ width: getWidthRateForDateCol() }} className="text-xs">
-                  <DateCellWithAction date={day.date} />
-                </TableCell>
-                {metricPreset === "cpi" && <CpiMetricCells metric={day} visibleCols={cpiVisibleCols} />}
-                {metricPreset === "roas" && <RoasMetricCells metric={day} visibleCols={roasVisibleCols} />}
-                <TableCell></TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </ScrollArea>
+          ))}
+        </TableBody>
+      </Table>
     );
   };
 
@@ -716,7 +713,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                           sortState={sortState}
                           onSort={handleSort}
                           className="bg-card sticky z-20"
-                          style={{ left: 48 }}
+                          style={{ left: 40 }}
                         />
                         <ResizableNameHeader
                           label="Adset Name"
@@ -727,7 +724,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                           sortState={sortState}
                           onSort={handleSort}
                           className="bg-card sticky z-20"
-                          style={{ left: 48 + nameColWidths.ad_name }}
+                          style={{ left: 40 + nameColWidths.ad_name }}
                         />
                         <ResizableNameHeader
                           label="Campaign Name"
@@ -738,7 +735,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                           sortState={sortState}
                           onSort={handleSort}
                           className="bg-card sticky z-20"
-                          style={{ left: 48 + nameColWidths.ad_name + nameColWidths.adset_name }}
+                          style={{ left: 40 + nameColWidths.ad_name + nameColWidths.adset_name }}
                         />
                       </>
                     )}
@@ -754,7 +751,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                           sortState={sortState}
                           onSort={handleSort}
                           className="bg-card sticky z-20"
-                          style={{ left: 48 }}
+                          style={{ left: 40 }}
                         />
                         <ResizableNameHeader
                           label="Campaign Name"
@@ -765,7 +762,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                           sortState={sortState}
                           onSort={handleSort}
                           className="bg-card sticky z-20"
-                          style={{ left: 48 + nameColWidths.adset_name }}
+                          style={{ left: 40 + nameColWidths.adset_name }}
                         />
                       </>
                     )}
@@ -780,7 +777,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                         sortState={sortState}
                         onSort={handleSort}
                         className="bg-card sticky z-20"
-                        style={{ left: 48 }}
+                        style={{ left: 40 }}
                       />
                     )}
 
@@ -796,10 +793,10 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                       style={{
                         left:
                           viewType === "ad"
-                            ? 48 + nameColWidths.ad_name + nameColWidths.adset_name + nameColWidths.campaign_name
+                            ? 40 + nameColWidths.ad_name + nameColWidths.adset_name + nameColWidths.campaign_name
                             : viewType === "adset"
-                              ? 48 + nameColWidths.adset_name + nameColWidths.campaign_name
-                              : 48 + nameColWidths.campaign_name,
+                              ? 40 + nameColWidths.adset_name + nameColWidths.campaign_name
+                              : 40 + nameColWidths.campaign_name,
                       }}
                     />
                     {metricPreset === "cpi" && (
@@ -832,7 +829,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                               <td
                                 className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 text-left font-medium"
                                 style={{
-                                  left: 48,
+                                  left: 40,
                                   width: nameColWidths.ad_name,
                                   minWidth: nameColWidths.ad_name,
                                   maxWidth: nameColWidths.ad_name,
@@ -843,7 +840,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                               <td
                                 className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 text-left"
                                 style={{
-                                  left: 48 + nameColWidths.ad_name,
+                                  left: 40 + nameColWidths.ad_name,
                                   width: nameColWidths.adset_name,
                                   minWidth: nameColWidths.adset_name,
                                   maxWidth: nameColWidths.adset_name,
@@ -854,7 +851,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                               <td
                                 className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 text-right"
                                 style={{
-                                  left: 48 + nameColWidths.ad_name + nameColWidths.adset_name,
+                                  left: 40 + nameColWidths.ad_name + nameColWidths.adset_name,
                                   width: nameColWidths.campaign_name,
                                   minWidth: nameColWidths.campaign_name,
                                   maxWidth: nameColWidths.campaign_name,
@@ -870,7 +867,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                               <td
                                 className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 text-left font-medium"
                                 style={{
-                                  left: 48,
+                                  left: 40,
                                   width: nameColWidths.adset_name,
                                   minWidth: nameColWidths.adset_name,
                                   maxWidth: nameColWidths.adset_name,
@@ -881,7 +878,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                               <td
                                 className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 text-right"
                                 style={{
-                                  left: 48 + nameColWidths.adset_name,
+                                  left: 40 + nameColWidths.adset_name,
                                   width: nameColWidths.campaign_name,
                                   minWidth: nameColWidths.campaign_name,
                                   maxWidth: nameColWidths.campaign_name,
@@ -896,7 +893,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                             <td
                               className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 text-right font-medium"
                               style={{
-                                left: 48,
+                                left: 40,
                                 width: nameColWidths.campaign_name,
                                 minWidth: nameColWidths.campaign_name,
                                 maxWidth: nameColWidths.campaign_name,
@@ -911,10 +908,10 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                             style={{
                               left:
                                 viewType === "ad"
-                                  ? 48 + nameColWidths.ad_name + nameColWidths.adset_name + nameColWidths.campaign_name
+                                  ? 40 + nameColWidths.ad_name + nameColWidths.adset_name + nameColWidths.campaign_name
                                   : viewType === "adset"
-                                    ? 48 + nameColWidths.adset_name + nameColWidths.campaign_name
-                                    : 48 + nameColWidths.campaign_name,
+                                    ? 40 + nameColWidths.adset_name + nameColWidths.campaign_name
+                                    : 40 + nameColWidths.campaign_name,
                             }}
                           >
                             {getStatusBadge(item.status)}
@@ -956,10 +953,12 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                           <tr className="bg-muted/30 border-border/50 border-b">
                             <td colSpan={getColSpan()} className="p-0">
                               <div className="border-border border-t p-4 px-0">
-                                <p className="text-muted-foreground mb-2 px-4 text-xs font-medium">
-                                  Day by Day Performance
-                                </p>
-                                <div className="border-border bg-card overflow-hidden rounded-lg border">
+                                <div className="sticky left-0 mb-2 inline-block px-4">
+                                  <p className="text-muted-foreground text-xs font-medium">
+                                    Day by Day Performance
+                                  </p>
+                                </div>
+                                <div className="border-border bg-card rounded-lg border">
                                   {renderDayByDayTable(item.id)}
                                 </div>
                               </div>
@@ -1053,9 +1052,9 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
             </CardHeader>
             <CardContent className="p-2">
               <div className="relative mb-6">
-                <ScrollArea className="w-full whitespace-nowrap">
-                  <div className="border-border/50 overflow-clip rounded-md border">
-                    <Table>
+                <div className="w-full overflow-x-auto whitespace-nowrap">
+                  <div className="border-border/50 rounded-md border">
+                    <Table className="border-collapse">
                       <TableHeader>
                         <TableRow className="hover:bg-transparent">
                           <TableHead className="bg-card sticky left-0 z-20 w-12"></TableHead>
@@ -1071,7 +1070,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                                 sortState={sortState}
                                 onSort={handleSort}
                                 className="bg-card sticky z-20"
-                                style={{ left: 48 }}
+                                style={{ left: 40 }}
                               />
                               <ResizableNameHeader
                                 label="Adset Name"
@@ -1082,7 +1081,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                                 sortState={sortState}
                                 onSort={handleSort}
                                 className="bg-card sticky z-20"
-                                style={{ left: 48 + nameColWidths.ad_name }}
+                                style={{ left: 40 + nameColWidths.ad_name }}
                               />
                               <ResizableNameHeader
                                 label="Campaign Name"
@@ -1093,7 +1092,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                                 sortState={sortState}
                                 onSort={handleSort}
                                 className="bg-card sticky z-20"
-                                style={{ left: 48 + nameColWidths.ad_name + nameColWidths.adset_name }}
+                                style={{ left: 40 + nameColWidths.ad_name + nameColWidths.adset_name }}
                               />
                             </>
                           )}
@@ -1109,7 +1108,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                                 sortState={sortState}
                                 onSort={handleSort}
                                 className="bg-card sticky z-20"
-                                style={{ left: 48 }}
+                                style={{ left: 40 }}
                               />
                               <ResizableNameHeader
                                 label="Campaign Name"
@@ -1120,7 +1119,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                                 sortState={sortState}
                                 onSort={handleSort}
                                 className="bg-card sticky z-20"
-                                style={{ left: 48 + nameColWidths.adset_name }}
+                                style={{ left: 40 + nameColWidths.adset_name }}
                               />
                             </>
                           )}
@@ -1135,7 +1134,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                               sortState={sortState}
                               onSort={handleSort}
                               className="bg-card sticky z-20"
-                              style={{ left: 48 }}
+                              style={{ left: 40 }}
                             />
                           )}
 
@@ -1151,10 +1150,10 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                             style={{
                               left:
                                 viewType === "ad"
-                                  ? 48 + nameColWidths.ad_name + nameColWidths.adset_name + nameColWidths.campaign_name
+                                  ? 40 + nameColWidths.ad_name + nameColWidths.adset_name + nameColWidths.campaign_name
                                   : viewType === "adset"
-                                    ? 48 + nameColWidths.adset_name + nameColWidths.campaign_name
-                                    : 48 + nameColWidths.campaign_name,
+                                    ? 40 + nameColWidths.adset_name + nameColWidths.campaign_name
+                                    : 40 + nameColWidths.campaign_name,
                             }}
                           />
                           {metricPreset === "cpi" && (
@@ -1179,7 +1178,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                           return (
                             <Fragment key={item.id}>
                               <TableRow className="hover:bg-muted/30 group">
-                                <TableCell className="bg-card group-hover:bg-muted/30 sticky left-0 z-10 w-12">
+                                <TableCell className="bg-card group-hover:bg-muted sticky left-0 z-10 w-12">
                                   <RowExpandedButton
                                     toggleRow={toggleRow}
                                     isRowExpanded={isRowExpanded}
@@ -1190,9 +1189,9 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                                 {viewType === "ad" && (
                                   <>
                                     <TableCell
-                                      className="bg-card group-hover:bg-muted/30 sticky z-10 overflow-hidden text-left font-medium"
+                                      className="bg-card group-hover:bg-muted sticky z-10 overflow-hidden text-left font-medium"
                                       style={{
-                                        left: 48,
+                                        left: 40,
                                         width: nameColWidths.ad_name,
                                         minWidth: nameColWidths.ad_name,
                                         maxWidth: nameColWidths.ad_name,
@@ -1201,9 +1200,9 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                                       <TruncatedText text={item.ad_name || item.name} />
                                     </TableCell>
                                     <TableCell
-                                      className="bg-card group-hover:bg-muted/30 sticky z-10 overflow-hidden text-left"
+                                      className="bg-card group-hover:bg-muted sticky z-10 overflow-hidden text-left"
                                       style={{
-                                        left: 48 + nameColWidths.ad_name,
+                                        left: 40 + nameColWidths.ad_name,
                                         width: nameColWidths.adset_name,
                                         minWidth: nameColWidths.adset_name,
                                         maxWidth: nameColWidths.adset_name,
@@ -1212,9 +1211,9 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                                       <TruncatedText text={item.adset_name} />
                                     </TableCell>
                                     <TableCell
-                                      className="bg-card group-hover:bg-muted/30 sticky z-10 overflow-hidden text-right"
+                                      className="bg-card group-hover:bg-muted sticky z-10 overflow-hidden text-right"
                                       style={{
-                                        left: 48 + nameColWidths.ad_name + nameColWidths.adset_name,
+                                        left: 40 + nameColWidths.ad_name + nameColWidths.adset_name,
                                         width: nameColWidths.campaign_name,
                                         minWidth: nameColWidths.campaign_name,
                                         maxWidth: nameColWidths.campaign_name,
@@ -1228,9 +1227,9 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                                 {viewType === "adset" && (
                                   <>
                                     <TableCell
-                                      className="bg-card group-hover:bg-muted/30 sticky z-10 overflow-hidden text-left font-medium"
+                                      className="bg-card group-hover:bg-muted sticky z-10 overflow-hidden text-left font-medium"
                                       style={{
-                                        left: 48,
+                                        left: 40,
                                         width: nameColWidths.adset_name,
                                         minWidth: nameColWidths.adset_name,
                                         maxWidth: nameColWidths.adset_name,
@@ -1239,9 +1238,9 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                                       <TruncatedText text={item.adset_name || item.name} />
                                     </TableCell>
                                     <TableCell
-                                      className="bg-card group-hover:bg-muted/30 sticky z-10 overflow-hidden text-right"
+                                      className="bg-card group-hover:bg-muted sticky z-10 overflow-hidden text-right"
                                       style={{
-                                        left: 48 + nameColWidths.adset_name,
+                                        left: 40 + nameColWidths.adset_name,
                                         width: nameColWidths.campaign_name,
                                         minWidth: nameColWidths.campaign_name,
                                         maxWidth: nameColWidths.campaign_name,
@@ -1254,9 +1253,9 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
 
                                 {viewType === "campaign" && (
                                   <TableCell
-                                    className="bg-card group-hover:bg-muted/30 sticky z-10 overflow-hidden text-right font-medium"
+                                    className="bg-card group-hover:bg-muted sticky z-10 overflow-hidden text-right font-medium"
                                     style={{
-                                      left: 48,
+                                      left: 40,
                                       width: nameColWidths.campaign_name,
                                       minWidth: nameColWidths.campaign_name,
                                       maxWidth: nameColWidths.campaign_name,
@@ -1267,17 +1266,17 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                                 )}
 
                                 <TableCell
-                                  className="bg-card group-hover:bg-muted/30 sticky z-10 min-w-[100px] shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
+                                  className="bg-card group-hover:bg-muted sticky z-10 min-w-[100px] shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
                                   style={{
                                     left:
                                       viewType === "ad"
-                                        ? 48 +
+                                        ? 40 +
                                           nameColWidths.ad_name +
                                           nameColWidths.adset_name +
                                           nameColWidths.campaign_name
                                         : viewType === "adset"
-                                          ? 48 + nameColWidths.adset_name + nameColWidths.campaign_name
-                                          : 48 + nameColWidths.campaign_name,
+                                          ? 40 + nameColWidths.adset_name + nameColWidths.campaign_name
+                                          : 40 + nameColWidths.campaign_name,
                                   }}
                                 >
                                   {getStatusBadge(item.status)}
@@ -1323,10 +1322,12 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                                 <TableRow className="bg-muted/30">
                                   <TableCell colSpan={getColSpan()} className="p-0">
                                     <div className="border-border border-t p-4 px-0">
-                                      <p className="text-muted-foreground mb-2 px-4 text-xs font-medium">
-                                        Day by Day Performance
-                                      </p>
-                                      <div className="border-border bg-card overflow-hidden rounded-lg border">
+                                      <div className="sticky left-0 mb-2 inline-block px-4">
+                                        <p className="text-muted-foreground text-xs font-medium">
+                                          Day by Day Performance
+                                        </p>
+                                      </div>
+                                      <div className="border-border bg-card rounded-lg border">
                                         {renderDayByDayTable(item.id)}
                                       </div>
                                     </div>
@@ -1339,8 +1340,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                       </TableBody>
                     </Table>
                   </div>
-                  <ScrollBar orientation="horizontal" />
-                </ScrollArea>
+                </div>
               </div>
 
               <div className="text-muted-foreground flex items-center justify-between text-sm">
