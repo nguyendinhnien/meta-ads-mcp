@@ -18,7 +18,6 @@ import type { DateRange } from "react-day-picker";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -46,6 +45,7 @@ import type {
   UaDashboardPerformanceDetailResponseDto,
   UaPerformanceEntityDto,
 } from "@/lib/type-dashboard";
+import { cn } from "@/lib/utils";
 
 import { useKeys } from "@/providers/keys-provider";
 
@@ -59,9 +59,9 @@ import { BreakdownDialog } from "./CreativeAnalysis.breakdown";
 import PaginationComponent from "./PaginationComponent";
 import {
   CPI_ALL_COLS,
+  ColumnPicker,
   CpiMetricCells,
   CpiMetricHeaders,
-  ColumnPicker,
   DEFAULT_CPI_VISIBLE,
   DEFAULT_ROAS_VISIBLE,
   ROAS_ALL_COLS,
@@ -69,8 +69,8 @@ import {
   RoasMetricCells,
   RoasMetricHeaders,
   RowExpandedButton,
-  TruncatedText,
   type SortState,
+  TruncatedText,
 } from "./PerformanceDetails.table";
 import { GroupDetailsDialog, GroupedRow, RowGroupingManager } from "./RowGroupingManager";
 import { loadLS, saveLS } from "./local-storage";
@@ -137,7 +137,7 @@ type SortOrder = "asc" | "desc" | null;
 
 // Hook for managing sort state with localStorage by instanceId
 const useSortState = (storageKey: string, instanceId: string): [SortState, (column: string) => void] => {
-  const [sortState, setSortState] = useState<SortState>({ column: "spend", order: "desc" });
+  const [sortState, setSortState] = useState<SortState>({ column: "spend_roas", order: "desc" });
 
   // Load from localStorage on mount
   useEffect(() => {
@@ -147,7 +147,7 @@ const useSortState = (storageKey: string, instanceId: string): [SortState, (colu
         try {
           setSortState(JSON.parse(saved));
         } catch {
-          setSortState({ column: "spend", order: "desc" });
+          setSortState({ column: "spend_roas", order: "desc" });
         }
       }
     }
@@ -260,22 +260,49 @@ const CreativeAnalysis = ({
   const roasColsKey = `ca_roas_cols_${instanceId}`;
   const cpiColsKey = `ca_cpi_cols_${instanceId}`;
   const [roasVisibleCols, setRoasVisibleCols] = useState<Set<string>>(() => {
-    try { const s = localStorage.getItem(roasColsKey); return s ? new Set(JSON.parse(s)) : new Set(DEFAULT_ROAS_VISIBLE); } catch { return new Set(DEFAULT_ROAS_VISIBLE); }
+    try {
+      const s = localStorage.getItem(roasColsKey);
+      return s ? new Set(JSON.parse(s)) : new Set(DEFAULT_ROAS_VISIBLE);
+    } catch {
+      return new Set(DEFAULT_ROAS_VISIBLE);
+    }
   });
   const [cpiVisibleCols, setCpiVisibleCols] = useState<Set<string>>(() => {
-    try { const s = localStorage.getItem(cpiColsKey); return s ? new Set(JSON.parse(s)) : new Set(DEFAULT_CPI_VISIBLE); } catch { return new Set(DEFAULT_CPI_VISIBLE); }
+    try {
+      const s = localStorage.getItem(cpiColsKey);
+      return s ? new Set(JSON.parse(s)) : new Set(DEFAULT_CPI_VISIBLE);
+    } catch {
+      return new Set(DEFAULT_CPI_VISIBLE);
+    }
   });
-  const updateRoasCols = (cols: Set<string>) => { setRoasVisibleCols(cols); try { localStorage.setItem(roasColsKey, JSON.stringify([...cols])); } catch {} };
-  const updateCpiCols = (cols: Set<string>) => { setCpiVisibleCols(cols); try { localStorage.setItem(cpiColsKey, JSON.stringify([...cols])); } catch {} };
+  const updateRoasCols = (cols: Set<string>) => {
+    setRoasVisibleCols(cols);
+    try {
+      localStorage.setItem(roasColsKey, JSON.stringify([...cols]));
+    } catch {}
+  };
+  const updateCpiCols = (cols: Set<string>) => {
+    setCpiVisibleCols(cols);
+    try {
+      localStorage.setItem(cpiColsKey, JSON.stringify([...cols]));
+    } catch {}
+  };
 
   // Per-instance name column width
   const nameWidthKey = `ca_name_width_${instanceId}`;
   const [nameColWidth, setNameColWidth] = useState<number>(() => {
-    try { const s = localStorage.getItem(nameWidthKey); return s ? Number(s) : 180; } catch { return 180; }
+    try {
+      const s = localStorage.getItem(nameWidthKey);
+      return s ? Number(s) : 180;
+    } catch {
+      return 180;
+    }
   });
   const updateNameWidth = (w: number) => {
     setNameColWidth(w);
-    try { localStorage.setItem(nameWidthKey, String(w)); } catch {}
+    try {
+      localStorage.setItem(nameWidthKey, String(w));
+    } catch {}
   };
 
   // Sort state with localStorage by instanceId
@@ -466,7 +493,9 @@ const CreativeAnalysis = ({
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="w-1/40"></TableHead>
-                  <TableHead colSpan={2} className="text-xs">Date</TableHead>
+                  <TableHead colSpan={2} className="text-xs">
+                    Date
+                  </TableHead>
 
                   {metricPreset === "cpi" && <CpiMetricHeaders visibleCols={cpiVisibleCols} />}
                   {metricPreset === "roas" && <RoasMetricHeaders visibleCols={roasVisibleCols} />}
@@ -1037,8 +1066,12 @@ const CreativeAnalysis = ({
                     <SelectItem value="roas">ROAS-view</SelectItem>
                   </SelectContent>
                 </Select>
-                {metricPreset === "roas" && <ColumnPicker cols={ROAS_ALL_COLS} visibleCols={roasVisibleCols} onChange={updateRoasCols} />}
-                {metricPreset === "cpi" && <ColumnPicker cols={CPI_ALL_COLS} visibleCols={cpiVisibleCols} onChange={updateCpiCols} />}
+                {metricPreset === "roas" && (
+                  <ColumnPicker cols={ROAS_ALL_COLS} visibleCols={roasVisibleCols} onChange={updateRoasCols} />
+                )}
+                {metricPreset === "cpi" && (
+                  <ColumnPicker cols={CPI_ALL_COLS} visibleCols={cpiVisibleCols} onChange={updateCpiCols} />
+                )}
               </div>
             </div>
 
@@ -1102,8 +1135,12 @@ const CreativeAnalysis = ({
                         {sortState.column !== "status" && <ArrowUpDownIcon className="text-muted-foreground h-4 w-4" />}
                       </div>
                     </th>
-                    {metricPreset === "cpi" && <CpiMetricHeaders visibleCols={cpiVisibleCols} sortState={sortState} onSort={handleSort} />}
-                    {metricPreset === "roas" && <RoasMetricHeaders visibleCols={roasVisibleCols} sortState={sortState} onSort={handleSort} />}
+                    {metricPreset === "cpi" && (
+                      <CpiMetricHeaders visibleCols={cpiVisibleCols} sortState={sortState} onSort={handleSort} />
+                    )}
+                    {metricPreset === "roas" && (
+                      <RoasMetricHeaders visibleCols={roasVisibleCols} sortState={sortState} onSort={handleSort} />
+                    )}
                     <th className="bg-card border-border/50 sticky right-0 z-20 w-16 border-l px-3 py-2 text-center">
                       Actions
                     </th>
@@ -1128,7 +1165,7 @@ const CreativeAnalysis = ({
                         <Fragment key={item.id}>
                           {/* MAIN ROW */}
                           <tr
-                            className={`border-border/50 hover:bg-muted/20 border-b group ${isSelected ? "bg-primary/10" : ""}`}
+                            className={`border-border/50 hover:bg-muted/20 group border-b ${isSelected ? "bg-primary/10" : ""}`}
                           >
                             <td className="bg-card group-hover:bg-muted/20 sticky left-0 z-10 w-8 px-2 py-2">
                               <Checkbox
@@ -1138,11 +1175,17 @@ const CreativeAnalysis = ({
                               />
                             </td>
 
-                            <td className="bg-card group-hover:bg-muted/20 sticky z-10 w-10 px-2 py-2" style={{ left: 32 }}>
+                            <td
+                              className="bg-card group-hover:bg-muted/20 sticky z-10 w-10 px-2 py-2"
+                              style={{ left: 32 }}
+                            >
                               <RowExpandedButton toggleRow={toggleRow} isRowExpanded={isRowExpanded} itemId={item.id} />
                             </td>
 
-                            <td className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 font-medium" style={{ left: 72, width: nameColWidth, minWidth: nameColWidth, maxWidth: nameColWidth }}>
+                            <td
+                              className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 font-medium"
+                              style={{ left: 72, width: nameColWidth, minWidth: nameColWidth, maxWidth: nameColWidth }}
+                            >
                               <div className="flex items-center gap-2">
                                 {isCustomGroup && (
                                   <div className="relative h-4 w-4 shrink-0">
@@ -1154,7 +1197,12 @@ const CreativeAnalysis = ({
                               </div>
                             </td>
 
-                            <td className="bg-card group-hover:bg-muted/20 sticky z-10 px-3 py-2 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]" style={{ left: 72 + nameColWidth }}>{getStatusBadge(item.status)}</td>
+                            <td
+                              className="bg-card group-hover:bg-muted/20 sticky z-10 px-3 py-2 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
+                              style={{ left: 72 + nameColWidth }}
+                            >
+                              {getStatusBadge(item.status)}
+                            </td>
 
                             {metricPreset === "cpi" && <CpiMetricCells metric={item} visibleCols={cpiVisibleCols} />}
                             {metricPreset === "roas" && <RoasMetricCells metric={item} visibleCols={roasVisibleCols} />}
@@ -1271,8 +1319,12 @@ const CreativeAnalysis = ({
                       <SelectItem value="roas">ROAS-view</SelectItem>
                     </SelectContent>
                   </Select>
-                  {metricPreset === "roas" && <ColumnPicker cols={ROAS_ALL_COLS} visibleCols={roasVisibleCols} onChange={updateRoasCols} />}
-                  {metricPreset === "cpi" && <ColumnPicker cols={CPI_ALL_COLS} visibleCols={cpiVisibleCols} onChange={updateCpiCols} />}
+                  {metricPreset === "roas" && (
+                    <ColumnPicker cols={ROAS_ALL_COLS} visibleCols={roasVisibleCols} onChange={updateRoasCols} />
+                  )}
+                  {metricPreset === "cpi" && (
+                    <ColumnPicker cols={CPI_ALL_COLS} visibleCols={cpiVisibleCols} onChange={updateCpiCols} />
+                  )}
                   <Button
                     type="button"
                     variant="outline"
@@ -1554,8 +1606,16 @@ const CreativeAnalysis = ({
                             className="bg-card sticky z-20 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
                             style={{ left: 72 + nameColWidth }}
                           />
-                          {metricPreset === "cpi" && <CpiMetricHeaders visibleCols={cpiVisibleCols} sortState={sortState} onSort={handleSort} />}
-                          {metricPreset === "roas" && <RoasMetricHeaders visibleCols={roasVisibleCols} sortState={sortState} onSort={handleSort} />}
+                          {metricPreset === "cpi" && (
+                            <CpiMetricHeaders visibleCols={cpiVisibleCols} sortState={sortState} onSort={handleSort} />
+                          )}
+                          {metricPreset === "roas" && (
+                            <RoasMetricHeaders
+                              visibleCols={roasVisibleCols}
+                              sortState={sortState}
+                              onSort={handleSort}
+                            />
+                          )}
                           <TableHead className="bg-card border-border/50 sticky right-0 z-20 w-16 border-l">
                             Actions
                           </TableHead>
@@ -1586,7 +1646,10 @@ const CreativeAnalysis = ({
                                     />
                                   </TableCell>
 
-                                  <TableCell className="bg-card group-hover:bg-muted/20 sticky z-10 w-10" style={{ left: 32 }}>
+                                  <TableCell
+                                    className="bg-card group-hover:bg-muted/20 sticky z-10 w-10"
+                                    style={{ left: 32 }}
+                                  >
                                     <RowExpandedButton
                                       toggleRow={toggleRow}
                                       isRowExpanded={isRowExpanded}
@@ -1594,7 +1657,15 @@ const CreativeAnalysis = ({
                                     />
                                   </TableCell>
 
-                                  <TableCell className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden font-medium" style={{ left: 72, width: nameColWidth, minWidth: nameColWidth, maxWidth: nameColWidth }}>
+                                  <TableCell
+                                    className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden font-medium"
+                                    style={{
+                                      left: 72,
+                                      width: nameColWidth,
+                                      minWidth: nameColWidth,
+                                      maxWidth: nameColWidth,
+                                    }}
+                                  >
                                     <div className="flex items-center gap-2">
                                       {isCustomGroup && (
                                         <div className="relative h-4 w-4 shrink-0">
@@ -1606,12 +1677,21 @@ const CreativeAnalysis = ({
                                     </div>
                                   </TableCell>
 
-                                  <TableCell className="bg-card group-hover:bg-muted/20 sticky z-10 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]" style={{ left: 72 + nameColWidth }}>{getStatusBadge(item.status)}</TableCell>
+                                  <TableCell
+                                    className="bg-card group-hover:bg-muted/20 sticky z-10 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
+                                    style={{ left: 72 + nameColWidth }}
+                                  >
+                                    {getStatusBadge(item.status)}
+                                  </TableCell>
 
-                                  {metricPreset === "cpi" && <CpiMetricCells metric={item} visibleCols={cpiVisibleCols} />}
-                                  {metricPreset === "roas" && <RoasMetricCells metric={item} visibleCols={roasVisibleCols} />}
+                                  {metricPreset === "cpi" && (
+                                    <CpiMetricCells metric={item} visibleCols={cpiVisibleCols} />
+                                  )}
+                                  {metricPreset === "roas" && (
+                                    <RoasMetricCells metric={item} visibleCols={roasVisibleCols} />
+                                  )}
 
-                                  <TableCell className="bg-card group-hover:bg-muted/20 border-border/50 text-center sticky right-0 z-20 border-l">
+                                  <TableCell className="bg-card group-hover:bg-muted/20 border-border/50 sticky right-0 z-20 border-l text-center">
                                     <DropdownMenu>
                                       <DropdownMenuTrigger asChild>
                                         <EllipsisIcon className="h-8 w-8 p-0 hover:cursor-pointer" />

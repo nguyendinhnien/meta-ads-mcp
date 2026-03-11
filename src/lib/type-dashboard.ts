@@ -71,7 +71,9 @@ export interface UaDashboardBreakdownAnalysisResponseDto {
 
 // Get performance metric fields
 export interface UaPerformanceMetricDto {
-  spend: number;
+  spend_cpi: number;
+  spend_roas: number;
+
   installs: number;
   impressions: number;
   clicks: number;
