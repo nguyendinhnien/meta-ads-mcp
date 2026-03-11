@@ -141,6 +141,14 @@ const FilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateRangeC
     return [{ value: "All", label: "All" }, ...filtered];
   }, [keys.games, keys.userInfo?.manageGames, keys.workspace?.manageGames]);
 
+  useEffect(() => {
+    const validGameValues = gameOptions.map((o) => (typeof o === "string" ? o : o.value));
+
+    if (filters.game && !validGameValues.includes(filters.game)) {
+      onFilterChange("game", "");
+    }
+  }, [gameOptions, filters.game]);
+
   // Get filtered countries from keys provider (same as CountrySelector)
   const geoOptions = useMemo(() => {
     const countries = keys.countries ?? [];
@@ -160,6 +168,14 @@ const FilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateRangeC
     // return [{ value: 'All', label: 'All' }, ...filtered];
     return [{ value: "All", label: "All" }];
   }, [keys.countries, workspace?.manageCountries]);
+
+  useEffect(() => {
+    const validGeoValues = geoOptions.map((o) => (typeof o === "string" ? o : o.value));
+
+    if (filters.geo && !validGeoValues.includes(filters.geo)) {
+      onFilterChange("geo", "");
+    }
+  }, [geoOptions, filters.geo]);
 
   return (
     <div className="border-border bg-card sticky top-0 z-50 mb-6 rounded-lg border p-4">

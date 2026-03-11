@@ -346,7 +346,11 @@ export function useDashboardApi() {
 
     try {
       const response = await axiosInstance.post(url, body, {
-        params: query,
+        params: {
+          ...query,
+          manage_games: sharedParams.manage_games,
+          ad_account_id: sharedParams.ad_account_id,
+        },
         paramsSerializer: (params) => qs.stringify(params, { skipNulls: true }),
         headers: {
           "Content-Type": "application/json",
@@ -372,7 +376,11 @@ export function useDashboardApi() {
 
     try {
       const response = await axiosInstance.post(url, body, {
-        params: query,
+        params: {
+          ...query,
+          manage_games: sharedParams.manage_games,
+          ad_account_id: sharedParams.ad_account_id,
+        },
         paramsSerializer: (params) => qs.stringify(params, { skipNulls: true }),
         headers: {
           "Content-Type": "application/json",
