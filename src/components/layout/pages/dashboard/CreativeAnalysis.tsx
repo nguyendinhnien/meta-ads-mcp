@@ -28,7 +28,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -493,13 +492,12 @@ const CreativeAnalysis = ({
 
     if (group && group.dailyMetrics) {
       const content = (
-        <div className="border-border bg-card overflow-hidden rounded-lg border">
-          <ScrollArea className="w-full whitespace-nowrap">
-            <Table className="w-full table-fixed p-0!" wrapperClassName="w-full p-0!">
-              <TableHeader>
+        <div className="border-border bg-card rounded-lg border">
+            <Table className="w-full table-fixed border-collapse p-0!" wrapperClassName="w-full p-0!">
+              <TableHeader className="bg-card sticky top-0 z-20">
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="w-1/40"></TableHead>
-                  <TableHead colSpan={2} className="text-xs">
+                  <TableHead className="bg-card sticky left-0 z-20 w-6"></TableHead>
+                  <TableHead colSpan={2} className="bg-card sticky left-6 z-20 text-xs">
                     Date
                   </TableHead>
 
@@ -513,8 +511,8 @@ const CreativeAnalysis = ({
               <TableBody>
                 {group.dailyMetrics.map((day) => (
                   <TableRow key={day.date} className="hover:bg-muted/30">
-                    <TableCell></TableCell>
-                    <TableCell colSpan={2} className="text-xs">
+                    <TableCell className="bg-card sticky left-0 z-10 w-6"></TableCell>
+                    <TableCell colSpan={2} className="bg-card sticky left-6 z-10 text-xs">
                       <DateCellWithAction date={day.date} />
                     </TableCell>
 
@@ -526,7 +524,6 @@ const CreativeAnalysis = ({
                 ))}
               </TableBody>
             </Table>
-          </ScrollArea>
         </div>
       );
 
@@ -558,34 +555,32 @@ const CreativeAnalysis = ({
       );
 
     return (
-      <ScrollArea className="w-full whitespace-nowrap">
-        <Table className="p-0!" wrapperClassName="w-full p-0!">
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="w-1/40"></TableHead>
-              <TableHead colSpan={2} className="w-8/35 text-xs">
-                Date
-              </TableHead>
-              {metricPreset === "cpi" && <CpiMetricHeaders visibleCols={cpiVisibleCols} />}
-              {metricPreset === "roas" && <RoasMetricHeaders visibleCols={roasVisibleCols} />}
-              <TableHead className="w-1/20"></TableHead>
+      <Table className="w-full table-fixed border-collapse p-0!" wrapperClassName="w-full p-0!">
+        <TableHeader className="bg-card sticky top-0 z-20">
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="bg-card sticky left-0 z-20 w-6"></TableHead>
+            <TableHead colSpan={2} className="bg-card sticky left-6 z-20 w-8/35 text-xs">
+              Date
+            </TableHead>
+            {metricPreset === "cpi" && <CpiMetricHeaders visibleCols={cpiVisibleCols} />}
+            {metricPreset === "roas" && <RoasMetricHeaders visibleCols={roasVisibleCols} />}
+            <TableHead className="w-1/20"></TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {targetData.daily_metrics.map((day) => (
+            <TableRow key={day.date} className="hover:bg-muted/30">
+              <TableCell className="bg-card sticky left-0 z-10 w-6"></TableCell>
+              <TableCell colSpan={2} className="bg-card sticky left-6 z-10 text-xs">
+                <DateCellWithAction date={day.date} />
+              </TableCell>
+              {metricPreset === "cpi" && <CpiMetricCells metric={day} visibleCols={cpiVisibleCols} />}
+              {metricPreset === "roas" && <RoasMetricCells metric={day} visibleCols={roasVisibleCols} />}
+              <TableCell></TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {targetData.daily_metrics.map((day) => (
-              <TableRow key={day.date} className="hover:bg-muted/30">
-                <TableCell></TableCell>
-                <TableCell colSpan={2} className="text-xs">
-                  <DateCellWithAction date={day.date} />
-                </TableCell>
-                {metricPreset === "cpi" && <CpiMetricCells metric={day} visibleCols={cpiVisibleCols} />}
-                {metricPreset === "roas" && <RoasMetricCells metric={day} visibleCols={roasVisibleCols} />}
-                <TableCell></TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </ScrollArea>
+          ))}
+        </TableBody>
+      </Table>
     );
   };
 
@@ -1135,7 +1130,7 @@ const CreativeAnalysis = ({
                       sortState={sortState}
                       onSort={handleSort}
                       className="bg-card sticky z-20"
-                      style={{ left: 72 }}
+                      style={{ left: 252 }}
                     />
                     {metricPreset === "cpi" && (
                       <CpiMetricHeaders visibleCols={cpiVisibleCols} sortState={sortState} onSort={handleSort} />
@@ -1169,7 +1164,7 @@ const CreativeAnalysis = ({
                           <tr
                             className={`border-border/50 hover:bg-muted/20 group border-b ${isSelected ? "bg-primary/10" : ""}`}
                           >
-                            <td className="bg-card group-hover:bg-muted/20 sticky left-0 z-10 w-8 px-2 py-2">
+                            <td className="bg-card group-hover:bg-muted sticky left-0 z-10 w-8 px-2 py-2">
                               <Checkbox
                                 checked={isSelected}
                                 onCheckedChange={() => toggleRowSelection(item.id)}
@@ -1178,14 +1173,14 @@ const CreativeAnalysis = ({
                             </td>
 
                             <td
-                              className="bg-card group-hover:bg-muted/20 sticky z-10 w-10 px-2 py-2"
+                              className="bg-card group-hover:bg-muted sticky z-10 w-10 px-2 py-2"
                               style={{ left: 32 }}
                             >
                               <RowExpandedButton toggleRow={toggleRow} isRowExpanded={isRowExpanded} itemId={item.id} />
                             </td>
 
                             <td
-                              className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 font-medium"
+                              className="bg-card group-hover:bg-muted sticky z-10 overflow-hidden px-3 py-2 font-medium"
                               style={{
                                 left: 72,
                                 width: nameColWidths.name,
@@ -1204,7 +1199,12 @@ const CreativeAnalysis = ({
                               </div>
                             </td>
 
-                            <td className="bg-card group-hover:bg-muted/20 sticky z-10 min-w-[100px] px-3 py-2 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]">
+                            <td
+                              className="bg-card group-hover:bg-muted sticky z-10 min-w-[100px] px-3 py-2 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
+                              style={{
+                                left: 252,
+                              }}
+                            >
                               {getStatusBadge(item.status)}
                             </td>
 
@@ -1254,10 +1254,12 @@ const CreativeAnalysis = ({
                             <tr className="bg-muted/30 border-border/50 border-b">
                               <td colSpan={getColSpan()} className="p-0">
                                 <div className="border-border border-t p-4 px-0">
-                                  <p className="text-muted-foreground mb-2 px-4 text-xs font-medium">
-                                    Day by Day Performance
-                                  </p>
-                                  <div className="border-border bg-card overflow-hidden rounded-lg border">
+                                  <div className="sticky left-0 mb-2 inline-block px-4">
+                                    <p className="text-muted-foreground text-xs font-medium">
+                                      Day by Day Performance
+                                    </p>
+                                  </div>
+                                  <div className="border-border bg-card rounded-lg border">
                                     {renderDayByDayTable(item.id, true)}
                                   </div>
                                 </div>
@@ -1584,12 +1586,12 @@ const CreativeAnalysis = ({
 
               {/* Creative Table */}
               <div className="relative">
-                <ScrollArea className="w-full whitespace-nowrap">
-                  <div className="border-border/50 overflow-hidden rounded-md border">
-                    <Table>
+                <div className="w-full overflow-x-auto whitespace-nowrap">
+                  <div className="border-border/50 rounded-md border">
+                    <Table className="border-collapse">
                       <TableHeader>
                         <TableRow className="hover:bg-transparent">
-                          <TableHead className="bg-card sticky left-0 z-20 w-8"></TableHead>
+                          <TableHead className="bg-card left-0 sticky z-20 w-8"></TableHead>
                           <TableHead className="bg-card sticky z-20 w-10" style={{ left: 32 }}></TableHead>
                           <ResizableNameHeader
                             label={`${viewType.charAt(0).toUpperCase() + viewType.slice(1)} Name`}
@@ -1611,7 +1613,7 @@ const CreativeAnalysis = ({
                             sortState={sortState}
                             onSort={handleSort}
                             className="bg-card sticky z-20"
-                            style={{ left: 72 }}
+                            style={{ left: 252 }}
                           />
                           {metricPreset === "cpi" && (
                             <CpiMetricHeaders visibleCols={cpiVisibleCols} sortState={sortState} onSort={handleSort} />
@@ -1645,7 +1647,7 @@ const CreativeAnalysis = ({
                               <Fragment key={item.id}>
                                 {/* MAIN ROW */}
                                 <TableRow className={`hover:bg-muted/20 group ${isSelected ? "bg-primary/10" : ""}`}>
-                                  <TableCell className="bg-card group-hover:bg-muted/20 sticky left-0 z-10 w-8">
+                                  <TableCell className="bg-card group-hover:bg-muted sticky left-0 z-10 w-8 !pr-2">
                                     <Checkbox
                                       checked={isSelected}
                                       onCheckedChange={() => toggleRowSelection(item.id)}
@@ -1654,7 +1656,7 @@ const CreativeAnalysis = ({
                                   </TableCell>
 
                                   <TableCell
-                                    className="bg-card group-hover:bg-muted/20 sticky z-10 w-10"
+                                    className="bg-card group-hover:bg-muted sticky z-10 w-10"
                                     style={{ left: 32 }}
                                   >
                                     <RowExpandedButton
@@ -1665,7 +1667,7 @@ const CreativeAnalysis = ({
                                   </TableCell>
 
                                   <TableCell
-                                    className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden font-medium"
+                                    className="bg-card group-hover:bg-muted sticky z-10 overflow-hidden font-medium"
                                     style={{
                                       left: 72,
                                       width: nameColWidths.name,
@@ -1684,7 +1686,12 @@ const CreativeAnalysis = ({
                                     </div>
                                   </TableCell>
 
-                                  <TableCell className="bg-card group-hover:bg-muted/20 sticky z-10 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]">
+                                  <TableCell
+                                    className="bg-card group-hover:bg-muted sticky z-10 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
+                                    style={{
+                                      left: 252,
+                                    }}
+                                  >
                                     {getStatusBadge(item.status)}
                                   </TableCell>
 
@@ -1738,10 +1745,12 @@ const CreativeAnalysis = ({
                                   <TableRow className="bg-muted/30">
                                     <TableCell colSpan={metricPreset === "cpi" ? 11 : 24} className="p-0">
                                       <div className="border-border border-t p-4 px-0">
-                                        <p className="text-muted-foreground mb-2 px-4 text-xs font-medium">
-                                          Day by Day Performance
-                                        </p>
-                                        <div className="border-border bg-card overflow-hidden rounded-lg border">
+                                        <div className="sticky left-0 mb-2 inline-block px-4">
+                                          <p className="text-muted-foreground text-xs font-medium">
+                                            Day by Day Performance
+                                          </p>
+                                        </div>
+                                        <div className="border-border bg-card rounded-lg border">
                                           {renderDayByDayTable(item.id, false)}
                                         </div>
                                       </div>
@@ -1755,8 +1764,7 @@ const CreativeAnalysis = ({
                       </TableBody>
                     </Table>
                   </div>
-                  <ScrollBar orientation="horizontal" />
-                </ScrollArea>
+                </div>
               </div>
 
               <div className="text-muted-foreground flex items-center justify-between text-sm">
