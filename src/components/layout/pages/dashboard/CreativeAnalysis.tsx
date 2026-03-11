@@ -616,7 +616,7 @@ const CreativeAnalysis = ({
         ({
           id: group.id,
           name: group.name,
-          status: "active",
+          status: group.status ?? "active",
           ...group.metrics,
         }) as UaPerformanceEntityDto,
     );
@@ -638,7 +638,7 @@ const CreativeAnalysis = ({
         ({
           id: group.id,
           name: group.name,
-          status: "active",
+          status: group.status ?? "active",
           ...group.metrics,
         }) as UaPerformanceEntityDto,
     );
@@ -689,6 +689,7 @@ const CreativeAnalysis = ({
         name: groupResult.group_name,
         memberIds,
         memberNames: filteredData.filter((d) => memberIds.includes(d.id)).map((d) => d.name),
+        status: groupResult.group_status,
         metrics: groupResult.group_metrics,
         dailyMetrics: groupResult.daily_metrics,
       };
