@@ -1540,6 +1540,42 @@ export async function uploadFileApi({
     throw error;
   }
 }
+
+// V2 File Upload via S3 presigned URL
+export async function getS3UploadUrlApi({
+  fileName,
+  fileType,
+}: {
+  fileName: string;
+  fileType: string;
+}) {
+  const url = generateBaseApiUrl() + "/v2/file/s3";
+
+  try {
+    const response = await axiosInstance.post(url, { file_name: fileName, file_type: fileType });
+    return response;
+  } catch (error) {
+    console_error("getS3UploadUrlApi", error);
+    throw error;
+  }
+}
+
+export async function registerFileV2Api({
+  filePath,
+}: {
+  filePath: string;
+}) {
+  const url = generateBaseApiUrl() + "/v2/file/";
+
+  try {
+    const response = await axiosInstance.post(url, { file_path: filePath });
+    return response;
+  } catch (error) {
+    console_error("registerFileV2Api", error);
+    throw error;
+  }
+}
+
 // Apps
 export async function createAppApi({ app }: { app: any }) {
   const url = generateBaseApiUrl() + "/v1/apps/";
