@@ -15,7 +15,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -565,34 +564,32 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
       );
 
     return (
-      <ScrollArea className="w-full whitespace-nowrap">
-        <Table className="p-0!" wrapperClassName="w-full p-0!">
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="w-1/40"></TableHead>
-              <TableHead style={{ width: getWidthRateForDateCol() }} className="text-xs">
-                Date
-              </TableHead>
-              {metricPreset === "cpi" && <CpiMetricHeaders visibleCols={cpiVisibleCols} />}
-              {metricPreset === "roas" && <RoasMetricHeaders visibleCols={roasVisibleCols} />}
-              <TableHead className="w-1/20"></TableHead>
+      <Table className="w-full table-fixed border-collapse p-0!" wrapperClassName="w-full p-0!">
+        <TableHeader className="bg-card sticky top-0 z-20">
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="bg-card sticky left-0 z-20 w-6"></TableHead>
+            <TableHead className="bg-card sticky left-6 z-20 text-xs" style={{ width: getWidthRateForDateCol() }}>
+              Date
+            </TableHead>
+            {metricPreset === "cpi" && <CpiMetricHeaders visibleCols={cpiVisibleCols} />}
+            {metricPreset === "roas" && <RoasMetricHeaders visibleCols={roasVisibleCols} />}
+            <TableHead className="w-1/20"></TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {targetData.daily_metrics.map((day) => (
+            <TableRow key={day.date} className="hover:bg-muted/30">
+              <TableCell className="bg-card sticky left-0 z-10 w-6"></TableCell>
+              <TableCell className="bg-card sticky left-6 z-10 text-xs" style={{ width: getWidthRateForDateCol() }}>
+                <DateCellWithAction date={day.date} />
+              </TableCell>
+              {metricPreset === "cpi" && <CpiMetricCells metric={day} visibleCols={cpiVisibleCols} />}
+              {metricPreset === "roas" && <RoasMetricCells metric={day} visibleCols={roasVisibleCols} />}
+              <TableCell></TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {targetData.daily_metrics.map((day) => (
-              <TableRow key={day.date} className="hover:bg-muted/30">
-                <TableCell></TableCell>
-                <TableCell style={{ width: getWidthRateForDateCol() }} className="text-xs">
-                  <DateCellWithAction date={day.date} />
-                </TableCell>
-                {metricPreset === "cpi" && <CpiMetricCells metric={day} visibleCols={cpiVisibleCols} />}
-                {metricPreset === "roas" && <RoasMetricCells metric={day} visibleCols={roasVisibleCols} />}
-                <TableCell></TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </ScrollArea>
+          ))}
+        </TableBody>
+      </Table>
     );
   };
 
@@ -956,10 +953,12 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                           <tr className="bg-muted/30 border-border/50 border-b">
                             <td colSpan={getColSpan()} className="p-0">
                               <div className="border-border border-t p-4 px-0">
-                                <p className="text-muted-foreground mb-2 px-4 text-xs font-medium">
-                                  Day by Day Performance
-                                </p>
-                                <div className="border-border bg-card overflow-hidden rounded-lg border">
+                                <div className="sticky left-0 mb-2 inline-block px-4">
+                                  <p className="text-muted-foreground text-xs font-medium">
+                                    Day by Day Performance
+                                  </p>
+                                </div>
+                                <div className="border-border bg-card rounded-lg border">
                                   {renderDayByDayTable(item.id)}
                                 </div>
                               </div>
@@ -1323,10 +1322,12 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                                 <TableRow className="bg-muted/30">
                                   <TableCell colSpan={getColSpan()} className="p-0">
                                     <div className="border-border border-t p-4 px-0">
-                                      <p className="text-muted-foreground mb-2 px-4 text-xs font-medium">
-                                        Day by Day Performance
-                                      </p>
-                                      <div className="border-border bg-card overflow-hidden rounded-lg border">
+                                      <div className="sticky left-0 mb-2 inline-block px-4">
+                                        <p className="text-muted-foreground text-xs font-medium">
+                                          Day by Day Performance
+                                        </p>
+                                      </div>
+                                      <div className="border-border bg-card rounded-lg border">
                                         {renderDayByDayTable(item.id)}
                                       </div>
                                     </div>
