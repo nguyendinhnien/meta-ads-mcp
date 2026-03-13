@@ -136,7 +136,7 @@ export function AdjustCreativeDialog({
               {/* Current Spending Section */}
               <div className="space-y-2">
                 <div className="text-md text-muted-foreground">Current Spending</div>
-                <div className="text-foreground text-lg font-semibold">{formatCurrency(item?.spend_cpi)}</div>
+                <div className="text-foreground text-lg font-semibold">{formatCurrency(item?.spend_cpi, true)}</div>
               </div>
             </div>
 

@@ -196,9 +196,9 @@ export const RowExpandedButton = ({
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
 
-export const formatCurrency = (num: number | null | undefined) => {
+export const formatCurrency = (num: number | null | undefined, isCeil: boolean = false) => {
   if (num == undefined && num == null) return "-";
-  return formatPageCurrency(Math.ceil(num));
+  return formatPageCurrency(isCeil ? Math.ceil(num) : num);
 };
 export const formatPercent = (num: number | null | undefined) => {
   if (num == undefined && num == null) return "-";
@@ -301,7 +301,7 @@ export const CpiMetricCells = ({
   );
   return (
     <>
-      {show("spend_cpi") && cell("spend_cpi", formatCurrency(metric.spend_cpi))}
+      {show("spend_cpi") && cell("spend_cpi", formatCurrency(metric.spend_cpi, true))}
       {show("cpi") && cell("cpi", formatCurrency(metric.cpi))}
       {show("cpm") && cell("cpm", formatCurrency(metric.cpm))}
       {show("ctr") && cell("ctr", formatPercent(metric.ctr))}
@@ -373,9 +373,28 @@ export const RoasMetricCells = ({
       <TruncatedText text={content} />
     </MetricTableCell>
   );
+
+  const isNoData = (metric.spend_roas ?? 0) <= 0;
+
+  if (isNoData) {
+    const totalWidth = ROAS_ALL_COLS.filter(({ id }) => visibleCols.has(id)).reduce((sum, { id }) => sum + w(id), 0);
+
+    if (totalWidth === 0) return null;
+
+    return (
+      <MetricTableCell
+        className="text-muted-foreground text-center"
+        colSpan={visibleCols.size}
+        style={{ width: totalWidth, minWidth: totalWidth, maxWidth: totalWidth }}
+      >
+        No ROAS data
+      </MetricTableCell>
+    );
+  }
+
   return (
     <>
-      {show("spend_roas") && cell("spend_roas", formatCurrency(metric.spend_roas))}
+      {show("spend_roas") && cell("spend_roas", formatCurrency(metric.spend_roas, true))}
       {show("cpd") && cell("cpd", formatCurrency(metric.cpd))}
       {show("roas_0") && cell("roas_0", formatPercent(metric.roas_0))}
       {show("roas_1") && cell("roas_1", formatPercent(metric.roas_1))}
