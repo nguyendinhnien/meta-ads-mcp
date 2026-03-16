@@ -58,8 +58,8 @@ export const PHASE_2_PENDING_PLANS_DESCRIPTIONS = {
 };
 export const PHASE_3_ROLE_DESCRIPTIONS = {
   requester:
-    "Final Plan = Initial Plan + Revised Plan. Run rate is always calculated as Actual vs Final Plan.",
+    "Final Plan = Initial Plan + Adjustment. Run rate is always calculated as Actual vs Final Plan.",
   finance:
-    "Final Plan = Initial Plan + Revised Plan. Run rate is always calculated as Actual vs Final Plan.",
-  ceo: "Final Plan = Initial Plan + Revised Plan. Run rate is always calculated as Actual vs Final Plan.",
+    "Final Plan = Initial Plan + Adjustment. Run rate is always calculated as Actual vs Final Plan.",
+  ceo: "Final Plan = Initial Plan + Adjustment. Run rate is always calculated as Actual vs Final Plan.",
 };

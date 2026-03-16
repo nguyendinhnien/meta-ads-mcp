@@ -33,7 +33,7 @@ export function formatPageCurrency(value: number | string | null | undefined): s
   return isNegative ? `-${usdSymbol}${numberPart}` : `${usdSymbol}${numberPart}`;
 }
 
-// Format currency always showing 2 decimal places (for Cost and Daily MKT columns)
+// Format currency always showing 2 decimal places (for Cost and Daily Cost columns)
 export function formatPageCurrencyCost(value: number | string | null | undefined): string {
   const numValue = Number(value);
 

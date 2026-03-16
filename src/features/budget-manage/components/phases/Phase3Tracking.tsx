@@ -56,6 +56,7 @@ export const Phase3Tracking = () => {
   const [trackingData, setTrackingData] = useState<TrackingItemExtended[]>([]);
   const [viewMode, setViewMode] = useState<"overall" | "detail">("detail");
   const [alertFilter, setAlertFilter] = useState<AlertType[]>([]);
+  const [showInitialColumns, setShowInitialColumns] = useState(false);
 
   const ALERT_OPTIONS: { value: AlertType; label: string }[] = [
     { value: "over", label: "Over" },
@@ -149,7 +150,7 @@ export const Phase3Tracking = () => {
       "Official Installs",
       "Official CPI",
       "Actual Cost",
-      "Daily MKT",
+      "Daily Cost",
       "Actual Installs",
       "Actual CPI",
       "Run Rate Rev",
@@ -334,24 +335,46 @@ export const Phase3Tracking = () => {
                 <TableHead rowSpan={2} className="border-muted w-1/25 border-r align-bottom font-bold text-slate-700">
                   Channel
                 </TableHead>
-                {/* Init Plan, Official Plan, Actual by channel */}
+                {/* Init Plan, Adjustment (collapsible), Final Plan */}
+                {showInitialColumns && (
+                  <TableHead
+                    colSpan={3}
+                    onClick={() => setShowInitialColumns(false)}
+                    className="border-muted w-3/48 cursor-pointer border-r bg-blue-50 text-center font-bold text-blue-800 select-none hover:bg-blue-100"
+                    title="Click to collapse"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-lg font-bold text-blue-500">−</span>
+                      Initial Plan
+                      <span />
+                    </div>
+                  </TableHead>
+                )}
+                {showInitialColumns && (
+                  <TableHead
+                    colSpan={3}
+                    onClick={() => setShowInitialColumns(false)}
+                    className="border-muted w-3/48 cursor-pointer border-r bg-blue-50 text-center font-bold text-blue-800 select-none hover:bg-blue-100"
+                    title="Click to collapse"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-lg font-bold text-blue-500">−</span>
+                      Adjustment
+                      <span />
+                    </div>
+                  </TableHead>
+                )}
                 <TableHead
                   colSpan={3}
-                  className="border-muted w-3/48 border-r bg-blue-50 text-center font-bold text-blue-800"
+                  onClick={() => setShowInitialColumns((p) => !p)}
+                  className="border-muted w-3/48 cursor-pointer border-r bg-blue-50 text-center font-bold text-blue-800 select-none hover:bg-blue-100"
+                  title={showInitialColumns ? "Click to collapse" : "Click to expand Initial & Adjustment"}
                 >
-                  {"Initial Plan"}
-                </TableHead>
-                <TableHead
-                  colSpan={3}
-                  className="border-muted w-3/48 border-r bg-blue-50 text-center font-bold text-blue-800"
-                >
-                  {"Adjustment"}
-                </TableHead>
-                <TableHead
-                  colSpan={3}
-                  className="border-muted w-3/48 border-r bg-blue-50 text-center font-bold text-blue-800"
-                >
-                  {"Final Plan"}
+                  <div className="flex items-center justify-between">
+                    <span className="text-lg font-bold text-blue-500">{showInitialColumns ? "−" : "+"}</span>
+                    Final Plan
+                    <span />
+                  </div>
                 </TableHead>
                 <TableHead
                   colSpan={4}
@@ -423,17 +446,21 @@ export const Phase3Tracking = () => {
                 </TableHead>
               </TableRow>
               <TableRow className="border-muted border bg-slate-100">
-                <TableHead className="border-muted border-r text-right font-bold text-blue-700">Cost</TableHead>
-                <TableHead className="border-muted border-r text-right font-bold text-blue-700">Installs</TableHead>
-                <TableHead className="border-muted border-r text-right font-bold text-blue-700">CPI</TableHead>
-                <TableHead className="border-muted border-r text-right font-bold text-blue-700">Cost</TableHead>
-                <TableHead className="border-muted border-r text-right font-bold text-blue-700">Installs</TableHead>
-                <TableHead className="border-muted border-r text-right font-bold text-blue-700">CPI</TableHead>
+                {showInitialColumns && (
+                  <>
+                    <TableHead className="border-muted border-r text-right font-bold text-blue-700">Cost</TableHead>
+                    <TableHead className="border-muted border-r text-right font-bold text-blue-700">Installs</TableHead>
+                    <TableHead className="border-muted border-r text-right font-bold text-blue-700">CPI</TableHead>
+                    <TableHead className="border-muted border-r text-right font-bold text-blue-700">Cost</TableHead>
+                    <TableHead className="border-muted border-r text-right font-bold text-blue-700">Installs</TableHead>
+                    <TableHead className="border-muted border-r text-right font-bold text-blue-700">CPI</TableHead>
+                  </>
+                )}
                 <TableHead className="border-muted border-r text-right font-bold text-blue-700">Cost</TableHead>
                 <TableHead className="border-muted border-r text-right font-bold text-blue-700">Installs</TableHead>
                 <TableHead className="border-muted border-r text-right font-bold text-blue-700">CPI</TableHead>
                 <TableHead className="border-muted border-r text-right font-bold text-teal-700">Cost</TableHead>
-                <TableHead className="border-muted border-r text-right font-bold text-teal-700">Daily MKT</TableHead>
+                <TableHead className="border-muted border-r text-right font-bold text-teal-700">Daily Cost</TableHead>
                 <TableHead className="border-muted border-r text-right font-bold text-teal-700">Installs</TableHead>
                 <TableHead className="border-muted border-r text-right font-bold text-teal-700">CPI</TableHead>
                 <TableHead className="border-muted border-r text-right font-bold text-amber-700">
@@ -465,7 +492,8 @@ export const Phase3Tracking = () => {
                     sortChannels(channels).filter((ch) => !(ch.official_cost === 0 && ch.actual_cost === 0));
 
                   const appRowCount =
-                    appItems.reduce((acc, item) => acc + getVisibleChannels(item.channels).length, 0) + 1;
+                    appItems.reduce((acc, item) => acc + getVisibleChannels(item.channels).length, 0) +
+                    (viewMode === "overall" ? 1 : 0);
 
                   const alertPriority: Record<string, number> = { normal: 0, high: 1, over: 2 };
                   const highestAlert = appItems
@@ -500,25 +528,28 @@ export const Phase3Tracking = () => {
 
                               {/* Every row: render channel data */}
                               <TableCell className="border-r border-slate-200"> {channel.channel}</TableCell>
-                              <TableCell className="border-r border-slate-200 text-right">
-                                {formatPageCurrencyCost(channel.init_cost)}
-                              </TableCell>
-                              <TableCell className="border-r border-slate-200 text-right">
-                                {formatPageNumber(channel.init_install)}
-                              </TableCell>
-                              <TableCell className="border-r border-slate-200 text-right">
-                                {formatPageCurrency(channel.init_cpi)}
-                              </TableCell>
-
-                              <TableCell className="border-r border-slate-200 text-right">
-                                {formatPageCurrencyCost(channel.adjust_cost)}
-                              </TableCell>
-                              <TableCell className="border-r border-slate-200 text-right">
-                                {formatPageNumber(channel.adjust_install)}
-                              </TableCell>
-                              <TableCell className="border-r border-slate-200 text-right">
-                                {formatPageCurrency(channel.adjust_cpi)}
-                              </TableCell>
+                              {showInitialColumns && (
+                                <>
+                                  <TableCell className="border-r border-slate-200 text-right">
+                                    {formatPageCurrencyCost(channel.init_cost)}
+                                  </TableCell>
+                                  <TableCell className="border-r border-slate-200 text-right">
+                                    {formatPageNumber(channel.init_install)}
+                                  </TableCell>
+                                  <TableCell className="border-r border-slate-200 text-right">
+                                    {formatPageCurrency(channel.init_cpi)}
+                                  </TableCell>
+                                  <TableCell className="border-r border-slate-200 text-right">
+                                    {formatPageCurrencyCost(channel.adjust_cost)}
+                                  </TableCell>
+                                  <TableCell className="border-r border-slate-200 text-right">
+                                    {formatPageNumber(channel.adjust_install)}
+                                  </TableCell>
+                                  <TableCell className="border-r border-slate-200 text-right">
+                                    {formatPageCurrency(channel.adjust_cpi)}
+                                  </TableCell>
+                                </>
+                              )}
 
                               <TableCell className="border-r border-slate-200 text-right">
                                 {formatPageCurrencyCost(channel.official_cost)}
@@ -588,7 +619,7 @@ export const Phase3Tracking = () => {
                           ));
                         })}
 
-                      <TableRow className="bg-accent! font-bold!" key={`${appGroup.app_name}-total`}>
+                      {viewMode === "overall" && <TableRow className="bg-accent! font-bold!" key={`${appGroup.app_name}-total`}>
                         {viewMode === "overall" ? (
                           <>
                             <TableCell className="border-r">{appGroup.app_name}</TableCell>
@@ -602,25 +633,28 @@ export const Phase3Tracking = () => {
                           </TableCell>
                         )}
 
-                        <TableCell className="border-r border-slate-200 text-right">
-                          {formatPageCurrencyCost(appGroup.app_total.init_cost)}
-                        </TableCell>
-                        <TableCell className="border-r border-slate-200 text-right">
-                          {formatPageNumber(appGroup.app_total.init_install)}
-                        </TableCell>
-                        <TableCell className="border-r border-slate-200 text-right">
-                          {formatPageCurrency(appGroup.app_total.init_cpi)}
-                        </TableCell>
-
-                        <TableCell className="border-r border-slate-200 text-right">
-                          {formatPageCurrencyCost(appGroup.app_total.adjust_cost)}
-                        </TableCell>
-                        <TableCell className="border-r border-slate-200 text-right">
-                          {formatPageNumber(appGroup.app_total.adjust_install)}
-                        </TableCell>
-                        <TableCell className="border-r border-slate-200 text-right">
-                          {formatPageCurrency(appGroup.app_total.adjust_cpi)}
-                        </TableCell>
+                        {showInitialColumns && (
+                          <>
+                            <TableCell className="border-r border-slate-200 text-right">
+                              {formatPageCurrencyCost(appGroup.app_total.init_cost)}
+                            </TableCell>
+                            <TableCell className="border-r border-slate-200 text-right">
+                              {formatPageNumber(appGroup.app_total.init_install)}
+                            </TableCell>
+                            <TableCell className="border-r border-slate-200 text-right">
+                              {formatPageCurrency(appGroup.app_total.init_cpi)}
+                            </TableCell>
+                            <TableCell className="border-r border-slate-200 text-right">
+                              {formatPageCurrencyCost(appGroup.app_total.adjust_cost)}
+                            </TableCell>
+                            <TableCell className="border-r border-slate-200 text-right">
+                              {formatPageNumber(appGroup.app_total.adjust_install)}
+                            </TableCell>
+                            <TableCell className="border-r border-slate-200 text-right">
+                              {formatPageCurrency(appGroup.app_total.adjust_cpi)}
+                            </TableCell>
+                          </>
+                        )}
 
                         <TableCell className="border-r border-slate-200 text-right">
                           {formatPageCurrencyCost(appGroup.app_total.official_cost)}
@@ -674,7 +708,7 @@ export const Phase3Tracking = () => {
                         ) : (
                           <TableCell colSpan={3} className="" />
                         )}
-                      </TableRow>
+                      </TableRow>}
                     </Fragment>
                   );
                 })}
@@ -685,24 +719,28 @@ export const Phase3Tracking = () => {
                 <TableCell className="text-accent-foreground font-bold" colSpan={3}>
                   Total
                 </TableCell>
-                <TableCell className="text-accent-foreground text-right font-bold">
-                  {formatPageCurrencyCost(totals.init_cost)}
-                </TableCell>
-                <TableCell className="text-accent-foreground text-right font-bold">
-                  {formatPageNumber(totals.init_install)}
-                </TableCell>
-                <TableCell className="text-accent-foreground text-right font-bold">
-                  {formatPageCurrency(totals.init_cpi)}
-                </TableCell>
-                <TableCell className="text-accent-foreground text-right font-bold">
-                  {formatPageCurrencyCost(totals.adjust_cost)}
-                </TableCell>
-                <TableCell className="text-accent-foreground text-right font-bold">
-                  {formatPageNumber(totals.adjust_install)}
-                </TableCell>
-                <TableCell className="text-accent-foreground text-right font-bold">
-                  {formatPageCurrency(totals.adjust_cpi)}
-                </TableCell>
+                {showInitialColumns && (
+                  <>
+                    <TableCell className="text-accent-foreground text-right font-bold">
+                      {formatPageCurrencyCost(totals.init_cost)}
+                    </TableCell>
+                    <TableCell className="text-accent-foreground text-right font-bold">
+                      {formatPageNumber(totals.init_install)}
+                    </TableCell>
+                    <TableCell className="text-accent-foreground text-right font-bold">
+                      {formatPageCurrency(totals.init_cpi)}
+                    </TableCell>
+                    <TableCell className="text-accent-foreground text-right font-bold">
+                      {formatPageCurrencyCost(totals.adjust_cost)}
+                    </TableCell>
+                    <TableCell className="text-accent-foreground text-right font-bold">
+                      {formatPageNumber(totals.adjust_install)}
+                    </TableCell>
+                    <TableCell className="text-accent-foreground text-right font-bold">
+                      {formatPageCurrency(totals.adjust_cpi)}
+                    </TableCell>
+                  </>
+                )}
                 <TableCell className="text-accent-foreground text-right font-bold">
                   {formatPageCurrencyCost(totals.official_cost)}
                 </TableCell>
