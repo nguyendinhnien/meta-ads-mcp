@@ -33,6 +33,7 @@ import {
   calculateTrackingTotals,
   getDaysPassedInMonth,
   sortChannels,
+  transformCostToAlertType,
   transformTrackingItemsDataByApp,
 } from "../../utils/common-utils";
 import { getRoleDescription } from "../../utils/description-helper";
@@ -105,10 +106,11 @@ export const Phase3Tracking = () => {
   const totalActualMarketing = totals.actual_cost;
   const totalOfficialMarketing = totals.official_cost;
 
-  const gamesOverBudget = useMemo(
-    () => trackingData.filter((d) => d.channels.some((c) => c.alert === "over")).length,
-    [trackingData],
-  );
+  const gamesOverBudget = useMemo(() => {
+    return trackingDataAppGrouped.filter(
+      (appGroup) => appGroup.app_total.actual_cost > appGroup.app_total.official_cost,
+    ).length;
+  }, [trackingDataAppGrouped]);
 
   // Memoized export handlers (useCallback for performance)
   const handleExportExcel = useCallback(() => {
@@ -496,6 +498,10 @@ export const Phase3Tracking = () => {
                     (viewMode === "overall" ? 1 : 0);
 
                   const alertPriority: Record<string, number> = { normal: 0, high: 1, over: 2 };
+                  const overrallAlert = transformCostToAlertType(
+                    appGroup.app_total.official_cost,
+                    appGroup.app_total.actual_cost,
+                  );
                   const highestAlert = appItems
                     .flatMap((item) => item.channels)
                     .reduce<AlertType>((highest, ch) => {
@@ -580,7 +586,7 @@ export const Phase3Tracking = () => {
                                   rowSpan={channelCount}
                                   className={cn(
                                     "border-r border-slate-200 text-right",
-                                    getRunRateBackgroundClass(item.rev_plan_run_rate),
+                                    getRunRateBackgroundClass(item.rev_plan_run_rate, "rev", true),
                                   )}
                                 >
                                   {formatPagePercentage(item.rev_plan_run_rate)}
@@ -589,7 +595,7 @@ export const Phase3Tracking = () => {
                               <TableCell
                                 className={cn(
                                   "border-r border-slate-200 text-right",
-                                  getRunRateBackgroundClass(channel.run_rate_cost, true, true),
+                                  getRunRateBackgroundClass(channel.run_rate_cost, "cost", true),
                                 )}
                               >
                                 {formatPagePercentage(channel.run_rate_cost)}
@@ -597,7 +603,7 @@ export const Phase3Tracking = () => {
                               <TableCell
                                 className={cn(
                                   "border-r border-slate-200 text-right",
-                                  getRunRateBackgroundClass(channel.run_rate_install),
+                                  getRunRateBackgroundClass(channel.run_rate_install, "install", true),
                                 )}
                               >
                                 {formatPagePercentage(channel.run_rate_install)}
@@ -619,96 +625,98 @@ export const Phase3Tracking = () => {
                           ));
                         })}
 
-                      {viewMode === "overall" && <TableRow className="bg-accent! font-bold!" key={`${appGroup.app_name}-total`}>
-                        {viewMode === "overall" ? (
-                          <>
-                            <TableCell className="border-r">{appGroup.app_name}</TableCell>
+                      {viewMode === "overall" && (
+                        <TableRow className="bg-accent! font-bold!" key={`${appGroup.app_name}-total`}>
+                          {viewMode === "overall" ? (
+                            <>
+                              <TableCell className="border-r">{appGroup.app_name}</TableCell>
+                              <TableCell colSpan={2} className="border-r text-center">
+                                Total
+                              </TableCell>
+                            </>
+                          ) : (
                             <TableCell colSpan={2} className="border-r text-center">
                               Total
                             </TableCell>
-                          </>
-                        ) : (
-                          <TableCell colSpan={2} className="border-r text-center">
-                            Total
+                          )}
+
+                          {showInitialColumns && (
+                            <>
+                              <TableCell className="border-r border-slate-200 text-right">
+                                {formatPageCurrencyCost(appGroup.app_total.init_cost)}
+                              </TableCell>
+                              <TableCell className="border-r border-slate-200 text-right">
+                                {formatPageNumber(appGroup.app_total.init_install)}
+                              </TableCell>
+                              <TableCell className="border-r border-slate-200 text-right">
+                                {formatPageCurrency(appGroup.app_total.init_cpi)}
+                              </TableCell>
+                              <TableCell className="border-r border-slate-200 text-right">
+                                {formatPageCurrencyCost(appGroup.app_total.adjust_cost)}
+                              </TableCell>
+                              <TableCell className="border-r border-slate-200 text-right">
+                                {formatPageNumber(appGroup.app_total.adjust_install)}
+                              </TableCell>
+                              <TableCell className="border-r border-slate-200 text-right">
+                                {formatPageCurrency(appGroup.app_total.adjust_cpi)}
+                              </TableCell>
+                            </>
+                          )}
+
+                          <TableCell className="border-r border-slate-200 text-right">
+                            {formatPageCurrencyCost(appGroup.app_total.official_cost)}
                           </TableCell>
-                        )}
+                          <TableCell className="border-r border-slate-200 text-right">
+                            {formatPageNumber(appGroup.app_total.official_install)}
+                          </TableCell>
+                          <TableCell className="border-r border-slate-200 text-right">
+                            {formatPageCurrency(appGroup.app_total.official_cpi)}
+                          </TableCell>
 
-                        {showInitialColumns && (
-                          <>
-                            <TableCell className="border-r border-slate-200 text-right">
-                              {formatPageCurrencyCost(appGroup.app_total.init_cost)}
-                            </TableCell>
-                            <TableCell className="border-r border-slate-200 text-right">
-                              {formatPageNumber(appGroup.app_total.init_install)}
-                            </TableCell>
-                            <TableCell className="border-r border-slate-200 text-right">
-                              {formatPageCurrency(appGroup.app_total.init_cpi)}
-                            </TableCell>
-                            <TableCell className="border-r border-slate-200 text-right">
-                              {formatPageCurrencyCost(appGroup.app_total.adjust_cost)}
-                            </TableCell>
-                            <TableCell className="border-r border-slate-200 text-right">
-                              {formatPageNumber(appGroup.app_total.adjust_install)}
-                            </TableCell>
-                            <TableCell className="border-r border-slate-200 text-right">
-                              {formatPageCurrency(appGroup.app_total.adjust_cpi)}
-                            </TableCell>
-                          </>
-                        )}
+                          <TableCell className="border-r border-slate-200 text-right">
+                            {formatPageCurrencyCost(appGroup.app_total.actual_cost)}
+                          </TableCell>
+                          <TableCell className="border-r border-slate-200 text-right">
+                            {formatPageCurrencyCost(appGroup.app_total.actual_cost / daysInMonth)}
+                          </TableCell>
+                          <TableCell className="border-r border-slate-200 text-right">
+                            {formatPageNumber(appGroup.app_total.actual_install)}
+                          </TableCell>
+                          <TableCell className="border-r border-slate-200 text-right">
+                            {formatPageCurrency(appGroup.app_total.actual_cpi)}
+                          </TableCell>
 
-                        <TableCell className="border-r border-slate-200 text-right">
-                          {formatPageCurrencyCost(appGroup.app_total.official_cost)}
-                        </TableCell>
-                        <TableCell className="border-r border-slate-200 text-right">
-                          {formatPageNumber(appGroup.app_total.official_install)}
-                        </TableCell>
-                        <TableCell className="border-r border-slate-200 text-right">
-                          {formatPageCurrency(appGroup.app_total.official_cpi)}
-                        </TableCell>
+                          <TableCell className="border-r border-slate-200 text-right">-</TableCell>
+                          <TableCell
+                            className={cn(
+                              "border-r border-slate-200 text-right",
+                              getRunRateBackgroundClass(appGroup.app_total.run_rate_cost, "cost", true),
+                            )}
+                          >
+                            {formatPagePercentage(appGroup.app_total.run_rate_cost)}
+                          </TableCell>
+                          <TableCell
+                            className={cn(
+                              "border-r border-slate-200 text-right",
+                              getRunRateBackgroundClass(appGroup.app_total.run_rate_install, "install", true),
+                            )}
+                          >
+                            {formatPagePercentage(appGroup.app_total.run_rate_install)}
+                          </TableCell>
 
-                        <TableCell className="border-r border-slate-200 text-right">
-                          {formatPageCurrencyCost(appGroup.app_total.actual_cost)}
-                        </TableCell>
-                        <TableCell className="border-r border-slate-200 text-right">
-                          {formatPageCurrencyCost(appGroup.app_total.actual_cost / daysInMonth)}
-                        </TableCell>
-                        <TableCell className="border-r border-slate-200 text-right">
-                          {formatPageNumber(appGroup.app_total.actual_install)}
-                        </TableCell>
-                        <TableCell className="border-r border-slate-200 text-right">
-                          {formatPageCurrency(appGroup.app_total.actual_cpi)}
-                        </TableCell>
-
-                        <TableCell className="border-r border-slate-200 text-right">-</TableCell>
-                        <TableCell
-                          className={cn(
-                            "border-r border-slate-200 text-right",
-                            getRunRateBackgroundClass(appGroup.app_total.run_rate_cost, true, true),
+                          {viewMode === "overall" ? (
+                            <>
+                              <TableCell hidden />
+                              <TableCell className="border-r border-slate-200" />
+                              <TableCell className="border-r border-slate-200 text-center">
+                                {AlertStatusBadge({ status: overrallAlert })}
+                              </TableCell>
+                            </>
+                          ) : (
+                            <TableCell colSpan={3} className="" />
                           )}
-                        >
-                          {formatPagePercentage(appGroup.app_total.run_rate_cost)}
-                        </TableCell>
-                        <TableCell
-                          className={cn(
-                            "border-r border-slate-200 text-right",
-                            getRunRateBackgroundClass(appGroup.app_total.run_rate_install),
-                          )}
-                        >
-                          {formatPagePercentage(appGroup.app_total.run_rate_install)}
-                        </TableCell>
-
-                        {viewMode === "overall" ? (
-                          <>
-                            <TableCell hidden />
-                            <TableCell className="border-r border-slate-200" />
-                            <TableCell className="border-r border-slate-200 text-center">
-                              {AlertStatusBadge({ status: highestAlert })}
-                            </TableCell>
-                          </>
-                        ) : (
-                          <TableCell colSpan={3} className="" />
-                        )}
-                      </TableRow>}
+                        </TableRow>
+                      )}
                     </Fragment>
                   );
                 })}

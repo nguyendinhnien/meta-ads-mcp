@@ -2,7 +2,6 @@
  * Budget-specific formatting helper functions
  * These utilities provide human-friendly formatting for budget management displays
  */
-
 import axios from "axios";
 
 export function formatPageNumber(value: number | string | null | undefined): string {
@@ -78,9 +77,7 @@ export function formatPagePercentage(value: number | string | null | undefined):
  * Formats a date string in YYYY-MM format to date string
  */
 export const formatMonthLabel = (month: string): string => {
-  return new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" }).format(
-    new Date(`${month}-01`),
-  );
+  return new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" }).format(new Date(`${month}-01`));
 };
 
 /**
@@ -159,8 +156,8 @@ export function extractErrorMessage(error: unknown, prefix?: string, fallback?: 
  */
 export function getRunRateBackgroundClass(
   runRate: number | null | undefined,
+  type: "rev" | "cost" | "install",
   isPercent: boolean = true,
-  isCost: boolean = false,
 ): string {
   if (runRate === null || runRate === undefined || isNaN(runRate)) {
     return "";
@@ -170,19 +167,30 @@ export function getRunRateBackgroundClass(
     runRate = runRate * 100;
   }
 
-  if (isCost) {
-    runRate = 100 - runRate;
-  }
+  const redAlerClass = "text-bold text-rose-500";
+  const yellowAlertClass = "text-bold text-amber-500";
+  const greenSuccessClass = "text-bold text-emerald-500";
 
-  // Thresholds based on decimal values (0-1)
-  if (runRate >= 80) {
-    // >= 80%: Green background
-    return "text-bold text-emerald-500";
-  } else if (runRate >= 50) {
-    // 50-79%: Yellow background
-    return "text-amber-500";
-  } else {
-    // < 50%: Red background
-    return "text-rose-500";
+  switch (type) {
+    case "cost":
+      // Higher cost is usually "bad" (Red)
+      if (runRate >= 100) return redAlerClass;
+      if (runRate >= 80) return yellowAlertClass;
+      return greenSuccessClass;
+
+    case "rev":
+      // Higher revenue is usually "good" (Green)
+      if (runRate >= 80) return greenSuccessClass;
+      if (runRate >= 50) return yellowAlertClass;
+      return redAlerClass;
+
+    case "install":
+      // Higher revenue is usually "good" (Green)
+      if (runRate >= 80) return greenSuccessClass;
+      if (runRate >= 50) return yellowAlertClass;
+      return redAlerClass;
+
+    default:
+      return "";
   }
 }

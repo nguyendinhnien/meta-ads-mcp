@@ -142,7 +142,9 @@ export const Phase1InitialApproval = () => {
                         <TableCell>{item.app_name}</TableCell>
                         <TableCell>{item.platform}</TableCell>
                         <TableCell>{channel.channel}</TableCell>
-                        <TableCell className={cn("text-right", getRunRateBackgroundClass(channel.run_rate))}>
+                        <TableCell
+                          className={cn("text-right", getRunRateBackgroundClass(channel.run_rate, "rev", true))}
+                        >
                           {formatPagePercentage(channel.run_rate)}
                         </TableCell>
                         <TableCell className="text-right">{formatPageCurrency(channel.actual_cost)}</TableCell>
