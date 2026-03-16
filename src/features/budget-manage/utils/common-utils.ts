@@ -198,6 +198,27 @@ export const calculatePhase1Totals = (data: MonthOverviewData[]): MonthOverviewT
 };
 
 // ============================================================================
+// Channel Sorting
+// ============================================================================
+
+const CHANNEL_ORDER = ['facebook', 'google', 'asa', '3rd', 'other'];
+
+/**
+ * Sort channels by predefined order: facebook, google, asa, 3rd, other.
+ * Unknown channels are appended alphabetically at the end.
+ */
+export const sortChannels = <T extends { channel: string }>(channels: T[]): T[] => {
+  return [...channels].sort((a, b) => {
+    const aIdx = CHANNEL_ORDER.indexOf(a.channel.toLowerCase());
+    const bIdx = CHANNEL_ORDER.indexOf(b.channel.toLowerCase());
+    if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx;
+    if (aIdx !== -1) return -1;
+    if (bIdx !== -1) return 1;
+    return a.channel.localeCompare(b.channel);
+  });
+};
+
+// ============================================================================
 // Phase 4 - Reporting Calculations
 // ============================================================================
 

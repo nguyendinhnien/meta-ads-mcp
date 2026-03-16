@@ -21,7 +21,7 @@ export const ROLE_LABELS = {
 // Phase labels for navigation
 export const PHASE_LABELS = [
   "Initial Approval",
-  "Official Approval",
+  "Final Plan",
   "Tracking",
   "Reporting",
 ] as const;

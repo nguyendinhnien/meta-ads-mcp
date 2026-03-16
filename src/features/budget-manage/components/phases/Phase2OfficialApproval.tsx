@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { MonthOverviewData, PendingApprovalItem } from "../../budget-manage-types";
 import { useBudgetManage, useBudgetRole } from "../../contexts/BudgetManageContext";
 import { useApiBudgetManage } from "../../hooks/use-api-budget-manage";
-import { calculatePhase1Totals as calculateMonthOverviewTotals } from "../../utils/common-utils";
+import { calculatePhase1Totals as calculateMonthOverviewTotals, sortChannels } from "../../utils/common-utils";
 import { getRoleDescription } from "../../utils/description-helper";
 import { formatPageCurrency, formatPagePercentage, getRunRateBackgroundClass } from "../../utils/format-utils";
 import { PendingApprovalsList } from "../shared/PendingApprovalsList";
@@ -133,10 +133,11 @@ export const Phase2OfficialApproval = () => {
               </TableHeader>
               <TableBody className="[&_tr:nth-child(even)]:bg-muted/50">
                 {monthOverviewData.map((item) => {
-                  return item.channels.map((channel, channelIndex) => (
+                  return sortChannels(item.channels)
+                    .filter(ch => !(ch.init_cost === 0 && ch.actual_cost === 0))
+                    .map((channel, channelIndex) => (
                     <TableRow
                       key={`${item.app_name}-${item.platform}-${channelIndex}`}
-
                     >
                       <TableCell>{item.app_name}</TableCell>
                       <TableCell>{item.platform}</TableCell>
