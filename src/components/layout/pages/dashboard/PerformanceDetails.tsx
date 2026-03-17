@@ -137,7 +137,7 @@ const SortableColumnHeader = ({
   return (
     <TableHead
       onClick={() => onSort(column)}
-      className={cn("hover:bg-muted/50 cursor-pointer transition-colors select-none", className)}
+      className={cn("hover:bg-muted cursor-pointer transition-colors select-none", className)}
       style={style}
     >
       <div className="flex items-center gap-2">
@@ -566,7 +566,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
     return (
       <Table className="w-full table-fixed border-collapse p-0!" wrapperClassName="w-full p-0!">
         <TableHeader className="bg-card sticky top-0 z-20">
-          <TableRow className="hover:bg-transparent">
+          <TableRow className="hover:bg-muted">
             <TableHead className="bg-card sticky left-0 z-20 w-6"></TableHead>
             <TableHead className="bg-card sticky left-6 z-20 text-xs" style={{ width: getWidthRateForDateCol() }}>
               Date
@@ -700,7 +700,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
             <div className="relative flex-1 overflow-auto whitespace-nowrap">
               <table className="w-full border-collapse">
                 <thead className="bg-card border-border sticky top-0 z-20 border-b">
-                  <tr className="hover:bg-transparent">
+                  <tr className="hover:bg-muted">
                     <th className="bg-card sticky left-0 z-20 w-12 px-2 py-2 text-left"></th>
                     {viewType === "ad" && (
                       <>
@@ -820,14 +820,14 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                       <Fragment key={item.id}>
                         {/* MAIN ROW */}
                         <tr className={`border-border/50 hover:bg-muted/20 group border-b`}>
-                          <td className="bg-card group-hover:bg-muted/20 sticky left-0 z-10 w-12 px-2 py-2">
+                          <td className="bg-card group-hover:bg-muted sticky left-0 z-10 w-12 px-2 py-2">
                             <RowExpandedButton toggleRow={toggleRow} isRowExpanded={isRowExpanded} itemId={item.id} />
                           </td>
 
                           {viewType === "ad" && (
                             <>
                               <td
-                                className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 text-left font-medium"
+                                className="bg-card group-hover:bg-muted sticky z-10 overflow-hidden px-3 py-2 text-left font-medium"
                                 style={{
                                   left: 40,
                                   width: nameColWidths.ad_name,
@@ -838,7 +838,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                                 <TruncatedText text={item.ad_name || item.name} />
                               </td>
                               <td
-                                className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 text-left"
+                                className="bg-card group-hover:bg-muted sticky z-10 overflow-hidden px-3 py-2 text-left"
                                 style={{
                                   left: 40 + nameColWidths.ad_name,
                                   width: nameColWidths.adset_name,
@@ -849,7 +849,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                                 <TruncatedText text={item.adset_name} />
                               </td>
                               <td
-                                className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 text-right"
+                                className="bg-card group-hover:bg-muted sticky z-10 overflow-hidden px-3 py-2 text-right"
                                 style={{
                                   left: 40 + nameColWidths.ad_name + nameColWidths.adset_name,
                                   width: nameColWidths.campaign_name,
@@ -865,7 +865,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                           {viewType === "adset" && (
                             <>
                               <td
-                                className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 text-left font-medium"
+                                className="bg-card group-hover:bg-muted sticky z-10 overflow-hidden px-3 py-2 text-left font-medium"
                                 style={{
                                   left: 40,
                                   width: nameColWidths.adset_name,
@@ -876,7 +876,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                                 <TruncatedText text={item.adset_name || item.name} />
                               </td>
                               <td
-                                className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 text-right"
+                                className="bg-card group-hover:bg-muted sticky z-10 overflow-hidden px-3 py-2 text-right"
                                 style={{
                                   left: 40 + nameColWidths.adset_name,
                                   width: nameColWidths.campaign_name,
@@ -891,7 +891,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
 
                           {viewType === "campaign" && (
                             <td
-                              className="bg-card group-hover:bg-muted/20 sticky z-10 overflow-hidden px-3 py-2 text-right font-medium"
+                              className="bg-card group-hover:bg-muted sticky z-10 overflow-hidden px-3 py-2 text-right font-medium"
                               style={{
                                 left: 40,
                                 width: nameColWidths.campaign_name,
@@ -904,7 +904,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                           )}
 
                           <td
-                            className="bg-card group-hover:bg-muted/20 sticky z-10 min-w-[100px] px-3 py-2 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
+                            className="bg-card group-hover:bg-muted sticky z-10 min-w-[100px] px-3 py-2 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
                             style={{
                               left:
                                 viewType === "ad"
@@ -920,7 +920,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                           {metricPreset === "cpi" && <CpiMetricCells metric={item} visibleCols={cpiVisibleCols} />}
                           {metricPreset === "roas" && <RoasMetricCells metric={item} visibleCols={roasVisibleCols} />}
 
-                          <td className="bg-card group-hover:bg-muted/20 border-border/50 sticky right-0 z-10 w-8 border-l px-2 py-2 text-center">
+                          <td className="bg-card group-hover:bg-muted border-border/50 sticky right-0 z-10 w-8 border-l px-2 py-2 text-center">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild disabled={viewType !== "campaign"}>
                                 {viewType === "campaign" ? (
@@ -1056,7 +1056,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                   <div className="border-border/50 rounded-md border">
                     <Table className="border-collapse">
                       <TableHeader>
-                        <TableRow className="hover:bg-transparent">
+                        <TableRow className="hover:bg-muted">
                           <TableHead className="bg-card sticky left-0 z-20 w-12"></TableHead>
                           {/* Name columns vary by viewType — all sticky */}
                           {viewType === "ad" && (
@@ -1289,7 +1289,7 @@ const PerformanceDetails = ({ filters, dateRange }: PerformanceDetailsProps) => 
                                   <RoasMetricCells metric={item} visibleCols={roasVisibleCols} />
                                 )}
 
-                                <TableCell className="bg-card group-hover:bg-muted/30 border-border/50 sticky right-0 z-10 w-8 border-l text-center">
+                                <TableCell className="bg-card group-hover:bg-muted border-border/50 sticky right-0 z-10 w-8 border-l text-center">
                                   <DropdownMenu>
                                     <DropdownMenuTrigger asChild disabled={viewType !== "campaign"}>
                                       {viewType === "campaign" ? (

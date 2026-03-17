@@ -205,7 +205,7 @@ const SortableColumnHeader = ({
   return (
     <TableHead
       onClick={() => onSort(column)}
-      className={cn("hover:bg-muted/50 cursor-pointer transition-colors select-none", className)}
+      className={cn("hover:bg-muted cursor-pointer transition-colors select-none", className)}
       style={style}
     >
       <div className="flex items-center gap-2">
@@ -493,37 +493,37 @@ const CreativeAnalysis = ({
     if (group && group.dailyMetrics) {
       const content = (
         <div className="border-border bg-card rounded-lg border">
-            <Table className="w-full table-fixed border-collapse p-0!" wrapperClassName="w-full p-0!">
-              <TableHeader className="bg-card sticky top-0 z-20">
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="bg-card sticky left-0 z-20 w-6"></TableHead>
-                  <TableHead colSpan={2} className="bg-card sticky left-6 z-20 text-xs">
-                    Date
-                  </TableHead>
+          <Table className="w-full table-fixed border-collapse p-0!" wrapperClassName="w-full p-0!">
+            <TableHeader className="bg-card sticky top-0 z-20">
+              <TableRow className="hover:bg-muted">
+                <TableHead className="bg-card sticky left-0 z-20 w-6"></TableHead>
+                <TableHead colSpan={2} className="bg-card sticky left-6 z-20 text-xs">
+                  Date
+                </TableHead>
 
-                  {metricPreset === "cpi" && <CpiMetricHeaders visibleCols={cpiVisibleCols} />}
-                  {metricPreset === "roas" && <RoasMetricHeaders visibleCols={roasVisibleCols} />}
+                {metricPreset === "cpi" && <CpiMetricHeaders visibleCols={cpiVisibleCols} />}
+                {metricPreset === "roas" && <RoasMetricHeaders visibleCols={roasVisibleCols} />}
 
-                  <TableHead className="w-1/20"></TableHead>
+                <TableHead className="w-1/20"></TableHead>
+              </TableRow>
+            </TableHeader>
+
+            <TableBody>
+              {group.dailyMetrics.map((day) => (
+                <TableRow key={day.date} className="hover:bg-muted/30">
+                  <TableCell className="bg-card sticky left-0 z-10 w-6"></TableCell>
+                  <TableCell colSpan={2} className="bg-card sticky left-6 z-10 text-xs">
+                    <DateCellWithAction date={day.date} />
+                  </TableCell>
+
+                  {metricPreset === "cpi" && <CpiMetricCells metric={day} visibleCols={cpiVisibleCols} />}
+                  {metricPreset === "roas" && <RoasMetricCells metric={day} visibleCols={roasVisibleCols} />}
+
+                  <TableCell></TableCell>
                 </TableRow>
-              </TableHeader>
-
-              <TableBody>
-                {group.dailyMetrics.map((day) => (
-                  <TableRow key={day.date} className="hover:bg-muted/30">
-                    <TableCell className="bg-card sticky left-0 z-10 w-6"></TableCell>
-                    <TableCell colSpan={2} className="bg-card sticky left-6 z-10 text-xs">
-                      <DateCellWithAction date={day.date} />
-                    </TableCell>
-
-                    {metricPreset === "cpi" && <CpiMetricCells metric={day} visibleCols={cpiVisibleCols} />}
-                    {metricPreset === "roas" && <RoasMetricCells metric={day} visibleCols={roasVisibleCols} />}
-
-                    <TableCell></TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+              ))}
+            </TableBody>
+          </Table>
         </div>
       );
 
@@ -557,7 +557,7 @@ const CreativeAnalysis = ({
     return (
       <Table className="w-full table-fixed border-collapse p-0!" wrapperClassName="w-full p-0!">
         <TableHeader className="bg-card sticky top-0 z-20">
-          <TableRow className="hover:bg-transparent">
+          <TableRow className="hover:bg-muted">
             <TableHead className="bg-card sticky left-0 z-20 w-6"></TableHead>
             <TableHead colSpan={2} className="bg-card sticky left-6 z-20 w-8/35 text-xs">
               Date
@@ -1130,7 +1130,7 @@ const CreativeAnalysis = ({
                       sortState={sortState}
                       onSort={handleSort}
                       className="bg-card sticky z-20"
-                      style={{ left: 252 }}
+                      style={{ left: 72 + nameColWidths.name }}
                     />
                     {metricPreset === "cpi" && (
                       <CpiMetricHeaders visibleCols={cpiVisibleCols} sortState={sortState} onSort={handleSort} />
@@ -1202,7 +1202,7 @@ const CreativeAnalysis = ({
                             <td
                               className="bg-card group-hover:bg-muted sticky z-10 min-w-[100px] px-3 py-2 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
                               style={{
-                                left: 252,
+                                left: 72 + nameColWidths.name,
                               }}
                             >
                               {getStatusBadge(item.status)}
@@ -1211,7 +1211,7 @@ const CreativeAnalysis = ({
                             {metricPreset === "cpi" && <CpiMetricCells metric={item} visibleCols={cpiVisibleCols} />}
                             {metricPreset === "roas" && <RoasMetricCells metric={item} visibleCols={roasVisibleCols} />}
 
-                            <td className="bg-card group-hover:bg-muted/20 border-border/50 sticky right-0 z-10 border-l px-2 py-2 text-center">
+                            <td className="bg-card group-hover:bg-muted border-border/50 sticky right-0 z-10 border-l px-2 py-2 text-center">
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                   <EllipsisIcon className="h-8 w-8 p-0 hover:cursor-pointer" />
@@ -1255,9 +1255,7 @@ const CreativeAnalysis = ({
                               <td colSpan={getColSpan()} className="p-0">
                                 <div className="border-border border-t p-4 px-0">
                                   <div className="sticky left-0 mb-2 inline-block px-4">
-                                    <p className="text-muted-foreground text-xs font-medium">
-                                      Day by Day Performance
-                                    </p>
+                                    <p className="text-muted-foreground text-xs font-medium">Day by Day Performance</p>
                                   </div>
                                   <div className="border-border bg-card rounded-lg border">
                                     {renderDayByDayTable(item.id, true)}
@@ -1590,8 +1588,8 @@ const CreativeAnalysis = ({
                   <div className="border-border/50 rounded-md border">
                     <Table className="border-collapse">
                       <TableHeader>
-                        <TableRow className="hover:bg-transparent">
-                          <TableHead className="bg-card left-0 sticky z-20 w-8"></TableHead>
+                        <TableRow className="hover:bg-muted">
+                          <TableHead className="bg-card sticky left-0 z-20 w-8"></TableHead>
                           <TableHead className="bg-card sticky z-20 w-10" style={{ left: 32 }}></TableHead>
                           <ResizableNameHeader
                             label={`${viewType.charAt(0).toUpperCase() + viewType.slice(1)} Name`}
@@ -1613,7 +1611,7 @@ const CreativeAnalysis = ({
                             sortState={sortState}
                             onSort={handleSort}
                             className="bg-card sticky z-20"
-                            style={{ left: 252 }}
+                            style={{ left: 72 + nameColWidths.name }}
                           />
                           {metricPreset === "cpi" && (
                             <CpiMetricHeaders visibleCols={cpiVisibleCols} sortState={sortState} onSort={handleSort} />
@@ -1689,7 +1687,7 @@ const CreativeAnalysis = ({
                                   <TableCell
                                     className="bg-card group-hover:bg-muted sticky z-10 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
                                     style={{
-                                      left: 252,
+                                      left: 72 + nameColWidths.name,
                                     }}
                                   >
                                     {getStatusBadge(item.status)}
@@ -1702,7 +1700,7 @@ const CreativeAnalysis = ({
                                     <RoasMetricCells metric={item} visibleCols={roasVisibleCols} />
                                   )}
 
-                                  <TableCell className="bg-card group-hover:bg-muted/20 border-border/50 sticky right-0 z-20 border-l text-center">
+                                  <TableCell className="bg-card group-hover:bg-muted border-border/50 sticky right-0 z-20 border-l text-center">
                                     <DropdownMenu>
                                       <DropdownMenuTrigger asChild>
                                         <EllipsisIcon className="h-8 w-8 p-0 hover:cursor-pointer" />
