@@ -138,7 +138,7 @@ export const ColumnPicker = ({
         {cols.map((col) => (
           <label
             key={col.id}
-            className="hover:bg-muted/50 flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-xs"
+            className="hover:bg-muted flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-xs"
           >
             <Checkbox
               checked={visibleCols.has(col.id)}
@@ -239,7 +239,7 @@ const MetricHead = ({
       onClick={sortable ? () => onSort!(id) : undefined}
       className={cn(
         "text-muted-foreground h-10 px-2 text-right align-middle text-xs font-medium select-none",
-        sortable && "hover:bg-muted/50 cursor-pointer transition-colors",
+        sortable && "hover:bg-muted cursor-pointer transition-colors",
       )}
       style={{ width: w, minWidth: w, maxWidth: w }}
     >
@@ -485,7 +485,7 @@ export const ResizableNameHeader = ({
       onClick={sortable ? () => onSort!(column!) : undefined}
       className={cn(
         "text-muted-foreground relative h-10 px-2 align-middle text-xs font-medium select-none",
-        sortable && "hover:bg-muted/50 cursor-pointer transition-colors",
+        sortable && "hover:bg-muted cursor-pointer transition-colors",
         align === "right" ? "text-right" : "text-left",
         className,
       )}
