@@ -125,8 +125,10 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
 
   const request = useMemo(() => buildUaDashboardRequest(filters, dateRange), [filters, dateRange]);
 
-  const startDate = dateRange?.from?.toISOString().split("T")[0] ?? "";
-  const endDate = dateRange?.to?.toISOString().split("T")[0] ?? "";
+  const toLocalDate = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const startDate = dateRange?.from ? toLocalDate(dateRange.from) : "";
+  const endDate = dateRange?.to ? toLocalDate(dateRange.to) : "";
 
   useEffect(() => {
     let cancelled = false;
