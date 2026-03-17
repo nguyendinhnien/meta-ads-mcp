@@ -306,8 +306,10 @@ const BreakdownAnalysis = ({ filters, dateRange }: BreakdownAnalysisProps) => {
     };
   }, [request]);
 
-  const startDate = dateRange?.from?.toISOString().split("T")[0] ?? "";
-  const endDate = dateRange?.to?.toISOString().split("T")[0] ?? "";
+  const toLocalDate = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const startDate = dateRange?.from ? toLocalDate(dateRange.from) : "";
+  const endDate = dateRange?.to ? toLocalDate(dateRange.to) : "";
 
   const channelData = useMemo(
     () => buildChartData(data?.channel ?? {}, startDate, endDate),
