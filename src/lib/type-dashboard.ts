@@ -71,7 +71,9 @@ export interface UaDashboardBreakdownAnalysisResponseDto {
 
 // Get performance metric fields
 export interface UaPerformanceMetricDto {
-  spend: number;
+  spend_cpi: number;
+  spend_roas: number;
+
   installs: number;
   impressions: number;
   clicks: number;
@@ -160,7 +162,7 @@ export interface UaPerformanceGroupResult {
   group_id: string;
   group_name: string;
   group_type: string;
-  status: string;
+  group_status: string;
   target_ids: string[];
   group_metrics: UaPerformanceMetricDto;
   daily_metrics: UaPerformanceDailyMetricDto[];

@@ -21,6 +21,7 @@ export interface GroupedRow {
   name: string;
   memberIds: string[];
   memberNames: string[];
+  status?: string;
   metrics?: UaPerformanceMetricDto;
   dailyMetrics?: UaPerformanceDailyMetricDto[];
 }

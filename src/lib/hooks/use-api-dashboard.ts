@@ -204,18 +204,34 @@ export function useDashboardApi() {
 
   // Shared extra params injected into every request
   const sharedParams = useMemo(() => {
+    // get overlapping game in user and workspace
+    const userGames = keys.userInfo?.manageGames ?? [];
+    const workspaceGames = keys.workspace?.manageGames ?? [];
+    const games = userGames.filter((g) => workspaceGames.includes(g));
+    const gameNames =
+      keys.games?.filter((g) => games.includes(g.appNameID)).map((g) => g.appName) ?? [];
+
     return {
       workspace_code: workspaceCode || undefined,
       ad_account_id: adAccountId || undefined,
-      manage_accounts: keys.adAccounts?.map((a) => a.adAccountId) ?? [],
+      manage_games: gameNames,
+      manage_accounts: keys.workspace?.manageAdAccounts.map((a) => a.id) ?? [],
     };
-  }, [workspaceCode, adAccountId, keys.adAccounts]);
+  }, [
+    keys.userInfo?.manageGames,
+    keys.workspace?.manageGames,
+    keys.workspace?.manageAdAccounts,
+    keys.games,
+    workspaceCode,
+    adAccountId,
+  ]);
 
   const getUaOverallApi = async (request: UaOverallRequestDto): Promise<UaDashboardResponseDto> => {
     const url = generateBaseDashboardApiUrl() + `/overrall`;
     const response = await axiosInstance.get(url, {
       params: {
         ...request,
+        manage_games: sharedParams.manage_games,
         manage_accounts: sharedParams.manage_accounts,
       },
       paramsSerializer: (params) =>
@@ -258,6 +274,7 @@ export function useDashboardApi() {
       const response = await axiosInstance.get(url, {
         params: {
           ...request,
+          manage_games: sharedParams.manage_games,
           manage_accounts: sharedParams.manage_accounts,
         },
         paramsSerializer: (params) =>
@@ -280,6 +297,7 @@ export function useDashboardApi() {
       const response = await axiosInstance.get(url, {
         params: {
           ...request,
+          manage_games: sharedParams.manage_games,
           ad_account_id: sharedParams.ad_account_id,
         },
         paramsSerializer: (params) => qs.stringify(params, { skipNulls: true }),
@@ -301,6 +319,7 @@ export function useDashboardApi() {
       const response = await axiosInstance.get(url, {
         params: {
           ...request,
+          manage_games: sharedParams.manage_games,
           ad_account_id: sharedParams.ad_account_id,
         },
         paramsSerializer: (params) => qs.stringify(params, { skipNulls: true }),
@@ -327,7 +346,11 @@ export function useDashboardApi() {
 
     try {
       const response = await axiosInstance.post(url, body, {
-        params: query,
+        params: {
+          ...query,
+          manage_games: sharedParams.manage_games,
+          ad_account_id: sharedParams.ad_account_id,
+        },
         paramsSerializer: (params) => qs.stringify(params, { skipNulls: true }),
         headers: {
           "Content-Type": "application/json",
@@ -353,7 +376,11 @@ export function useDashboardApi() {
 
     try {
       const response = await axiosInstance.post(url, body, {
-        params: query,
+        params: {
+          ...query,
+          manage_games: sharedParams.manage_games,
+          ad_account_id: sharedParams.ad_account_id,
+        },
         paramsSerializer: (params) => qs.stringify(params, { skipNulls: true }),
         headers: {
           "Content-Type": "application/json",
