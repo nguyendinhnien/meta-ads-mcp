@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(/Users/lap14830-local/.claude/plugins/cache/claude-plugins-official/superpowers/5.0.2/skills/brainstorming/scripts/start-server.sh --project-dir /Users/lap14830-local/server_vng/p25002_the_creator)",
+      "Bash(/Users/lap14830-local/.claude/plugins/cache/claude-plugins-official/superpowers/5.0.2/skills/brainstorming/scripts/stop-server.sh /Users/lap14830-local/server_vng/p25002_the_creator/.superpowers/brainstorm/61094-1773631711 2>/dev/null; echo \"done\")",
+      "Bash(cd:*)",
+      "Bash(npm run:*)",
+      "Bash(pnpm install:*)",
+      "Bash(pnpm run:*)"
+    ]
+  }
+}
