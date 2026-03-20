@@ -15,6 +15,7 @@ import { useSearchParams } from "next/navigation";
 import { FileAssetConfig, TagConfig } from "@/lib/types";
 // import UploadSection from "./upload-section";
 import UploadSection from "./upload-section-v2";
+import LakeBrowser from "./lake-browser";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { TagIcon, SparklesIcon, XIcon } from "lucide-react";
 import { AccountSelector } from "./../campaigns/account-selector";
@@ -410,7 +411,7 @@ export const Header = ({
             <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
           </Button> */}
 
-          {/* Button Lake here */}
+          <LakeBrowser />
 
           <UploadSection
             workspaceCode={workspaceCode}
