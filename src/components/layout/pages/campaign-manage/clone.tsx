@@ -18,7 +18,14 @@ import {
 // import { convertCampaignToFacebookPayload } from "@/lib/utils";
 import { TrashIcon, Loader2Icon, PlusIcon, EditIcon } from "lucide-react";
 import { Adset } from "@/components/layout/pages/campaign-manage/adset";
-import { CampaignConfig, UserConfig, AssetConfig, AppConfig, QueueGroupConfig, CountryConfig } from "@/lib/types";
+import {
+  CampaignConfig,
+  UserConfig,
+  AssetConfig,
+  AppConfig,
+  QueueGroupConfig,
+  CountryConfig,
+} from "@/lib/types";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { ButtonUpdateCampaign } from "./update-campaign";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
@@ -92,12 +99,11 @@ export const Clone = ({
   const [queueGroup, setQueueGroup] = useState<QueueGroupConfig | null>(null);
 
   useEffect(() => {
-
     if (idQueueGroup <= 0) return;
 
     const fetchList = async () => {
       const responseData = await getQueueGroup({
-        idQueueGroup
+        idQueueGroup,
       });
       const queueGroup = responseData?.queueGroup;
       if (queueGroup) {
@@ -110,14 +116,9 @@ export const Clone = ({
       } else {
         setCloneCampaigns([]);
       }
-
     };
     fetchList();
-
   }, [idQueueGroup]);
-
-
-
 
   const { isLoading: isLoadingQueue, doCreateQueueFacebook, getQueueGroup } = useApiQueue();
   const [openCopyDialog, setOpenCopyDialog] = useState(false);
@@ -138,50 +139,54 @@ export const Clone = ({
   const workspace = keys.workspace;
   const countries = keys?.countries ?? [];
 
+  const filteredCountries = countries.filter((country: any) =>
+    workspace?.manageCountries.includes(country.code),
+  );
 
-  const filteredCountries =
-    countries.filter(
-      (country: any) =>
-        workspace?.manageCountries.includes(country.code)
-    );
-
-
-  const userManageGames = userInfo.permission.admin ? workspace?.manageGames : userInfo?.manageGames ?? [];
+  const userManageGames = userInfo.permission.admin
+    ? workspace?.manageGames
+    : (userInfo?.manageGames ?? []);
 
   const filteredGames =
-    Array.isArray(games) &&
-      Array.isArray(workspace?.manageGames) &&
-      Array.isArray(userManageGames)
+    Array.isArray(games) && Array.isArray(workspace?.manageGames) && Array.isArray(userManageGames)
       ? games.filter(
-        (game: any) =>
-          workspace.manageGames.includes(game.appNameID) &&
-          userManageGames.includes(game.appNameID)
-      )
+          (game: any) =>
+            workspace.manageGames.includes(game.appNameID) &&
+            userManageGames.includes(game.appNameID),
+        )
       : [];
 
-  const userManageApps = userInfo.permission.admin ? workspace?.manageApps : userInfo?.manageApps ?? [];
+  const userManageApps = userInfo.permission.admin
+    ? workspace?.manageApps
+    : (userInfo?.manageApps ?? []);
 
-  const filteredApps = Array.isArray(apps) && Array.isArray(workspace?.manageApps) && Array.isArray(userManageApps)
-    ? apps.filter((app: any) =>
-      (workspace.manageApps.includes(app.applicationId) || workspace.manageApps.includes(app.appCode)) &&
-      (userManageApps.includes(app.applicationId) || userManageApps.includes(app.appCode))
-    )
-    : [];
+  const filteredApps =
+    Array.isArray(apps) && Array.isArray(workspace?.manageApps) && Array.isArray(userManageApps)
+      ? apps.filter(
+          (app: any) =>
+            (workspace.manageApps.includes(app.applicationId) ||
+              workspace.manageApps.includes(app.appCode)) &&
+            (userManageApps.includes(app.applicationId) || userManageApps.includes(app.appCode)),
+        )
+      : [];
 
-  const userManagePages = userInfo.permission.admin ? workspace?.managePages : userInfo?.managePages ?? [];
+  const userManagePages = userInfo.permission.admin
+    ? workspace?.managePages
+    : (userInfo?.managePages ?? []);
 
-  const filteredPages = Array.isArray(pages) && Array.isArray(workspace?.managePages) && Array.isArray(userManagePages)
-    ? pages.filter((page: any) =>
-      workspace.managePages.includes(page.pageId) &&
-      userManagePages.includes(page.pageId)
-    )
-    : [];
-
+  const filteredPages =
+    Array.isArray(pages) && Array.isArray(workspace?.managePages) && Array.isArray(userManagePages)
+      ? pages.filter(
+          (page: any) =>
+            workspace.managePages.includes(page.pageId) && userManagePages.includes(page.pageId),
+        )
+      : [];
 
   const limits = keys?.limits ?? [];
-  const limitBudgetCampaignInput = (Number(limits?.find(l => l.code === 'campaign_budget')?.maxValue) ?? 20000);
-  const limitBudgetAdsetInput = (Number(limits?.find(l => l.code === 'adset_budget')?.maxValue) ?? 20000);
-
+  const limitBudgetCampaignInput =
+    Number(limits?.find((l) => l.code === "campaign_budget")?.maxValue) ?? 20000;
+  const limitBudgetAdsetInput =
+    Number(limits?.find((l) => l.code === "adset_budget")?.maxValue) ?? 20000;
 
   const [adAccountIdClone, setAdAccountIdClone] = useState(campaign.adAccountId);
   const handleAccountChange = (accountId: string) => {
@@ -194,7 +199,6 @@ export const Clone = ({
     url.searchParams.set("adAccountId", accountId);
     window.history.pushState({}, "", url.toString());
     setOpenChangeAccountDialog(false);
-
   };
 
   const handleSelectAccount = (value: string) => {
@@ -204,13 +208,11 @@ export const Clone = ({
     } else {
       setOpenChangeAccountDialog(true);
     }
-
   };
   const handleCancelSelectAccount = () => {
     setOpenChangeAccountDialog(false);
     setTempChangeAccountId(adAccountIdClone);
   };
-
 
   const handleAddCampaign = () => {
     // Campaign
@@ -314,7 +316,6 @@ export const Clone = ({
     if (1 != 1) {
       console.log(cloneCampaigns);
     } else {
-
       // Start create queue
       const res = await doCreateQueueFacebook({
         workspaceCode,
@@ -322,13 +323,17 @@ export const Clone = ({
         originalAdAccountId: campaign.adAccountId,
         fbCampaign,
         cloneCampaigns,
-        logType: action == 'edit' ? '' : 'manage-campaign',
+        logType: action == "edit" ? "" : "manage-campaign",
         dataConfig: cloneCampaigns,
       });
       if (res.result === "success") {
         if (res.stats.total) {
           toast.success(
-            res.stats.total + " queues created successfully." + (res.allowAutoApprove ? " Auto-approved" : " Waiting for approval (" + res.finalApproveRole + ")"),
+            res.stats.total +
+              " queues created successfully." +
+              (res.allowAutoApprove
+                ? " Auto-approved"
+                : " Waiting for approval (" + res.finalApproveRole + ")"),
           );
         } else {
           toast.error("No queues created. Please check your selection.");
@@ -470,13 +475,15 @@ export const Clone = ({
       const firstPageInAd = adset.ads[0]?.creative?.object_story_spec ?? {};
       const pageInfo = pages?.find((page: any) => page.pageId === firstPageInAd.page_id);
 
-      const nameFormatted = formatNameCampaign(campaign.name?.split("|") ?? []);
+      const campaignName = campaign.name ?? campaign.campaignName;
+      const nameFormatted = formatNameCampaign(campaignName?.split("|") ?? []);
       const firstCountry =
-        filteredCountries?.find((country: any) => country.code === nameFormatted.country.toLocaleUpperCase()) ??
-        {};
+        filteredCountries?.find(
+          (country: any) => country.code === nameFormatted.country.toLocaleUpperCase(),
+        ) ?? {};
 
       const newCampaign = {
-        name: campaign.campaignName,
+        name: campaignName,
         id: campaign.campaignPlatformId,
         daily_budget: campaign.dailyBudget,
         // objective: fbCampaign.objective,
@@ -550,15 +557,15 @@ export const Clone = ({
         // trường hợp duplicate adset vào 1 campaign khác rồi xóa adset đó
         if (campaign.zps_action == "no_change" && campaign.adsets.length <= 1) {
           console.log("no_change", campaign);
-          setCloneCampaigns((campaigns) => campaigns.slice(0, indx).concat(campaigns.slice(indx + 1)));
+          setCloneCampaigns((campaigns) =>
+            campaigns.slice(0, indx).concat(campaigns.slice(indx + 1)),
+          );
         } else {
           setCloneCampaigns(newCampaigns);
         }
         setAnimationFadeOutAsset("");
       }, 500);
     }
-
-
   };
 
   const handleAddAd = (asset: AssetConfig) => {
@@ -619,13 +626,10 @@ export const Clone = ({
     // setIndexAdset(-1);
   };
 
-
   const handleAddAds = (assets: AssetConfig[]) => {
     const newCampaigns = [...cloneCampaigns];
     const selectCampaign = newCampaigns[indexCampaign];
     const selectAdset = selectCampaign.adsets[indexAdset];
-
-
 
     const ads = assets.map((asset: AssetConfig) => {
       return {
@@ -639,8 +643,8 @@ export const Clone = ({
         },
         zps_action: "create_ad",
         // id: selectAdset.id ?? "",
-      }
-    })
+      };
+    });
 
     const updatedAdset = {
       ...selectAdset,
@@ -657,7 +661,7 @@ export const Clone = ({
       };
       return updatedCampaigns;
     });
-  }
+  };
 
   const handleOpenBrowser = (indx: number, indx2: number, open: boolean) => {
     setOpenAssetBrowser(open);
@@ -680,16 +684,17 @@ export const Clone = ({
     const adOld = cloneCampaigns[indx].adsets[indx2].ads[indx3];
     const newCampaigns = [...cloneCampaigns];
 
-    const zps_action = adOld.zps_action == 'create_ad' ? adOld.zps_action : action === "edit" ? "update_ad" : adOld.zps_action;
+    const zps_action =
+      adOld.zps_action == "create_ad"
+        ? adOld.zps_action
+        : action === "edit"
+          ? "update_ad"
+          : adOld.zps_action;
 
     newCampaigns[indx].adsets[indx2].ads[indx3] = { ...adOld, ...ad, zps_action };
 
     setCloneCampaigns(newCampaigns);
   };
-
-
-
-
 
   let errorMessage = "";
   const checkValidCampaign = () => {
@@ -705,8 +710,9 @@ export const Clone = ({
         }
       });
       if (campaign.zps_action != "no_change") {
-
-        const checkGame = filteredGames.find((game: any) => game.appNameID === campaign.nameObj.appCode);
+        const checkGame = filteredGames.find(
+          (game: any) => game.appNameID === campaign.nameObj.appCode,
+        );
 
         if (!checkGame) {
           valid = false;
@@ -760,7 +766,6 @@ export const Clone = ({
         updateCounter++;
       }
       campaign.adsets.forEach((adset: any) => {
-
         if (!adset.zps_action.includes("no_change")) {
           updateCounter++;
         }
@@ -771,19 +776,20 @@ export const Clone = ({
           }
         });
 
-
         // Check valid saved audiences with Country campaign
         if (adset.saved_audience) {
           const saved_audience_id = adset.saved_audience.id;
           const convertedValidSavedAudiences = fbSavedAudiences.map((audience) => {
             const dataConfig = {
               countries: [campaign.country] as CountryConfig[],
-            }
+            };
             const { valid, message } = validSavedAudiences(audience, dataConfig);
             return { ...audience, valid, message };
           });
 
-          const findSavedAudience = convertedValidSavedAudiences.find((audience) => audience.id === saved_audience_id);
+          const findSavedAudience = convertedValidSavedAudiences.find(
+            (audience) => audience.id === saved_audience_id,
+          );
           if (findSavedAudience) {
             if (!findSavedAudience.valid) {
               valid = false;
@@ -794,7 +800,6 @@ export const Clone = ({
             errorMessage = `Saved Audience not found`;
           }
         }
-
       });
 
       if (campaign.zps_action.includes("create_campaign")) {
@@ -854,8 +859,6 @@ export const Clone = ({
       edit: "Edit Campaign",
     }[action] || "Clone Campaign(s)";
 
-
-
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 p-6">
       {/* Header Navigation */}
@@ -873,9 +876,9 @@ export const Clone = ({
               <h2 className="mb-2 text-lg font-semibold">Original Campaign</h2>
               <div className="light:text-blue-600">{fbCampaign.name}</div>
               <div className="mt-2 flex gap-2">
-                {FeaturesConst.campaignAEO &&
+                {FeaturesConst.campaignAEO && (
                   <ObjectiveBadge value={fbCampaign.optimization_goal} />
-                }
+                )}
                 {/* <Button variant="outline" size="sm">
                 Truco ?
               </Button>
@@ -1014,9 +1017,9 @@ export const Clone = ({
             camp.adsets.reduce((total: number, adset: any) => {
               return total + (parseFloat(adset.daily_budget) ?? 0);
             }, 0) || 0;
-          const totalAdsetBudgetFormatted = (totalAdsetBudget);
+          const totalAdsetBudgetFormatted = totalAdsetBudget;
           const totalCampaignBudget = parseFloat(camp.daily_budget) || 0;
-          const totalCampaignBudgetFormatted = (totalCampaignBudget);
+          const totalCampaignBudgetFormatted = totalCampaignBudget;
           const totalBudget =
             camp.daily_budget > 0 ? totalCampaignBudgetFormatted : totalAdsetBudgetFormatted;
           const totalBudgetText =
@@ -1024,27 +1027,27 @@ export const Clone = ({
               ? `Campaign budget: ${formatCurrency(totalBudget)}`
               : `Total adset budget: ${formatCurrency(totalBudget)}`;
 
-
           return (
             <Card key={`camp-${indx}`} className="relative mb-4">
               <CardHeader className="light:bg-sky-50 flex flex-row items-center justify-between rounded-t-xl pb-0">
                 <div className="flex flex-col">
                   <h3 className="font-bold">
                     <div className="flex items-center gap-2">
-                      {camp.zps_action != 'no_change' && <Switch
-                        checked={camp.status === "ACTIVE"}
-                        onCheckedChange={(checked) => handleCampaignStatus(checked, camp, indx)}
-                      />}{" "}
-                      {FeaturesConst.campaignAEO &&
+                      {camp.zps_action != "no_change" && (
+                        <Switch
+                          checked={camp.status === "ACTIVE"}
+                          onCheckedChange={(checked) => handleCampaignStatus(checked, camp, indx)}
+                        />
+                      )}{" "}
+                      {FeaturesConst.campaignAEO && (
                         <ObjectiveBadge value={camp.optimization_goal} />
-                      }
+                      )}
                       {camp.name} <ActionStatus zpsAction={camp.zps_action} />
                     </div>
                   </h3>
 
                   {camp.storeAppInfo && (
                     <small className="mt-2 flex flex-row items-center gap-2">
-
                       {camp.storeAppInfo?.platform == "iOS" ? (
                         <AppleIcon size={18} />
                       ) : (
