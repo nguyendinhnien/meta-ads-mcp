@@ -13,7 +13,16 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { CheckIcon, ChevronsUpDownIcon, CopyIcon, EditIcon, TrashIcon, PlusIcon, LayoutGridIcon, MoreHorizontalIcon } from "lucide-react";
+import {
+  CheckIcon,
+  ChevronsUpDownIcon,
+  CopyIcon,
+  EditIcon,
+  TrashIcon,
+  PlusIcon,
+  LayoutGridIcon,
+  MoreHorizontalIcon,
+} from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Ad } from "@/components/layout/pages/campaign-manage/ad";
 import { ButtonTargetingAdset } from "./targeting-adset";
@@ -52,7 +61,6 @@ export const Adset = ({
   adAccountId,
   budgetType,
   limitBudgetAdsetInput,
-
 }: {
   indx: number;
   indx2: number;
@@ -62,11 +70,7 @@ export const Adset = ({
   fbSavedAudiences: any[];
   handleUpdateAdset: (indx: number, indx2: number, adset: any) => void;
   handleCopyAdset: (indx: number, adset: any, numberOfCopies: number) => void;
-  handleCopyAdsetCampaigns: (
-    adset: any,
-    numberOfCopies: number,
-    campaigns: any[],
-  ) => void;
+  handleCopyAdsetCampaigns: (adset: any, numberOfCopies: number, campaigns: any[]) => void;
   handleRemoveAdset: (indx: number, indx2: number) => void;
   animationFadeOutAsset: string;
   handleOpenBrowser: (indx: number, indx2: number, open: boolean) => void;
@@ -76,8 +80,7 @@ export const Adset = ({
   workspaceCode: string;
   adAccountId: string;
   budgetType: "campaign" | "adset";
-  limitBudgetAdsetInput: number,
-
+  limitBudgetAdsetInput: number;
 }) => {
   const [openSavedAudienceSelect, setOpenSavedAudienceSelect] = useState(false);
   const [openDialogSaveAs, setOpenDialogSaveAs] = useState(false);
@@ -105,7 +108,7 @@ export const Adset = ({
   const handleChangeAdsetStatus = (active: boolean) => {
     const newAdset = {
       ...adsetSelect,
-      status: active ? "ACTIVE" : "PAUSED"
+      status: active ? "ACTIVE" : "PAUSED",
     };
     handleUpdateAdset(indx, indx2, newAdset);
   };
@@ -129,11 +132,7 @@ export const Adset = ({
     handleUpdateAdset(indx, indx2, dataUpdate);
   };
 
-  const handleCopy = (
-    selectedOption: string,
-    numberOfCopies: number,
-    selectedCampaigns: any[],
-  ) => {
+  const handleCopy = (selectedOption: string, numberOfCopies: number, selectedCampaigns: any[]) => {
     if (selectedOption === "original") {
       handleCopyAdset(indx, adsetSelect, numberOfCopies);
     } else {
@@ -164,13 +163,11 @@ export const Adset = ({
     handleUpdateAdMain(indx, indx2, indx3, ad);
   };
 
-
   const savedAudiencesSelected = savedAudienceSelected ? [savedAudienceSelected] : [];
-
 
   const dataConfig = {
     countries: [campaign.country] as CountryConfig[],
-  }
+  };
 
   //
   const convertedValidSavedAudiences = fbSavedAudiences.map((audience) => {
@@ -207,7 +204,9 @@ export const Adset = ({
     <div
       className={cn(
         "mt-4 mb-4",
-        animationFadeOutAsset === `${indx}-${indx2}` ? "animate-out fade-out zoom-out-95 duration-500" : "",
+        animationFadeOutAsset === `${indx}-${indx2}`
+          ? "animate-out fade-out zoom-out-95 duration-500"
+          : "",
         adset.zps_action === "delete_adset"
           ? "animate-out pointer-events-none scale-95 opacity-50 duration-500"
           : "",
@@ -219,15 +218,15 @@ export const Adset = ({
         <div className="flex items-center gap-2">
           <LayoutGridIcon className="h-6 w-6" />
           <span className="flex items-center gap-2">
-            {FeaturesConst.onOffAdset && <Switch
-              checked={adset.status === "ACTIVE"}
-              onCheckedChange={(checked) => handleChangeAdsetStatus(checked)}
-            />}
-
-            {FeaturesConst.campaignAEO && !campaign.optimization_goal &&
+            {FeaturesConst.onOffAdset && (
+              <Switch
+                checked={adset.status === "ACTIVE"}
+                onCheckedChange={(checked) => handleChangeAdsetStatus(checked)}
+              />
+            )}
+            {FeaturesConst.campaignAEO && !campaign.optimization_goal && (
               <ObjectiveBadge value={adset.optimization_goal} />
-            }
-
+            )}
             {adset.name} <ActionStatus zpsAction={adset.zps_action} />
           </span>
           {openDialogEdit && (
@@ -245,7 +244,8 @@ export const Adset = ({
         <div className="flex items-center gap-2">
           {adset.daily_budget > 0 && (
             <small className="text-gray-500">
-              {/* Daily Budget:  */}{formatCurrency(adset.daily_budget)}
+              {/* Daily Budget:  */}
+              {formatCurrency(adset.daily_budget)}
             </small>
           )}
           {/* <OptimizationGoal optimization_goal={adset.optimization_goal} /> */}
@@ -297,18 +297,27 @@ export const Adset = ({
                           <CheckIcon
                             className={cn(
                               "ml-auto",
-                              savedAudienceSelected?.id === audience.id ? "opacity-100" : "opacity-0",
+                              savedAudienceSelected?.id === audience.id
+                                ? "opacity-100"
+                                : "opacity-0",
                             )}
                           />
                           <span className="ml-2 flex items-center justify-end gap-1 flex-nowrap">
-                            {audience.active ? <span className="text-green-500">Active</span> : <span className="text-red-500">Inactive</span>}
+                            {audience.active ? (
+                              <span className="text-green-500">Active</span>
+                            ) : (
+                              <span className="text-red-500">Inactive</span>
+                            )}
                           </span>
                         </div>
 
                         {audience.valid === false && (
-                          <div className="w-full"><span className="text-red-500 text-xs italic ml-2 whitespace-nowrap">{audience.message}</span></div>
+                          <div className="w-full">
+                            <span className="text-red-500 text-xs italic ml-2 whitespace-nowrap">
+                              {audience.message}
+                            </span>
+                          </div>
                         )}
-
                       </CommandItem>
                     ))}
                   </CommandGroup>
@@ -325,7 +334,10 @@ export const Adset = ({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-37.5">
               <DropdownMenuGroup>
-                <DropdownMenuItem disabled={!campaign.optimization_goal} onClick={() => setOpenDialogEdit(true)}>
+                <DropdownMenuItem
+                  disabled={!campaign.optimization_goal}
+                  onClick={() => setOpenDialogEdit(true)}
+                >
                   <EditIcon />
                   Edit
                 </DropdownMenuItem>
@@ -336,12 +348,14 @@ export const Adset = ({
                 </DropdownMenuItem>
                 {/* )} */}
                 <Separator className="my-1" />
-                <DropdownMenuItem disabled={adset.id} className="text-red-600" onClick={handleRemove}>
+                <DropdownMenuItem
+                  disabled={adset.id}
+                  className="text-red-600"
+                  onClick={handleRemove}
+                >
                   <TrashIcon />
                   Remove
                 </DropdownMenuItem>
-
-
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>

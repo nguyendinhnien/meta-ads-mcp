@@ -39,7 +39,7 @@ const defaultFeatures: FeatureFlags = {
   campaignAEO: true,
   dashboard: true,
   budgetManage: true,
-  agent: false,
+  // agent: false,
 };
 
 export const FeaturesBuildConst: Record<BuildVersion, FeatureFlags> = {
@@ -80,7 +80,7 @@ export const FeaturesBuildConst: Record<BuildVersion, FeatureFlags> = {
   },
   "1.8": {
     ...defaultFeatures,
-    agent: true,
+    // agent: true,
   },
   "2.1": {
     ...defaultFeatures,
@@ -93,7 +93,7 @@ export const FeaturesBuildConst: Record<BuildVersion, FeatureFlags> = {
 };
 
 export const FeaturesConst =
-  process.env.NEXT_PUBLIC_ENVIRONMENT === "dev" || process.env.NEXT_PUBLIC_ENVIRONMENT === "local"
+  process.env.NEXT_PUBLIC_ENVIRONMENT === "local"
     ? Object.values(FeaturesBuildConst).reduce(
         (acc, features) => ({
           ...acc,
