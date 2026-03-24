@@ -467,7 +467,7 @@ export const ResizableNameHeader = ({
 
     const onMove = (ev: MouseEvent) => {
       const delta = ev.clientX - startX.current;
-      onWidthChange(Math.max(100, startW.current + delta));
+      onWidthChange(Math.min(600, Math.max(100, startW.current + delta)));
     };
     const onUp = () => {
       document.removeEventListener("mousemove", onMove);

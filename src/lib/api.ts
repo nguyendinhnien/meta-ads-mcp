@@ -3357,3 +3357,31 @@ export async function getGameApi({ game_id }: { game_id: string }) {
     throw error;
   }
 }
+
+// Lake API
+export async function getLakeFoldersApi() {
+  const url = generateBaseApiUrl() + "/v1/lake/folders";
+  try {
+    const response = await axiosInstance.get(url);
+    return response.data;
+  } catch (error) {
+    console_error("getLakeFoldersApi error:", error);
+    throw error;
+  }
+}
+
+export async function getLakeAssetsApi(params: {
+  folderId?: string;
+  page?: number;
+  limit?: number;
+  q?: string;
+}) {
+  const url = generateBaseApiUrl() + "/v1/lake/assets";
+  try {
+    const response = await axiosInstance.get(url, { params });
+    return response.data;
+  } catch (error) {
+    console_error("getLakeAssetsApi error:", error);
+    throw error;
+  }
+}

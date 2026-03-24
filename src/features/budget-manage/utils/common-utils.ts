@@ -1,6 +1,5 @@
 // Budget Manage Feature Utility Functions
 // Pure functions for calculations - easily memoizable
-
 import type {
   AlertType,
   CalculatedPerformanceData,
@@ -22,21 +21,24 @@ import type {
 /**
  * Transform TrackingItem to add some extra properties
  */
+export const transformCostToAlertType = (planCost: number, actualCost: number): AlertType => {
+  // Skip alert calculation if either value is zero or negative
+  if (planCost <= 0 || actualCost <= 0) return "normal";
+
+  if (actualCost > planCost) {
+    return "over";
+  } else if (actualCost >= planCost * 0.8) {
+    return "high";
+  }
+  return "normal";
+};
+
 export const transformTrackingItemsData = (items: TrackingItem[]): TrackingItemExtended[] => {
   return items.map((item) => {
     // Step A: Transform the nested channels first
     const extendedChannels: TrackingChannelItemExtended[] = item.channels.map((channel) => {
       // Calculate alert based on actual vs official budget variance
-      let alert: AlertType = "normal";
-      if (channel.official_cost >= 0) {
-        if (channel.actual_cost > channel.official_cost) {
-          alert = "over";
-        } else if (channel.actual_cost >= channel.official_cost * 0.8) {
-          alert = "high";
-        }
-      } else {
-        alert = "over";
-      }
+      const alert: AlertType = transformCostToAlertType(channel.official_cost, channel.actual_cost);
 
       // calculate run rate if official cost is not 0
       let runRateCost = 0;
@@ -68,9 +70,7 @@ export const transformTrackingItemsData = (items: TrackingItem[]): TrackingItemE
   });
 };
 
-export const transformTrackingItemsDataByApp = (
-  items: TrackingItemExtended[],
-): TrackingAppExtended[] => {
+export const transformTrackingItemsDataByApp = (items: TrackingItemExtended[]): TrackingAppExtended[] => {
   const grouped = items.reduce((acc: Record<string, any>, item) => {
     if (!acc[item.app_name]) {
       acc[item.app_name] = {
@@ -152,8 +152,7 @@ export const calculateTrackingTotals = (data: TrackingItem[]): TrackingTotals =>
   });
 
   totals.init_cpi = totals.init_install > 0 ? totals.init_cost / totals.init_install : 0;
-  totals.official_cpi =
-    totals.official_install > 0 ? totals.official_cost / totals.official_install : 0;
+  totals.official_cpi = totals.official_install > 0 ? totals.official_cost / totals.official_install : 0;
   totals.actual_cpi = totals.actual_install > 0 ? totals.actual_cost / totals.actual_install : 0;
 
   totals.adjust_cost = totals.official_cost - totals.init_cost;
@@ -198,6 +197,27 @@ export const calculatePhase1Totals = (data: MonthOverviewData[]): MonthOverviewT
 };
 
 // ============================================================================
+// Channel Sorting
+// ============================================================================
+
+const CHANNEL_ORDER = ["facebook", "google", "asa", "3rd", "other"];
+
+/**
+ * Sort channels by predefined order: facebook, google, asa, 3rd, other.
+ * Unknown channels are appended alphabetically at the end.
+ */
+export const sortChannels = <T extends { channel: string }>(channels: T[]): T[] => {
+  return [...channels].sort((a, b) => {
+    const aIdx = CHANNEL_ORDER.indexOf(a.channel.toLowerCase());
+    const bIdx = CHANNEL_ORDER.indexOf(b.channel.toLowerCase());
+    if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx;
+    if (aIdx !== -1) return -1;
+    if (bIdx !== -1) return 1;
+    return a.channel.localeCompare(b.channel);
+  });
+};
+
+// ============================================================================
 // Phase 4 - Reporting Calculations
 // ============================================================================
 
@@ -211,9 +231,7 @@ export const calculateGrossProfit = (revenue: number, mkt: number): number => {
 /**
  * Calculate derived performance data (MOM, YOY, ratios)
  */
-export const getCalculatedPerformanceData = (
-  item: PerformanceDataBase,
-): CalculatedPerformanceData => {
+export const getCalculatedPerformanceData = (item: PerformanceDataBase): CalculatedPerformanceData => {
   // Gross Profit
   const currentGrossProfit = item.currentMonthRevenue - item.currentMonthMkt;
   const prevGrossProfit = item.prevMonthRevenue - item.prevMonthMkt;
@@ -221,35 +239,22 @@ export const getCalculatedPerformanceData = (
   const lastYearYtdGrossProfit = item.lastYearYtdRevenue - item.lastYearYtdMkt;
 
   // MKT/Gross Revenue ratio
-  const currentMktGross =
-    item.currentMonthRevenue > 0 ? (item.currentMonthMkt / item.currentMonthRevenue) * 100 : 0;
-  const prevMktGross =
-    item.prevMonthRevenue > 0 ? (item.prevMonthMkt / item.prevMonthRevenue) * 100 : 0;
+  const currentMktGross = item.currentMonthRevenue > 0 ? (item.currentMonthMkt / item.currentMonthRevenue) * 100 : 0;
+  const prevMktGross = item.prevMonthRevenue > 0 ? (item.prevMonthMkt / item.prevMonthRevenue) * 100 : 0;
   const ytdMktGross = item.ytdRevenue > 0 ? (item.ytdMkt / item.ytdRevenue) * 100 : 0;
 
   // MOM (Month over Month)
   const momRevenue =
-    item.prevMonthRevenue > 0
-      ? ((item.currentMonthRevenue - item.prevMonthRevenue) / item.prevMonthRevenue) * 100
-      : 0;
-  const momMkt =
-    item.prevMonthMkt > 0
-      ? ((item.currentMonthMkt - item.prevMonthMkt) / item.prevMonthMkt) * 100
-      : 0;
-  const momGrossProfit =
-    prevGrossProfit > 0 ? ((currentGrossProfit - prevGrossProfit) / prevGrossProfit) * 100 : 0;
+    item.prevMonthRevenue > 0 ? ((item.currentMonthRevenue - item.prevMonthRevenue) / item.prevMonthRevenue) * 100 : 0;
+  const momMkt = item.prevMonthMkt > 0 ? ((item.currentMonthMkt - item.prevMonthMkt) / item.prevMonthMkt) * 100 : 0;
+  const momGrossProfit = prevGrossProfit > 0 ? ((currentGrossProfit - prevGrossProfit) / prevGrossProfit) * 100 : 0;
 
   // YOY (Year over Year)
   const yoyRevenue =
-    item.lastYearYtdRevenue > 0
-      ? ((item.ytdRevenue - item.lastYearYtdRevenue) / item.lastYearYtdRevenue) * 100
-      : 0;
-  const yoyMkt =
-    item.lastYearYtdMkt > 0 ? ((item.ytdMkt - item.lastYearYtdMkt) / item.lastYearYtdMkt) * 100 : 0;
+    item.lastYearYtdRevenue > 0 ? ((item.ytdRevenue - item.lastYearYtdRevenue) / item.lastYearYtdRevenue) * 100 : 0;
+  const yoyMkt = item.lastYearYtdMkt > 0 ? ((item.ytdMkt - item.lastYearYtdMkt) / item.lastYearYtdMkt) * 100 : 0;
   const yoyGrossProfit =
-    lastYearYtdGrossProfit > 0
-      ? ((ytdGrossProfit - lastYearYtdGrossProfit) / lastYearYtdGrossProfit) * 100
-      : 0;
+    lastYearYtdGrossProfit > 0 ? ((ytdGrossProfit - lastYearYtdGrossProfit) / lastYearYtdGrossProfit) * 100 : 0;
 
   // Actual vs Forecasted Revenue
   const actualVsForecast =

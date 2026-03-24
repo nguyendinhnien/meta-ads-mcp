@@ -51,3 +51,5 @@ Dockerfile
 .clinerules/
 *.example.ts
 .playwright-mcp
+.gitnexus
+.claude/settings.local.json
