@@ -39,7 +39,7 @@ const defaultFeatures: FeatureFlags = {
   campaignAEO: true,
   dashboard: true,
   budgetManage: true,
-  // agent: false,
+  agent: false,
 };
 
 export const FeaturesBuildConst: Record<BuildVersion, FeatureFlags> = {
