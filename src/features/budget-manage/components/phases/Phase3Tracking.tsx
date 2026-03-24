@@ -2,6 +2,9 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 
 import {
   AlertCircleIcon,
+  ArrowDownIcon,
+  ArrowUpDownIcon,
+  ArrowUpIcon,
   DownloadIcon,
   FileSpreadsheetIcon,
   FileTextIcon,
@@ -58,6 +61,11 @@ export const Phase3Tracking = () => {
   const [viewMode, setViewMode] = useState<"overall" | "detail">("detail");
   const [alertFilter, setAlertFilter] = useState<AlertType[]>([]);
   const [showInitialColumns, setShowInitialColumns] = useState(false);
+  const [actualCostSort, setActualCostSort] = useState<"asc" | "desc" | null>(null);
+
+  const toggleActualCostSort = () => {
+    setActualCostSort((prev) => (prev === "asc" ? "desc" : prev === "desc" ? null : "asc"));
+  };
 
   const ALERT_OPTIONS: { value: AlertType; label: string }[] = [
     { value: "over", label: "Over" },
@@ -107,9 +115,11 @@ export const Phase3Tracking = () => {
   const totalOfficialMarketing = totals.official_cost;
 
   const gamesOverBudget = useMemo(() => {
-    return trackingDataAppGrouped.filter(
-      (appGroup) => appGroup.app_total.actual_cost > appGroup.app_total.official_cost,
-    ).length;
+    return trackingDataAppGrouped.filter((appGroup) => {
+      const plan = appGroup.app_total.official_cost;
+      const actual = appGroup.app_total.actual_cost;
+      return plan > 0 && actual > 0 && actual > plan;
+    }).length;
   }, [trackingDataAppGrouped]);
 
   // Memoized export handlers (useCallback for performance)
@@ -450,20 +460,42 @@ export const Phase3Tracking = () => {
               <TableRow className="border-muted border bg-slate-100">
                 {showInitialColumns && (
                   <>
-                    <TableHead className="border-muted border-r text-right font-bold text-blue-700">Cost</TableHead>
-                    <TableHead className="border-muted border-r text-right font-bold text-blue-700">Installs</TableHead>
+                    <TableHead className="border-muted border-r text-right font-bold text-blue-700">MKT Cost</TableHead>
+                    <TableHead className="border-muted border-r text-right font-bold text-blue-700">
+                      Paid Installs
+                    </TableHead>
                     <TableHead className="border-muted border-r text-right font-bold text-blue-700">CPI</TableHead>
-                    <TableHead className="border-muted border-r text-right font-bold text-blue-700">Cost</TableHead>
-                    <TableHead className="border-muted border-r text-right font-bold text-blue-700">Installs</TableHead>
+                    <TableHead className="border-muted border-r text-right font-bold text-blue-700">MKT Cost</TableHead>
+                    <TableHead className="border-muted border-r text-right font-bold text-blue-700">
+                      Paid Installs
+                    </TableHead>
                     <TableHead className="border-muted border-r text-right font-bold text-blue-700">CPI</TableHead>
                   </>
                 )}
-                <TableHead className="border-muted border-r text-right font-bold text-blue-700">Cost</TableHead>
-                <TableHead className="border-muted border-r text-right font-bold text-blue-700">Installs</TableHead>
+                <TableHead className="border-muted border-r text-right font-bold text-blue-700">MKT Cost</TableHead>
+                <TableHead className="border-muted border-r text-right font-bold text-blue-700">
+                  Paid Installs
+                </TableHead>
                 <TableHead className="border-muted border-r text-right font-bold text-blue-700">CPI</TableHead>
-                <TableHead className="border-muted border-r text-right font-bold text-teal-700">Cost</TableHead>
+                <TableHead
+                  className="border-muted cursor-pointer border-r text-right font-bold text-teal-700 select-none hover:bg-teal-100"
+                  onClick={toggleActualCostSort}
+                >
+                  <div className="flex items-center justify-end gap-1">
+                    <span>MKT Cost</span>
+                    {actualCostSort === "asc" ? (
+                      <ArrowUpIcon className="h-3 w-3" />
+                    ) : actualCostSort === "desc" ? (
+                      <ArrowDownIcon className="h-3 w-3" />
+                    ) : (
+                      <ArrowUpDownIcon className="h-3 w-3 opacity-40" />
+                    )}
+                  </div>
+                </TableHead>
                 <TableHead className="border-muted border-r text-right font-bold text-teal-700">Daily Cost</TableHead>
-                <TableHead className="border-muted border-r text-right font-bold text-teal-700">Installs</TableHead>
+                <TableHead className="border-muted border-r text-right font-bold text-teal-700">
+                  Paid Installs
+                </TableHead>
                 <TableHead className="border-muted border-r text-right font-bold text-teal-700">CPI</TableHead>
                 <TableHead className="border-muted border-r text-right font-bold text-amber-700">
                   <div className="flex items-center justify-end gap-2">
@@ -480,35 +512,37 @@ export const Phase3Tracking = () => {
                     </TooltipProvider>
                   </div>
                 </TableHead>
-                <TableHead className="border-muted border-r text-right font-bold text-amber-700">Cost</TableHead>
-                <TableHead className="border-muted border-r text-right font-bold text-amber-700">Installs</TableHead>
+                <TableHead className="border-muted border-r text-right font-bold text-amber-700">MKT Cost</TableHead>
+                <TableHead className="border-muted border-r text-right font-bold text-amber-700">
+                  Paid Installs
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="[&_tr:nth-child(even)]:bg-muted/50">
-              {filteredTrackingData
-                .sort((a, b) => b.app_total.official_cost - a.app_total.official_cost)
+              {[...filteredTrackingData]
+                .sort((a, b) => {
+                  if (actualCostSort === "asc") return a.app_total.actual_cost - b.app_total.actual_cost;
+                  if (actualCostSort === "desc") return b.app_total.actual_cost - a.app_total.actual_cost;
+                  return b.app_total.official_cost - a.app_total.official_cost;
+                })
                 .map((appGroup, appGroupIndex) => {
                   const appItems = appGroup.app_items;
 
-                  const getVisibleChannels = (channels: (typeof appItems)[0]["channels"]) =>
-                    sortChannels(channels).filter((ch) => !(ch.official_cost === 0 && ch.actual_cost === 0));
+                  const getVisibleChannels = (channels: (typeof appItems)[0]["channels"]) => {
+                    const visible = channels.filter((ch) => !(ch.official_cost === 0 && ch.actual_cost === 0));
+                    if (actualCostSort === "asc") return [...visible].sort((a, b) => a.actual_cost - b.actual_cost);
+                    if (actualCostSort === "desc") return [...visible].sort((a, b) => b.actual_cost - a.actual_cost);
+                    return sortChannels(visible);
+                  };
 
                   const appRowCount =
                     appItems.reduce((acc, item) => acc + getVisibleChannels(item.channels).length, 0) +
                     (viewMode === "overall" ? 1 : 0);
 
-                  const alertPriority: Record<string, number> = { normal: 0, high: 1, over: 2 };
                   const overrallAlert = transformCostToAlertType(
                     appGroup.app_total.official_cost,
                     appGroup.app_total.actual_cost,
                   );
-                  const highestAlert = appItems
-                    .flatMap((item) => item.channels)
-                    .reduce<AlertType>((highest, ch) => {
-                      const cp = alertPriority[ch.alert ?? "normal"] ?? 0;
-                      const hp = alertPriority[highest ?? "normal"] ?? 0;
-                      return cp > hp ? ch.alert : highest;
-                    }, "normal");
 
                   return (
                     <Fragment key={`${appGroup.app_name}-${appGroupIndex}`}>

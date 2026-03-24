@@ -128,15 +128,17 @@ export const Phase1InitialApproval = () => {
                   <TableHead className="text-accent-foreground w-1/9 font-bold">Platform</TableHead>
                   <TableHead className="text-accent-foreground w-1/9 font-bold">Channel</TableHead>
                   <TableHead className="text-accent-foreground w-1/6 text-right font-bold">Run Rate Rev</TableHead>
-                  <TableHead className="text-accent-foreground w-1/6 text-right font-bold">Actual MKT</TableHead>
-                  <TableHead className="text-accent-foreground w-1/6 text-right font-bold">Actual Install</TableHead>
+                  <TableHead className="text-accent-foreground w-1/6 text-right font-bold">Actual MKT Cost</TableHead>
+                  <TableHead className="text-accent-foreground w-1/6 text-right font-bold">
+                    Actual Paid Installs
+                  </TableHead>
                   <TableHead className="text-accent-foreground w-1/6 text-right font-bold">Actual CPI</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className="[&_tr:nth-child(even)]:bg-muted/50">
                 {monthOverviewData.map((item) => {
                   return sortChannels(item.channels)
-                    .filter((ch) => !(ch.init_cost === 0 && ch.actual_cost === 0))
+                    .filter((ch) => !(ch.actual_cost === 0))
                     .map((channel, channelIndex) => (
                       <TableRow key={`${item.app_name}-${item.platform}-${channelIndex}`}>
                         <TableCell>{item.app_name}</TableCell>

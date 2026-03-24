@@ -151,6 +151,12 @@ export function extractErrorMessage(error: unknown, prefix?: string, fallback?: 
   return formatMessage(fallback || "An unexpected error occurred");
 }
 
+// Returns green/red text class for delta % columns (>0 green, <0 red)
+export function getDeltaColorClass(value: number | null | undefined): string {
+  if (value === null || value === undefined || isNaN(value) || value === 0) return "";
+  return value > 0 ? "font-bold text-emerald-500" : "font-bold text-rose-500";
+}
+
 /**
  * Get text color classes for run rate based on performance thresholds
  */

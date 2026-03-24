@@ -11,7 +11,12 @@ import { useBudgetRole } from "../../contexts/BudgetManageContext";
 import useApiBudgetManage from "../../hooks/use-api-budget-manage";
 import { sortChannels } from "../../utils/common-utils";
 import { getRoleDescription } from "../../utils/description-helper";
-import { formatPageCurrency, formatPageNumber } from "../../utils/format-utils";
+import {
+  formatPageCurrency,
+  formatPageNumber,
+  formatPagePercentage,
+  getDeltaColorClass,
+} from "../../utils/format-utils";
 
 import { ApprovalActions } from "./ApprovalActions";
 import { RationalesList } from "./RationalesList";
@@ -60,6 +65,19 @@ export const PendingApprovalsList = ({
       group.count++;
       group.itemIds.push(item.id);
     }
+  });
+
+  // Pre-process: compute filtered channels per item for rowSpan calculations
+  const processedItems = filteredRequests.map((item, index) => ({
+    item,
+    channels: sortChannels(item.plan_channels).filter((ch) => ch.plan_cost !== 0 || ch.plan_install !== 0),
+    index,
+  }));
+
+  // Total channel rows per app_name group — used for Actions cell rowSpan
+  const appGroupChannelCount = new Map<string, number>();
+  processedItems.forEach(({ item, channels }) => {
+    appGroupChannelCount.set(item.app_name, (appGroupChannelCount.get(item.app_name) ?? 0) + channels.length);
   });
 
   // Handle approval
@@ -166,76 +184,102 @@ export const PendingApprovalsList = ({
         <Table className="data-table min-w-250" wrapperClassName="">
           <TableHeader className="bg-accent sticky top-0 z-20">
             <TableRow>
-              <TableHead className="text-accent-foreground w-1/15 font-bold">AppName</TableHead>
-              <TableHead className="text-accent-foreground w-1/15 font-bold">Platform</TableHead>
-
-              <TableHead className="text-accent-foreground w-1/15 font-bold">Channel</TableHead>
-
-              <TableHead className="text-accent-foreground w-1/15 text-right font-bold">
-                {phase === 1 ? "Marketing Cost" : "Revised MKT"}
+              <TableHead className="text-accent-foreground w-1/15 border-r font-bold">AppName</TableHead>
+              <TableHead className="text-accent-foreground w-1/15 border-r font-bold">Platform</TableHead>
+              <TableHead className="text-accent-foreground w-1/15 border-r font-bold">Channel</TableHead>
+              <TableHead className="text-accent-foreground w-1/15 border-r text-right font-bold">
+                {phase === 1 ? "MKT Cost" : "Revised MKT Cost"}
               </TableHead>
-              <TableHead className="text-accent-foreground w-1/15 text-right font-bold">
-                {phase === 1 ? "Installs" : "Revised Installs"}
+              <TableHead className="text-accent-foreground w-1/15 border-r text-right font-bold">
+                {phase === 1 ? "Paid Installs" : "Revised Paid Installs"}
               </TableHead>
-              <TableHead className="text-accent-foreground w-1/15 text-right font-bold">
+              <TableHead className="text-accent-foreground w-1/15 border-r text-right font-bold">
                 {phase === 1 ? "CPI" : "Revised CPI"}
               </TableHead>
-              <TableHead className="text-accent-foreground w-1/5 text-center font-bold">Rationales</TableHead>
-
-              <TableHead className="text-accent-foreground w-1/10 font-bold">Submitted By</TableHead>
-              <TableHead className="text-accent-foreground w-1/10 font-bold">Status</TableHead>
+              <TableHead className="text-accent-foreground w-1/20 border-r text-right font-bold">%ΔRev</TableHead>
+              <TableHead className="text-accent-foreground w-1/20 border-r text-right font-bold">%ΔMKT</TableHead>
+              <TableHead className="text-accent-foreground w-1/10 border-r text-center font-bold">Rationales</TableHead>
+              <TableHead className="text-accent-foreground w-1/15 border-r font-bold">Submitted By</TableHead>
+              <TableHead className="text-accent-foreground w-1/15 border-r font-bold">Status</TableHead>
               <TableHead className="text-accent-foreground w-1/10 font-bold">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody className="[&_tr:nth-child(even)]:bg-muted/50">
-            {filteredRequests.map((item, index) => {
+            {processedItems.flatMap(({ item, channels, index }) => {
               const group = appNameGroups.get(item.app_name)!;
               const isFirstInGroup = group.firstIndex === index;
+              const totalGroupChannels = appGroupChannelCount.get(item.app_name)!;
 
-              return (
-                <TableRow key={item.id}>
-                  <TableCell className="border-r">{item.app_name}</TableCell>
-                  <TableCell className="border-r">{item.platform}</TableCell>
-
-                  <TableCell colSpan={5} className="border-r p-0 align-top">
-                    {sortChannels(item.plan_channels)
-                      .filter((ch) => ch.plan_cost !== 0 || ch.plan_install !== 0)
-                      .map((channel, idx) => (
-                        <div
-                          key={idx}
-                          className="grid grid-cols-[1fr_1fr_1fr_1fr_3fr] gap-4 border-b py-2 last:border-0"
+              return channels.map((channel, chIdx) => {
+                const isFirstChannel = chIdx === 0;
+                return (
+                  <TableRow key={`${item.id}-${chIdx}`}>
+                    {isFirstChannel && (
+                      <TableCell rowSpan={channels.length} className="border-r align-top">
+                        {item.app_name}
+                      </TableCell>
+                    )}
+                    {isFirstChannel && (
+                      <TableCell rowSpan={channels.length} className="border-r align-top">
+                        {item.platform}
+                      </TableCell>
+                    )}
+                    <TableCell className="border-r">{channel.channel}</TableCell>
+                    <TableCell className="border-r text-right">{formatPageCurrency(channel.plan_cost)}</TableCell>
+                    <TableCell className="border-r text-right">{formatPageNumber(channel.plan_install)}</TableCell>
+                    <TableCell className="border-r text-right">{formatPageCurrency(channel.plan_cpi)}</TableCell>
+                    {isFirstChannel && (
+                      <TableCell rowSpan={channels.length} className="border-r text-right align-top">
+                        <span className={getDeltaColorClass(item.plan_rev_diff)}>
+                          {formatPagePercentage(item.plan_rev_diff)}
+                        </span>
+                      </TableCell>
+                    )}
+                    <TableCell className="border-r text-right">
+                      {channel.last_month_mkt_cost ? (
+                        <span
+                          className={getDeltaColorClass(
+                            ((channel.plan_cost - channel.last_month_mkt_cost) / channel.last_month_mkt_cost) * 100,
+                          )}
                         >
-                          <span className="mx-2 truncate border-r">{channel.channel}</span>
-                          <span className="text-right">{formatPageCurrency(channel.plan_cost)}</span>
-                          <span className="text-right">{formatPageNumber(channel.plan_install)}</span>
-                          <span className="text-right">{formatPageCurrency(channel.plan_cpi)}</span>
-                          <span className="">
-                            <RationalesList rationales={channel.rationales} maxVisible={2} />
-                          </span>
-                        </div>
-                      ))}
-                  </TableCell>
-
-                  <TableCell className="border-r">
-                    <div className="flex items-center gap-2">
-                      <UserIcon className="h-4 w-4" />
-                      <span>{item.created_by}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="border-r">{StatusBadge({ status: item.approval_status })}</TableCell>
-                  {isFirstInGroup && (
-                    <TableCell rowSpan={group.count}>
-                      <ApprovalActions
-                        itemName={`${item.app_name}${group.count > 1 ? ` (${group.count} items)` : ""}`}
-                        role={role}
-                        onApprove={() => handleApprove(group.itemIds)}
-                        onReject={(reason) => handleReject(group.itemIds, reason)}
-                        onRequestChanges={(reason) => handleRequestChanges(group.itemIds, reason)}
-                      />
+                          {formatPagePercentage(
+                            ((channel.plan_cost - channel.last_month_mkt_cost) / channel.last_month_mkt_cost) * 100,
+                          )}
+                        </span>
+                      ) : (
+                        "-"
+                      )}
                     </TableCell>
-                  )}
-                </TableRow>
-              );
+                    <TableCell className="border-r">
+                      <RationalesList rationales={channel.rationales} maxVisible={2} />
+                    </TableCell>
+                    {isFirstChannel && (
+                      <TableCell rowSpan={channels.length} className="border-r align-top">
+                        <div className="flex items-center gap-2">
+                          <UserIcon className="h-4 w-4" />
+                          <span>{item.created_by}</span>
+                        </div>
+                      </TableCell>
+                    )}
+                    {isFirstChannel && (
+                      <TableCell rowSpan={channels.length} className="border-r align-top">
+                        {StatusBadge({ status: item.approval_status })}
+                      </TableCell>
+                    )}
+                    {isFirstInGroup && isFirstChannel && (
+                      <TableCell rowSpan={totalGroupChannels}>
+                        <ApprovalActions
+                          itemName={`${item.app_name}${group.count > 1 ? ` (${group.count} items)` : ""}`}
+                          role={role}
+                          onApprove={() => handleApprove(group.itemIds)}
+                          onReject={(reason) => handleReject(group.itemIds, reason)}
+                          onRequestChanges={(reason) => handleRequestChanges(group.itemIds, reason)}
+                        />
+                      </TableCell>
+                    )}
+                  </TableRow>
+                );
+              });
             })}
           </TableBody>
         </Table>

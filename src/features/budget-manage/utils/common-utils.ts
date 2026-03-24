@@ -22,21 +22,15 @@ import type {
  * Transform TrackingItem to add some extra properties
  */
 export const transformCostToAlertType = (planCost: number, actualCost: number): AlertType => {
-  let alert: AlertType = "normal";
-  if (planCost >= 0) {
-    if (actualCost > planCost) {
-      alert = "over";
-    } else if (actualCost >= planCost * 0.8) {
-      alert = "high";
-    }
+  // Skip alert calculation if either value is zero or negative
+  if (planCost <= 0 || actualCost <= 0) return "normal";
+
+  if (actualCost > planCost) {
+    return "over";
+  } else if (actualCost >= planCost * 0.8) {
+    return "high";
   }
-  // If plan not set, set alert to over if have actual data
-  else {
-    if (actualCost > 0) {
-      alert = "over";
-    }
-  }
-  return alert;
+  return "normal";
 };
 
 export const transformTrackingItemsData = (items: TrackingItem[]): TrackingItemExtended[] => {

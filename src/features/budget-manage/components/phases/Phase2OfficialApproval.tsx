@@ -115,8 +115,8 @@ export const Phase2OfficialApproval = () => {
                   <TableHead className="text-accent-foreground w-1/9 font-bold">Platform</TableHead>
                   <TableHead className="text-accent-foreground w-1/9 font-bold">Channel</TableHead>
                   <TableHead className="text-accent-foreground w-1/6 text-right font-bold">Run Rate Rev</TableHead>
-                  <TableHead className="text-accent-foreground w-1/6 text-right font-bold">Initial MKT</TableHead>
-                  <TableHead className="text-accent-foreground w-1/6 text-right font-bold">Actual MKT</TableHead>
+                  <TableHead className="text-accent-foreground w-1/6 text-right font-bold">Initial MKT Cost</TableHead>
+                  <TableHead className="text-accent-foreground w-1/6 text-right font-bold">Actual MKT Cost</TableHead>
                   <TableHead className="text-accent-foreground w-1/6 text-right font-bold">Actual CPI</TableHead>
                 </TableRow>
               </TableHeader>
