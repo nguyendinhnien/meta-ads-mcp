@@ -9,7 +9,6 @@ import { toast } from "sonner";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-import AIAnalysisSection from "@/components/layout/pages/dashboard/AIAnalysisSection";
 import BreakdownAnalysis from "@/components/layout/pages/dashboard/BreakdownAnalysis";
 import CreativeAnalysis from "@/components/layout/pages/dashboard/CreativeAnalysis";
 import CustomDashboard from "@/components/layout/pages/dashboard/CustomDashboard";
@@ -20,6 +19,7 @@ import SectionNavigator from "@/components/layout/pages/dashboard/SectionNavigat
 import UAOverallSection from "@/components/layout/pages/dashboard/UAOverallSection";
 
 import { useKeys } from "@/providers/keys-provider";
+import { AgentChatWidget } from "@/features/agent-chat";
 
 import { loadLS, saveLS } from "./local-storage";
 
@@ -259,7 +259,6 @@ const DashboardSection = () => {
 
           <TabsContent value="default" className="space-y-6">
             <UAOverallSection filters={filters} dateRange={dateRange} />
-            <AIAnalysisSection filters={filters} dateRange={dateRange} />
             <BreakdownAnalysis filters={filters} dateRange={dateRange} />
             <PerformanceDetails filters={filters} dateRange={dateRange} />
             {creativeInstances.map((id) => (
@@ -281,6 +280,7 @@ const DashboardSection = () => {
           </TabsContent>
         </Tabs>
       </main>
+      <AgentChatWidget />
     </div>
   );
 };
