@@ -238,13 +238,14 @@ export function LoginFormComponent({ className, ...props }: React.ComponentProps
     }
   }; */
 
-  /** Redirect after successful login - CLI redirect or normal navigation */
+  /** Redirect after successful login - CLI redirect (via countdown page) or normal navigation */
   const handlePostLoginRedirect = (token?: string) => {
     if (isCliLogin && cliRedirectUri && token) {
       // Clean up CLI cookie before redirecting
       removeCliCookie(CLI_REDIRECT_COOKIE, { path: "/" });
-      const separator = cliRedirectUri.includes("?") ? "&" : "?";
-      window.location.href = `${cliRedirectUri}${separator}token=${encodeURIComponent(token)}`;
+      // Navigate to countdown page instead of direct redirect
+      const callbackUrl = `/cli-callback?token=${encodeURIComponent(token)}&redirect_uri=${encodeURIComponent(cliRedirectUri)}`;
+      window.location.href = callbackUrl;
     } else {
       document.location.href = "/";
     }

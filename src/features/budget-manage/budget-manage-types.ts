@@ -159,6 +159,7 @@ export interface PendingApprovalChannelItem {
   plan_cost: number;
   plan_install: number;
   plan_cpi: number;
+  last_month_mkt_cost: number; // actual mkt cost last month for this channel
   rationales: string[];
 }
 
@@ -176,6 +177,7 @@ export interface PendingApprovalItem {
   // plan data
   plan_total_cost: number;
   plan_rev: number;
+  plan_rev_diff: number;
   plan_total_install: number;
   plan_total_cpi: number;
   plan_channels: PendingApprovalChannelItem[];
