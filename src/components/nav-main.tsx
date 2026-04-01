@@ -456,6 +456,19 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
                       </Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuSubItem>
+                  <SidebarMenuSubItem>
+                    <SidebarMenuSubButton
+                      asChild
+                      isActive={pathname.startsWith("/dashboard/guide")}
+                    >
+                      <Link
+                        href="/dashboard/guide"
+                        className="flex flex-nowrap gap-2"
+                      >
+                        <span>Guide</span>
+                      </Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuSubItem>
                 </SidebarMenuSub>
               </CollapsibleContent>
             </SidebarMenuItem>

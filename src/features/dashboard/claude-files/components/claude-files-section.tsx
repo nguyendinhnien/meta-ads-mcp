@@ -10,6 +10,7 @@ import {
 } from "../hooks/use-claude-files";
 import { useClaudeFileContent } from "../hooks/use-claude-file-content";
 import { useClaudeFileSave } from "../hooks/use-claude-file-save";
+import { useDownloadClaudeFiles } from "../hooks/use-download-claude-files";
 import { collectAllFiles } from "../utils/parse-claude-files-tree";
 import { ClaudeFilesTree } from "./claude-files-tree";
 import { ClaudeFilesEditor } from "./claude-files-editor";
@@ -28,13 +29,14 @@ export function ClaudeFilesSection() {
     fetchContent,
   } = useClaudeFileContent();
   const { save, isSaving } = useClaudeFileSave();
+  const allFiles = useMemo(() => collectAllFiles(root), [root]);
+  const { downloadFolder, downloadFile, isDownloading } =
+    useDownloadClaudeFiles(allFiles);
 
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [editorContent, setEditorContent] = useState("");
   const [uploadMode, setUploadMode] = useState<UploadMode | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
-
-  const allFiles = useMemo(() => collectAllFiles(root), [root]);
 
   // Initial load
   useEffect(() => {
@@ -156,6 +158,8 @@ export function ClaudeFilesSection() {
               selectedPath={selectedPath}
               onSelect={handleSelect}
               onDeleteFolder={handleDeleteFolder}
+              onDownloadFolder={downloadFolder}
+              isDownloading={isDownloading}
             />
           )}
         </div>
@@ -175,8 +179,10 @@ export function ClaudeFilesSection() {
           content={editorContent}
           isContentLoading={isContentLoading}
           isSaving={isSaving}
+          isDownloading={isDownloading}
           onChange={setEditorContent}
           onSave={handleSave}
+          onDownload={() => selectedPath && downloadFile(selectedPath)}
           onDeleteRequest={() =>
             selectedPath
               ? setDeleteTarget({ path: selectedPath, type: "file" })

@@ -19,7 +19,6 @@ import SectionNavigator from "@/components/layout/pages/dashboard/SectionNavigat
 import UAOverallSection from "@/components/layout/pages/dashboard/UAOverallSection";
 
 import { useKeys } from "@/providers/keys-provider";
-import { AgentChatWidget } from "@/features/agent-chat";
 
 import { loadLS, saveLS } from "./local-storage";
 
@@ -280,7 +279,6 @@ const DashboardSection = () => {
           </TabsContent>
         </Tabs>
       </main>
-      <AgentChatWidget />
     </div>
   );
 };

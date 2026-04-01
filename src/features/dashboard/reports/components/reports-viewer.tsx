@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import { Loader2Icon } from "lucide-react";
+import { DownloadIcon, Loader2Icon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { mimeTypeToMonacoLanguage } from "../utils/parse-report-tree";
 import { useReportFileContent } from "../hooks/use-report-file-content";
 import type { ReportFileEntry } from "../utils/parse-report-tree";
@@ -22,6 +23,8 @@ const BASE_URL = process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API ?? "";
 
 type ReportsViewerProps = {
   selectedFile: ReportFileEntry | null;
+  onDownload?: () => void;
+  isDownloading?: boolean;
 };
 
 /**
@@ -34,7 +37,11 @@ function getViewerType(mimeType: string): "html" | "image" | "text" | "unsupport
   return "unsupported";
 }
 
-export function ReportsViewer({ selectedFile }: ReportsViewerProps) {
+export function ReportsViewer({
+  selectedFile,
+  onDownload,
+  isDownloading,
+}: ReportsViewerProps) {
   if (!selectedFile) {
     return (
       <div className="flex flex-1 items-center justify-center text-xs text-muted-foreground">
@@ -47,7 +54,12 @@ export function ReportsViewer({ selectedFile }: ReportsViewerProps) {
 
   return (
     <div className="flex flex-col flex-1 min-h-0 min-w-0">
-      <ViewerHeader file={selectedFile} viewerType={viewerType} />
+      <ViewerHeader
+        file={selectedFile}
+        viewerType={viewerType}
+        onDownload={onDownload}
+        isDownloading={isDownloading}
+      />
       <div className="flex flex-1 min-h-0 relative">
         {viewerType === "html" && <HtmlViewer file={selectedFile} />}
         {viewerType === "image" && <ImageViewer file={selectedFile} />}
@@ -61,9 +73,13 @@ export function ReportsViewer({ selectedFile }: ReportsViewerProps) {
 function ViewerHeader({
   file,
   viewerType,
+  onDownload,
+  isDownloading,
 }: {
   file: ReportFileEntry;
   viewerType: string;
+  onDownload?: () => void;
+  isDownloading?: boolean;
 }) {
   const parts = file.path.split("/");
   const filename = parts.pop() ?? file.path;
@@ -80,12 +96,30 @@ function ViewerHeader({
         {parts.length > 0 && <span className="text-muted-foreground">›</span>}
         <span className="font-medium truncate">{filename}</span>
       </div>
-      <Badge
-        variant="outline"
-        className="text-[10px] px-1.5 py-0 shrink-0"
-      >
-        {viewerType}
-      </Badge>
+      <div className="flex items-center gap-2 shrink-0">
+        {onDownload && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-7 text-xs"
+            onClick={onDownload}
+            disabled={isDownloading}
+          >
+            {isDownloading ? (
+              <Loader2Icon className="size-3 mr-1 animate-spin" />
+            ) : (
+              <DownloadIcon className="size-3 mr-1" />
+            )}
+            Download
+          </Button>
+        )}
+        <Badge
+          variant="outline"
+          className="text-[10px] px-1.5 py-0 shrink-0"
+        >
+          {viewerType}
+        </Badge>
+      </div>
     </div>
   );
 }

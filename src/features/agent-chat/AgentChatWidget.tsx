@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { PlusIcon, SparklesIcon, XIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
 import AgentChatInput from "./AgentChatInput";
+import { useChatHints } from "./hooks/use-chat-hints";
 import AgentChatMessages from "./AgentChatMessages";
 import AgentChatSessionList from "./agent-chat-session-list";
 import { useAgentChat } from "./use-agent-chat";
@@ -23,6 +24,15 @@ export default function AgentChatWidget() {
     }
     return "";
   });
+
+  const hints = useChatHints();
+
+  useEffect(() => {
+    if (isOpen) {
+      hints.refetch();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
 
   // Ensure there's always an active session when widget opens
   const ensureSession = useCallback(() => {
@@ -122,7 +132,7 @@ export default function AgentChatWidget() {
           </div>
 
           {/* Input */}
-          <AgentChatInput onSend={sendMessage} disabled={isStreaming} hasMessages={messages.length > 0} />
+          <AgentChatInput onSend={sendMessage} disabled={isStreaming} hasMessages={messages.length > 0} hints={hints} />
         </div>
       )}
 

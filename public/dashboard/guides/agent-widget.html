@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agent Chat Widget — User Guide</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="guide-container">
+
+    <!-- Header -->
+    <div class="guide-header">
+      <h1>Agent Chat Widget</h1>
+      <p>Your AI-powered campaign assistant. Ask questions about campaigns, get ROAS analysis, and automate repetitive tasks — all from a floating chat panel available on every dashboard page.</p>
+    </div>
+
+    <!-- Table of Contents -->
+    <nav class="toc">
+      <h2>In this guide</h2>
+      <ol>
+        <li><a href="#opening">Opening the Widget</a></li>
+        <li><a href="#sending">Sending Messages</a></li>
+        <li><a href="#hints">Using Chat Hints</a></li>
+        <li><a href="#sessions">Managing Sessions</a></li>
+        <li><a href="#responses">Reading Responses</a></li>
+        <li><a href="#shortcuts">Tips &amp; Shortcuts</a></li>
+      </ol>
+    </nav>
+
+    <!-- Section 1: Opening the Widget -->
+    <div class="section" id="opening">
+      <h2>1. Opening the Widget</h2>
+      <p>The chat widget is available on every dashboard page as a floating button in the bottom-right corner.</p>
+
+      <div class="mockup">
+        <svg width="680" height="200" viewBox="0 0 680 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Background representing the page -->
+          <rect width="680" height="200" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+          <!-- Page content placeholder -->
+          <rect x="20" y="16" width="300" height="12" rx="4" fill="#e2e8f0"/>
+          <rect x="20" y="36" width="220" height="10" rx="4" fill="#f1f5f9"/>
+          <rect x="20" y="56" width="640" height="100" rx="6" fill="#f1f5f9"/>
+          <!-- Sparkle button -->
+          <circle cx="636" cy="164" r="24" fill="#3b82f6"/>
+          <text x="636" y="169" text-anchor="middle" fill="white" font-size="18">&#10022;</text>
+          <!-- Callout -->
+          <circle cx="602" cy="140" r="12" fill="#f97316"/>
+          <text x="602" y="145" text-anchor="middle" fill="white" font-size="11" font-weight="700">1</text>
+          <line x1="612" y1="148" x2="622" y2="156" stroke="#f97316" stroke-width="2"/>
+        </svg>
+      </div>
+
+      <div class="step">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <p><strong>Click the sparkle button</strong> at the bottom-right corner of any dashboard page to open the chat panel.</p>
+        </div>
+      </div>
+
+      <div class="tip-box">
+        <svg class="tip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+        <p>The widget stays open as you navigate between dashboard pages — your conversation is preserved.</p>
+      </div>
+    </div>
+
+    <!-- Section 2: Sending Messages -->
+    <div class="section" id="sending">
+      <h2>2. Sending Messages</h2>
+      <p>Type your question or instruction in the text area at the bottom of the chat panel.</p>
+
+      <div class="mockup">
+        <svg width="480" height="280" viewBox="0 0 480 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Chat panel outline -->
+          <rect x="0.5" y="0.5" width="479" height="279" rx="12" fill="white" stroke="#e2e8f0"/>
+          <!-- Header -->
+          <rect x="1" y="1" width="478" height="44" rx="12" fill="#1e293b"/>
+          <rect x="1" y="32" width="478" height="13" fill="#1e293b"/>
+          <circle cx="24" cy="23" r="10" fill="#3b82f6"/>
+          <text x="24" y="27" text-anchor="middle" fill="white" font-size="10" font-weight="700">AI</text>
+          <text x="42" y="20" fill="#f8fafc" font-size="12" font-weight="600">AI Campaign Analyst</text>
+          <text x="42" y="34" fill="#64748b" font-size="10">Online</text>
+          <!-- Messages area -->
+          <rect x="16" y="60" width="200" height="32" rx="8" fill="#f1f5f9"/>
+          <rect x="24" y="70" width="140" height="10" rx="3" fill="#cbd5e1"/>
+          <rect x="240" y="108" width="224" height="32" rx="8" fill="#3b82f6"/>
+          <rect x="248" y="118" width="160" height="10" rx="3" fill="#93c5fd"/>
+          <!-- Input area -->
+          <rect x="12" y="230" width="408" height="38" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+          <text x="24" y="254" fill="#94a3b8" font-size="12">Ask about campaigns, ROAS, spend...</text>
+          <!-- Send button -->
+          <rect x="428" y="234" width="40" height="30" rx="6" fill="#3b82f6"/>
+          <text x="448" y="254" text-anchor="middle" fill="white" font-size="14">&#8594;</text>
+          <!-- Callouts -->
+          <circle cx="230" cy="250" r="12" fill="#f97316"/>
+          <text x="230" y="255" text-anchor="middle" fill="white" font-size="11" font-weight="700">1</text>
+          <circle cx="448" cy="218" r="12" fill="#f97316"/>
+          <text x="448" y="223" text-anchor="middle" fill="white" font-size="11" font-weight="700">2</text>
+        </svg>
+      </div>
+
+      <div class="step">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <p><strong>Type your message</strong> in the text area. It auto-resizes as you type (up to 4 lines).</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <p><strong>Press <span class="kbd">Enter</span></strong> or click the send button to send. Use <span class="kbd">Shift</span> + <span class="kbd">Enter</span> for a new line without sending.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 3: Using Chat Hints -->
+    <div class="section" id="hints">
+      <h2>3. Using Chat Hints</h2>
+      <p>Reference agents, commands, and skills directly in your messages using trigger characters.</p>
+
+      <div class="mockup">
+        <svg width="480" height="240" viewBox="0 0 480 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Chat panel outline -->
+          <rect x="0.5" y="0.5" width="479" height="239" rx="12" fill="white" stroke="#e2e8f0"/>
+          <!-- Input area -->
+          <rect x="12" y="188" width="456" height="38" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+          <text x="24" y="212" fill="#1e293b" font-size="12">@</text>
+          <!-- Dropdown -->
+          <rect x="12" y="80" width="240" height="100" rx="8" fill="white" stroke="#e2e8f0"/>
+          <rect x="12" y="80" width="240" height="28" rx="8" fill="#f8fafc"/>
+          <rect x="12" y="100" width="240" height="8" fill="#f8fafc"/>
+          <text x="20" y="97" fill="#94a3b8" font-size="10" font-weight="600">AGENTS</text>
+          <!-- Dropdown items -->
+          <rect x="16" y="112" width="232" height="28" rx="4" fill="#eff6ff"/>
+          <circle cx="30" cy="126" r="6" fill="#22c55e"/>
+          <text x="42" y="130" fill="#1e293b" font-size="12" font-weight="500">campaign-analyst</text>
+          <rect x="16" y="144" width="232" height="28" rx="4" fill="white"/>
+          <circle cx="30" cy="158" r="6" fill="#22c55e"/>
+          <text x="42" y="162" fill="#1e293b" font-size="12" font-weight="500">budget-optimizer</text>
+          <!-- Callouts -->
+          <circle cx="40" cy="212" r="12" fill="#f97316"/>
+          <text x="40" y="217" text-anchor="middle" fill="white" font-size="11" font-weight="700">1</text>
+          <circle cx="268" cy="126" r="12" fill="#f97316"/>
+          <text x="268" y="131" text-anchor="middle" fill="white" font-size="11" font-weight="700">2</text>
+        </svg>
+      </div>
+
+      <div class="step">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <p><strong>Type <code>@</code></strong> to see available agents, or <strong><code>/</code></strong> for commands and skills. A dropdown appears with filtered results as you type.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <p><strong>Select an item</strong> using <span class="kbd">&#8593;</span> <span class="kbd">&#8595;</span> arrow keys and <span class="kbd">Enter</span>, or click directly. The reference is inserted into your message.</p>
+        </div>
+      </div>
+
+      <div class="mockup">
+        <svg width="480" height="160" viewBox="0 0 480 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Chat panel outline -->
+          <rect x="0.5" y="0.5" width="479" height="159" rx="12" fill="white" stroke="#e2e8f0"/>
+          <!-- Hints panel -->
+          <rect x="12" y="12" width="456" height="90" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+          <!-- Tabs -->
+          <rect x="20" y="20" width="64" height="22" rx="6" fill="#dcfce7"/>
+          <text x="52" y="35" text-anchor="middle" fill="#16a34a" font-size="10" font-weight="600">Agents 3</text>
+          <rect x="92" y="20" width="80" height="22" rx="6" fill="#dbeafe"/>
+          <text x="132" y="35" text-anchor="middle" fill="#2563eb" font-size="10" font-weight="600">Commands 5</text>
+          <rect x="180" y="20" width="56" height="22" rx="6" fill="#f3e8ff"/>
+          <text x="208" y="35" text-anchor="middle" fill="#7c3aed" font-size="10" font-weight="600">Skills 2</text>
+          <rect x="244" y="20" width="52" height="22" rx="6" fill="#f1f5f9"/>
+          <text x="270" y="35" text-anchor="middle" fill="#64748b" font-size="10" font-weight="600">MCP 1</text>
+          <!-- Chips -->
+          <rect x="20" y="52" width="100" height="24" rx="12" fill="#dcfce7" stroke="#bbf7d0"/>
+          <text x="70" y="68" text-anchor="middle" fill="#16a34a" font-size="11">@analyst</text>
+          <rect x="128" y="52" width="110" height="24" rx="12" fill="#dcfce7" stroke="#bbf7d0"/>
+          <text x="183" y="68" text-anchor="middle" fill="#16a34a" font-size="11">@optimizer</text>
+          <rect x="246" y="52" width="90" height="24" rx="12" fill="#dcfce7" stroke="#bbf7d0"/>
+          <text x="291" y="68" text-anchor="middle" fill="#16a34a" font-size="11">@reporter</text>
+          <!-- Callout -->
+          <circle cx="456" cy="52" r="12" fill="#f97316"/>
+          <text x="456" y="57" text-anchor="middle" fill="white" font-size="11" font-weight="700">3</text>
+          <!-- Input area -->
+          <rect x="12" y="112" width="456" height="36" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+          <text x="24" y="134" fill="#94a3b8" font-size="12">Type a message...</text>
+        </svg>
+      </div>
+
+      <div class="step">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <p><strong>Expand the hints panel</strong> above the input to browse all available resources by tab — Agents, Commands, Skills, and MCP servers. Click any chip to insert it into your message.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 4: Managing Sessions -->
+    <div class="section" id="sessions">
+      <h2>4. Managing Sessions</h2>
+      <p>The widget keeps separate chat sessions so you can organize conversations by topic.</p>
+
+      <div class="mockup">
+        <svg width="480" height="200" viewBox="0 0 480 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Chat panel header -->
+          <rect x="0.5" y="0.5" width="479" height="44" rx="12" fill="#1e293b" stroke="#334155"/>
+          <rect x="0.5" y="32" width="479" height="13" fill="#1e293b"/>
+          <circle cx="24" cy="23" r="10" fill="#3b82f6"/>
+          <text x="24" y="27" text-anchor="middle" fill="white" font-size="10" font-weight="700">AI</text>
+          <text x="42" y="27" fill="#f8fafc" font-size="12" font-weight="600">AI Campaign Analyst</text>
+          <!-- Header buttons -->
+          <rect x="340" y="12" width="24" height="24" rx="4" fill="#334155"/>
+          <text x="352" y="28" text-anchor="middle" fill="#94a3b8" font-size="12">&#9662;</text>
+          <rect x="372" y="12" width="24" height="24" rx="4" fill="#334155"/>
+          <text x="384" y="28" text-anchor="middle" fill="#94a3b8" font-size="14">+</text>
+          <rect x="404" y="12" width="24" height="24" rx="4" fill="#334155"/>
+          <text x="416" y="28" text-anchor="middle" fill="#94a3b8" font-size="12">&#9003;</text>
+          <rect x="436" y="12" width="24" height="24" rx="4" fill="#334155"/>
+          <text x="448" y="28" text-anchor="middle" fill="#94a3b8" font-size="14">&#215;</text>
+          <!-- Session dropdown -->
+          <rect x="300" y="50" width="178" height="140" rx="8" fill="white" stroke="#e2e8f0"/>
+          <rect x="308" y="58" width="162" height="36" rx="4" fill="#eff6ff"/>
+          <text x="316" y="74" fill="#1e293b" font-size="11" font-weight="500">Campaign ROAS analysis</text>
+          <text x="316" y="88" fill="#94a3b8" font-size="9">2 min ago</text>
+          <rect x="308" y="98" width="162" height="36" rx="4" fill="white"/>
+          <text x="316" y="114" fill="#1e293b" font-size="11" font-weight="500">Budget optimization Q2</text>
+          <text x="316" y="128" fill="#94a3b8" font-size="9">1 hour ago</text>
+          <rect x="308" y="138" width="162" height="36" rx="4" fill="white"/>
+          <text x="316" y="154" fill="#1e293b" font-size="11" font-weight="500">Creative performance</text>
+          <text x="316" y="168" fill="#94a3b8" font-size="9">Yesterday</text>
+          <!-- Callouts -->
+          <circle cx="352" cy="4" r="12" fill="#f97316"/>
+          <text x="352" y="9" text-anchor="middle" fill="white" font-size="11" font-weight="700">1</text>
+          <circle cx="384" cy="4" r="12" fill="#f97316"/>
+          <text x="384" y="9" text-anchor="middle" fill="white" font-size="11" font-weight="700">2</text>
+          <circle cx="416" cy="4" r="12" fill="#f97316"/>
+          <text x="416" y="9" text-anchor="middle" fill="white" font-size="11" font-weight="700">3</text>
+        </svg>
+      </div>
+
+      <div class="step">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <p><strong>Open the session list</strong> (&#9662; button) to see all your past conversations with timestamps.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <p><strong>Start a new chat</strong> (+ button) to create a fresh conversation. The widget keeps up to 10 sessions — older ones are automatically removed.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <p><strong>Clear the current session</strong> (&#9003; button) to remove all messages from the active conversation without deleting the session itself.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 5: Reading Responses -->
+    <div class="section" id="responses">
+      <h2>5. Reading Responses</h2>
+      <p>The AI responds with formatted text and may show additional details like thinking blocks and tool results.</p>
+
+      <div class="mockup">
+        <svg width="480" height="280" viewBox="0 0 480 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Panel outline -->
+          <rect x="0.5" y="0.5" width="479" height="279" rx="12" fill="white" stroke="#e2e8f0"/>
+          <!-- AI message with markdown -->
+          <circle cx="24" cy="24" r="10" fill="#3b82f6"/>
+          <text x="24" y="28" text-anchor="middle" fill="white" font-size="10" font-weight="700">AI</text>
+          <rect x="40" y="12" width="400" height="60" rx="8" fill="#f1f5f9"/>
+          <text x="52" y="30" fill="#1e293b" font-size="12" font-weight="600">Campaign Performance Summary</text>
+          <rect x="52" y="40" width="280" height="8" rx="2" fill="#cbd5e1"/>
+          <rect x="52" y="54" width="200" height="8" rx="2" fill="#cbd5e1"/>
+          <!-- Thinking block (collapsed) -->
+          <rect x="40" y="84" width="400" height="32" rx="6" fill="#fefce8" stroke="#fef08a"/>
+          <text x="68" y="104" fill="#a16207" font-size="11">&#9656; Thinking... (click to expand)</text>
+          <!-- Callout 1 -->
+          <circle cx="456" cy="100" r="12" fill="#f97316"/>
+          <text x="456" y="105" text-anchor="middle" fill="white" font-size="11" font-weight="700">1</text>
+          <!-- Tool call block -->
+          <rect x="40" y="128" width="400" height="48" rx="6" fill="#f0fdf4" stroke="#bbf7d0"/>
+          <text x="56" y="148" fill="#15803d" font-size="11" font-weight="600">&#128295; get_campaign_data</text>
+          <rect x="56" y="156" width="300" height="8" rx="2" fill="#bbf7d0"/>
+          <!-- Callout 2 -->
+          <circle cx="456" cy="152" r="12" fill="#f97316"/>
+          <text x="456" y="157" text-anchor="middle" fill="white" font-size="11" font-weight="700">2</text>
+          <!-- Result metadata -->
+          <rect x="40" y="196" width="400" height="28" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+          <text x="56" y="214" fill="#94a3b8" font-size="10">$0.032 · 3 turns · 12.4s</text>
+          <!-- Callout 3 -->
+          <circle cx="456" cy="210" r="12" fill="#f97316"/>
+          <text x="456" y="215" text-anchor="middle" fill="white" font-size="11" font-weight="700">3</text>
+        </svg>
+      </div>
+
+      <div class="step">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <p><strong>Thinking blocks</strong> show the AI's reasoning process. Click to expand and see how it arrived at its answer.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <p><strong>Tool calls</strong> appear when the AI accesses data (like campaign metrics). You can see what tool was used and its results.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <p><strong>Result metadata</strong> at the end of each response shows the cost, number of turns, and response duration.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 6: Tips & Shortcuts -->
+    <div class="section" id="shortcuts">
+      <h2>6. Tips &amp; Shortcuts</h2>
+
+      <table class="shortcuts-table">
+        <thead>
+          <tr>
+            <th>Action</th>
+            <th>Shortcut</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Send message</td>
+            <td><span class="kbd">Enter</span></td>
+          </tr>
+          <tr>
+            <td>New line</td>
+            <td><span class="kbd">Shift</span> + <span class="kbd">Enter</span></td>
+          </tr>
+          <tr>
+            <td>Mention an agent</td>
+            <td>Type <code>@</code></td>
+          </tr>
+          <tr>
+            <td>Use a command/skill</td>
+            <td>Type <code>/</code></td>
+          </tr>
+          <tr>
+            <td>Navigate autocomplete</td>
+            <td><span class="kbd">&#8593;</span> <span class="kbd">&#8595;</span></td>
+          </tr>
+          <tr>
+            <td>Select autocomplete item</td>
+            <td><span class="kbd">Enter</span> or <span class="kbd">Tab</span></td>
+          </tr>
+          <tr>
+            <td>Dismiss autocomplete</td>
+            <td><span class="kbd">Esc</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="tip-box">
+        <svg class="tip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+        <p>The chat widget is available on every page within the Dashboard section. Your conversations persist across page navigations.</p>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>
