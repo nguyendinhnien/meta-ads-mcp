@@ -6,7 +6,9 @@ import {
   CodeIcon,
   FileIcon,
   FileTextIcon,
+  DownloadIcon,
   FolderIcon,
+  Loader2Icon,
   SettingsIcon,
   Trash2Icon,
 } from "lucide-react";
@@ -26,6 +28,8 @@ type ClaudeFilesTreeProps = {
   selectedPath: string | null;
   onSelect: (path: string) => void;
   onDeleteFolder: (folderPath: string) => void;
+  onDownloadFolder: (folderPath: string) => void;
+  isDownloading?: boolean;
 };
 
 function ClaudeFileIcon({ mimeType }: { mimeType: string }) {
@@ -55,6 +59,8 @@ export function ClaudeFilesTree({
   selectedPath,
   onSelect,
   onDeleteFolder,
+  onDownloadFolder,
+  isDownloading,
 }: ClaudeFilesTreeProps) {
   // Auto-expand folders containing the selected file, or the first top-level folder
   const getDefaultOpen = () => {
@@ -134,6 +140,8 @@ export function ClaudeFilesTree({
           onToggle={toggleFolder}
           onSelect={onSelect}
           onDeleteFolder={onDeleteFolder}
+          onDownloadFolder={onDownloadFolder}
+          isDownloading={isDownloading}
         />
       ))}
       {/* Root-level files */}
@@ -157,6 +165,8 @@ function FolderNode({
   onToggle,
   onSelect,
   onDeleteFolder,
+  onDownloadFolder,
+  isDownloading,
 }: {
   node: ClaudeFileTreeNode;
   pathPrefix: string;
@@ -165,6 +175,8 @@ function FolderNode({
   onToggle: (key: string) => void;
   onSelect: (path: string) => void;
   onDeleteFolder: (folderPath: string) => void;
+  onDownloadFolder: (folderPath: string) => void;
+  isDownloading?: boolean;
 }) {
   const isOpen = openFolders.has(pathPrefix);
 
@@ -181,6 +193,22 @@ function FolderNode({
           <FolderIcon className="size-3 shrink-0 text-muted-foreground" />
           <span className="truncate">{node.name}</span>
         </CollapsibleTrigger>
+        <button
+          type="button"
+          className="hidden group-hover:flex items-center justify-center size-6 shrink-0 rounded hover:bg-accent text-muted-foreground hover:text-foreground"
+          title={`Download ${node.name}`}
+          disabled={isDownloading}
+          onClick={(e) => {
+            e.stopPropagation();
+            onDownloadFolder(pathPrefix);
+          }}
+        >
+          {isDownloading ? (
+            <Loader2Icon className="size-3 animate-spin" />
+          ) : (
+            <DownloadIcon className="size-3" />
+          )}
+        </button>
         <button
           type="button"
           className="hidden group-hover:flex items-center justify-center size-6 shrink-0 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
@@ -206,6 +234,8 @@ function FolderNode({
               onToggle={onToggle}
               onSelect={onSelect}
               onDeleteFolder={onDeleteFolder}
+              onDownloadFolder={onDownloadFolder}
+              isDownloading={isDownloading}
             />
           ))}
           {/* Then files */}

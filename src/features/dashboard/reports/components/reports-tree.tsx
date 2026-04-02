@@ -4,11 +4,13 @@ import { useEffect, useState } from "react";
 import {
   ChevronRightIcon,
   CodeIcon,
+  DownloadIcon,
   FileIcon,
   FileTextIcon,
   FolderIcon,
   ImageIcon,
   GlobeIcon,
+  Loader2Icon,
   SettingsIcon,
 } from "lucide-react";
 import {
@@ -26,6 +28,8 @@ type ReportsTreeProps = {
   root: ReportTreeNode;
   selectedPath: string | null;
   onSelect: (path: string) => void;
+  onDownloadFolder: (folderPath: string) => void;
+  isDownloading?: boolean;
 };
 
 function ReportFileIcon({ mimeType }: { mimeType: string }) {
@@ -47,7 +51,13 @@ function nodeContainsPath(node: ReportTreeNode, path: string): boolean {
   return node.children.some((child) => nodeContainsPath(child, path));
 }
 
-export function ReportsTree({ root, selectedPath, onSelect }: ReportsTreeProps) {
+export function ReportsTree({
+  root,
+  selectedPath,
+  onSelect,
+  onDownloadFolder,
+  isDownloading,
+}: ReportsTreeProps) {
   const getDefaultOpen = () => {
     if (selectedPath) {
       return root.children
@@ -119,6 +129,8 @@ export function ReportsTree({ root, selectedPath, onSelect }: ReportsTreeProps) 
           openFolders={openFolders}
           onToggle={toggleFolder}
           onSelect={onSelect}
+          onDownloadFolder={onDownloadFolder}
+          isDownloading={isDownloading}
         />
       ))}
       {root.files.map((file) => (
@@ -140,6 +152,8 @@ function FolderNode({
   openFolders,
   onToggle,
   onSelect,
+  onDownloadFolder,
+  isDownloading,
 }: {
   node: ReportTreeNode;
   pathPrefix: string;
@@ -147,21 +161,41 @@ function FolderNode({
   openFolders: Set<string>;
   onToggle: (key: string) => void;
   onSelect: (path: string) => void;
+  onDownloadFolder: (folderPath: string) => void;
+  isDownloading?: boolean;
 }) {
   const isOpen = openFolders.has(pathPrefix);
 
   return (
     <Collapsible open={isOpen} onOpenChange={() => onToggle(pathPrefix)}>
-      <CollapsibleTrigger className="flex w-full items-center gap-1.5 rounded px-2 py-1.5 text-xs font-semibold hover:bg-accent cursor-pointer">
-        <ChevronRightIcon
-          className={cn(
-            "size-3 shrink-0 transition-transform duration-150",
-            isOpen && "rotate-90",
+      <div className="group flex items-center">
+        <CollapsibleTrigger className="flex flex-1 items-center gap-1.5 rounded px-2 py-1.5 text-xs font-semibold hover:bg-accent cursor-pointer min-w-0">
+          <ChevronRightIcon
+            className={cn(
+              "size-3 shrink-0 transition-transform duration-150",
+              isOpen && "rotate-90",
+            )}
+          />
+          <FolderIcon className="size-3 shrink-0 text-muted-foreground" />
+          <span className="truncate">{node.name}</span>
+        </CollapsibleTrigger>
+        <button
+          type="button"
+          className="hidden group-hover:flex items-center justify-center size-6 shrink-0 rounded hover:bg-accent text-muted-foreground hover:text-foreground"
+          title={`Download ${node.name}`}
+          disabled={isDownloading}
+          onClick={(e) => {
+            e.stopPropagation();
+            onDownloadFolder(pathPrefix);
+          }}
+        >
+          {isDownloading ? (
+            <Loader2Icon className="size-3 animate-spin" />
+          ) : (
+            <DownloadIcon className="size-3" />
           )}
-        />
-        <FolderIcon className="size-3 shrink-0 text-muted-foreground" />
-        <span className="truncate">{node.name}</span>
-      </CollapsibleTrigger>
+        </button>
+      </div>
       <CollapsibleContent>
         <div className="ml-3 flex flex-col gap-0.5 border-l pl-2">
           {node.children.map((child) => (
@@ -173,6 +207,8 @@ function FolderNode({
               openFolders={openFolders}
               onToggle={onToggle}
               onSelect={onSelect}
+              onDownloadFolder={onDownloadFolder}
+              isDownloading={isDownloading}
             />
           ))}
           {node.files.map((file) => (

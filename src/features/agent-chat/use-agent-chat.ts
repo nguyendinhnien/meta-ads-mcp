@@ -31,6 +31,13 @@ export function useAgentChat({ sessionId, onTitleUpdate, onTimestampUpdate }: Us
     setMessages(loadSessionMessages(sessionId));
   }, [sessionId]);
 
+  // Persist messages to localStorage when streaming finishes
+  useEffect(() => {
+    if (!isStreaming && messages.length > 0) {
+      saveSessionMessages(sessionId, messages);
+    }
+  }, [isStreaming, sessionId, messages]);
+
   const clearSession = useCallback(() => {
     saveSessionMessages(sessionId, []);
     setMessages([]);
@@ -116,8 +123,15 @@ export function useAgentChat({ sessionId, onTitleUpdate, onTimestampUpdate }: Us
 
               switch (event.type) {
                 case "text":
-                case "stream_delta":
-                  return [...rest, { ...last, content: last.content + (event.content ?? "") }];
+                case "stream_delta": {
+                  const chunk = (event.content ?? "") as string;
+                  // Skip if the chunk is a full re-send of already-accumulated content
+                  // (backend may send complete content as a final text event)
+                  if (chunk.length > 0 && last.content.length > 0 && chunk.startsWith(last.content)) {
+                    return [...rest, { ...last, content: chunk }];
+                  }
+                  return [...rest, { ...last, content: last.content + chunk }];
+                }
 
                 case "thinking":
                   return [
@@ -220,7 +234,6 @@ export function useAgentChat({ sessionId, onTitleUpdate, onTimestampUpdate }: Us
                     },
                   };
                   const final = [...rest, completed];
-                  saveSessionMessages(sessionId, final);
                   onTimestampUpdate?.(sessionId);
                   return final;
                 }

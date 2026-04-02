@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useState } from "react";
-import { Loader2Icon, SaveIcon, Trash2Icon } from "lucide-react";
+import { DownloadIcon, Loader2Icon, SaveIcon, Trash2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { mimeTypeToMonacoLanguage } from "../utils/parse-claude-files-tree";
@@ -24,8 +24,10 @@ type ClaudeFilesEditorProps = {
   content: string;
   isContentLoading: boolean;
   isSaving: boolean;
+  isDownloading?: boolean;
   onChange: (value: string) => void;
   onSave: () => void;
+  onDownload: () => void;
   onDeleteRequest: () => void;
 };
 
@@ -34,8 +36,10 @@ export function ClaudeFilesEditor({
   content,
   isContentLoading,
   isSaving,
+  isDownloading,
   onChange,
   onSave,
+  onDownload,
   onDeleteRequest,
 }: ClaudeFilesEditorProps) {
   const [cursorInfo, setCursorInfo] = useState("Ln 1, Col 1");
@@ -73,6 +77,20 @@ export function ClaudeFilesEditor({
           </Badge>
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-7 text-xs"
+            onClick={onDownload}
+            disabled={isDownloading}
+          >
+            {isDownloading ? (
+              <Loader2Icon className="size-3 mr-1 animate-spin" />
+            ) : (
+              <DownloadIcon className="size-3 mr-1" />
+            )}
+            Download
+          </Button>
           <Button
             variant="outline"
             size="sm"

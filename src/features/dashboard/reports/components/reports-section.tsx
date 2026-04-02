@@ -6,6 +6,7 @@ import {
   useReportFiles,
   getFirstReportPath,
 } from "../hooks/use-report-files";
+import { useDownloadReportFiles } from "../hooks/use-download-report-files";
 import { collectAllReportFiles } from "../utils/parse-report-tree";
 import { ReportsTree } from "./reports-tree";
 import { ReportsViewer } from "./reports-viewer";
@@ -13,9 +14,10 @@ import type { ReportFileEntry } from "../utils/parse-report-tree";
 
 export function ReportsSection() {
   const { root, totalFiles, isLoading, error, refetch } = useReportFiles();
-  const [selectedPath, setSelectedPath] = useState<string | null>(null);
-
   const allFiles = useMemo(() => collectAllReportFiles(root), [root]);
+  const { downloadFolder, downloadFile, isDownloading } =
+    useDownloadReportFiles(allFiles);
+  const [selectedPath, setSelectedPath] = useState<string | null>(null);
 
   useEffect(() => {
     refetch();
@@ -67,6 +69,8 @@ export function ReportsSection() {
               root={root}
               selectedPath={selectedPath}
               onSelect={handleSelect}
+              onDownloadFolder={downloadFolder}
+              isDownloading={isDownloading}
             />
           )}
         </div>
@@ -80,7 +84,13 @@ export function ReportsSection() {
 
       {/* Right viewer panel */}
       <div className="flex flex-col flex-1 min-h-0 min-w-0">
-        <ReportsViewer selectedFile={selectedFile} />
+        <ReportsViewer
+          selectedFile={selectedFile}
+          onDownload={
+            selectedPath ? () => downloadFile(selectedPath) : undefined
+          }
+          isDownloading={isDownloading}
+        />
       </div>
     </div>
   );

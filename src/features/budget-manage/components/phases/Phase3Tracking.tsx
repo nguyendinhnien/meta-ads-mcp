@@ -81,6 +81,14 @@ export const Phase3Tracking = () => {
 
   const filteredTrackingData = useMemo(() => {
     if (alertFilter.length === 0) return trackingDataAppGrouped;
+
+    if (viewMode === "overall") {
+      return trackingDataAppGrouped.filter((appGroup) => {
+        const overallAlert = transformCostToAlertType(appGroup.app_total.official_cost, appGroup.app_total.actual_cost);
+        return alertFilter.includes(overallAlert);
+      });
+    }
+
     return trackingDataAppGrouped
       .map((appGroup) => ({
         ...appGroup,
@@ -92,7 +100,7 @@ export const Phase3Tracking = () => {
           .filter((item) => item.channels.length > 0),
       }))
       .filter((appGroup) => appGroup.app_items.length > 0);
-  }, [trackingDataAppGrouped, alertFilter]);
+  }, [trackingDataAppGrouped, alertFilter, viewMode]);
 
   // Fetch tracking data when filters change
   useEffect(() => {
