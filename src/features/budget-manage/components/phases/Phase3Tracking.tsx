@@ -234,7 +234,7 @@ export const Phase3Tracking = () => {
           </>
         }
         icon={InfoIcon}
-        className="border-cyan-200 bg-cyan-50 text-cyan-800"
+        className="border-cyan-200 bg-cyan-50 text-cyan-800 dark:border-cyan-800 dark:bg-cyan-950/50 dark:text-cyan-300"
       />
 
       {/* Version Layer Filter */}
@@ -266,22 +266,22 @@ export const Phase3Tracking = () => {
 
       {/* Summary Stats - Finance Professional Style */}
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="mb-1 text-xs font-medium tracking-wide text-slate-500 uppercase">Official Approved MKT</p>
-          <p className="text-2xl font-bold text-slate-800">{formatPageCurrency(totalOfficialMarketing)}</p>
+        <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+          <p className="mb-1 text-xs font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">Official Approved MKT</p>
+          <p className="text-2xl font-bold text-slate-800 dark:text-slate-100">{formatPageCurrency(totalOfficialMarketing)}</p>
         </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="mb-1 text-xs font-medium tracking-wide text-slate-500 uppercase">Actual Marketing</p>
-          <p className="text-2xl font-bold text-slate-800">{formatPageCurrency(totalActualMarketing)}</p>
+        <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+          <p className="mb-1 text-xs font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">Actual Marketing</p>
+          <p className="text-2xl font-bold text-slate-800 dark:text-slate-100">{formatPageCurrency(totalActualMarketing)}</p>
         </div>
-        <div className="rounded-lg border-l-4 border-slate-200 border-l-cyan-500 bg-white p-4 shadow-sm">
-          <p className="mb-1 text-xs font-medium tracking-wide text-slate-500 uppercase">Budget Utilization</p>
+        <div className="rounded-lg border-l-4 border-slate-200 border-l-cyan-500 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+          <p className="mb-1 text-xs font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">Budget Utilization</p>
           <p className="text-2xl font-bold text-cyan-600">
             {formatPagePercentage((totalActualMarketing / totalOfficialMarketing) * 100)}
           </p>
         </div>
-        <div className="rounded-lg border-l-4 border-slate-200 border-l-rose-500 bg-white p-4 shadow-sm">
-          <p className="mb-1 text-xs font-medium tracking-wide text-slate-500 uppercase">Appnames Over Budget</p>
+        <div className="rounded-lg border-l-4 border-slate-200 border-l-rose-500 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+          <p className="mb-1 text-xs font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">Appnames Over Budget</p>
           <p className="text-2xl font-bold text-rose-600">{gamesOverBudget}</p>
         </div>
       </div>
@@ -314,7 +314,7 @@ export const Phase3Tracking = () => {
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="gap-2 border-slate-300">
+                  <Button variant="outline" size="sm" className="gap-2 border-slate-300 dark:border-slate-600">
                     <DownloadIcon className="h-4 w-4" />
                     Export
                   </Button>
@@ -336,15 +336,15 @@ export const Phase3Tracking = () => {
         <CardContent className="max-h-[80vh] overflow-x-auto overflow-y-auto p-0">
           <Table className="data-table min-w-250" wrapperClassName="">
             <TableHeader className="bg-accent sticky top-0 z-20">
-              <TableRow className="border-muted border bg-slate-100">
+              <TableRow className="border-muted border bg-slate-100 dark:bg-slate-800">
                 {/* AppName, Platform, Channel */}
-                <TableHead rowSpan={2} className="border-muted w-1/25 border-r align-bottom font-bold text-slate-700">
+                <TableHead rowSpan={2} className="border-muted w-1/25 border-r align-bottom font-bold text-slate-700 dark:text-slate-300">
                   AppName
                 </TableHead>
-                <TableHead rowSpan={2} className="border-muted w-1/25 border-r align-bottom font-bold text-slate-700">
+                <TableHead rowSpan={2} className="border-muted w-1/25 border-r align-bottom font-bold text-slate-700 dark:text-slate-300">
                   Platform
                 </TableHead>
-                <TableHead rowSpan={2} className="border-muted w-1/25 border-r align-bottom font-bold text-slate-700">
+                <TableHead rowSpan={2} className="border-muted w-1/25 border-r align-bottom font-bold text-slate-700 dark:text-slate-300">
                   Channel
                 </TableHead>
                 {/* Init Plan, Adjustment (collapsible), Final Plan */}
@@ -352,7 +352,7 @@ export const Phase3Tracking = () => {
                   <TableHead
                     colSpan={3}
                     onClick={() => setShowInitialColumns(false)}
-                    className="border-muted w-3/48 cursor-pointer border-r bg-blue-50 text-center font-bold text-blue-800 select-none hover:bg-blue-100"
+                    className="border-muted w-3/48 cursor-pointer border-r bg-blue-50 text-center font-bold text-blue-800 select-none hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-900/50"
                     title="Click to collapse"
                   >
                     <div className="flex items-center justify-between">
@@ -366,7 +366,7 @@ export const Phase3Tracking = () => {
                   <TableHead
                     colSpan={3}
                     onClick={() => setShowInitialColumns(false)}
-                    className="border-muted w-3/48 cursor-pointer border-r bg-blue-50 text-center font-bold text-blue-800 select-none hover:bg-blue-100"
+                    className="border-muted w-3/48 cursor-pointer border-r bg-blue-50 text-center font-bold text-blue-800 select-none hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-900/50"
                     title="Click to collapse"
                   >
                     <div className="flex items-center justify-between">
@@ -379,7 +379,7 @@ export const Phase3Tracking = () => {
                 <TableHead
                   colSpan={3}
                   onClick={() => setShowInitialColumns((p) => !p)}
-                  className="border-muted w-3/48 cursor-pointer border-r bg-blue-50 text-center font-bold text-blue-800 select-none hover:bg-blue-100"
+                  className="border-muted w-3/48 cursor-pointer border-r bg-blue-50 text-center font-bold text-blue-800 select-none hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-900/50"
                   title={showInitialColumns ? "Click to collapse" : "Click to expand Initial & Adjustment"}
                 >
                   <div className="flex items-center justify-between">
@@ -390,32 +390,32 @@ export const Phase3Tracking = () => {
                 </TableHead>
                 <TableHead
                   colSpan={4}
-                  className="border-muted w-4/48 border-r bg-teal-50 text-center font-bold text-teal-800"
+                  className="border-muted w-4/48 border-r bg-teal-50 text-center font-bold text-teal-800 dark:bg-teal-950/40 dark:text-teal-300"
                 >
                   Actual Performance
                 </TableHead>
                 <TableHead
                   colSpan={3}
-                  className="border-muted w-3/48 border-r bg-amber-50 text-center font-bold text-amber-800"
+                  className="border-muted w-3/48 border-r bg-amber-50 text-center font-bold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
                 >
                   Run Rate % (Actual vs Final)
                 </TableHead>
                 <TableHead
                   rowSpan={2}
                   hidden
-                  className="border-muted w-1/4 border-r align-bottom font-bold text-slate-700"
+                  className="border-muted w-1/4 border-r align-bottom font-bold text-slate-700 dark:text-slate-300"
                 >
                   Rationale
                 </TableHead>
                 <TableHead
                   rowSpan={2}
-                  className="border-muted w-1/25 border-r text-center align-bottom font-bold text-slate-700"
+                  className="border-muted w-1/25 border-r text-center align-bottom font-bold text-slate-700 dark:text-slate-300"
                 >
                   Status
                 </TableHead>
                 <TableHead
                   rowSpan={2}
-                  className="border-muted w-1/25 border-r text-center align-bottom font-bold text-slate-700"
+                  className="border-muted w-1/25 border-r text-center align-bottom font-bold text-slate-700 dark:text-slate-300"
                 >
                   <div className="flex items-center justify-center gap-1">
                     <span>Alert</span>
@@ -457,28 +457,28 @@ export const Phase3Tracking = () => {
                   </div>
                 </TableHead>
               </TableRow>
-              <TableRow className="border-muted border bg-slate-100">
+              <TableRow className="border-muted border bg-slate-100 dark:bg-slate-800">
                 {showInitialColumns && (
                   <>
-                    <TableHead className="border-muted border-r text-right font-bold text-blue-700">MKT Cost</TableHead>
-                    <TableHead className="border-muted border-r text-right font-bold text-blue-700">
+                    <TableHead className="border-muted border-r text-right font-bold text-blue-700 dark:text-blue-400">MKT Cost</TableHead>
+                    <TableHead className="border-muted border-r text-right font-bold text-blue-700 dark:text-blue-400">
                       Paid Installs
                     </TableHead>
-                    <TableHead className="border-muted border-r text-right font-bold text-blue-700">CPI</TableHead>
-                    <TableHead className="border-muted border-r text-right font-bold text-blue-700">MKT Cost</TableHead>
-                    <TableHead className="border-muted border-r text-right font-bold text-blue-700">
+                    <TableHead className="border-muted border-r text-right font-bold text-blue-700 dark:text-blue-400">CPI</TableHead>
+                    <TableHead className="border-muted border-r text-right font-bold text-blue-700 dark:text-blue-400">MKT Cost</TableHead>
+                    <TableHead className="border-muted border-r text-right font-bold text-blue-700 dark:text-blue-400">
                       Paid Installs
                     </TableHead>
-                    <TableHead className="border-muted border-r text-right font-bold text-blue-700">CPI</TableHead>
+                    <TableHead className="border-muted border-r text-right font-bold text-blue-700 dark:text-blue-400">CPI</TableHead>
                   </>
                 )}
-                <TableHead className="border-muted border-r text-right font-bold text-blue-700">MKT Cost</TableHead>
-                <TableHead className="border-muted border-r text-right font-bold text-blue-700">
+                <TableHead className="border-muted border-r text-right font-bold text-blue-700 dark:text-blue-400">MKT Cost</TableHead>
+                <TableHead className="border-muted border-r text-right font-bold text-blue-700 dark:text-blue-400">
                   Paid Installs
                 </TableHead>
-                <TableHead className="border-muted border-r text-right font-bold text-blue-700">CPI</TableHead>
+                <TableHead className="border-muted border-r text-right font-bold text-blue-700 dark:text-blue-400">CPI</TableHead>
                 <TableHead
-                  className="border-muted cursor-pointer border-r text-right font-bold text-teal-700 select-none hover:bg-teal-100"
+                  className="border-muted cursor-pointer border-r text-right font-bold text-teal-700 select-none hover:bg-teal-100 dark:text-teal-400 dark:hover:bg-teal-900/50"
                   onClick={toggleActualCostSort}
                 >
                   <div className="flex items-center justify-end gap-1">
@@ -492,18 +492,18 @@ export const Phase3Tracking = () => {
                     )}
                   </div>
                 </TableHead>
-                <TableHead className="border-muted border-r text-right font-bold text-teal-700">Daily Cost</TableHead>
-                <TableHead className="border-muted border-r text-right font-bold text-teal-700">
+                <TableHead className="border-muted border-r text-right font-bold text-teal-700 dark:text-teal-400">Daily Cost</TableHead>
+                <TableHead className="border-muted border-r text-right font-bold text-teal-700 dark:text-teal-400">
                   Paid Installs
                 </TableHead>
-                <TableHead className="border-muted border-r text-right font-bold text-teal-700">CPI</TableHead>
-                <TableHead className="border-muted border-r text-right font-bold text-amber-700">
+                <TableHead className="border-muted border-r text-right font-bold text-teal-700 dark:text-teal-400">CPI</TableHead>
+                <TableHead className="border-muted border-r text-right font-bold text-amber-700 dark:text-amber-400">
                   <div className="flex items-center justify-end gap-2">
                     <span>Rev</span>
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <InfoIcon className="h-4 w-4 cursor-help text-amber-700" />
+                          <InfoIcon className="h-4 w-4 cursor-help text-amber-700 dark:text-amber-400" />
                         </TooltipTrigger>
                         <TooltipContent className="max-w-50 text-center">
                           Rev run rate is updated daily with a 24-hour delay
@@ -512,8 +512,8 @@ export const Phase3Tracking = () => {
                     </TooltipProvider>
                   </div>
                 </TableHead>
-                <TableHead className="border-muted border-r text-right font-bold text-amber-700">MKT Cost</TableHead>
-                <TableHead className="border-muted border-r text-right font-bold text-amber-700">
+                <TableHead className="border-muted border-r text-right font-bold text-amber-700 dark:text-amber-400">MKT Cost</TableHead>
+                <TableHead className="border-muted border-r text-right font-bold text-amber-700 dark:text-amber-400">
                   Paid Installs
                 </TableHead>
               </TableRow>
@@ -567,50 +567,50 @@ export const Phase3Tracking = () => {
                               )}
 
                               {/* Every row: render channel data */}
-                              <TableCell className="border-r border-slate-200"> {channel.channel}</TableCell>
+                              <TableCell className="border-r border-slate-200 dark:border-slate-700"> {channel.channel}</TableCell>
                               {showInitialColumns && (
                                 <>
-                                  <TableCell className="border-r border-slate-200 text-right">
+                                  <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                                     {formatPageCurrencyCost(channel.init_cost)}
                                   </TableCell>
-                                  <TableCell className="border-r border-slate-200 text-right">
+                                  <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                                     {formatPageNumber(channel.init_install)}
                                   </TableCell>
-                                  <TableCell className="border-r border-slate-200 text-right">
+                                  <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                                     {formatPageCurrency(channel.init_cpi)}
                                   </TableCell>
-                                  <TableCell className="border-r border-slate-200 text-right">
+                                  <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                                     {formatPageCurrencyCost(channel.adjust_cost)}
                                   </TableCell>
-                                  <TableCell className="border-r border-slate-200 text-right">
+                                  <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                                     {formatPageNumber(channel.adjust_install)}
                                   </TableCell>
-                                  <TableCell className="border-r border-slate-200 text-right">
+                                  <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                                     {formatPageCurrency(channel.adjust_cpi)}
                                   </TableCell>
                                 </>
                               )}
 
-                              <TableCell className="border-r border-slate-200 text-right">
+                              <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                                 {formatPageCurrencyCost(channel.official_cost)}
                               </TableCell>
-                              <TableCell className="border-r border-slate-200 text-right">
+                              <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                                 {formatPageNumber(channel.official_install)}
                               </TableCell>
-                              <TableCell className="border-r border-slate-200 text-right">
+                              <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                                 {formatPageCurrency(channel.official_cpi)}
                               </TableCell>
 
-                              <TableCell className="border-r border-slate-200 text-right">
+                              <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                                 {formatPageCurrencyCost(channel.actual_cost)}
                               </TableCell>
-                              <TableCell className="border-r border-slate-200 text-right">
+                              <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                                 {formatPageCurrencyCost(channel.actual_cost / daysInMonth)}
                               </TableCell>
-                              <TableCell className="border-r border-slate-200 text-right">
+                              <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                                 {formatPageNumber(channel.actual_install)}
                               </TableCell>
-                              <TableCell className="border-r border-slate-200 text-right">
+                              <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                                 {formatPageCurrency(channel.actual_cpi)}
                               </TableCell>
 
@@ -619,7 +619,7 @@ export const Phase3Tracking = () => {
                                 <TableCell
                                   rowSpan={channelCount}
                                   className={cn(
-                                    "border-r border-slate-200 text-right",
+                                    "border-r border-slate-200 dark:border-slate-700 text-right",
                                     getRunRateBackgroundClass(item.rev_plan_run_rate, "rev", true),
                                   )}
                                 >
@@ -628,7 +628,7 @@ export const Phase3Tracking = () => {
                               )}
                               <TableCell
                                 className={cn(
-                                  "border-r border-slate-200 text-right",
+                                  "border-r border-slate-200 dark:border-slate-700 text-right",
                                   getRunRateBackgroundClass(channel.run_rate_cost, "cost", true),
                                 )}
                               >
@@ -636,23 +636,23 @@ export const Phase3Tracking = () => {
                               </TableCell>
                               <TableCell
                                 className={cn(
-                                  "border-r border-slate-200 text-right",
+                                  "border-r border-slate-200 dark:border-slate-700 text-right",
                                   getRunRateBackgroundClass(channel.run_rate_install, "install", true),
                                 )}
                               >
                                 {formatPagePercentage(channel.run_rate_install)}
                               </TableCell>
-                              <TableCell hidden className="border-r border-slate-200 align-top">
+                              <TableCell hidden className="border-r border-slate-200 dark:border-slate-700 align-top">
                                 {channel.rationales}
                               </TableCell>
                               {channelIndex === 0 && (
                                 <>
-                                  <TableCell rowSpan={channelCount} className="border-r border-slate-200 text-center">
+                                  <TableCell rowSpan={channelCount} className="border-r border-slate-200 dark:border-slate-700 text-center">
                                     {StatusBadge({ status: item.status })}
                                   </TableCell>
                                 </>
                               )}
-                              <TableCell className="border-r border-slate-200 text-center align-top">
+                              <TableCell className="border-r border-slate-200 dark:border-slate-700 text-center align-top">
                                 {AlertStatusBadge({ status: channel.alert })}
                               </TableCell>
                             </TableRow>
@@ -676,54 +676,54 @@ export const Phase3Tracking = () => {
 
                           {showInitialColumns && (
                             <>
-                              <TableCell className="border-r border-slate-200 text-right">
+                              <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                                 {formatPageCurrencyCost(appGroup.app_total.init_cost)}
                               </TableCell>
-                              <TableCell className="border-r border-slate-200 text-right">
+                              <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                                 {formatPageNumber(appGroup.app_total.init_install)}
                               </TableCell>
-                              <TableCell className="border-r border-slate-200 text-right">
+                              <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                                 {formatPageCurrency(appGroup.app_total.init_cpi)}
                               </TableCell>
-                              <TableCell className="border-r border-slate-200 text-right">
+                              <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                                 {formatPageCurrencyCost(appGroup.app_total.adjust_cost)}
                               </TableCell>
-                              <TableCell className="border-r border-slate-200 text-right">
+                              <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                                 {formatPageNumber(appGroup.app_total.adjust_install)}
                               </TableCell>
-                              <TableCell className="border-r border-slate-200 text-right">
+                              <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                                 {formatPageCurrency(appGroup.app_total.adjust_cpi)}
                               </TableCell>
                             </>
                           )}
 
-                          <TableCell className="border-r border-slate-200 text-right">
+                          <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                             {formatPageCurrencyCost(appGroup.app_total.official_cost)}
                           </TableCell>
-                          <TableCell className="border-r border-slate-200 text-right">
+                          <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                             {formatPageNumber(appGroup.app_total.official_install)}
                           </TableCell>
-                          <TableCell className="border-r border-slate-200 text-right">
+                          <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                             {formatPageCurrency(appGroup.app_total.official_cpi)}
                           </TableCell>
 
-                          <TableCell className="border-r border-slate-200 text-right">
+                          <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                             {formatPageCurrencyCost(appGroup.app_total.actual_cost)}
                           </TableCell>
-                          <TableCell className="border-r border-slate-200 text-right">
+                          <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                             {formatPageCurrencyCost(appGroup.app_total.actual_cost / daysInMonth)}
                           </TableCell>
-                          <TableCell className="border-r border-slate-200 text-right">
+                          <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                             {formatPageNumber(appGroup.app_total.actual_install)}
                           </TableCell>
-                          <TableCell className="border-r border-slate-200 text-right">
+                          <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">
                             {formatPageCurrency(appGroup.app_total.actual_cpi)}
                           </TableCell>
 
-                          <TableCell className="border-r border-slate-200 text-right">-</TableCell>
+                          <TableCell className="border-r border-slate-200 dark:border-slate-700 text-right">-</TableCell>
                           <TableCell
                             className={cn(
-                              "border-r border-slate-200 text-right",
+                              "border-r border-slate-200 dark:border-slate-700 text-right",
                               getRunRateBackgroundClass(appGroup.app_total.run_rate_cost, "cost", true),
                             )}
                           >
@@ -731,7 +731,7 @@ export const Phase3Tracking = () => {
                           </TableCell>
                           <TableCell
                             className={cn(
-                              "border-r border-slate-200 text-right",
+                              "border-r border-slate-200 dark:border-slate-700 text-right",
                               getRunRateBackgroundClass(appGroup.app_total.run_rate_install, "install", true),
                             )}
                           >
@@ -741,8 +741,8 @@ export const Phase3Tracking = () => {
                           {viewMode === "overall" ? (
                             <>
                               <TableCell hidden />
-                              <TableCell className="border-r border-slate-200" />
-                              <TableCell className="border-r border-slate-200 text-center">
+                              <TableCell className="border-r border-slate-200 dark:border-slate-700" />
+                              <TableCell className="border-r border-slate-200 dark:border-slate-700 text-center">
                                 {AlertStatusBadge({ status: overrallAlert })}
                               </TableCell>
                             </>
