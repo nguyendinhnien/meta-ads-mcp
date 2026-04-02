@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
-import type { ChatHintsData } from "./utils/parse-chat-hints";
+import type { ChatHintsData } from "./types/agent-capabilities";
 
 type Tab = "agents" | "commands" | "skills" | "mcp";
 

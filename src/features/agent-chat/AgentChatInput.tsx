@@ -11,7 +11,7 @@ import ChatHintsDropdown, {
 } from "./chat-hints-dropdown";
 import ChatHintsPanel from "./chat-hints-panel";
 import type { TriggerState } from "./chat-hints-dropdown";
-import type { ChatHintsData } from "./utils/parse-chat-hints";
+import type { ChatHintsData } from "./types/agent-capabilities";
 
 const SUGGESTIONS = [
   "Why is CPD rising?",

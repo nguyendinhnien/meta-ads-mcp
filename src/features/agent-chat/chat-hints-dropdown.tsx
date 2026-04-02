@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import type { ChatHintsData } from "./utils/parse-chat-hints";
+import type { ChatHintsData } from "./types/agent-capabilities";
 
 export type TriggerState = {
   type: "/" | "@";
