@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 
 import { getAuthToken } from "@/lib/utils";
+import { useKeys } from "@/providers/keys-provider";
 
 import type { ChatMessage, SubAgent } from "./agent-chat-types";
 import { loadSessionMessages, saveSessionMessages } from "./use-agent-chat-sessions";
@@ -22,6 +24,37 @@ interface UseAgentChatOptions {
 }
 
 export function useAgentChat({ sessionId, onTitleUpdate, onTimestampUpdate }: UseAgentChatOptions) {
+  const searchParams = useSearchParams();
+  const { keys } = useKeys();
+
+  // Ad account from URL param or first managed account in workspace
+  const adAccountId = searchParams.get("adAccountId") ?? keys.workspace?.manageAdAccounts?.[0]?.id ?? "";
+
+  // Build workspace context from keys-provider (pre-loaded at login)
+  const workspaceContext = {
+    games: (keys.games ?? []).map((g) => ({ id: g.appNameID, name: g.appName })),
+    apps: (keys.apps ?? []).map((a) => ({
+      code: a.appCode,
+      name: a.name,
+      platform: a.platform,
+      application_id: a.applicationId,
+      have_event: a.haveEvent,
+    })),
+    pages: (keys.pages ?? []).map((p) => ({
+      code: p.pageCode,
+      name: p.name,
+      page_id: p.pageId,
+      instagram_user_id: p.instagramUserId,
+    })),
+    countries: (keys.countries ?? []).map((c) => ({ code: c.code, name: c.name })),
+    limits: keys.limits ?? [],
+    ad_accounts: (keys.workspace?.manageAdAccounts ?? []).map((a) => ({
+      id: a.id,
+      name: a.name,
+      type: a.type,
+    })),
+  };
+
   const [messages, setMessages] = useState<ChatMessage[]>(() => loadSessionMessages(sessionId));
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
@@ -82,7 +115,13 @@ export function useAgentChat({ sessionId, onTitleUpdate, onTimestampUpdate }: Us
         const res = await fetch(`${process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API}/api/v1/agent/chat`, {
           method: "POST",
           headers,
-          body: JSON.stringify({ message: text, messages: outgoing, game: null }),
+          body: JSON.stringify({
+            message: text,
+            messages: outgoing,
+            game: null,
+            ...(adAccountId ? { ad_account_id: adAccountId } : {}),
+            workspace_context: workspaceContext,
+          }),
           signal: abortRef.current.signal,
         });
 
@@ -260,7 +299,7 @@ export function useAgentChat({ sessionId, onTitleUpdate, onTimestampUpdate }: Us
         abortRef.current = null;
       }
     },
-    [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate],
+    [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId],
   );
 
   return { messages, isStreaming, sendMessage, clearSession };
