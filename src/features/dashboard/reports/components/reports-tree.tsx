@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+
 import {
   ChevronRightIcon,
   CodeIcon,
@@ -8,13 +9,16 @@ import {
   FileIcon,
   FileTextIcon,
   FolderIcon,
-  ImageIcon,
   GlobeIcon,
+  ImageIcon,
   Loader2Icon,
   SettingsIcon,
 } from "lucide-react";
+
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+
 import { cn } from "@/lib/utils";
+
 import type { ReportFileEntry, ReportTreeNode } from "../utils/parse-report-tree";
 
 type ReportsTreeProps = {
@@ -26,17 +30,12 @@ type ReportsTreeProps = {
 };
 
 function ReportFileIcon({ mimeType }: { mimeType: string }) {
-  if (mimeType === "text/html")
-    return <GlobeIcon className="size-3 shrink-0 text-muted-foreground" />;
-  if (mimeType.startsWith("image/"))
-    return <ImageIcon className="size-3 shrink-0 text-muted-foreground" />;
-  if (mimeType === "text/markdown")
-    return <FileTextIcon className="size-3 shrink-0 text-muted-foreground" />;
-  if (mimeType === "text/x-python")
-    return <CodeIcon className="size-3 shrink-0 text-muted-foreground" />;
-  if (mimeType === "text/yaml")
-    return <SettingsIcon className="size-3 shrink-0 text-muted-foreground" />;
-  return <FileIcon className="size-3 shrink-0 text-muted-foreground" />;
+  if (mimeType === "text/html") return <GlobeIcon className="text-muted-foreground size-3 shrink-0" />;
+  if (mimeType.startsWith("image/")) return <ImageIcon className="text-muted-foreground size-3 shrink-0" />;
+  if (mimeType === "text/markdown") return <FileTextIcon className="text-muted-foreground size-3 shrink-0" />;
+  if (mimeType === "text/x-python") return <CodeIcon className="text-muted-foreground size-3 shrink-0" />;
+  if (mimeType === "text/yaml") return <SettingsIcon className="text-muted-foreground size-3 shrink-0" />;
+  return <FileIcon className="text-muted-foreground size-3 shrink-0" />;
 }
 
 function nodeContainsPath(node: ReportTreeNode, path: string): boolean {
@@ -44,13 +43,7 @@ function nodeContainsPath(node: ReportTreeNode, path: string): boolean {
   return node.children.some((child) => nodeContainsPath(child, path));
 }
 
-export function ReportsTree({
-  root,
-  selectedPath,
-  onSelect,
-  onDownloadFolder,
-  isDownloading,
-}: ReportsTreeProps) {
+export function ReportsTree({ root, selectedPath, onSelect, onDownloadFolder, isDownloading }: ReportsTreeProps) {
   const getDefaultOpen = () => {
     if (selectedPath) {
       return root.children.filter((c) => nodeContainsPath(c, selectedPath)).map((c) => c.name);
@@ -100,7 +93,7 @@ export function ReportsTree({
   const isEmpty = root.children.length === 0 && root.files.length === 0;
 
   if (isEmpty) {
-    return <div className="px-3 py-4 text-xs text-muted-foreground">No report files found.</div>;
+    return <div className="text-muted-foreground px-3 py-4 text-xs">No report files found.</div>;
   }
 
   return (
@@ -119,12 +112,7 @@ export function ReportsTree({
         />
       ))}
       {root.files.map((file) => (
-        <FileButton
-          key={file.path}
-          file={file}
-          isSelected={file.path === selectedPath}
-          onSelect={onSelect}
-        />
+        <FileButton key={file.path} file={file} isSelected={file.path === selectedPath} onSelect={onSelect} />
       ))}
     </div>
   );
@@ -154,19 +142,16 @@ function FolderNode({
   return (
     <Collapsible open={isOpen} onOpenChange={() => onToggle(pathPrefix)}>
       <div className="group flex items-center">
-        <CollapsibleTrigger className="flex flex-1 items-center gap-1.5 rounded px-2 py-1.5 text-xs font-semibold hover:bg-accent cursor-pointer min-w-0">
+        <CollapsibleTrigger className="hover:bg-accent flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded px-2 py-1.5 text-xs font-semibold">
           <ChevronRightIcon
-            className={cn(
-              "size-3 shrink-0 transition-transform duration-150",
-              isOpen && "rotate-90",
-            )}
+            className={cn("size-3 shrink-0 transition-transform duration-150", isOpen && "rotate-90")}
           />
-          <FolderIcon className="size-3 shrink-0 text-muted-foreground" />
+          <FolderIcon className="text-muted-foreground size-3 shrink-0" />
           <span className="truncate">{node.name}</span>
         </CollapsibleTrigger>
         <button
           type="button"
-          className="hidden group-hover:flex items-center justify-center size-6 shrink-0 rounded hover:bg-accent text-muted-foreground hover:text-foreground"
+          className="hover:bg-accent text-muted-foreground hover:text-foreground hidden size-6 shrink-0 items-center justify-center rounded group-hover:flex"
           title={`Download ${node.name}`}
           disabled={isDownloading}
           onClick={(e) => {
@@ -174,11 +159,7 @@ function FolderNode({
             onDownloadFolder(pathPrefix);
           }}
         >
-          {isDownloading ? (
-            <Loader2Icon className="size-3 animate-spin" />
-          ) : (
-            <DownloadIcon className="size-3" />
-          )}
+          {isDownloading ? <Loader2Icon className="size-3 animate-spin" /> : <DownloadIcon className="size-3" />}
         </button>
       </div>
       <CollapsibleContent>
@@ -197,12 +178,7 @@ function FolderNode({
             />
           ))}
           {node.files.map((file) => (
-            <FileButton
-              key={file.path}
-              file={file}
-              isSelected={file.path === selectedPath}
-              onSelect={onSelect}
-            />
+            <FileButton key={file.path} file={file} isSelected={file.path === selectedPath} onSelect={onSelect} />
           ))}
         </div>
       </CollapsibleContent>
@@ -225,7 +201,7 @@ function FileButton({
       type="button"
       onClick={() => onSelect(file.path)}
       className={cn(
-        "flex w-full items-center gap-1.5 rounded px-2 py-1 text-xs text-left truncate",
+        "flex w-full items-center gap-1.5 truncate rounded px-2 py-1 text-left text-xs",
         isSelected
           ? "bg-primary text-primary-foreground"
           : "text-muted-foreground hover:bg-accent hover:text-foreground",

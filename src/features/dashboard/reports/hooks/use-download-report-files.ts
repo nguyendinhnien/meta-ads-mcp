@@ -1,8 +1,11 @@
 import { useCallback, useState } from "react";
+
 import { toast } from "sonner";
+
 import axiosInstance from "@/lib/axios-instance";
 import { generateBaseApiTrackingUrl } from "@/lib/utils";
-import { downloadFolderAsZip, downloadFileAsBlob } from "@/lib/utils/download-as-zip";
+import { downloadFileAsBlob, downloadFolderAsZip } from "@/lib/utils/download-as-zip";
+
 import type { ReportFileEntry } from "../utils/parse-report-tree";
 
 type UseDownloadReportFilesReturn = {
@@ -24,9 +27,7 @@ export function useDownloadReportFiles(allFiles: ReportFileEntry[]): UseDownload
 
   const downloadFolder = useCallback(
     async (folderPath: string) => {
-      const folderFiles = allFiles.filter(
-        (f) => f.path === folderPath || f.path.startsWith(folderPath + "/"),
-      );
+      const folderFiles = allFiles.filter((f) => f.path === folderPath || f.path.startsWith(folderPath + "/"));
 
       if (folderFiles.length === 0) {
         toast.info("No files to download");
@@ -48,10 +49,7 @@ export function useDownloadReportFiles(allFiles: ReportFileEntry[]): UseDownload
         );
 
         const files = results
-          .filter(
-            (r): r is PromiseFulfilledResult<{ path: string; content: string }> =>
-              r.status === "fulfilled",
-          )
+          .filter((r): r is PromiseFulfilledResult<{ path: string; content: string }> => r.status === "fulfilled")
           .map((r) => r.value);
 
         const failed = results.filter((r) => r.status === "rejected").length;

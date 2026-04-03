@@ -1,22 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Bar,
-  BarChart,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+
 import { Loader2Icon } from "lucide-react";
+import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
+
+import { extractErrorMessage } from "@/components/layout/pages/dashboard/utils/format-utils";
+
 import { fetchAgentUsageTools } from "../hooks/use-api-agent-usage";
 import type { AgentUsageTool } from "../types/agent-usage-types";
-import { extractErrorMessage } from "@/components/layout/pages/dashboard/utils/format-utils";
 
 interface AgentUsageToolsTabProps {
   startDate: string;
@@ -58,15 +51,15 @@ export function AgentUsageToolsTab({ startDate, endDate }: AgentUsageToolsTabPro
 
   if (isLoading) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-xl border border-border/50 bg-card/50">
-        <Loader2Icon className="size-5 animate-spin text-muted-foreground" />
+      <div className="border-border/50 bg-card/50 flex h-64 items-center justify-center rounded-xl border">
+        <Loader2Icon className="text-muted-foreground size-5 animate-spin" />
       </div>
     );
   }
 
   if (tools.length === 0) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-xl border border-border/50 bg-card/50 text-sm text-muted-foreground">
+      <div className="border-border/50 bg-card/50 text-muted-foreground flex h-64 items-center justify-center rounded-xl border text-sm">
         No tool usage data for the selected period
       </div>
     );
@@ -75,10 +68,10 @@ export function AgentUsageToolsTab({ startDate, endDate }: AgentUsageToolsTabPro
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       {/* Left: Horizontal Bar Chart */}
-      <div className="rounded-xl border border-border/50 bg-linear-to-br from-card to-card/80 p-5">
+      <div className="border-border/50 from-card to-card/80 rounded-xl border bg-linear-to-br p-5">
         <div className="mb-4">
-          <h3 className="text-sm font-semibold text-foreground">Tool Usage Distribution</h3>
-          <p className="text-xs text-muted-foreground">Sessions using each tool</p>
+          <h3 className="text-foreground text-sm font-semibold">Tool Usage Distribution</h3>
+          <p className="text-muted-foreground text-xs">Sessions using each tool</p>
         </div>
 
         <div className="h-80">
@@ -113,10 +106,10 @@ export function AgentUsageToolsTab({ startDate, endDate }: AgentUsageToolsTabPro
       </div>
 
       {/* Right: Donut + Table */}
-      <div className="rounded-xl border border-border/50 bg-linear-to-br from-card to-card/80 p-5">
+      <div className="border-border/50 from-card to-card/80 rounded-xl border bg-linear-to-br p-5">
         <div className="mb-4">
-          <h3 className="text-sm font-semibold text-foreground">Tool Breakdown</h3>
-          <p className="text-xs text-muted-foreground">Ranked by session count</p>
+          <h3 className="text-foreground text-sm font-semibold">Tool Breakdown</h3>
+          <p className="text-muted-foreground text-xs">Ranked by session count</p>
         </div>
 
         {/* Donut Chart */}
@@ -150,14 +143,14 @@ export function AgentUsageToolsTab({ startDate, endDate }: AgentUsageToolsTabPro
           </ResponsiveContainer>
           {/* Center label */}
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-2xl font-bold text-foreground">{tools.length}</span>
-            <span className="text-[10px] text-muted-foreground">tools used</span>
+            <span className="text-foreground text-2xl font-bold">{tools.length}</span>
+            <span className="text-muted-foreground text-[10px]">tools used</span>
           </div>
         </div>
 
         {/* Ranked Table */}
         <div className="space-y-0">
-          <div className="grid grid-cols-[32px_1fr_64px_64px] gap-2 border-b border-border/30 px-2 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="border-border/30 text-muted-foreground grid grid-cols-[32px_1fr_64px_64px] gap-2 border-b px-2 pb-2 text-[11px] font-semibold tracking-wider uppercase">
             <span>#</span>
             <span>Tool</span>
             <span className="text-right">Sessions</span>
@@ -166,9 +159,9 @@ export function AgentUsageToolsTab({ startDate, endDate }: AgentUsageToolsTabPro
           {tools.map((tool, index) => (
             <div
               key={tool.tool_name}
-              className="grid grid-cols-[32px_1fr_64px_64px] items-center gap-2 border-b border-border/20 px-2 py-2.5 text-sm transition-colors hover:bg-muted/20"
+              className="border-border/20 hover:bg-muted/20 grid grid-cols-[32px_1fr_64px_64px] items-center gap-2 border-b px-2 py-2.5 text-sm transition-colors"
             >
-              <span className="text-xs font-semibold text-muted-foreground">{index + 1}</span>
+              <span className="text-muted-foreground text-xs font-semibold">{index + 1}</span>
               <div className="flex items-center gap-2">
                 <div
                   className="flex size-6 shrink-0 items-center justify-center rounded text-xs font-semibold"
@@ -179,12 +172,10 @@ export function AgentUsageToolsTab({ startDate, endDate }: AgentUsageToolsTabPro
                 >
                   {tool.tool_name.charAt(0).toUpperCase()}
                 </div>
-                <span className="truncate font-medium text-foreground/90">{tool.tool_name}</span>
+                <span className="text-foreground/90 truncate font-medium">{tool.tool_name}</span>
               </div>
-              <span className="text-right tabular-nums text-muted-foreground">
-                {tool.session_count}
-              </span>
-              <span className="text-right text-xs tabular-nums text-muted-foreground/60">
+              <span className="text-muted-foreground text-right tabular-nums">{tool.session_count}</span>
+              <span className="text-muted-foreground/60 text-right text-xs tabular-nums">
                 {totalSessions > 0 ? ((tool.session_count / totalSessions) * 100).toFixed(1) : "0"}%
               </span>
             </div>

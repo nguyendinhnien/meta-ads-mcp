@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+
 import { Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,6 +15,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+
 import axiosInstance from "@/lib/axios-instance";
 import { generateBaseApiTrackingUrl } from "@/lib/utils";
 
@@ -27,11 +30,7 @@ type ClaudeFilesDeleteDialogProps = {
   onSuccess: () => void;
 };
 
-export function ClaudeFilesDeleteDialog({
-  target,
-  onClose,
-  onSuccess,
-}: ClaudeFilesDeleteDialogProps) {
+export function ClaudeFilesDeleteDialog({ target, onClose, onSuccess }: ClaudeFilesDeleteDialogProps) {
   const [isDeleting, setIsDeleting] = useState(false);
   const displayName = target?.path.split("/").pop() ?? target?.path;
   const isFolder = target?.type === "folder";
@@ -83,7 +82,7 @@ export function ClaudeFilesDeleteDialog({
             disabled={isDeleting}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
-            {isDeleting && <Loader2Icon className="size-3 mr-1 animate-spin" />}
+            {isDeleting && <Loader2Icon className="mr-1 size-3 animate-spin" />}
             Delete
           </AlertDialogAction>
         </AlertDialogFooter>

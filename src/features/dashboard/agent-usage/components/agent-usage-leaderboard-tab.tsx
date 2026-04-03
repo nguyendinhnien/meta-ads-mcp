@@ -1,19 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+
 import { ChevronRightIcon, Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
+import { extractErrorMessage } from "@/components/layout/pages/dashboard/utils/format-utils";
+
 import { fetchAgentUsageLeaderboard } from "../hooks/use-api-agent-usage";
 import type { AgentUsageLeaderboardUser } from "../types/agent-usage-types";
-import { extractErrorMessage } from "@/components/layout/pages/dashboard/utils/format-utils";
+
 import { AgentUsageSessionList } from "./agent-usage-session-list";
 
 interface AgentUsageLeaderboardTabProps {
@@ -74,15 +72,15 @@ export function AgentUsageLeaderboardTab({ startDate, endDate }: AgentUsageLeade
 
   if (isLoading) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-xl border border-border/50 bg-card/50">
-        <Loader2Icon className="size-5 animate-spin text-muted-foreground" />
+      <div className="border-border/50 bg-card/50 flex h-64 items-center justify-center rounded-xl border">
+        <Loader2Icon className="text-muted-foreground size-5 animate-spin" />
       </div>
     );
   }
 
   if (users.length === 0) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-xl border border-border/50 bg-card/50 text-sm text-muted-foreground">
+      <div className="border-border/50 bg-card/50 text-muted-foreground flex h-64 items-center justify-center rounded-xl border text-sm">
         No usage data for the selected period
       </div>
     );
@@ -92,8 +90,8 @@ export function AgentUsageLeaderboardTab({ startDate, endDate }: AgentUsageLeade
     <div className="space-y-4">
       {/* Controls */}
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-foreground">Top Users</h3>
-        <div className="flex gap-0.5 rounded-lg bg-muted p-0.5">
+        <h3 className="text-foreground text-sm font-semibold">Top Users</h3>
+        <div className="bg-muted flex gap-0.5 rounded-lg p-0.5">
           {SORT_OPTIONS.map((opt) => (
             <button
               key={opt.value}
@@ -111,7 +109,7 @@ export function AgentUsageLeaderboardTab({ startDate, endDate }: AgentUsageLeade
       </div>
 
       {/* Table */}
-      <div className="overflow-hidden rounded-xl border border-border/50 bg-linear-to-br from-card to-card/80">
+      <div className="border-border/50 from-card to-card/80 overflow-hidden rounded-xl border bg-linear-to-br">
         <Table>
           <TableHeader>
             <TableRow className="border-border/30 hover:bg-transparent">
@@ -135,9 +133,7 @@ export function AgentUsageLeaderboardTab({ startDate, endDate }: AgentUsageLeade
               return (
                 <TableRow
                   key={user.username}
-                  className={`cursor-pointer border-border/20 transition-colors ${
-                    isExpanded ? "bg-violet-500/3" : ""
-                  }`}
+                  className={`border-border/20 cursor-pointer transition-colors ${isExpanded ? "bg-violet-500/3" : ""}`}
                   onClick={() => toggleExpand(user.username)}
                 >
                   <TableCell>
@@ -153,23 +149,21 @@ export function AgentUsageLeaderboardTab({ startDate, endDate }: AgentUsageLeade
                         {initials}
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-foreground">
-                          {user.username}
-                        </p>
-                        <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                        <p className="text-foreground truncate text-sm font-semibold">{user.username}</p>
+                        <p className="text-muted-foreground truncate text-xs">{user.email}</p>
                       </div>
                     </div>
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{user.request_count}</TableCell>
-                  <TableCell className="text-right tabular-nums font-medium text-emerald-400">
+                  <TableCell className="text-right font-medium text-emerald-400 tabular-nums">
                     ${user.total_cost_usd.toFixed(2)}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums text-amber-400">
+                  <TableCell className="text-right text-amber-400 tabular-nums">
                     {user.total_tokens >= 1_000_000
                       ? `${(user.total_tokens / 1_000_000).toFixed(1)}M`
                       : `${(user.total_tokens / 1000).toFixed(0)}K`}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums text-muted-foreground">
+                  <TableCell className="text-muted-foreground text-right tabular-nums">
                     {(user.avg_duration_ms / 1000).toFixed(1)}s
                   </TableCell>
                   <TableCell className="text-right">
@@ -185,7 +179,7 @@ export function AgentUsageLeaderboardTab({ startDate, endDate }: AgentUsageLeade
                   </TableCell>
                   <TableCell>
                     <ChevronRightIcon
-                      className={`size-4 text-muted-foreground transition-transform ${
+                      className={`text-muted-foreground size-4 transition-transform ${
                         isExpanded ? "rotate-90 text-violet-400" : ""
                       }`}
                     />
@@ -198,12 +192,8 @@ export function AgentUsageLeaderboardTab({ startDate, endDate }: AgentUsageLeade
 
         {/* Expanded Session Panel */}
         {expandedUsername && (
-          <div className="border-t border-border/30 bg-background/50 px-6 py-4">
-            <AgentUsageSessionList
-              username={expandedUsername}
-              startDate={startDate}
-              endDate={endDate}
-            />
+          <div className="border-border/30 bg-background/50 border-t px-6 py-4">
+            <AgentUsageSessionList username={expandedUsername} startDate={startDate} endDate={endDate} />
           </div>
         )}
       </div>

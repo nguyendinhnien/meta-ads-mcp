@@ -1,13 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
+
 import { format, subDays } from "date-fns";
 import type { DateRange } from "react-day-picker";
+
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
 import DatePickerWithRange from "@/components/custom/date-picker-with-range";
-import { AgentUsageTrendsTab } from "./agent-usage-trends-tab";
+
 import { AgentUsageLeaderboardTab } from "./agent-usage-leaderboard-tab";
 import { AgentUsageToolsTab } from "./agent-usage-tools-tab";
+import { AgentUsageTrendsTab } from "./agent-usage-trends-tab";
 
 type Granularity = "day" | "week" | "month";
 
@@ -47,7 +51,7 @@ export function AgentUsageSection() {
         </h1>
         <div className="flex items-center gap-2">
           <DatePickerWithRange dateDefault={dateRange} handleDate={handleDateChange} />
-          <div className="flex gap-0.5 rounded-lg bg-muted p-0.5">
+          <div className="bg-muted flex gap-0.5 rounded-lg p-0.5">
             {GRANULARITY_OPTIONS.map((opt) => (
               <button
                 key={opt.value}

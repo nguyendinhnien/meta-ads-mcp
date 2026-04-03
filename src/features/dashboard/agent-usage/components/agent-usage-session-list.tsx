@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+
 import { ChevronLeftIcon, ChevronRightIcon, Loader2Icon } from "lucide-react";
+
 import { fetchAgentUsageUserSessions } from "../hooks/use-api-agent-usage";
 import type { AgentUsageSession } from "../types/agent-usage-types";
 
@@ -19,11 +21,7 @@ interface AgentUsageSessionListProps {
   endDate: string;
 }
 
-export function AgentUsageSessionList({
-  username,
-  startDate,
-  endDate,
-}: AgentUsageSessionListProps) {
+export function AgentUsageSessionList({ username, startDate, endDate }: AgentUsageSessionListProps) {
   const [sessions, setSessions] = useState<AgentUsageSession[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -56,32 +54,24 @@ export function AgentUsageSessionList({
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-8">
-        <Loader2Icon className="size-5 animate-spin text-muted-foreground" />
+        <Loader2Icon className="text-muted-foreground size-5 animate-spin" />
       </div>
     );
   }
 
   if (error) {
-    return (
-      <div className="flex items-center justify-center py-8 text-sm text-destructive">{error}</div>
-    );
+    return <div className="text-destructive flex items-center justify-center py-8 text-sm">{error}</div>;
   }
 
   if (sessions.length === 0) {
-    return (
-      <div className="flex items-center justify-center py-8 text-sm text-muted-foreground">
-        No sessions found
-      </div>
-    );
+    return <div className="text-muted-foreground flex items-center justify-center py-8 text-sm">No sessions found</div>;
   }
 
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between px-1">
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Recent Sessions
-        </span>
-        <span className="text-xs text-muted-foreground">
+        <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">Recent Sessions</span>
+        <span className="text-muted-foreground text-xs">
           {rangeStart}–{rangeEnd} of {total}
         </span>
       </div>
@@ -90,7 +80,7 @@ export function AgentUsageSessionList({
         {sessions.map((session) => (
           <div
             key={session.id}
-            className="rounded-lg border border-border/50 bg-card/50 p-3 transition-colors hover:border-border"
+            className="border-border/50 bg-card/50 hover:border-border rounded-lg border p-3 transition-colors"
           >
             <div className="flex items-center gap-3">
               {/* Status dot */}
@@ -104,7 +94,7 @@ export function AgentUsageSessionList({
 
               {/* Message preview */}
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm text-foreground/80">
+                <p className="text-foreground/80 truncate text-sm">
                   &quot;{session.user_message?.slice(0, 60) || "—"}
                   {session.user_message && session.user_message.length > 60 ? "..." : ""}
                   &quot;
@@ -121,13 +111,13 @@ export function AgentUsageSessionList({
               </span>
 
               {/* Metrics */}
-              <span className="shrink-0 text-xs font-medium tabular-nums text-emerald-400">
+              <span className="shrink-0 text-xs font-medium text-emerald-400 tabular-nums">
                 ${session.total_cost_usd?.toFixed(2) ?? "0.00"}
               </span>
-              <span className="shrink-0 text-xs tabular-nums text-amber-400">
+              <span className="shrink-0 text-xs text-amber-400 tabular-nums">
                 {(session.total_tokens ?? 0).toLocaleString()}
               </span>
-              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+              <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
                 {((session.duration_ms ?? 0) / 1000).toFixed(1)}s
               </span>
             </div>
@@ -155,17 +145,17 @@ export function AgentUsageSessionList({
           <button
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page <= 1}
-            className="rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground disabled:opacity-30"
+            className="text-muted-foreground hover:text-foreground rounded-md p-1 transition-colors disabled:opacity-30"
           >
             <ChevronLeftIcon className="size-4" />
           </button>
-          <span className="text-xs tabular-nums text-muted-foreground">
+          <span className="text-muted-foreground text-xs tabular-nums">
             {page} / {totalPages}
           </span>
           <button
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={page >= totalPages}
-            className="rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground disabled:opacity-30"
+            className="text-muted-foreground hover:text-foreground rounded-md p-1 transition-colors disabled:opacity-30"
           >
             <ChevronRightIcon className="size-4" />
           </button>

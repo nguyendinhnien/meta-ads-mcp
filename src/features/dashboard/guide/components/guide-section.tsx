@@ -1,14 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+
 import { Loader2Icon } from "lucide-react";
-import {
-  GUIDE_ITEMS,
-  getGuidePath,
-  getGuideTitle,
-  type GuideLang,
-  type GuideItem,
-} from "../types/guide-types";
+
+import { GUIDE_ITEMS, type GuideItem, type GuideLang, getGuidePath, getGuideTitle } from "../types/guide-types";
+
 import { GuideSidebar } from "./guide-sidebar";
 
 const LOCALE_KEY = "guide-locale";
@@ -42,7 +39,7 @@ export function GuideSection() {
   const iframeSrc = getGuidePath(selectedItem, locale);
 
   return (
-    <div className="flex flex-1 min-h-0 overflow-hidden">
+    <div className="flex min-h-0 flex-1 overflow-hidden">
       <GuideSidebar
         selectedId={selectedItem.id}
         onSelect={handleSelect}
@@ -50,16 +47,16 @@ export function GuideSection() {
         onLocaleChange={handleLocaleChange}
       />
 
-      <div className="flex flex-col flex-1 min-h-0 min-w-0 relative">
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         {isLoading && (
-          <div className="absolute inset-0 flex items-center justify-center bg-background/60 z-10">
-            <Loader2Icon className="size-5 animate-spin text-muted-foreground" />
+          <div className="bg-background/60 absolute inset-0 z-10 flex items-center justify-center">
+            <Loader2Icon className="text-muted-foreground size-5 animate-spin" />
           </div>
         )}
         <iframe
           key={iframeSrc}
           src={iframeSrc}
-          className="w-full h-full border-0"
+          className="h-full w-full border-0"
           onLoad={() => setIsLoading(false)}
           title={getGuideTitle(selectedItem, locale)}
         />

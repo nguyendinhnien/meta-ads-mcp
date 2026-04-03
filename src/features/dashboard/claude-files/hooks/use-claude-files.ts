@@ -1,7 +1,9 @@
 import { useCallback, useState } from "react";
+
 import axiosInstance from "@/lib/axios-instance";
 import { generateBaseApiTrackingUrl } from "@/lib/utils";
-import { parseClaudeFilesTree, getFirstClaudeFilePath } from "../utils/parse-claude-files-tree";
+
+import { getFirstClaudeFilePath, parseClaudeFilesTree } from "../utils/parse-claude-files-tree";
 import type { ClaudeFileEntry, ClaudeFileTreeNode } from "../utils/parse-claude-files-tree";
 
 const EMPTY_ROOT: ClaudeFileTreeNode = {

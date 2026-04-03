@@ -1,13 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+
 import { AlertCircleIcon, Loader2Icon } from "lucide-react";
-import { useReportFiles, getFirstReportPath } from "../hooks/use-report-files";
+
 import { useDownloadReportFiles } from "../hooks/use-download-report-files";
+import { getFirstReportPath, useReportFiles } from "../hooks/use-report-files";
 import { collectAllReportFiles } from "../utils/parse-report-tree";
+import type { ReportFileEntry } from "../utils/parse-report-tree";
+
 import { ReportsTree } from "./reports-tree";
 import { ReportsViewer } from "./reports-viewer";
-import type { ReportFileEntry } from "../utils/parse-report-tree";
 
 export function ReportsSection() {
   const { root, totalFiles, isLoading, error, refetch } = useReportFiles();
@@ -38,25 +41,23 @@ export function ReportsSection() {
   const isEmpty = root.children.length === 0 && root.files.length === 0;
 
   return (
-    <div className="flex flex-1 min-h-0 overflow-hidden">
+    <div className="flex min-h-0 flex-1 overflow-hidden">
       {/* Left tree panel */}
-      <div className="w-[220px] shrink-0 border-r flex flex-col overflow-hidden">
-        <div className="px-3 py-2 border-b shrink-0">
-          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Report Files
-          </span>
+      <div className="flex w-[220px] shrink-0 flex-col overflow-hidden border-r">
+        <div className="shrink-0 border-b px-3 py-2">
+          <span className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">Report Files</span>
         </div>
 
         <div className="flex-1 overflow-y-auto p-2">
           {isLoading && (
-            <div className="flex items-center gap-2 px-2 py-3 text-xs text-muted-foreground">
+            <div className="text-muted-foreground flex items-center gap-2 px-2 py-3 text-xs">
               <Loader2Icon className="size-3 animate-spin" />
               Loading…
             </div>
           )}
           {error && (
-            <div className="flex items-start gap-2 px-2 py-3 text-xs text-destructive">
-              <AlertCircleIcon className="size-3 mt-0.5 shrink-0" />
+            <div className="text-destructive flex items-start gap-2 px-2 py-3 text-xs">
+              <AlertCircleIcon className="mt-0.5 size-3 shrink-0" />
               {error}
             </div>
           )}
@@ -72,14 +73,14 @@ export function ReportsSection() {
         </div>
 
         {!isLoading && !error && !isEmpty && (
-          <div className="px-3 py-1.5 border-t text-[10px] text-muted-foreground shrink-0">
+          <div className="text-muted-foreground shrink-0 border-t px-3 py-1.5 text-[10px]">
             {totalFiles} file{totalFiles !== 1 ? "s" : ""}
           </div>
         )}
       </div>
 
       {/* Right viewer panel */}
-      <div className="flex flex-col flex-1 min-h-0 min-w-0">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <ReportsViewer
           selectedFile={selectedFile}
           onDownload={selectedPath ? () => downloadFile(selectedPath) : undefined}
