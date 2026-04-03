@@ -69,7 +69,7 @@ export function ClaudeFilesTree({
         .filter((c) => nodeContainsPath(c, selectedPath))
         .map((c) => c.name);
     }
-    return root.children.length > 0 ? [root.children[0].name] : [];
+    return root.children.map((c) => c.name);
   };
 
   const [openFolders, setOpenFolders] = useState<Set<string>>(
@@ -80,7 +80,7 @@ export function ClaudeFilesTree({
     if (root.children.length === 0) return;
     setOpenFolders((prev) => {
       if (prev.size > 0) return prev;
-      return new Set([root.children[0].name]);
+      return new Set(root.children.map((c) => c.name));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [root.children.length]);

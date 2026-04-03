@@ -11,48 +11,40 @@ type UseClaudeFileUploadReturn = {
 export function useClaudeFileUpload(): UseClaudeFileUploadReturn {
   const [isUploading, setIsUploading] = useState(false);
 
-  const uploadFile = useCallback(
-    async (file: File, path?: string): Promise<boolean> => {
-      setIsUploading(true);
-      try {
-        const form = new FormData();
-        form.append("file", file);
-        if (path) form.append("path", path);
-        await axiosInstance.post(
-          `${generateBaseApiTrackingUrl()}/claude-files/upload`,
-          form,
-          { headers: { "Content-Type": "multipart/form-data" } },
-        );
-        return true;
-      } catch {
-        return false;
-      } finally {
-        setIsUploading(false);
-      }
-    },
-    [],
-  );
+  const uploadFile = useCallback(async (file: File, path?: string): Promise<boolean> => {
+    setIsUploading(true);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      if (path) form.append("path", path);
+      await axiosInstance.post(`${generateBaseApiTrackingUrl()}/claude-files/upload`, form, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      return true;
+    } catch {
+      return false;
+    } finally {
+      setIsUploading(false);
+    }
+  }, []);
 
-  const uploadZip = useCallback(
-    async (file: File): Promise<boolean> => {
-      setIsUploading(true);
-      try {
-        const form = new FormData();
-        form.append("file", file);
-        await axiosInstance.post(
-          `${generateBaseApiTrackingUrl()}/claude-files/upload-zip`,
-          form,
-          { headers: { "Content-Type": "multipart/form-data" } },
-        );
-        return true;
-      } catch {
-        return false;
-      } finally {
-        setIsUploading(false);
-      }
-    },
-    [],
-  );
+  const uploadZip = useCallback(async (file: File): Promise<boolean> => {
+    setIsUploading(true);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      await axiosInstance.post(
+        `${generateBaseApiTrackingUrl()}/claude-files/upload-archive`,
+        form,
+        { headers: { "Content-Type": "multipart/form-data" } },
+      );
+      return true;
+    } catch {
+      return false;
+    } finally {
+      setIsUploading(false);
+    }
+  }, []);
 
   return { uploadFile, uploadZip, isUploading };
 }

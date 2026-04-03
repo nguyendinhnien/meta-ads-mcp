@@ -130,7 +130,7 @@ export function ClaudeFilesSection() {
               variant="outline"
               size="sm"
               className="h-6 text-[10px] px-1.5"
-              title="Upload ZIP"
+              title="Upload Archive"
               onClick={() => setUploadMode("zip")}
             >
               ZIP
