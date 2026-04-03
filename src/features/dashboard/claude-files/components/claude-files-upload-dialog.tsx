@@ -57,7 +57,9 @@ export function ClaudeFilesUploadDialog({
       : await uploadFile(selectedFile, trimmed || undefined);
     if (ok) {
       toast.success(
-        isZip ? "ZIP extracted successfully." : "File uploaded successfully.",
+        isZip
+          ? "Archive extracted successfully."
+          : "File uploaded successfully.",
       );
       setSelectedFile(null);
       setUploadPath("");
@@ -81,11 +83,11 @@ export function ClaudeFilesUploadDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {isZip ? "Upload ZIP Archive" : "Upload File"}
+            {isZip ? "Upload Archive" : "Upload File"}
           </DialogTitle>
           <DialogDescription>
             {isZip
-              ? "Select a .zip file. All contents will be extracted into the claude files directory."
+              ? "Select an archive file (.zip, .7z, .tar.gz, .tgz, .tar.bz2, .tar.xz). All contents will be extracted into the skills directory."
               : "Select any file to upload to the claude files directory."}
           </DialogDescription>
         </DialogHeader>
@@ -109,7 +111,7 @@ export function ClaudeFilesUploadDialog({
           )}
           <input
             type="file"
-            accept={isZip ? ".zip" : undefined}
+            accept={isZip ? ".zip,.7z,.tar.gz,.tgz,.tar.bz2,.tar.xz" : undefined}
             onChange={handleFileChange}
             className="text-sm text-muted-foreground file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:bg-primary file:text-primary-foreground cursor-pointer"
           />

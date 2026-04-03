@@ -436,7 +436,7 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
                       isActive={pathname.startsWith("/dashboard/claude-files")}
                     >
                       <Link
-                        href="/dashboard/claude-files"
+                        href={`/dashboard/claude-files?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
                         className="flex flex-nowrap gap-2"
                       >
                         <span>Claude Files</span>
@@ -462,13 +462,25 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
                       isActive={pathname.startsWith("/dashboard/guide")}
                     >
                       <Link
-                        href="/dashboard/guide"
+                        href={`/dashboard/guide?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
                         className="flex flex-nowrap gap-2"
                       >
                         <span>Guide</span>
                       </Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuSubItem>
+                  {allowManageUsers && (
+                    <SidebarMenuSubItem>
+                      <SidebarMenuSubButton
+                        asChild
+                        isActive={pathname.startsWith("/dashboard/agent-usage")}
+                      >
+                        <Link href={`/dashboard/agent-usage?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`} className="flex flex-nowrap gap-2">
+                          <span>Agent Usage</span>
+                        </Link>
+                      </SidebarMenuSubButton>
+                    </SidebarMenuSubItem>
+                  )}
                 </SidebarMenuSub>
               </CollapsibleContent>
             </SidebarMenuItem>
