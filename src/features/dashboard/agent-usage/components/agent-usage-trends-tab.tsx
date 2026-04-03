@@ -15,7 +15,11 @@ import { Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { fetchAgentUsageTrends } from "../hooks/use-api-agent-usage";
 import type { AgentUsageTrend } from "../types/agent-usage-types";
-import { extractErrorMessage, formatPageCurrency, formatPageNumber } from "@/components/layout/pages/dashboard/utils/format-utils";
+import {
+  extractErrorMessage,
+  formatPageCurrency,
+  formatPageNumber,
+} from "@/components/layout/pages/dashboard/utils/format-utils";
 
 interface AgentUsageTrendsTabProps {
   startDate: string;
@@ -25,7 +29,13 @@ interface AgentUsageTrendsTabProps {
 
 const KPI_CONFIG = [
   { key: "request_count", label: "Total Requests", color: "#818cf8", accent: "text-violet-400" },
-  { key: "total_cost_usd", label: "Total Cost", color: "#4ade80", accent: "text-emerald-400", isCurrency: true },
+  {
+    key: "total_cost_usd",
+    label: "Total Cost",
+    color: "#4ade80",
+    accent: "text-emerald-400",
+    isCurrency: true,
+  },
   { key: "total_tokens", label: "Total Tokens", color: "#fbbf24", accent: "text-amber-400" },
   { key: "unique_users", label: "Unique Users", color: "#22d3ee", accent: "text-cyan-400" },
 ] as const;
@@ -70,7 +80,10 @@ export function AgentUsageTrendsTab({ startDate, endDate, granularity }: AgentUs
       <div className="space-y-4">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="h-28 animate-pulse rounded-xl border border-border/50 bg-card/50" />
+            <div
+              key={i}
+              className="h-28 animate-pulse rounded-xl border border-border/50 bg-card/50"
+            />
           ))}
         </div>
         <div className="flex h-64 items-center justify-center rounded-xl border border-border/50 bg-card/50">
@@ -106,7 +119,9 @@ export function AgentUsageTrendsTab({ startDate, endDate, granularity }: AgentUs
                   {kpi.label}
                 </p>
                 <p className={`mt-2 text-2xl font-bold tracking-tight ${kpi.accent}`}>
-                  {kpi.isCurrency ? formatPageCurrency(value) : formatPageNumber(value)}
+                  {"isCurrency" in kpi && kpi.isCurrency
+                    ? formatPageCurrency(value)
+                    : formatPageNumber(value)}
                 </p>
               </div>
               {/* Sparkline */}

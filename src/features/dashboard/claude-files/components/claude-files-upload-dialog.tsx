@@ -56,11 +56,7 @@ export function ClaudeFilesUploadDialog({
       ? await uploadZip(selectedFile)
       : await uploadFile(selectedFile, trimmed || undefined);
     if (ok) {
-      toast.success(
-        isZip
-          ? "Archive extracted successfully."
-          : "File uploaded successfully.",
-      );
+      toast.success(isZip ? "Archive extracted successfully." : "File uploaded successfully.");
       setSelectedFile(null);
       setUploadPath("");
       onClose();
@@ -82,9 +78,7 @@ export function ClaudeFilesUploadDialog({
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>
-            {isZip ? "Upload Archive" : "Upload File"}
-          </DialogTitle>
+          <DialogTitle>{isZip ? "Upload Archive" : "Upload File"}</DialogTitle>
           <DialogDescription>
             {isZip
               ? "Select an archive file (.zip, .7z, .tar.gz, .tgz, .tar.bz2, .tar.xz). All contents will be extracted into the skills directory."
@@ -117,26 +111,16 @@ export function ClaudeFilesUploadDialog({
           />
           {selectedFile && (
             <p className="text-xs text-muted-foreground">
-              Selected:{" "}
-              <span className="font-medium">{selectedFile.name}</span> (
+              Selected: <span className="font-medium">{selectedFile.name}</span> (
               {Math.round(selectedFile.size / 1024)} KB)
             </p>
           )}
         </div>
         <DialogFooter>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onClose}
-            disabled={isUploading}
-          >
+          <Button variant="ghost" size="sm" onClick={onClose} disabled={isUploading}>
             Cancel
           </Button>
-          <Button
-            size="sm"
-            onClick={handleUpload}
-            disabled={!selectedFile || isUploading}
-          >
+          <Button size="sm" onClick={handleUpload} disabled={!selectedFile || isUploading}>
             {isUploading ? (
               <Loader2Icon className="size-3 mr-1 animate-spin" />
             ) : (

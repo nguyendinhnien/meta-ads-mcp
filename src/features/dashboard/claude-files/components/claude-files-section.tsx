@@ -4,10 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertCircleIcon, Loader2Icon, UploadIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import {
-  useClaudeFiles,
-  getFirstClaudeFilePath,
-} from "../hooks/use-claude-files";
+import { useClaudeFiles, getFirstClaudeFilePath } from "../hooks/use-claude-files";
 import { useClaudeFileContent } from "../hooks/use-claude-file-content";
 import { useClaudeFileSave } from "../hooks/use-claude-file-save";
 import { useDownloadClaudeFiles } from "../hooks/use-download-claude-files";
@@ -23,15 +20,10 @@ type UploadMode = "file" | "zip";
 
 export function ClaudeFilesSection() {
   const { root, totalFiles, isLoading, error, refetch } = useClaudeFiles();
-  const {
-    content,
-    isLoading: isContentLoading,
-    fetchContent,
-  } = useClaudeFileContent();
+  const { content, isLoading: isContentLoading, fetchContent } = useClaudeFileContent();
   const { save, isSaving } = useClaudeFileSave();
   const allFiles = useMemo(() => collectAllFiles(root), [root]);
-  const { downloadFolder, downloadFile, isDownloading } =
-    useDownloadClaudeFiles(allFiles);
+  const { downloadFolder, downloadFile, isDownloading } = useDownloadClaudeFiles(allFiles);
 
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [editorContent, setEditorContent] = useState("");
@@ -86,8 +78,7 @@ export function ClaudeFilesSection() {
     if (
       deleteTarget &&
       selectedPath &&
-      (selectedPath === deleteTarget.path ||
-        selectedPath.startsWith(deleteTarget.path + "/"))
+      (selectedPath === deleteTarget.path || selectedPath.startsWith(deleteTarget.path + "/"))
     ) {
       setSelectedPath(null);
       setEditorContent("");
@@ -184,9 +175,7 @@ export function ClaudeFilesSection() {
           onSave={handleSave}
           onDownload={() => selectedPath && downloadFile(selectedPath)}
           onDeleteRequest={() =>
-            selectedPath
-              ? setDeleteTarget({ path: selectedPath, type: "file" })
-              : undefined
+            selectedPath ? setDeleteTarget({ path: selectedPath, type: "file" }) : undefined
           }
         />
       </div>
@@ -194,11 +183,7 @@ export function ClaudeFilesSection() {
       {/* Dialogs */}
       <ClaudeFilesUploadDialog
         mode={uploadMode}
-        defaultPath={
-          selectedPath?.includes("/")
-            ? selectedPath.replace(/\/[^/]*$/, "")
-            : ""
-        }
+        defaultPath={selectedPath?.includes("/") ? selectedPath.replace(/\/[^/]*$/, "") : ""}
         onClose={() => setUploadMode(null)}
         onSuccess={handleUploadSuccess}
       />

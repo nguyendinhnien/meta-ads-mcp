@@ -19,7 +19,11 @@ interface AgentUsageSessionListProps {
   endDate: string;
 }
 
-export function AgentUsageSessionList({ username, startDate, endDate }: AgentUsageSessionListProps) {
+export function AgentUsageSessionList({
+  username,
+  startDate,
+  endDate,
+}: AgentUsageSessionListProps) {
   const [sessions, setSessions] = useState<AgentUsageSession[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -59,9 +63,7 @@ export function AgentUsageSessionList({ username, startDate, endDate }: AgentUsa
 
   if (error) {
     return (
-      <div className="flex items-center justify-center py-8 text-sm text-destructive">
-        {error}
-      </div>
+      <div className="flex items-center justify-center py-8 text-sm text-destructive">{error}</div>
     );
   }
 

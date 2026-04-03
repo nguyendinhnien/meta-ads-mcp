@@ -22,12 +22,7 @@ interface GuideSidebarProps {
   onLocaleChange: (lang: GuideLang) => void;
 }
 
-export function GuideSidebar({
-  selectedId,
-  onSelect,
-  locale,
-  onLocaleChange,
-}: GuideSidebarProps) {
+export function GuideSidebar({ selectedId, onSelect, locale, onLocaleChange }: GuideSidebarProps) {
   const grouped = useMemo(() => {
     const map = new Map<string, GuideItem[]>();
     for (const item of GUIDE_ITEMS) {
@@ -88,9 +83,7 @@ export function GuideSidebar({
                   }`}
                 >
                   <Icon className="size-4 shrink-0" />
-                  <span className="truncate">
-                    {getGuideTitle(item, locale)}
-                  </span>
+                  <span className="truncate">{getGuideTitle(item, locale)}</span>
                 </button>
               );
             })}

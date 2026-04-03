@@ -12,16 +12,9 @@ import {
   SettingsIcon,
   Trash2Icon,
 } from "lucide-react";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
-import type {
-  ClaudeFileEntry,
-  ClaudeFileTreeNode,
-} from "../utils/parse-claude-files-tree";
+import type { ClaudeFileEntry, ClaudeFileTreeNode } from "../utils/parse-claude-files-tree";
 
 type ClaudeFilesTreeProps = {
   root: ClaudeFileTreeNode;
@@ -34,15 +27,11 @@ type ClaudeFilesTreeProps = {
 
 function ClaudeFileIcon({ mimeType }: { mimeType: string }) {
   if (mimeType === "text/markdown")
-    return (
-      <FileTextIcon className="size-3 shrink-0 text-muted-foreground" />
-    );
+    return <FileTextIcon className="size-3 shrink-0 text-muted-foreground" />;
   if (mimeType === "text/x-python")
     return <CodeIcon className="size-3 shrink-0 text-muted-foreground" />;
   if (mimeType === "text/yaml")
-    return (
-      <SettingsIcon className="size-3 shrink-0 text-muted-foreground" />
-    );
+    return <SettingsIcon className="size-3 shrink-0 text-muted-foreground" />;
   return <FileIcon className="size-3 shrink-0 text-muted-foreground" />;
 }
 
@@ -65,16 +54,12 @@ export function ClaudeFilesTree({
   // Auto-expand folders containing the selected file, or the first top-level folder
   const getDefaultOpen = () => {
     if (selectedPath) {
-      return root.children
-        .filter((c) => nodeContainsPath(c, selectedPath))
-        .map((c) => c.name);
+      return root.children.filter((c) => nodeContainsPath(c, selectedPath)).map((c) => c.name);
     }
     return root.children.map((c) => c.name);
   };
 
-  const [openFolders, setOpenFolders] = useState<Set<string>>(
-    () => new Set(getDefaultOpen()),
-  );
+  const [openFolders, setOpenFolders] = useState<Set<string>>(() => new Set(getDefaultOpen()));
 
   useEffect(() => {
     if (root.children.length === 0) return;
@@ -116,15 +101,10 @@ export function ClaudeFilesTree({
     });
   };
 
-  const isEmpty =
-    root.children.length === 0 && root.files.length === 0;
+  const isEmpty = root.children.length === 0 && root.files.length === 0;
 
   if (isEmpty) {
-    return (
-      <div className="px-3 py-4 text-xs text-muted-foreground">
-        No files found.
-      </div>
-    );
+    return <div className="px-3 py-4 text-xs text-muted-foreground">No files found.</div>;
   }
 
   return (

@@ -46,10 +46,7 @@ export function AgentUsageSection() {
           <span className="text-violet-400">Agent</span> Usage
         </h1>
         <div className="flex items-center gap-2">
-          <DatePickerWithRange
-            dateDefault={dateRange}
-            handleDate={handleDateChange}
-          />
+          <DatePickerWithRange dateDefault={dateRange} handleDate={handleDateChange} />
           <div className="flex gap-0.5 rounded-lg bg-muted p-0.5">
             {GRANULARITY_OPTIONS.map((opt) => (
               <button
@@ -77,25 +74,15 @@ export function AgentUsageSection() {
         </TabsList>
 
         <TabsContent value="trends" className="mt-4">
-          <AgentUsageTrendsTab
-            startDate={startDate}
-            endDate={endDate}
-            granularity={granularity}
-          />
+          <AgentUsageTrendsTab startDate={startDate} endDate={endDate} granularity={granularity} />
         </TabsContent>
 
         <TabsContent value="leaderboard" className="mt-4">
-          <AgentUsageLeaderboardTab
-            startDate={startDate}
-            endDate={endDate}
-          />
+          <AgentUsageLeaderboardTab startDate={startDate} endDate={endDate} />
         </TabsContent>
 
         <TabsContent value="tools" className="mt-4">
-          <AgentUsageToolsTab
-            startDate={startDate}
-            endDate={endDate}
-          />
+          <AgentUsageToolsTab startDate={startDate} endDate={endDate} />
         </TabsContent>
       </Tabs>
     </div>

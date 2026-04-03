@@ -63,16 +63,12 @@ export function ClaudeFilesDeleteDialog({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>
-            Delete {isFolder ? "folder" : "file"}?
-          </AlertDialogTitle>
+          <AlertDialogTitle>Delete {isFolder ? "folder" : "file"}?</AlertDialogTitle>
           <AlertDialogDescription>
             This will permanently delete{" "}
             {isFolder ? (
               <>
-                the folder{" "}
-                <span className="font-medium">{displayName}</span> and all
-                its contents
+                the folder <span className="font-medium">{displayName}</span> and all its contents
               </>
             ) : (
               <span className="font-medium">{displayName}</span>
@@ -87,9 +83,7 @@ export function ClaudeFilesDeleteDialog({
             disabled={isDeleting}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
-            {isDeleting && (
-              <Loader2Icon className="size-3 mr-1 animate-spin" />
-            )}
+            {isDeleting && <Loader2Icon className="size-3 mr-1 animate-spin" />}
             Delete
           </AlertDialogAction>
         </AlertDialogFooter>

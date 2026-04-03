@@ -2,10 +2,7 @@ import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import axiosInstance from "@/lib/axios-instance";
 import { generateBaseApiTrackingUrl } from "@/lib/utils";
-import {
-  downloadFolderAsZip,
-  downloadFileAsBlob,
-} from "@/lib/utils/download-as-zip";
+import { downloadFolderAsZip, downloadFileAsBlob } from "@/lib/utils/download-as-zip";
 import type { ClaudeFileEntry } from "../utils/parse-claude-files-tree";
 
 type UseDownloadClaudeFilesReturn = {
@@ -22,16 +19,13 @@ async function fetchFileContent(path: string): Promise<string> {
   return res.data;
 }
 
-export function useDownloadClaudeFiles(
-  allFiles: ClaudeFileEntry[],
-): UseDownloadClaudeFilesReturn {
+export function useDownloadClaudeFiles(allFiles: ClaudeFileEntry[]): UseDownloadClaudeFilesReturn {
   const [isDownloading, setIsDownloading] = useState(false);
 
   const downloadFolder = useCallback(
     async (folderPath: string) => {
       const folderFiles = allFiles.filter(
-        (f) =>
-          f.path === folderPath || f.path.startsWith(folderPath + "/"),
+        (f) => f.path === folderPath || f.path.startsWith(folderPath + "/"),
       );
 
       if (folderFiles.length === 0) {
@@ -48,7 +42,7 @@ export function useDownloadClaudeFiles(
           folderFiles.map(async (f) => ({
             path: f.path.startsWith(folderPath + "/")
               ? f.path.slice(folderPath.length + 1)
-              : f.path.split("/").pop() ?? f.path,
+              : (f.path.split("/").pop() ?? f.path),
             content: await fetchFileContent(f.path),
           })),
         );

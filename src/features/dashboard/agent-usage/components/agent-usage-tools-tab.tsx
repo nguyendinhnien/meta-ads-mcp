@@ -54,10 +54,7 @@ export function AgentUsageToolsTab({ startDate, endDate }: AgentUsageToolsTabPro
     loadTools();
   }, [loadTools]);
 
-  const totalSessions = useMemo(
-    () => tools.reduce((sum, t) => sum + t.session_count, 0),
-    [tools],
-  );
+  const totalSessions = useMemo(() => tools.reduce((sum, t) => sum + t.session_count, 0), [tools]);
 
   if (isLoading) {
     return (
@@ -78,13 +75,13 @@ export function AgentUsageToolsTab({ startDate, endDate }: AgentUsageToolsTabPro
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       {/* Left: Horizontal Bar Chart */}
-      <div className="rounded-xl border border-border/50 bg-gradient-to-br from-card to-card/80 p-5">
+      <div className="rounded-xl border border-border/50 bg-linear-to-br from-card to-card/80 p-5">
         <div className="mb-4">
           <h3 className="text-sm font-semibold text-foreground">Tool Usage Distribution</h3>
           <p className="text-xs text-muted-foreground">Sessions using each tool</p>
         </div>
 
-        <div className="h-[320px]">
+        <div className="h-80">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={tools} layout="vertical" margin={{ left: 8, right: 40 }}>
               <XAxis type="number" hide />
@@ -107,10 +104,7 @@ export function AgentUsageToolsTab({ startDate, endDate }: AgentUsageToolsTabPro
               />
               <Bar dataKey="session_count" radius={[0, 6, 6, 0]} barSize={24}>
                 {tools.map((_, index) => (
-                  <Cell
-                    key={index}
-                    fill={BAR_COLORS[index % BAR_COLORS.length][0]}
-                  />
+                  <Cell key={index} fill={BAR_COLORS[index % BAR_COLORS.length][0]} />
                 ))}
               </Bar>
             </BarChart>
@@ -119,7 +113,7 @@ export function AgentUsageToolsTab({ startDate, endDate }: AgentUsageToolsTabPro
       </div>
 
       {/* Right: Donut + Table */}
-      <div className="rounded-xl border border-border/50 bg-gradient-to-br from-card to-card/80 p-5">
+      <div className="rounded-xl border border-border/50 bg-linear-to-br from-card to-card/80 p-5">
         <div className="mb-4">
           <h3 className="text-sm font-semibold text-foreground">Tool Breakdown</h3>
           <p className="text-xs text-muted-foreground">Ranked by session count</p>
@@ -141,10 +135,7 @@ export function AgentUsageToolsTab({ startDate, endDate }: AgentUsageToolsTabPro
                 stroke="#09090b"
               >
                 {tools.map((_, index) => (
-                  <Cell
-                    key={index}
-                    fill={BAR_COLORS[index % BAR_COLORS.length][0]}
-                  />
+                  <Cell key={index} fill={BAR_COLORS[index % BAR_COLORS.length][0]} />
                 ))}
               </Pie>
               <Tooltip
@@ -194,10 +185,7 @@ export function AgentUsageToolsTab({ startDate, endDate }: AgentUsageToolsTabPro
                 {tool.session_count}
               </span>
               <span className="text-right text-xs tabular-nums text-muted-foreground/60">
-                {totalSessions > 0
-                  ? ((tool.session_count / totalSessions) * 100).toFixed(1)
-                  : "0"}
-                %
+                {totalSessions > 0 ? ((tool.session_count / totalSessions) * 100).toFixed(1) : "0"}%
               </span>
             </div>
           ))}
