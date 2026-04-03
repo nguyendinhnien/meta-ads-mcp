@@ -35,7 +35,7 @@ export default function AgentChatToolCalls({ toolCalls, isStreaming }: ToolCalls
   if (count === 0) return null;
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="mb-1">
+    <Collapsible open={open} onOpenChange={setOpen} className="mb-1 overflow-hidden">
       <CollapsibleTrigger className="border-border bg-muted/50 text-muted-foreground hover:bg-muted flex w-full cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors">
         <ChevronRightIcon className={`h-3 w-3 shrink-0 transition-transform duration-200 ${open ? "rotate-90" : ""}`} />
         {lastRunning ? (
@@ -50,7 +50,7 @@ export default function AgentChatToolCalls({ toolCalls, isStreaming }: ToolCalls
         )}
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <div className="mt-1 flex flex-col gap-1 pl-2">
+        <div className="mt-1 flex flex-col gap-1 pl-2 overflow-hidden min-w-0">
           {toolCalls.map((tool, idx) => (
             <div key={idx} className="text-muted-foreground rounded px-2 py-0.5 text-[10px]">
               <div className="flex items-center gap-1.5">
@@ -62,12 +62,12 @@ export default function AgentChatToolCalls({ toolCalls, isStreaming }: ToolCalls
                 <span className="font-medium">{tool.name}</span>
               </div>
               {tool.input && (
-                <div className="bg-muted mt-0.5 ml-4 rounded p-1 font-mono">
+                <div className="bg-muted mt-0.5 ml-4 rounded p-1 font-mono overflow-x-auto break-all max-w-full text-[10px]">
                   <TruncatedText text={JSON.stringify(tool.input)} limit={120} />
                 </div>
               )}
               {tool.result && (
-                <div className="bg-muted mt-0.5 ml-4 rounded p-1 font-mono">
+                <div className="bg-muted mt-0.5 ml-4 rounded p-1 font-mono overflow-x-auto break-all max-w-full text-[10px]">
                   <TruncatedText text={tool.result} />
                 </div>
               )}

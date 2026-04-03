@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 
 import { Loader2Icon } from "lucide-react";
 import ReactMarkdown from "react-markdown";
@@ -20,11 +19,6 @@ interface AgentChatMessagesProps {
 }
 
 export default function AgentChatMessages({ messages }: AgentChatMessagesProps) {
-  const bottomRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
 
   if (messages.length === 0) {
     return (
@@ -88,7 +82,6 @@ export default function AgentChatMessages({ messages }: AgentChatMessagesProps) 
             </div>
           </div>
         ))}
-        <div ref={bottomRef} />
       </div>
     </ScrollArea>
   );
