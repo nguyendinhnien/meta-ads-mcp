@@ -111,11 +111,11 @@ export function AgentUsageLeaderboardTab({ startDate, endDate }: AgentUsageLeade
       </div>
 
       {/* Table */}
-      <div className="overflow-hidden rounded-xl border border-border/50 bg-gradient-to-br from-card to-card/80">
+      <div className="overflow-hidden rounded-xl border border-border/50 bg-linear-to-br from-card to-card/80">
         <Table>
           <TableHeader>
             <TableRow className="border-border/30 hover:bg-transparent">
-              <TableHead className="w-[280px]">User</TableHead>
+              <TableHead className="w-70">User</TableHead>
               <TableHead className="text-right">Requests</TableHead>
               <TableHead className="text-right">Total Cost</TableHead>
               <TableHead className="text-right">Total Tokens</TableHead>
@@ -136,7 +136,7 @@ export function AgentUsageLeaderboardTab({ startDate, endDate }: AgentUsageLeade
                 <TableRow
                   key={user.username}
                   className={`cursor-pointer border-border/20 transition-colors ${
-                    isExpanded ? "bg-violet-500/[0.03]" : ""
+                    isExpanded ? "bg-violet-500/3" : ""
                   }`}
                   onClick={() => toggleExpand(user.username)}
                 >
@@ -148,7 +148,7 @@ export function AgentUsageLeaderboardTab({ startDate, endDate }: AgentUsageLeade
                         {index + 1}
                       </span>
                       <div
-                        className={`flex size-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br text-xs font-semibold text-white ${avatarColor}`}
+                        className={`flex size-8 shrink-0 items-center justify-center rounded-lg bg-linear-to-br text-xs font-semibold text-white ${avatarColor}`}
                       >
                         {initials}
                       </div>

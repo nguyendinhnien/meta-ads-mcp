@@ -37,11 +37,7 @@ function getViewerType(mimeType: string): "html" | "image" | "text" | "unsupport
   return "unsupported";
 }
 
-export function ReportsViewer({
-  selectedFile,
-  onDownload,
-  isDownloading,
-}: ReportsViewerProps) {
+export function ReportsViewer({ selectedFile, onDownload, isDownloading }: ReportsViewerProps) {
   if (!selectedFile) {
     return (
       <div className="flex flex-1 items-center justify-center text-xs text-muted-foreground">
@@ -113,10 +109,7 @@ function ViewerHeader({
             Download
           </Button>
         )}
-        <Badge
-          variant="outline"
-          className="text-[10px] px-1.5 py-0 shrink-0"
-        >
+        <Badge variant="outline" className="text-[10px] px-1.5 py-0 shrink-0">
           {viewerType}
         </Badge>
       </div>
@@ -199,9 +192,7 @@ function TextViewer({ file }: { file: ReportFileEntry }) {
         />
       </div>
       <div className="flex items-center px-3 py-0.5 border-t bg-muted/30 shrink-0">
-        <span className="text-[10px] text-muted-foreground capitalize">
-          {language}
-        </span>
+        <span className="text-[10px] text-muted-foreground capitalize">{language}</span>
       </div>
     </div>
   );

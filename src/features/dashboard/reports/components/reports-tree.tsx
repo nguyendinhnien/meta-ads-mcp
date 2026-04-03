@@ -13,16 +13,9 @@ import {
   Loader2Icon,
   SettingsIcon,
 } from "lucide-react";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
-import type {
-  ReportFileEntry,
-  ReportTreeNode,
-} from "../utils/parse-report-tree";
+import type { ReportFileEntry, ReportTreeNode } from "../utils/parse-report-tree";
 
 type ReportsTreeProps = {
   root: ReportTreeNode;
@@ -60,16 +53,12 @@ export function ReportsTree({
 }: ReportsTreeProps) {
   const getDefaultOpen = () => {
     if (selectedPath) {
-      return root.children
-        .filter((c) => nodeContainsPath(c, selectedPath))
-        .map((c) => c.name);
+      return root.children.filter((c) => nodeContainsPath(c, selectedPath)).map((c) => c.name);
     }
     return root.children.length > 0 ? [root.children[0].name] : [];
   };
 
-  const [openFolders, setOpenFolders] = useState<Set<string>>(
-    () => new Set(getDefaultOpen()),
-  );
+  const [openFolders, setOpenFolders] = useState<Set<string>>(() => new Set(getDefaultOpen()));
 
   useEffect(() => {
     if (root.children.length === 0) return;
@@ -111,11 +100,7 @@ export function ReportsTree({
   const isEmpty = root.children.length === 0 && root.files.length === 0;
 
   if (isEmpty) {
-    return (
-      <div className="px-3 py-4 text-xs text-muted-foreground">
-        No report files found.
-      </div>
-    );
+    return <div className="px-3 py-4 text-xs text-muted-foreground">No report files found.</div>;
   }
 
   return (

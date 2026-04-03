@@ -2,10 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertCircleIcon, Loader2Icon } from "lucide-react";
-import {
-  useReportFiles,
-  getFirstReportPath,
-} from "../hooks/use-report-files";
+import { useReportFiles, getFirstReportPath } from "../hooks/use-report-files";
 import { useDownloadReportFiles } from "../hooks/use-download-report-files";
 import { collectAllReportFiles } from "../utils/parse-report-tree";
 import { ReportsTree } from "./reports-tree";
@@ -15,8 +12,7 @@ import type { ReportFileEntry } from "../utils/parse-report-tree";
 export function ReportsSection() {
   const { root, totalFiles, isLoading, error, refetch } = useReportFiles();
   const allFiles = useMemo(() => collectAllReportFiles(root), [root]);
-  const { downloadFolder, downloadFile, isDownloading } =
-    useDownloadReportFiles(allFiles);
+  const { downloadFolder, downloadFile, isDownloading } = useDownloadReportFiles(allFiles);
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
 
   useEffect(() => {
@@ -86,9 +82,7 @@ export function ReportsSection() {
       <div className="flex flex-col flex-1 min-h-0 min-w-0">
         <ReportsViewer
           selectedFile={selectedFile}
-          onDownload={
-            selectedPath ? () => downloadFile(selectedPath) : undefined
-          }
+          onDownload={selectedPath ? () => downloadFile(selectedPath) : undefined}
           isDownloading={isDownloading}
         />
       </div>

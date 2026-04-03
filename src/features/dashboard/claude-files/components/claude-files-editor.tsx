@@ -69,10 +69,7 @@ export function ClaudeFilesEditor({
             </>
           )}
           <span className="font-medium truncate">{filename}</span>
-          <Badge
-            variant="outline"
-            className="text-[10px] px-1.5 py-0 ml-1 shrink-0"
-          >
+          <Badge variant="outline" className="text-[10px] px-1.5 py-0 ml-1 shrink-0">
             {language}
           </Badge>
         </div>
@@ -100,12 +97,7 @@ export function ClaudeFilesEditor({
             <Trash2Icon className="size-3 mr-1" />
             Delete
           </Button>
-          <Button
-            size="sm"
-            className="h-7 text-xs"
-            onClick={onSave}
-            disabled={isSaving}
-          >
+          <Button size="sm" className="h-7 text-xs" onClick={onSave} disabled={isSaving}>
             {isSaving ? (
               <Loader2Icon className="size-3 mr-1 animate-spin" />
             ) : (
@@ -133,9 +125,7 @@ export function ClaudeFilesEditor({
             // Monaco calls editor.dispose() on unmount via @monaco-editor/react,
             // which cleans up all listeners including this one.
             editor.onDidChangeCursorPosition((e) => {
-              setCursorInfo(
-                `Ln ${e.position.lineNumber}, Col ${e.position.column}`,
-              );
+              setCursorInfo(`Ln ${e.position.lineNumber}, Col ${e.position.column}`);
             });
           }}
           options={{
@@ -150,9 +140,7 @@ export function ClaudeFilesEditor({
 
       {/* Status bar */}
       <div className="flex items-center justify-between px-3 py-0.5 border-t bg-muted/30 shrink-0">
-        <span className="text-[10px] text-muted-foreground capitalize">
-          {language}
-        </span>
+        <span className="text-[10px] text-muted-foreground capitalize">{language}</span>
         <span className="text-[10px] text-muted-foreground">{cursorInfo}</span>
       </div>
     </div>

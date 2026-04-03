@@ -25,9 +25,7 @@ export type ClaudeFileTreeNode = {
  * Files with no "/" go into root.files.
  * Children and files are sorted alphabetically at every level.
  */
-export function parseClaudeFilesTree(
-  files: ClaudeFileEntry[],
-): ClaudeFileTreeNode {
+export function parseClaudeFilesTree(files: ClaudeFileEntry[]): ClaudeFileTreeNode {
   const root: ClaudeFileTreeNode = {
     name: "__root__",
     children: [],
@@ -68,9 +66,7 @@ function sortNode(node: ClaudeFileTreeNode) {
 /**
  * Returns the path of the first file found via depth-first traversal, or null if empty.
  */
-export function getFirstClaudeFilePath(
-  root: ClaudeFileTreeNode,
-): string | null {
+export function getFirstClaudeFilePath(root: ClaudeFileTreeNode): string | null {
   if (root.files.length > 0) return root.files[0].path;
   for (const child of root.children) {
     const result = getFirstClaudeFilePath(child);
@@ -82,9 +78,7 @@ export function getFirstClaudeFilePath(
 /**
  * Collects all files from the tree recursively into a flat array.
  */
-export function collectAllFiles(
-  node: ClaudeFileTreeNode,
-): ClaudeFileEntry[] {
+export function collectAllFiles(node: ClaudeFileTreeNode): ClaudeFileEntry[] {
   const result: ClaudeFileEntry[] = [...node.files];
   for (const child of node.children) {
     result.push(...collectAllFiles(child));
