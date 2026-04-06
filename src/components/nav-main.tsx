@@ -43,6 +43,7 @@ const TABS = {
   GOOGLE: "google",
   BUDGET_MANAGE: "budget-manage",
   MACHINE: "machine",
+  DASHBOARD: "dashboard",
 };
 const SUB_TABS = {
   CREATORS: "creators",
@@ -74,6 +75,7 @@ function getActiveTab(path: string) {
   if (path.startsWith("/machine")) return TABS.MACHINE;
   if (path.startsWith("/tracking") || path.includes("/tracking/fb-tracking") || path.includes("/tracking/creative-tracking")) return TABS.TRACKING;
   if (path.startsWith("/budget-manage") || path.includes("/budget-manage")) return TABS.BUDGET_MANAGE;
+  if (path.startsWith("/dashboard")) return TABS.DASHBOARD;
   return "";
 }
 
@@ -398,22 +400,92 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
         </Collapsible>}
 
 
-        {FeaturesConst.dashboard && <Collapsible asChild>
-          <SidebarMenuItem>
-            <CollapsibleTrigger asChild>
-              <SidebarMenuButton tooltip="Dashboard">
-                <BarChart3Icon />
-                <Link
-                  href={`/dashboard/overview/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
-                  className="flex flex-nowrap gap-2"
-                >
-                  <span>Dashboard</span> <LoadingIndicator />
-                </Link>
-              </SidebarMenuButton>
-            </CollapsibleTrigger>
-          </SidebarMenuItem>
-        </Collapsible>
-        }
+        {FeaturesConst.dashboard && (
+          <Collapsible
+            asChild
+            open={openTabs.includes(TABS.DASHBOARD)}
+            onOpenChange={() => handleOpenTab(TABS.DASHBOARD)}
+            className="group/collapsible"
+          >
+            <SidebarMenuItem>
+              <CollapsibleTrigger asChild>
+                <SidebarMenuButton tooltip="Dashboard">
+                  <BarChart3Icon />
+                  <span>Dashboard</span>
+                  <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+                </SidebarMenuButton>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <SidebarMenuSub>
+                  <SidebarMenuSubItem>
+                    <SidebarMenuSubButton
+                      asChild
+                      isActive={pathname.startsWith("/dashboard/overview")}
+                    >
+                      <Link
+                        href={`/dashboard/overview/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                        className="flex flex-nowrap gap-2"
+                      >
+                        <span>Overview</span> <LoadingIndicator />
+                      </Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuSubItem>
+                  <SidebarMenuSubItem>
+                    <SidebarMenuSubButton
+                      asChild
+                      isActive={pathname.startsWith("/dashboard/claude-files")}
+                    >
+                      <Link
+                        href={`/dashboard/claude-files?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                        className="flex flex-nowrap gap-2"
+                      >
+                        <span>Claude Files</span>
+                      </Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuSubItem>
+                  <SidebarMenuSubItem>
+                    <SidebarMenuSubButton
+                      asChild
+                      isActive={pathname.startsWith("/dashboard/reports")}
+                    >
+                      <Link
+                        href={`/dashboard/reports?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                        className="flex flex-nowrap gap-2"
+                      >
+                        <span>Reports</span>
+                      </Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuSubItem>
+                  <SidebarMenuSubItem>
+                    <SidebarMenuSubButton
+                      asChild
+                      isActive={pathname.startsWith("/dashboard/guide")}
+                    >
+                      <Link
+                        href={`/dashboard/guide?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}
+                        className="flex flex-nowrap gap-2"
+                      >
+                        <span>Guide</span>
+                      </Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuSubItem>
+                  {allowManageUsers && (
+                    <SidebarMenuSubItem>
+                      <SidebarMenuSubButton
+                        asChild
+                        isActive={pathname.startsWith("/dashboard/agent-usage")}
+                      >
+                        <Link href={`/dashboard/agent-usage?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`} className="flex flex-nowrap gap-2">
+                          <span>Agent Usage</span>
+                        </Link>
+                      </SidebarMenuSubButton>
+                    </SidebarMenuSubItem>
+                  )}
+                </SidebarMenuSub>
+              </CollapsibleContent>
+            </SidebarMenuItem>
+          </Collapsible>
+        )}
 
         {accountType === TABS.FACEBOOK && <Collapsible
           asChild

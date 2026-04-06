@@ -53,3 +53,5 @@ Dockerfile
 .playwright-mcp
 .gitnexus
 .claude/settings.local.json
+cypress/*
+pnpm-workspace.yaml

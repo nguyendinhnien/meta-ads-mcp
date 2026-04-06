@@ -4,6 +4,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { useEffectOnce } from "@/lib/hooks/use-general";
 import { useKeys } from "@/providers/keys-provider";
 import AppSidebar from "@/components/app-sidebar";
+import { AgentChatWidget } from "@/features/agent-chat";
 import { useRouter } from "next/navigation"; // For Client
 import { useEffect } from "react";
 
@@ -44,6 +45,7 @@ export default function RootLayout({
         <AppSidebar />
         <SidebarInset className="flex flex-col flex-1 min-h-svh min-w-0">{children}</SidebarInset>
       </SidebarProvider>
+      <AgentChatWidget />
     </>
   );
 }

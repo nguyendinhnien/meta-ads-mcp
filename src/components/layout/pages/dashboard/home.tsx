@@ -9,7 +9,6 @@ import { toast } from "sonner";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-import AIAnalysisSection from "@/components/layout/pages/dashboard/AIAnalysisSection";
 import BreakdownAnalysis from "@/components/layout/pages/dashboard/BreakdownAnalysis";
 import CreativeAnalysis from "@/components/layout/pages/dashboard/CreativeAnalysis";
 import CustomDashboard from "@/components/layout/pages/dashboard/CustomDashboard";
@@ -259,7 +258,6 @@ const DashboardSection = () => {
 
           <TabsContent value="default" className="space-y-6">
             <UAOverallSection filters={filters} dateRange={dateRange} />
-            <AIAnalysisSection filters={filters} dateRange={dateRange} />
             <BreakdownAnalysis filters={filters} dateRange={dateRange} />
             <PerformanceDetails filters={filters} dateRange={dateRange} />
             {creativeInstances.map((id) => (
