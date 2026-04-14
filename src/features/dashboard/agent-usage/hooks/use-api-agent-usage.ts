@@ -1,5 +1,6 @@
 import axiosInstance from "@/lib/axios-instance";
 import { generateBaseApiTrackingUrl } from "@/lib/utils";
+
 import type {
   AgentUsageLeaderboardUser,
   AgentUsageSession,
@@ -80,10 +81,7 @@ export async function fetchAgentUsageUserSessions(
   }
 }
 
-export async function fetchAgentUsageTools(
-  startDate: string,
-  endDate: string,
-): Promise<AgentUsageTool[]> {
+export async function fetchAgentUsageTools(startDate: string, endDate: string): Promise<AgentUsageTool[]> {
   const url = generateBaseAgentUsageUrl() + "/tools";
   try {
     const response = await axiosInstance.get(url, {

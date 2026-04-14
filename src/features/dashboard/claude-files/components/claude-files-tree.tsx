@@ -1,19 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
+
 import {
   ChevronRightIcon,
   CodeIcon,
+  DownloadIcon,
   FileIcon,
   FileTextIcon,
-  DownloadIcon,
   FolderIcon,
   Loader2Icon,
   SettingsIcon,
   Trash2Icon,
 } from "lucide-react";
+
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+
 import { cn } from "@/lib/utils";
+
 import type { ClaudeFileEntry, ClaudeFileTreeNode } from "../utils/parse-claude-files-tree";
 
 type ClaudeFilesTreeProps = {
@@ -26,13 +30,10 @@ type ClaudeFilesTreeProps = {
 };
 
 function ClaudeFileIcon({ mimeType }: { mimeType: string }) {
-  if (mimeType === "text/markdown")
-    return <FileTextIcon className="size-3 shrink-0 text-muted-foreground" />;
-  if (mimeType === "text/x-python")
-    return <CodeIcon className="size-3 shrink-0 text-muted-foreground" />;
-  if (mimeType === "text/yaml")
-    return <SettingsIcon className="size-3 shrink-0 text-muted-foreground" />;
-  return <FileIcon className="size-3 shrink-0 text-muted-foreground" />;
+  if (mimeType === "text/markdown") return <FileTextIcon className="text-muted-foreground size-3 shrink-0" />;
+  if (mimeType === "text/x-python") return <CodeIcon className="text-muted-foreground size-3 shrink-0" />;
+  if (mimeType === "text/yaml") return <SettingsIcon className="text-muted-foreground size-3 shrink-0" />;
+  return <FileIcon className="text-muted-foreground size-3 shrink-0" />;
 }
 
 /**
@@ -104,7 +105,7 @@ export function ClaudeFilesTree({
   const isEmpty = root.children.length === 0 && root.files.length === 0;
 
   if (isEmpty) {
-    return <div className="px-3 py-4 text-xs text-muted-foreground">No files found.</div>;
+    return <div className="text-muted-foreground px-3 py-4 text-xs">No files found.</div>;
   }
 
   return (
@@ -126,12 +127,7 @@ export function ClaudeFilesTree({
       ))}
       {/* Root-level files */}
       {root.files.map((file) => (
-        <FileButton
-          key={file.path}
-          file={file}
-          isSelected={file.path === selectedPath}
-          onSelect={onSelect}
-        />
+        <FileButton key={file.path} file={file} isSelected={file.path === selectedPath} onSelect={onSelect} />
       ))}
     </div>
   );
@@ -163,19 +159,16 @@ function FolderNode({
   return (
     <Collapsible open={isOpen} onOpenChange={() => onToggle(pathPrefix)}>
       <div className="group flex items-center">
-        <CollapsibleTrigger className="flex flex-1 items-center gap-1.5 rounded px-2 py-1.5 text-xs font-semibold hover:bg-accent cursor-pointer min-w-0">
+        <CollapsibleTrigger className="hover:bg-accent flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded px-2 py-1.5 text-xs font-semibold">
           <ChevronRightIcon
-            className={cn(
-              "size-3 shrink-0 transition-transform duration-150",
-              isOpen && "rotate-90",
-            )}
+            className={cn("size-3 shrink-0 transition-transform duration-150", isOpen && "rotate-90")}
           />
-          <FolderIcon className="size-3 shrink-0 text-muted-foreground" />
+          <FolderIcon className="text-muted-foreground size-3 shrink-0" />
           <span className="truncate">{node.name}</span>
         </CollapsibleTrigger>
         <button
           type="button"
-          className="hidden group-hover:flex items-center justify-center size-6 shrink-0 rounded hover:bg-accent text-muted-foreground hover:text-foreground"
+          className="hover:bg-accent text-muted-foreground hover:text-foreground hidden size-6 shrink-0 items-center justify-center rounded group-hover:flex"
           title={`Download ${node.name}`}
           disabled={isDownloading}
           onClick={(e) => {
@@ -183,15 +176,11 @@ function FolderNode({
             onDownloadFolder(pathPrefix);
           }}
         >
-          {isDownloading ? (
-            <Loader2Icon className="size-3 animate-spin" />
-          ) : (
-            <DownloadIcon className="size-3" />
-          )}
+          {isDownloading ? <Loader2Icon className="size-3 animate-spin" /> : <DownloadIcon className="size-3" />}
         </button>
         <button
           type="button"
-          className="hidden group-hover:flex items-center justify-center size-6 shrink-0 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
+          className="hover:bg-destructive/10 text-muted-foreground hover:text-destructive hidden size-6 shrink-0 items-center justify-center rounded group-hover:flex"
           title={`Delete ${node.name}`}
           onClick={(e) => {
             e.stopPropagation();
@@ -220,12 +209,7 @@ function FolderNode({
           ))}
           {/* Then files */}
           {node.files.map((file) => (
-            <FileButton
-              key={file.path}
-              file={file}
-              isSelected={file.path === selectedPath}
-              onSelect={onSelect}
-            />
+            <FileButton key={file.path} file={file} isSelected={file.path === selectedPath} onSelect={onSelect} />
           ))}
         </div>
       </CollapsibleContent>
@@ -248,7 +232,7 @@ function FileButton({
       type="button"
       onClick={() => onSelect(file.path)}
       className={cn(
-        "flex w-full items-center gap-1.5 rounded px-2 py-1 text-xs text-left truncate",
+        "flex w-full items-center gap-1.5 truncate rounded px-2 py-1 text-left text-xs",
         isSelected
           ? "bg-primary text-primary-foreground"
           : "text-muted-foreground hover:bg-accent hover:text-foreground",

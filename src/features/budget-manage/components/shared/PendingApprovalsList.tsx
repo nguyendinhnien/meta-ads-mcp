@@ -44,13 +44,10 @@ export const PendingApprovalsList = ({
   const [removedItemIds, setRemovedItemIds] = useState<Set<number>>(new Set());
 
   // Filter requests based on role and remove approved/rejected items
-  const filteredRequests = data.filter((item) => {
-    // Filter out removed items
-    if (removedItemIds.has(item.id)) {
-      return false;
-    }
-    return true;
-  });
+  // Sort by app_name to ensure same-group items are contiguous (required for rowSpan correctness)
+  const filteredRequests = data
+    .filter((item) => !removedItemIds.has(item.id))
+    .sort((a, b) => a.app_name.localeCompare(b.app_name));
 
   const appNameGroups = new Map<string, { firstIndex: number; count: number; itemIds: number[] }>();
   filteredRequests.forEach((item, index) => {
@@ -239,7 +236,9 @@ export const PendingApprovalsList = ({
                       {channel.last_month_mkt_cost ? (
                         <span
                           className={getDeltaColorClass(
-                            ((channel.plan_cost - channel.last_month_mkt_cost) / channel.last_month_mkt_cost) * 100,
+                            -1 *
+                              ((channel.plan_cost - channel.last_month_mkt_cost) / channel.last_month_mkt_cost) *
+                              100,
                           )}
                         >
                           {formatPagePercentage(

@@ -1,20 +1,24 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+
 import { AlertCircleIcon, Loader2Icon, UploadIcon } from "lucide-react";
 import { toast } from "sonner";
+
 import { Button } from "@/components/ui/button";
-import { useClaudeFiles, getFirstClaudeFilePath } from "../hooks/use-claude-files";
+
 import { useClaudeFileContent } from "../hooks/use-claude-file-content";
 import { useClaudeFileSave } from "../hooks/use-claude-file-save";
+import { getFirstClaudeFilePath, useClaudeFiles } from "../hooks/use-claude-files";
 import { useDownloadClaudeFiles } from "../hooks/use-download-claude-files";
 import { collectAllFiles } from "../utils/parse-claude-files-tree";
-import { ClaudeFilesTree } from "./claude-files-tree";
-import { ClaudeFilesEditor } from "./claude-files-editor";
-import { ClaudeFilesUploadDialog } from "./claude-files-upload-dialog";
+import type { ClaudeFileEntry } from "../utils/parse-claude-files-tree";
+
 import { ClaudeFilesDeleteDialog } from "./claude-files-delete-dialog";
 import type { DeleteTarget } from "./claude-files-delete-dialog";
-import type { ClaudeFileEntry } from "../utils/parse-claude-files-tree";
+import { ClaudeFilesEditor } from "./claude-files-editor";
+import { ClaudeFilesTree } from "./claude-files-tree";
+import { ClaudeFilesUploadDialog } from "./claude-files-upload-dialog";
 
 type UploadMode = "file" | "zip";
 
@@ -99,14 +103,12 @@ export function ClaudeFilesSection() {
   const isEmpty = root.children.length === 0 && root.files.length === 0;
 
   return (
-    <div className="flex flex-1 min-h-0 overflow-hidden">
+    <div className="flex min-h-0 flex-1 overflow-hidden">
       {/* Left tree panel */}
-      <div className="w-[220px] shrink-0 border-r flex flex-col overflow-hidden">
+      <div className="flex w-[220px] shrink-0 flex-col overflow-hidden border-r">
         {/* Panel header with upload buttons */}
-        <div className="flex items-center justify-between px-3 py-2 border-b shrink-0 gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Claude Files
-          </span>
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b px-3 py-2">
+          <span className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">Claude Files</span>
           <div className="flex items-center gap-1">
             <Button
               variant="ghost"
@@ -120,7 +122,7 @@ export function ClaudeFilesSection() {
             <Button
               variant="outline"
               size="sm"
-              className="h-6 text-[10px] px-1.5"
+              className="h-6 px-1.5 text-[10px]"
               title="Upload Archive"
               onClick={() => setUploadMode("zip")}
             >
@@ -132,14 +134,14 @@ export function ClaudeFilesSection() {
         {/* Tree body */}
         <div className="flex-1 overflow-y-auto p-2">
           {isLoading && (
-            <div className="flex items-center gap-2 px-2 py-3 text-xs text-muted-foreground">
+            <div className="text-muted-foreground flex items-center gap-2 px-2 py-3 text-xs">
               <Loader2Icon className="size-3 animate-spin" />
               Loading…
             </div>
           )}
           {error && (
-            <div className="flex items-start gap-2 px-2 py-3 text-xs text-destructive">
-              <AlertCircleIcon className="size-3 mt-0.5 shrink-0" />
+            <div className="text-destructive flex items-start gap-2 px-2 py-3 text-xs">
+              <AlertCircleIcon className="mt-0.5 size-3 shrink-0" />
               {error}
             </div>
           )}
@@ -157,14 +159,14 @@ export function ClaudeFilesSection() {
 
         {/* Footer: file count */}
         {!isLoading && !error && !isEmpty && (
-          <div className="px-3 py-1.5 border-t text-[10px] text-muted-foreground shrink-0">
+          <div className="text-muted-foreground shrink-0 border-t px-3 py-1.5 text-[10px]">
             {totalFiles} file{totalFiles !== 1 ? "s" : ""}
           </div>
         )}
       </div>
 
       {/* Right editor panel */}
-      <div className="flex flex-col flex-1 min-h-0 min-w-0">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <ClaudeFilesEditor
           selectedFile={selectedFile}
           content={editorContent}
@@ -174,9 +176,7 @@ export function ClaudeFilesSection() {
           onChange={setEditorContent}
           onSave={handleSave}
           onDownload={() => selectedPath && downloadFile(selectedPath)}
-          onDeleteRequest={() =>
-            selectedPath ? setDeleteTarget({ path: selectedPath, type: "file" }) : undefined
-          }
+          onDeleteRequest={() => (selectedPath ? setDeleteTarget({ path: selectedPath, type: "file" }) : undefined)}
         />
       </div>
 

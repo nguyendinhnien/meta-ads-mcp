@@ -1,10 +1,14 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useState } from "react";
+
+import dynamic from "next/dynamic";
+
 import { DownloadIcon, Loader2Icon, SaveIcon, Trash2Icon } from "lucide-react";
-import { Button } from "@/components/ui/button";
+
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+
 import { mimeTypeToMonacoLanguage } from "../utils/parse-claude-files-tree";
 import type { ClaudeFileEntry } from "../utils/parse-claude-files-tree";
 
@@ -12,7 +16,7 @@ import type { ClaudeFileEntry } from "../utils/parse-claude-files-tree";
 const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
   ssr: false,
   loading: () => (
-    <div className="flex flex-1 items-center justify-center text-muted-foreground text-xs gap-2">
+    <div className="text-muted-foreground flex flex-1 items-center justify-center gap-2 text-xs">
       <Loader2Icon className="size-3 animate-spin" />
       Loading editor…
     </div>
@@ -46,7 +50,7 @@ export function ClaudeFilesEditor({
 
   if (!selectedFile) {
     return (
-      <div className="flex flex-1 items-center justify-center text-xs text-muted-foreground">
+      <div className="text-muted-foreground flex flex-1 items-center justify-center text-xs">
         Select a file from the tree to view or edit it.
       </div>
     );
@@ -58,61 +62,51 @@ export function ClaudeFilesEditor({
   const language = mimeTypeToMonacoLanguage(selectedFile.mime_type);
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 min-w-0">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {/* Toolbar */}
-      <div className="flex items-center justify-between px-3 py-2 border-b shrink-0 gap-2">
-        <div className="flex items-center gap-1.5 text-xs min-w-0">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b px-3 py-2">
+        <div className="flex min-w-0 items-center gap-1.5 text-xs">
           {folder && (
             <>
               <span className="text-muted-foreground truncate">{folder}</span>
               <span className="text-muted-foreground">/</span>
             </>
           )}
-          <span className="font-medium truncate">{filename}</span>
-          <Badge variant="outline" className="text-[10px] px-1.5 py-0 ml-1 shrink-0">
+          <span className="truncate font-medium">{filename}</span>
+          <Badge variant="outline" className="ml-1 shrink-0 px-1.5 py-0 text-[10px]">
             {language}
           </Badge>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 text-xs"
-            onClick={onDownload}
-            disabled={isDownloading}
-          >
+        <div className="flex shrink-0 items-center gap-2">
+          <Button variant="outline" size="sm" className="h-7 text-xs" onClick={onDownload} disabled={isDownloading}>
             {isDownloading ? (
-              <Loader2Icon className="size-3 mr-1 animate-spin" />
+              <Loader2Icon className="mr-1 size-3 animate-spin" />
             ) : (
-              <DownloadIcon className="size-3 mr-1" />
+              <DownloadIcon className="mr-1 size-3" />
             )}
             Download
           </Button>
           <Button
             variant="outline"
             size="sm"
-            className="h-7 text-xs text-destructive border-destructive/30 hover:bg-destructive/10"
+            className="text-destructive border-destructive/30 hover:bg-destructive/10 h-7 text-xs"
             onClick={onDeleteRequest}
           >
-            <Trash2Icon className="size-3 mr-1" />
+            <Trash2Icon className="mr-1 size-3" />
             Delete
           </Button>
           <Button size="sm" className="h-7 text-xs" onClick={onSave} disabled={isSaving}>
-            {isSaving ? (
-              <Loader2Icon className="size-3 mr-1 animate-spin" />
-            ) : (
-              <SaveIcon className="size-3 mr-1" />
-            )}
+            {isSaving ? <Loader2Icon className="mr-1 size-3 animate-spin" /> : <SaveIcon className="mr-1 size-3" />}
             Save
           </Button>
         </div>
       </div>
 
       {/* Editor body */}
-      <div className="flex flex-1 min-h-0 relative">
+      <div className="relative flex min-h-0 flex-1">
         {isContentLoading && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/60">
-            <Loader2Icon className="size-4 animate-spin text-muted-foreground" />
+          <div className="bg-background/60 absolute inset-0 z-10 flex items-center justify-center">
+            <Loader2Icon className="text-muted-foreground size-4 animate-spin" />
           </div>
         )}
         <MonacoEditor
@@ -139,9 +133,9 @@ export function ClaudeFilesEditor({
       </div>
 
       {/* Status bar */}
-      <div className="flex items-center justify-between px-3 py-0.5 border-t bg-muted/30 shrink-0">
-        <span className="text-[10px] text-muted-foreground capitalize">{language}</span>
-        <span className="text-[10px] text-muted-foreground">{cursorInfo}</span>
+      <div className="bg-muted/30 flex shrink-0 items-center justify-between border-t px-3 py-0.5">
+        <span className="text-muted-foreground text-[10px] capitalize">{language}</span>
+        <span className="text-muted-foreground text-[10px]">{cursorInfo}</span>
       </div>
     </div>
   );

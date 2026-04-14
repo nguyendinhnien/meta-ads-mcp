@@ -1,18 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
+
 import dynamic from "next/dynamic";
+
 import { DownloadIcon, Loader2Icon } from "lucide-react";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { mimeTypeToMonacoLanguage } from "../utils/parse-report-tree";
+
 import { useReportFileContent } from "../hooks/use-report-file-content";
+import { mimeTypeToMonacoLanguage } from "../utils/parse-report-tree";
 import type { ReportFileEntry } from "../utils/parse-report-tree";
 
 const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
   ssr: false,
   loading: () => (
-    <div className="flex flex-1 items-center justify-center text-muted-foreground text-xs gap-2">
+    <div className="text-muted-foreground flex flex-1 items-center justify-center gap-2 text-xs">
       <Loader2Icon className="size-3 animate-spin" />
       Loading editor…
     </div>
@@ -40,7 +44,7 @@ function getViewerType(mimeType: string): "html" | "image" | "text" | "unsupport
 export function ReportsViewer({ selectedFile, onDownload, isDownloading }: ReportsViewerProps) {
   if (!selectedFile) {
     return (
-      <div className="flex flex-1 items-center justify-center text-xs text-muted-foreground">
+      <div className="text-muted-foreground flex flex-1 items-center justify-center text-xs">
         Select a file from the list
       </div>
     );
@@ -49,14 +53,9 @@ export function ReportsViewer({ selectedFile, onDownload, isDownloading }: Repor
   const viewerType = getViewerType(selectedFile.mime_type);
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 min-w-0">
-      <ViewerHeader
-        file={selectedFile}
-        viewerType={viewerType}
-        onDownload={onDownload}
-        isDownloading={isDownloading}
-      />
-      <div className="flex flex-1 min-h-0 relative">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <ViewerHeader file={selectedFile} viewerType={viewerType} onDownload={onDownload} isDownloading={isDownloading} />
+      <div className="relative flex min-h-0 flex-1">
         {viewerType === "html" && <HtmlViewer file={selectedFile} />}
         {viewerType === "image" && <ImageViewer file={selectedFile} />}
         {viewerType === "text" && <TextViewer file={selectedFile} />}
@@ -81,8 +80,8 @@ function ViewerHeader({
   const filename = parts.pop() ?? file.path;
 
   return (
-    <div className="flex items-center justify-between px-3 py-2 border-b shrink-0 gap-2">
-      <div className="flex items-center gap-1 text-xs min-w-0">
+    <div className="flex shrink-0 items-center justify-between gap-2 border-b px-3 py-2">
+      <div className="flex min-w-0 items-center gap-1 text-xs">
         {parts.map((part, i) => (
           <span key={i} className="text-muted-foreground flex items-center gap-1">
             {i > 0 && <span>›</span>}
@@ -90,26 +89,20 @@ function ViewerHeader({
           </span>
         ))}
         {parts.length > 0 && <span className="text-muted-foreground">›</span>}
-        <span className="font-medium truncate">{filename}</span>
+        <span className="truncate font-medium">{filename}</span>
       </div>
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex shrink-0 items-center gap-2">
         {onDownload && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 text-xs"
-            onClick={onDownload}
-            disabled={isDownloading}
-          >
+          <Button variant="outline" size="sm" className="h-7 text-xs" onClick={onDownload} disabled={isDownloading}>
             {isDownloading ? (
-              <Loader2Icon className="size-3 mr-1 animate-spin" />
+              <Loader2Icon className="mr-1 size-3 animate-spin" />
             ) : (
-              <DownloadIcon className="size-3 mr-1" />
+              <DownloadIcon className="mr-1 size-3" />
             )}
             Download
           </Button>
         )}
-        <Badge variant="outline" className="text-[10px] px-1.5 py-0 shrink-0">
+        <Badge variant="outline" className="shrink-0 px-1.5 py-0 text-[10px]">
           {viewerType}
         </Badge>
       </div>
@@ -124,14 +117,14 @@ function HtmlViewer({ file }: { file: ReportFileEntry }) {
   return (
     <>
       {isLoading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-background/60 z-10">
-          <Loader2Icon className="size-5 animate-spin text-muted-foreground" />
+        <div className="bg-background/60 absolute inset-0 z-10 flex items-center justify-center">
+          <Loader2Icon className="text-muted-foreground size-5 animate-spin" />
         </div>
       )}
       <iframe
         key={src}
         src={src}
-        className="w-full h-full border-0"
+        className="h-full w-full border-0"
         onLoad={() => setIsLoading(false)}
         title={file.path}
       />
@@ -144,16 +137,16 @@ function ImageViewer({ file }: { file: ReportFileEntry }) {
   const src = `${BASE_URL}/api/v1/agent/files/${encodeURIComponent(file.path)}`;
 
   return (
-    <div className="flex flex-1 items-center justify-center overflow-auto p-4 bg-muted/20">
+    <div className="bg-muted/20 flex flex-1 items-center justify-center overflow-auto p-4">
       {isLoading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-background/60 z-10">
-          <Loader2Icon className="size-5 animate-spin text-muted-foreground" />
+        <div className="bg-background/60 absolute inset-0 z-10 flex items-center justify-center">
+          <Loader2Icon className="text-muted-foreground size-5 animate-spin" />
         </div>
       )}
       <img
         src={src}
         alt={file.path}
-        className="max-w-full max-h-full object-contain"
+        className="max-h-full max-w-full object-contain"
         onLoad={() => setIsLoading(false)}
       />
     </div>
@@ -169,11 +162,11 @@ function TextViewer({ file }: { file: ReportFileEntry }) {
   }, [file.path, fetchContent]);
 
   return (
-    <div className="flex flex-col flex-1 min-h-0">
-      <div className="flex flex-1 min-h-0 relative">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="relative flex min-h-0 flex-1">
         {isLoading && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/60">
-            <Loader2Icon className="size-4 animate-spin text-muted-foreground" />
+          <div className="bg-background/60 absolute inset-0 z-10 flex items-center justify-center">
+            <Loader2Icon className="text-muted-foreground size-4 animate-spin" />
           </div>
         )}
         <MonacoEditor
@@ -191,8 +184,8 @@ function TextViewer({ file }: { file: ReportFileEntry }) {
           }}
         />
       </div>
-      <div className="flex items-center px-3 py-0.5 border-t bg-muted/30 shrink-0">
-        <span className="text-[10px] text-muted-foreground capitalize">{language}</span>
+      <div className="bg-muted/30 flex shrink-0 items-center border-t px-3 py-0.5">
+        <span className="text-muted-foreground text-[10px] capitalize">{language}</span>
       </div>
     </div>
   );
@@ -200,7 +193,7 @@ function TextViewer({ file }: { file: ReportFileEntry }) {
 
 function UnsupportedViewer() {
   return (
-    <div className="flex flex-1 items-center justify-center text-xs text-muted-foreground">
+    <div className="text-muted-foreground flex flex-1 items-center justify-center text-xs">
       Preview not available for this file type.
     </div>
   );

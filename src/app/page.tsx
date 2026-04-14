@@ -73,11 +73,8 @@ function MainComponent() {
       const responseData = await getListWorkspaces({ position: "team" });
 
       if (responseData?.result == "error") {
-        if (process.env.NEXT_PUBLIC_DEV_AUTH_BYPASS !== "true") {
-          signOut();
-          router.push("/login");
-        }
-        return;
+        signOut();
+        router.push("/login");
       }
 
       const listWorkspace = responseData?.workspaces

@@ -1,12 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+
 import { useSearchParams } from "next/navigation";
 
+import { getListAssetsApi } from "@/lib/api";
 import { getAuthToken } from "@/lib/utils";
+
 import { useKeys } from "@/providers/keys-provider";
 
-import type { ChatMessage, SubAgent } from "./agent-chat-types";
+import type { ChatMessage, SubAgent } from "../agent-chat-types";
+
 import { loadSessionMessages, saveSessionMessages } from "./use-agent-chat-sessions";
 
 const MAX_MESSAGES = 20;
@@ -29,6 +33,25 @@ export function useAgentChat({ sessionId, onTitleUpdate, onTimestampUpdate }: Us
 
   // Ad account from URL param or first managed account in workspace
   const adAccountId = searchParams.get("adAccountId") ?? keys.workspace?.manageAdAccounts?.[0]?.id ?? "";
+  const workspaceCode = searchParams.get("workspaceCode") ?? keys.workspace?.workspaceCode ?? "";
+
+  // Load top 20 recent assets for current ad account
+  const [recentAssets, setRecentAssets] = useState<Array<{ code: string; name: string; type: string }>>([]);
+  useEffect(() => {
+    if (!workspaceCode || !adAccountId) return;
+    getListAssetsApi({ workspaceCode, adAccountId, limit: 20, view: "shared" })
+      .then((res) => {
+        const items = res?.data?.records ?? res?.data?.items ?? res?.items ?? [];
+        setRecentAssets(
+          items.map((a: any) => ({
+            code: a.asset_code ?? a.assetCode ?? "",
+            name: a.asset_name ?? a.assetName ?? "",
+            type: a.asset_type ?? a.assetType ?? "",
+          })),
+        );
+      })
+      .catch(() => setRecentAssets([]));
+  }, [workspaceCode, adAccountId]);
 
   // Build workspace context from keys-provider (pre-loaded at login)
   const workspaceContext = {
@@ -53,15 +76,18 @@ export function useAgentChat({ sessionId, onTitleUpdate, onTimestampUpdate }: Us
       name: a.name,
       type: a.type,
     })),
+    assets: recentAssets,
   };
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => loadSessionMessages(sessionId));
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const agentSessionRef = useRef<string | null>(null); // Claude Agent SDK session ID for resume
 
   // Reload messages when sessionId changes
   useEffect(() => {
     setMessages(loadSessionMessages(sessionId));
+    agentSessionRef.current = null; // reset agent session for new chat
   }, [sessionId]);
 
   // Persist messages to localStorage when streaming finishes
@@ -119,8 +145,9 @@ export function useAgentChat({ sessionId, onTitleUpdate, onTimestampUpdate }: Us
             message: text,
             messages: outgoing,
             game: null,
-            ...(adAccountId ? { ad_account_id: adAccountId } : {}),
+            ...{ ad_account_id: adAccountId, workspace_code: workspaceCode },
             workspace_context: workspaceContext,
+            ...(agentSessionRef.current ? { session_id: agentSessionRef.current } : {}),
           }),
           signal: abortRef.current.signal,
         });
@@ -258,6 +285,10 @@ export function useAgentChat({ sessionId, onTitleUpdate, onTimestampUpdate }: Us
                   ];
 
                 case "result": {
+                  // Capture agent session ID for resume on next message
+                  if (event.session_id) {
+                    agentSessionRef.current = event.session_id as string;
+                  }
                   // Mark all remaining running tools as done
                   const finalTools = last.toolCalls?.map((t) => (t.isRunning ? { ...t, isRunning: false } : t));
                   const completed = {

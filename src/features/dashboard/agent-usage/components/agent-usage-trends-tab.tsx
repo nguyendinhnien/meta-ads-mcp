@@ -1,25 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Area,
-  ComposedChart,
-  Line,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-  AreaChart,
-} from "recharts";
+
 import { Loader2Icon } from "lucide-react";
+import { Area, AreaChart, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
-import { fetchAgentUsageTrends } from "../hooks/use-api-agent-usage";
-import type { AgentUsageTrend } from "../types/agent-usage-types";
+
 import {
   extractErrorMessage,
   formatPageCurrency,
   formatPageNumber,
 } from "@/components/layout/pages/dashboard/utils/format-utils";
+
+import { fetchAgentUsageTrends } from "../hooks/use-api-agent-usage";
+import type { AgentUsageTrend } from "../types/agent-usage-types";
 
 interface AgentUsageTrendsTabProps {
   startDate: string;
@@ -80,14 +74,11 @@ export function AgentUsageTrendsTab({ startDate, endDate, granularity }: AgentUs
       <div className="space-y-4">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
           {[...Array(4)].map((_, i) => (
-            <div
-              key={i}
-              className="h-28 animate-pulse rounded-xl border border-border/50 bg-card/50"
-            />
+            <div key={i} className="border-border/50 bg-card/50 h-28 animate-pulse rounded-xl border" />
           ))}
         </div>
-        <div className="flex h-64 items-center justify-center rounded-xl border border-border/50 bg-card/50">
-          <Loader2Icon className="size-5 animate-spin text-muted-foreground" />
+        <div className="border-border/50 bg-card/50 flex h-64 items-center justify-center rounded-xl border">
+          <Loader2Icon className="text-muted-foreground size-5 animate-spin" />
         </div>
       </div>
     );
@@ -95,7 +86,7 @@ export function AgentUsageTrendsTab({ startDate, endDate, granularity }: AgentUs
 
   if (trends.length === 0) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-xl border border-border/50 bg-card/50 text-sm text-muted-foreground">
+      <div className="border-border/50 bg-card/50 text-muted-foreground flex h-64 items-center justify-center rounded-xl border text-sm">
         No usage data for the selected period
       </div>
     );
@@ -112,16 +103,12 @@ export function AgentUsageTrendsTab({ startDate, endDate, granularity }: AgentUs
           return (
             <div
               key={kpi.key}
-              className="relative overflow-hidden rounded-xl border border-border/50 bg-gradient-to-br from-card to-card/80 p-5"
+              className="border-border/50 from-card to-card/80 relative overflow-hidden rounded-xl border bg-gradient-to-br p-5"
             >
               <div className="relative z-10">
-                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  {kpi.label}
-                </p>
+                <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">{kpi.label}</p>
                 <p className={`mt-2 text-2xl font-bold tracking-tight ${kpi.accent}`}>
-                  {"isCurrency" in kpi && kpi.isCurrency
-                    ? formatPageCurrency(value)
-                    : formatPageNumber(value)}
+                  {"isCurrency" in kpi && kpi.isCurrency ? formatPageCurrency(value) : formatPageNumber(value)}
                 </p>
               </div>
               {/* Sparkline */}
@@ -150,9 +137,9 @@ export function AgentUsageTrendsTab({ startDate, endDate, granularity }: AgentUs
       </div>
 
       {/* Main Chart */}
-      <div className="rounded-xl border border-border/50 bg-gradient-to-br from-card to-card/80 p-5">
+      <div className="border-border/50 from-card to-card/80 rounded-xl border bg-gradient-to-br p-5">
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-foreground">Usage Over Time</h3>
+          <h3 className="text-foreground text-sm font-semibold">Usage Over Time</h3>
           <div className="flex items-center gap-5 text-xs">
             <span className="flex items-center gap-1.5">
               <span className="inline-block size-2 rounded-full bg-violet-400" />
@@ -248,17 +235,15 @@ export function AgentUsageTrendsTab({ startDate, endDate, granularity }: AgentUs
         </div>
 
         {/* Success Rate Bar */}
-        <div className="mt-4 flex items-center gap-3 border-t border-border/30 pt-4">
-          <span className="text-xs text-muted-foreground">Avg Success Rate</span>
-          <div className="flex-1 overflow-hidden rounded-full bg-muted/50">
+        <div className="border-border/30 mt-4 flex items-center gap-3 border-t pt-4">
+          <span className="text-muted-foreground text-xs">Avg Success Rate</span>
+          <div className="bg-muted/50 flex-1 overflow-hidden rounded-full">
             <div
               className="h-1.5 rounded-full bg-gradient-to-r from-emerald-400 to-emerald-500"
               style={{ width: `${(avgSuccessRate * 100).toFixed(1)}%` }}
             />
           </div>
-          <span className="text-sm font-semibold text-emerald-400">
-            {(avgSuccessRate * 100).toFixed(1)}%
-          </span>
+          <span className="text-sm font-semibold text-emerald-400">{(avgSuccessRate * 100).toFixed(1)}%</span>
         </div>
       </div>
     </div>
