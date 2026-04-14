@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 
-import type { ChatMessage, SessionMeta } from "./agent-chat-types";
+import type { ChatMessage, SessionMeta } from "../agent-chat-types";
 
 const SESSIONS_INDEX_KEY = "agent_chat_sessions_index";
 const MAX_SESSIONS = 10;

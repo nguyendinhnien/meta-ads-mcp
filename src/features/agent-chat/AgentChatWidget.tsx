@@ -7,11 +7,11 @@ import { PlusIcon, SparklesIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 import AgentChatInput from "./AgentChatInput";
-import { useChatHints } from "./hooks/use-chat-hints";
 import AgentChatMessages from "./AgentChatMessages";
 import AgentChatSessionList from "./agent-chat-session-list";
-import { useAgentChat } from "./use-agent-chat";
-import { useAgentChatSessions } from "./use-agent-chat-sessions";
+import { useAgentChat } from "./hooks/use-agent-chat";
+import { useAgentChatSessions } from "./hooks/use-agent-chat-sessions";
+import { useChatHints } from "./hooks/use-chat-hints";
 
 export default function AgentChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
