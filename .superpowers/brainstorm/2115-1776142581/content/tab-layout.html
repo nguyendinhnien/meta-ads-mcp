@@ -1,0 +1,88 @@
+<h2>Tab Layout — Where should the Tools / Chat tabs live?</h2>
+<p class="subtitle">The current page has a header with filters. Pick where the two tabs sit.</p>
+
+<div class="cards" style="gap: 24px;">
+
+  <!-- Option A: Tabs inside page, below breadcrumb -->
+  <div class="card" data-choice="a" onclick="toggleSelect(this)" style="flex:1; min-width: 280px;">
+    <div class="card-image" style="background:#0f1117; padding: 12px; border-radius:6px;">
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+        <div style="width:14px;height:14px;background:#374151;border-radius:2px;"></div>
+        <div style="font-size:10px;color:#9ca3af;">Facebook Ad &rsaquo; Approval Workflow</div>
+      </div>
+      <!-- Tab bar -->
+      <div style="display:flex; gap:0; border-bottom: 1px solid #374151; margin-bottom:10px;">
+        <div style="padding:5px 14px; font-size:10px; color:#6366f1; border-bottom:2px solid #6366f1; font-weight:600;">🔧 Tools</div>
+        <div style="padding:5px 14px; font-size:10px; color:#6b7280;">💬 Chat</div>
+      </div>
+      <!-- Filter row -->
+      <div style="display:flex; gap:4px; margin-bottom:8px;">
+        <div style="height:20px;width:110px;background:#1f2937;border-radius:3px;"></div>
+        <div style="height:20px;width:70px;background:#1f2937;border-radius:3px;"></div>
+        <div style="height:20px;width:70px;background:#1f2937;border-radius:3px;"></div>
+      </div>
+      <!-- Table -->
+      <div style="height:70px;background:#1f2937;border-radius:4px;opacity:.6;"></div>
+    </div>
+    <div class="card-body">
+      <h3>A — Tabs below breadcrumb</h3>
+      <p>Tabs sit just under the breadcrumb, above the filter bar. Clean separation between nav and content modes.</p>
+    </div>
+  </div>
+
+  <!-- Option B: Tabs replace the page header (full-width top bar) -->
+  <div class="card" data-choice="b" onclick="toggleSelect(this)" style="flex:1; min-width: 280px;">
+    <div class="card-image" style="background:#0f1117; padding: 12px; border-radius:6px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div style="width:14px;height:14px;background:#374151;border-radius:2px;"></div>
+          <div style="font-size:10px;color:#9ca3af;">Facebook Ad &rsaquo; Approval Workflow</div>
+        </div>
+        <!-- Tabs in top-right of header -->
+        <div style="display:flex; gap:2px; background:#1f2937; border-radius:4px; padding:2px;">
+          <div style="padding:3px 10px; font-size:10px; color:#fff; background:#6366f1; border-radius:3px; font-weight:600;">🔧 Tools</div>
+          <div style="padding:3px 10px; font-size:10px; color:#6b7280;">💬 Chat</div>
+        </div>
+      </div>
+      <!-- Filter row -->
+      <div style="display:flex; gap:4px; margin-bottom:8px;">
+        <div style="height:20px;width:110px;background:#1f2937;border-radius:3px;"></div>
+        <div style="height:20px;width:70px;background:#1f2937;border-radius:3px;"></div>
+        <div style="height:20px;width:70px;background:#1f2937;border-radius:3px;"></div>
+      </div>
+      <!-- Table -->
+      <div style="height:70px;background:#1f2937;border-radius:4px;opacity:.6;"></div>
+    </div>
+    <div class="card-body">
+      <h3>B — Toggle in header top-right</h3>
+      <p>A segmented control in the top-right of the breadcrumb bar. Compact, doesn't add vertical height.</p>
+    </div>
+  </div>
+
+  <!-- Option C: Tabs as a full-width pill bar above everything -->
+  <div class="card" data-choice="c" onclick="toggleSelect(this)" style="flex:1; min-width: 280px;">
+    <div class="card-image" style="background:#0f1117; padding: 12px; border-radius:6px;">
+      <!-- Full width tab bar at top -->
+      <div style="display:flex; gap:0; border-bottom: 1px solid #374151; margin-bottom:8px;">
+        <div style="padding:6px 16px; font-size:10px; color:#6366f1; border-bottom:2px solid #6366f1; font-weight:600; display:flex;align-items:center;gap:4px;"><span>🔧</span> Tools</div>
+        <div style="padding:6px 16px; font-size:10px; color:#6b7280; display:flex;align-items:center;gap:4px;"><span>💬</span> Chat</div>
+        <div style="margin-left:auto; display:flex; align-items:center; gap:8px; padding-right:4px;">
+          <div style="width:14px;height:14px;background:#374151;border-radius:2px;"></div>
+          <div style="font-size:10px;color:#9ca3af;">Approval Workflow</div>
+        </div>
+      </div>
+      <!-- Filter row -->
+      <div style="display:flex; gap:4px; margin-bottom:8px;">
+        <div style="height:20px;width:110px;background:#1f2937;border-radius:3px;"></div>
+        <div style="height:20px;width:70px;background:#1f2937;border-radius:3px;"></div>
+      </div>
+      <!-- Table -->
+      <div style="height:70px;background:#1f2937;border-radius:4px;opacity:.6;"></div>
+    </div>
+    <div class="card-body">
+      <h3>C — Full-width tab bar at top</h3>
+      <p>Tabs span full width above all content, breadcrumb moves into the tab bar. Most prominent, like a page-level mode switch.</p>
+    </div>
+  </div>
+
+</div>

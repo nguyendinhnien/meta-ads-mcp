@@ -7,6 +7,10 @@ import { Toaster } from "sonner";
 
 import DevToolsWelcome from '@/components/layout/sections/DevToolsWelcome';
 import Script from "next/script";
+import { GlobalChatProvider } from "@/features/global-chat/GlobalChatContext";
+import { GlobalChatToggle } from "@/features/global-chat/GlobalChatToggle";
+import { GlobalChatOverlay } from "@/features/global-chat/GlobalChatOverlay";
+import { AgentChatWidget } from "@/features/agent-chat";
 
 
 import "@fancyapps/ui/dist/fancybox/fancybox.css";
@@ -99,7 +103,18 @@ export default async function RootLayout({
         <ServiceWorker />
         {process.env.NEXT_PUBLIC_ENVIRONMENT === "production" && <GoogleAnalytics />}
         <Toaster visibleToasts={3} richColors />
-        <KeysProvider>{children}</KeysProvider>
+        <GlobalChatProvider>
+          <div className="fixed top-[5px] left-0 right-0 z-[9999] flex justify-center">
+            <div className="pointer-events-auto">
+              <GlobalChatToggle />
+            </div>
+          </div>
+          <KeysProvider>
+            <div style={{ paddingTop: "40px" }}>{children}</div>
+            <AgentChatWidget />
+            <GlobalChatOverlay />
+          </KeysProvider>
+        </GlobalChatProvider>
       </body>
     </html>
   );
