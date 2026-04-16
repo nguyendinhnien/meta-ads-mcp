@@ -99,10 +99,8 @@ export default async function RootLayout({
         {process.env.NEXT_PUBLIC_ENVIRONMENT === "production" && <GoogleAnalytics />}
         <Toaster visibleToasts={3} richColors />
         <GlobalChatProvider>
-          <div className="fixed top-[5px] left-0 right-0 z-[9999] flex justify-center">
-            <div className="pointer-events-auto">
-              <GlobalChatToggle />
-            </div>
+          <div className="fixed top-[5px] left-1/2 -translate-x-1/2 z-[9999] pointer-events-auto">
+            <GlobalChatToggle />
           </div>
           <KeysProvider>
             {children}
