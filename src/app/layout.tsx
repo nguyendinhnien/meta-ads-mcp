@@ -5,9 +5,11 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Toaster } from "sonner";
 
-import DevToolsWelcome from '@/components/layout/sections/DevToolsWelcome';
+import DevToolsWelcome from "@/components/layout/sections/DevToolsWelcome";
 import Script from "next/script";
-
+import { GlobalChatProvider } from "@/features/global-chat/GlobalChatContext";
+import { GlobalChatToggle } from "@/features/global-chat/GlobalChatToggle";
+import { GlobalChatOverlay } from "@/features/global-chat/GlobalChatOverlay";
 
 import "@fancyapps/ui/dist/fancybox/fancybox.css";
 import "./zps_globals.css";
@@ -74,14 +76,11 @@ export const viewport: Viewport = {
   maximumScale: 1,
 };
 
-
-
 export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-
   return (
     <html lang="en">
       <head>
@@ -99,7 +98,15 @@ export default async function RootLayout({
         <ServiceWorker />
         {process.env.NEXT_PUBLIC_ENVIRONMENT === "production" && <GoogleAnalytics />}
         <Toaster visibleToasts={3} richColors />
-        <KeysProvider>{children}</KeysProvider>
+        <GlobalChatProvider>
+          <div className="fixed top-[5px] left-1/2 -translate-x-1/2 z-[9999] pointer-events-auto">
+            <GlobalChatToggle />
+          </div>
+          <KeysProvider>
+            {children}
+            <GlobalChatOverlay />
+          </KeysProvider>
+        </GlobalChatProvider>
       </body>
     </html>
   );

@@ -1,13 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+
 import { useSearchParams } from "next/navigation";
 
-import { getAuthToken } from "@/lib/utils";
 import { getListAssetsApi } from "@/lib/api";
+import { getAuthToken } from "@/lib/utils";
+
 import { useKeys } from "@/providers/keys-provider";
 
-import type { ChatMessage, SubAgent } from "./agent-chat-types";
+import type { ChatMessage, SubAgent } from "../agent-chat-types";
+
 import { loadSessionMessages, saveSessionMessages } from "./use-agent-chat-sessions";
 
 const MAX_MESSAGES = 20;
@@ -142,7 +145,7 @@ export function useAgentChat({ sessionId, onTitleUpdate, onTimestampUpdate }: Us
             message: text,
             messages: outgoing,
             game: null,
-            ...(adAccountId ? { ad_account_id: adAccountId } : {}),
+            ...{ ad_account_id: adAccountId, workspace_code: workspaceCode },
             workspace_context: workspaceContext,
             ...(agentSessionRef.current ? { session_id: agentSessionRef.current } : {}),
           }),
