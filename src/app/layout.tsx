@@ -104,8 +104,10 @@ export default async function RootLayout({
               <GlobalChatToggle />
             </div>
           </div>
-          <KeysProvider>{children}</KeysProvider>
-          <GlobalChatOverlay />
+          <KeysProvider>
+            {children}
+            <GlobalChatOverlay />
+          </KeysProvider>
         </GlobalChatProvider>
       </body>
     </html>
