@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { getListAssetsApi } from "@/lib/api";
 import { getAuthToken } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
-import type { ChatMessage, SubAgent } from "@/features/agent-chat/agent-chat-types";
+import type { ChatMessage, SubAgent } from "./chat-types";
 import { loadGlobalSessionMessages, saveGlobalSessionMessages } from "./global-chat-sessions";
 
 const MAX_MESSAGES = 20;

@@ -3,8 +3,8 @@ import { useState, useRef, useEffect } from "react";
 import { SendHorizonalIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import AgentChatMessages from "@/features/agent-chat/AgentChatMessages";
-import type { ChatMessage } from "@/features/agent-chat/agent-chat-types";
+import ChatMessages from "./ChatMessages";
+import type { ChatMessage } from "./chat-types";
 import type { PreviewPayload } from "./ChatLayout";
 
 interface ChatThreadProps {
@@ -39,7 +39,7 @@ export function ChatThread({ messages, isStreaming, onSend }: ChatThreadProps) {
   return (
     <div className="flex flex-col h-full">
       <div className="flex-1 overflow-hidden flex flex-col min-h-0">
-        <AgentChatMessages messages={messages} />
+        <ChatMessages messages={messages} />
         <div ref={bottomRef} />
       </div>
       <div className="border-t p-3 shrink-0">
