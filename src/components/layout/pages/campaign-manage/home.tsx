@@ -297,6 +297,7 @@ function BoardComponent() {
           <Clone
             userInfo={userInfo}
             campaign={campaign}
+            campaignCode={campaignCode}
             workspaceCode={workspaceCode}
             fbCampaign={fbCampaign}
             fbAdsets={fbAdsets}

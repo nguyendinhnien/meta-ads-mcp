@@ -6,7 +6,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Select,
@@ -23,7 +22,6 @@ import {
   UserConfig,
   AssetConfig,
   AppConfig,
-  QueueGroupConfig,
   CountryConfig,
 } from "@/lib/types";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
@@ -33,7 +31,7 @@ import { useKeys } from "@/providers/keys-provider";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { AppleIcon, GoogleIcon } from "@/components/custom/icons";
@@ -55,9 +53,12 @@ import { CreateQueue } from "./create-queue";
 // import OptimizationGoal from "@/components/custom/optimization-goal";
 import { ObjectiveBadge } from "@/components/custom/objective-badge";
 import { FeaturesConst } from "@/constants/build-config";
+import { buildCampaignManageAgentContext } from "./agent-preview-adapter";
+import { useGlobalChat } from "@/features/global-chat/GlobalChatContext";
 
 export const Clone = ({
   campaign,
+  campaignCode,
   userInfo,
   workspaceCode,
   fbCampaign,
@@ -70,6 +71,7 @@ export const Clone = ({
   action,
 }: {
   campaign: CampaignConfig;
+  campaignCode: string;
   userInfo: UserConfig;
   workspaceCode: string;
   fbCampaign: any;
@@ -83,6 +85,7 @@ export const Clone = ({
 }) => {
   const router = useRouter();
   const { keys } = useKeys();
+  const { setAgentContext } = useGlobalChat();
 
   const [cloneCampaigns, setCloneCampaigns] = useState<any[]>([]);
 
@@ -95,8 +98,7 @@ export const Clone = ({
     setParams(new URLSearchParams(searchParams));
   }, [searchParams]); */
   const idQueueGroup = parseInt(params.get("id") ?? "0");
-
-  const [queueGroup, setQueueGroup] = useState<QueueGroupConfig | null>(null);
+  const { isLoading: isLoadingQueue, doCreateQueueFacebook, getQueueGroup } = useApiQueue();
 
   useEffect(() => {
     if (idQueueGroup <= 0) return;
@@ -105,10 +107,6 @@ export const Clone = ({
       const responseData = await getQueueGroup({
         idQueueGroup,
       });
-      const queueGroup = responseData?.queueGroup;
-      if (queueGroup) {
-        setQueueGroup(queueGroup);
-      }
 
       const dataConfig = responseData?.dataConfig;
       if (dataConfig && Array.isArray(dataConfig)) {
@@ -118,9 +116,7 @@ export const Clone = ({
       }
     };
     fetchList();
-  }, [idQueueGroup]);
-
-  const { isLoading: isLoadingQueue, doCreateQueueFacebook, getQueueGroup } = useApiQueue();
+  }, [getQueueGroup, idQueueGroup]);
   const [openCopyDialog, setOpenCopyDialog] = useState(false);
   const [openChangeAccountDialog, setOpenChangeAccountDialog] = useState(false);
   const [tempChangeAccountId, setTempChangeAccountId] = useState(campaign.adAccountId);
@@ -858,6 +854,37 @@ export const Clone = ({
       create: "Create Campaign(s)",
       edit: "Edit Campaign",
     }[action] || "Clone Campaign(s)";
+
+  const agentContext = useMemo(
+    () =>
+      buildCampaignManageAgentContext({
+        action,
+        workspaceCode,
+        campaignCode,
+        currentAdAccountId: adAccountIdClone,
+        campaign,
+        fbCampaign,
+        fbAdsets,
+        fbAds,
+        cloneCampaigns,
+      }),
+    [
+      action,
+      workspaceCode,
+      campaignCode,
+      adAccountIdClone,
+      campaign,
+      fbCampaign,
+      fbAdsets,
+      fbAds,
+      cloneCampaigns,
+    ],
+  );
+
+  useEffect(() => {
+    setAgentContext(agentContext);
+    return () => setAgentContext(null);
+  }, [agentContext, setAgentContext]);
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 p-6">
