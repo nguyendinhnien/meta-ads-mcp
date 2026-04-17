@@ -35,6 +35,13 @@ export type ChatMessage = {
   subAgents?: SubAgent[];
   /** Cost, turns, duration metadata from result event */
   resultMeta?: ResultMeta;
+  /** Populated when SSE emits an error event with a known taxonomy code */
+  errorMeta?: {
+    code?: string;
+    hint?: string;
+    retryable: boolean;
+    rawMessage?: string;
+  };
 };
 
 export type SessionMeta = {

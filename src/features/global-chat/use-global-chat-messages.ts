@@ -5,8 +5,10 @@ import { useSearchParams } from "next/navigation";
 import { getListAssetsApi } from "@/lib/api";
 import { getAuthToken } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
+import { resolveErrorMessage } from "@/lib/agent/error-messages";
 import type { ChatMessage, SubAgent } from "./chat-types";
-import type { CampaignManagePreviewEvent, GlobalChatAgentContext } from "./global-chat-contract";
+import type { CampaignManagePreviewEvent, ClarificationRequest, GlobalChatAgentContext } from "./global-chat-contract";
+import { useGlobalChat } from "./GlobalChatContext";
 import { loadGlobalSessionMessages, saveGlobalSessionMessages } from "./global-chat-sessions";
 
 const MAX_MESSAGES = 20;
@@ -33,6 +35,10 @@ export function useGlobalChatMessages({
 }: UseGlobalChatMessagesOptions) {
   const searchParams = useSearchParams();
   const { keys } = useKeys();
+  const {
+    setActivePreviewId,
+    setClarificationRequest,
+  } = useGlobalChat();
 
   const adAccountId = searchParams.get("adAccountId") ?? keys.workspace?.manageAdAccounts?.[0]?.id ?? "";
   const workspaceCode = searchParams.get("workspaceCode") ?? keys.workspace?.workspaceCode ?? "";
@@ -88,7 +94,15 @@ export function useGlobalChatMessages({
     setMessages([]);
   }, [sessionId]);
 
-  const sendMessage = useCallback(async (text: string) => {
+  const sendMessage = useCallback(async (
+    text: string,
+    options?: {
+      lastPreviewId?: string;
+      clarificationResponse?: { request_id: string; choice: string };
+    },
+  ) => {
+    const lastPreviewId = options?.lastPreviewId;
+    const clarificationResponse = options?.clarificationResponse;
     if (isStreaming) return;
 
     const userMsg: ChatMessage = { role: "user", content: text };
@@ -124,6 +138,8 @@ export function useGlobalChatMessages({
           ad_account_id: adAccountId,
           workspace_code: workspaceCode,
           workspace_context: workspaceContext,
+          ...(lastPreviewId ? { last_preview_id: lastPreviewId } : {}),
+          ...(clarificationResponse ? { clarification_response: clarificationResponse } : {}),
           ...(agentContext?.pageContext
             ? {
                 agent_context: {
@@ -163,7 +179,14 @@ export function useGlobalChatMessages({
           try { event = JSON.parse(jsonStr); } catch { continue; }
 
           if (event.type === "preview" && event.preview?.kind) {
-            onPreview?.(event.preview as CampaignManagePreviewEvent);
+            const previewEvent = event.preview as CampaignManagePreviewEvent;
+            setActivePreviewId(previewEvent.preview_id);
+            onPreview?.(previewEvent);
+            continue;
+          }
+
+          if (event.type === "clarification_request" && event.request) {
+            setClarificationRequest(event.request as ClarificationRequest);
             continue;
           }
 
@@ -209,8 +232,19 @@ export function useGlobalChatMessages({
                 if (idx !== -1) agents[idx] = { ...agents[idx], status: event.status as SubAgent["status"], summary: event.summary as string | undefined };
                 return [...rest, { ...last, subAgents: agents }];
               }
-              case "error":
-                return [...rest, { ...last, content: (event.message as string) ?? "An error occurred.", isStreaming: false }];
+              case "error": {
+                const code = event.code as string | undefined;
+                const rawMessage = event.message as string | undefined;
+                const resolved = code
+                  ? resolveErrorMessage(code, rawMessage)
+                  : { message: rawMessage ?? "An error occurred.", retryable: false };
+                return [...rest, {
+                  ...last,
+                  content: resolved.message,
+                  errorMeta: { code, hint: resolved.hint, retryable: resolved.retryable, rawMessage },
+                  isStreaming: false,
+                }];
+              }
               case "result": {
                 if (event.session_id) agentSessionRef.current = event.session_id as string;
                 const finalTools = last.toolCalls?.map((t) => (t.isRunning ? { ...t, isRunning: false } : t));
@@ -238,7 +272,18 @@ export function useGlobalChatMessages({
       setIsStreaming(false);
       abortRef.current = null;
     }
-  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, agentContext, onPreview, workspaceCode, workspaceContext]);
+  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, agentContext, onPreview, workspaceCode, workspaceContext, setActivePreviewId, setClarificationRequest]);
 
-  return { messages, isStreaming, sendMessage, clearSession };
+  const sendConfirmMessage = useCallback(
+    (previewId: string) => sendMessage("Xác nhận publish preview", { lastPreviewId: previewId }),
+    [sendMessage],
+  );
+
+  const sendClarificationResponse = useCallback(
+    (requestId: string, choiceLabel: string, choiceId: string) =>
+      sendMessage(choiceLabel, { clarificationResponse: { request_id: requestId, choice: choiceId } }),
+    [sendMessage],
+  );
+
+  return { messages, isStreaming, sendMessage, sendConfirmMessage, sendClarificationResponse, clearSession };
 }
