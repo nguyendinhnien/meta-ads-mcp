@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import { ChatHistory } from "./ChatHistory";
 import { ChatThread } from "./ChatThread";
 import { ChatPreview } from "./ChatPreview";
+import { PreviewClarificationModal } from "./preview/shared/PreviewClarificationModal";
 import { useGlobalChatSessions } from "@/features/global-chat/global-chat-sessions";
 import { useGlobalChatMessages } from "@/features/global-chat/use-global-chat-messages";
 import {
@@ -19,20 +20,26 @@ export type { PreviewPayload } from "./global-chat-contract";
 function extractHtml(content: string): string | null {
   const codeBlock = content.match(/```html\s*([\s\S]*?)```/i);
   if (codeBlock) return codeBlock[1].trim();
-
   const htmlTag = content.match(/<html[\s\S]*<\/html>/i);
   if (htmlTag) return htmlTag[0].trim();
-
   const doctype = content.match(/<!DOCTYPE\s+html[\s\S]*/i);
   if (doctype) return doctype[0].trim();
-
   return null;
 }
 
 export function ChatLayout() {
   const [previewOpen, setPreviewOpen] = useState(true);
   const [previewContent, setPreviewContent] = useState<PreviewPayload | null>(null);
-  const { agentContext } = useGlobalChat();
+
+  const {
+    agentContext,
+    upsertPreviewArtifact,
+    activePreviewId,
+    previewArtifacts,
+    clarificationRequest,
+    setClarificationRequest,
+    clearPreviewState,
+  } = useGlobalChat();
 
   const {
     sessions,
@@ -44,11 +51,20 @@ export function ChatLayout() {
   } = useGlobalChatSessions();
 
   const handlePreviewEvent = (payload: CampaignManagePreviewEvent) => {
-    setPreviewContent((current) => mergeCampaignManagePreview(current, payload));
+    const existing = previewArtifacts[payload.preview_id] ?? null;
+    const merged = mergeCampaignManagePreview(existing, payload);
+    upsertPreviewArtifact(payload.preview_id, merged);
+    setPreviewContent(merged);
     setPreviewOpen(true);
   };
 
-  const { messages, isStreaming, sendMessage } = useGlobalChatMessages({
+  const {
+    messages,
+    isStreaming,
+    sendMessage,
+    sendConfirmMessage,
+    sendClarificationResponse,
+  } = useGlobalChatMessages({
     sessionId: activeSessionId,
     onTitleUpdate: updateSessionTitle,
     onTimestampUpdate: updateSessionTimestamp,
@@ -59,15 +75,17 @@ export function ChatLayout() {
   useEffect(() => {
     setPreviewOpen(true);
     setPreviewContent(null);
-  }, [activeSessionId]);
+    clearPreviewState();
+  }, [activeSessionId, clearPreviewState]);
 
   const handleNewChat = () => {
     createSession();
     setPreviewOpen(true);
     setPreviewContent(null);
+    clearPreviewState();
   };
 
-  // Auto-open HTML preview when the last assistant message finishes streaming
+  // Auto-open HTML preview when assistant finishes with raw HTML
   const prevStreamingRef = useRef(false);
   useEffect(() => {
     const wasStreaming = prevStreamingRef.current;
@@ -84,6 +102,34 @@ export function ChatLayout() {
     }
   }, [isStreaming, messages]);
 
+  const [isConfirming, setIsConfirming] = useState(false);
+  const handleConfirm = async (previewId: string) => {
+    setIsConfirming(true);
+    try {
+      await sendConfirmMessage(previewId);
+    } finally {
+      setIsConfirming(false);
+    }
+  };
+
+  const handleRebuild = () => {
+    const lastUser = [...messages].reverse().find((m) => m.role === "user");
+    if (lastUser?.content) sendMessage(lastUser.content);
+  };
+
+  const lastAssistantMessage = useMemo(() => {
+    return [...messages].reverse().find((m) => m.role === "assistant")?.content;
+  }, [messages]);
+
+  const queueGroupId = activePreviewId
+    ? previewArtifacts[activePreviewId]?.queueResult?.queue_group_id
+    : undefined;
+
+  const lastErrorMeta = useMemo(() => {
+    const last = messages[messages.length - 1];
+    return last?.role === "assistant" ? last.errorMeta : undefined;
+  }, [messages]);
+
   return (
     <div className="flex h-full overflow-hidden">
       <div className="w-[220px] shrink-0 border-r">
@@ -96,21 +142,39 @@ export function ChatLayout() {
       </div>
       <ResizablePanelGroup direction="horizontal" className="flex-1">
         <ResizablePanel defaultSize={100} minSize={40}>
-          <ChatThread
-            messages={messages}
-            isStreaming={isStreaming}
-            onSend={sendMessage}
-          />
+          <ChatThread messages={messages} isStreaming={isStreaming} onSend={sendMessage} />
         </ResizablePanel>
         {previewOpen && (
           <>
             <ResizableHandle withHandle />
             <ResizablePanel defaultSize={30} minSize={15} maxSize={50}>
-              <ChatPreview content={previewContent} onClose={() => { setPreviewOpen(false); setPreviewContent(null); }} />
+              <ChatPreview
+                content={previewContent}
+                onClose={() => {
+                  setPreviewOpen(false);
+                  setPreviewContent(null);
+                }}
+                workspaceAssets={[]}
+                isConfirming={isConfirming}
+                confirmErrorMessage={lastErrorMeta?.rawMessage ?? undefined}
+                queueGroupId={queueGroupId}
+                lastAssistantMessage={lastAssistantMessage}
+                onConfirm={handleConfirm}
+                onRebuild={handleRebuild}
+                onRetry={handleRebuild}
+              />
             </ResizablePanel>
           </>
         )}
       </ResizablePanelGroup>
+
+      <PreviewClarificationModal
+        request={clarificationRequest}
+        onSubmit={(requestId, choiceId, choiceLabel) => {
+          setClarificationRequest(null);
+          sendClarificationResponse(requestId, choiceLabel, choiceId);
+        }}
+      />
     </div>
   );
 }
