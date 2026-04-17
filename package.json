@@ -11,7 +11,9 @@
     "build": "env-cmd -f .env.np.local next build",
     "start": "next start",
     "lint": "next lint",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@azure/msal-browser": "^4.12.0",
@@ -102,11 +104,14 @@
     "@types/qs": "^6.9.18",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.0.1",
+    "@vitest/ui": "^4.1.4",
     "cypress": "^15.4.0",
     "dotenv": "^17.2.3",
     "env-cmd": "^10.1.0",
     "eslint": "^9.18.0",
     "eslint-config-next": "^15.5.7",
+    "jsdom": "^29.0.2",
     "postcss": "^8.5.1",
     "prettier": "^3.5.0",
     "prettier-plugin-sort-imports": "^1.8.6",
@@ -115,6 +120,7 @@
     "tailwindcss": "^4.1.18",
     "tw-animate-css": "^1.2.5",
     "typescript": "^5.7.3",
+    "vitest": "^4.1.4",
     "webpack": "^5.97.1"
   },
   "overrides": {
