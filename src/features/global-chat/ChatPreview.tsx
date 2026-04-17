@@ -8,24 +8,12 @@ import { ChatPreviewEdit } from "./preview/ChatPreviewEdit";
 import { ChatPreviewDuplicate } from "./preview/ChatPreviewDuplicate";
 import { ChatPreviewCreate } from "./preview/ChatPreviewCreate";
 import { type PreviewConfirmState } from "./preview/shared/PreviewConfirmButton";
+import { RED_REASONS } from "./preview/shared/risk-severity";
+import { EMPTY_WORKSPACE_ASSETS, type WorkspaceAssets } from "./preview/shared/preview-types";
 import type {
   CampaignManagePreviewPayload,
   PreviewPayload,
 } from "./global-chat-contract";
-
-const RED_REASONS = new Set([
-  "objective_change",
-  "validation_failed",
-  "structural_change",
-  "audience_change",
-  "cross_account_copy",
-  "tenant_mismatch",
-  "asset_not_ready",
-  "unsafe_drift",
-  "single_operation_required",
-]);
-
-type WorkspaceAssets = Array<{ code: string; name: string; type: string }>;
 
 interface ChatPreviewProps {
   content: PreviewPayload | null;
@@ -59,7 +47,7 @@ function deriveConfirmState(
 export function ChatPreview({
   content,
   onClose,
-  workspaceAssets = [],
+  workspaceAssets = EMPTY_WORKSPACE_ASSETS,
   isConfirming = false,
   confirmErrorMessage,
   queueGroupId,

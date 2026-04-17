@@ -5,6 +5,7 @@ import { ChatHistory } from "./ChatHistory";
 import { ChatThread } from "./ChatThread";
 import { ChatPreview } from "./ChatPreview";
 import { PreviewClarificationModal } from "./preview/shared/PreviewClarificationModal";
+import { EMPTY_WORKSPACE_ASSETS } from "./preview/shared/preview-types";
 import { useGlobalChatSessions } from "@/features/global-chat/global-chat-sessions";
 import { useGlobalChatMessages } from "@/features/global-chat/use-global-chat-messages";
 import {
@@ -113,12 +114,12 @@ export function ChatLayout() {
   };
 
   const handleRebuild = () => {
-    const lastUser = [...messages].reverse().find((m) => m.role === "user");
+    const lastUser = messages.findLast((m) => m.role === "user");
     if (lastUser?.content) sendMessage(lastUser.content);
   };
 
   const lastAssistantMessage = useMemo(() => {
-    return [...messages].reverse().find((m) => m.role === "assistant")?.content;
+    return messages.findLast((m) => m.role === "assistant")?.content;
   }, [messages]);
 
   const queueGroupId = activePreviewId
@@ -154,7 +155,7 @@ export function ChatLayout() {
                   setPreviewOpen(false);
                   setPreviewContent(null);
                 }}
-                workspaceAssets={[]}
+                workspaceAssets={EMPTY_WORKSPACE_ASSETS}
                 isConfirming={isConfirming}
                 confirmErrorMessage={lastErrorMeta?.rawMessage ?? undefined}
                 queueGroupId={queueGroupId}

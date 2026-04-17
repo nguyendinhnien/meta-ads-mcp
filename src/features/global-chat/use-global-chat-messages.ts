@@ -12,6 +12,7 @@ import { useGlobalChat } from "./GlobalChatContext";
 import { loadGlobalSessionMessages, saveGlobalSessionMessages } from "./global-chat-sessions";
 
 const MAX_MESSAGES = 20;
+const CONFIRM_PUBLISH_MESSAGE = "Xác nhận publish preview";
 
 function trimMessages(messages: ChatMessage[]): ChatMessage[] {
   if (messages.length <= MAX_MESSAGES) return messages;
@@ -275,7 +276,7 @@ export function useGlobalChatMessages({
   }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, agentContext, onPreview, workspaceCode, workspaceContext, setActivePreviewId, setClarificationRequest]);
 
   const sendConfirmMessage = useCallback(
-    (previewId: string) => sendMessage("Xác nhận publish preview", { lastPreviewId: previewId }),
+    (previewId: string) => sendMessage(CONFIRM_PUBLISH_MESSAGE, { lastPreviewId: previewId }),
     [sendMessage],
   );
 

@@ -85,7 +85,7 @@ describe("deriveCreativeRefs", () => {
       source_campaign_id: "fb_123",
       changed_fields: ["daily_budget"],
     };
-    expect(deriveCreativeRefs(diff, undefined)).toEqual([]);
+    expect(deriveCreativeRefs(diff)).toEqual([]);
   });
 
   it("collects creative_ref from ad_patches", () => {
@@ -97,7 +97,7 @@ describe("deriveCreativeRefs", () => {
         { source_ad_id: "ad_1", action: "update", fields: { creative_ref: "asset_abc" } },
       ],
     };
-    const refs = deriveCreativeRefs(diff, undefined);
+    const refs = deriveCreativeRefs(diff);
     expect(refs.map((r) => r.assetCode)).toContain("asset_abc");
   });
 
@@ -116,7 +116,7 @@ describe("deriveCreativeRefs", () => {
         },
       ],
     };
-    const refs = deriveCreativeRefs(diff, undefined);
+    const refs = deriveCreativeRefs(diff);
     expect(refs.map((r) => r.assetCode)).toContain("asset_xyz");
   });
 
@@ -130,7 +130,7 @@ describe("deriveCreativeRefs", () => {
         { source_ad_id: "ad_2", action: "update", fields: { creative_ref: "asset_abc" } },
       ],
     };
-    const refs = deriveCreativeRefs(diff, undefined);
+    const refs = deriveCreativeRefs(diff);
     expect(refs).toHaveLength(1);
   });
 });

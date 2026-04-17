@@ -12,11 +12,11 @@ import type {
   CampaignManagePreviewPayload,
   CampaignManageReasoningBundleEvent,
 } from "@/features/global-chat/global-chat-contract";
+import type { WorkspaceAssets } from "./shared/preview-types";
 
 const CREATIVE_FIELDS = new Set(["creative_ref", "text_payload"]);
 
 type ReasoningEntries = CampaignManageReasoningBundleEvent["data"]["entries"];
-type WorkspaceAssets = Array<{ code: string; name: string; type: string }>;
 
 interface Props {
   bundle: CampaignManagePreviewPayload | null;
@@ -55,7 +55,7 @@ export function ChatPreviewEdit({
   const needsCreative =
     changedFields.some((f) => CREATIVE_FIELDS.has(f)) ||
     (risk?.blocked_reasons ?? []).includes("creative_change");
-  const creativeRefs = needsCreative ? deriveCreativeRefs(diff, execution?.data) : [];
+  const creativeRefs = needsCreative ? deriveCreativeRefs(diff) : [];
 
   return (
     <div className="flex flex-col h-full overflow-auto p-4 space-y-4">
@@ -71,7 +71,6 @@ export function ChatPreviewEdit({
               <div className="text-xs text-muted-foreground mb-1">Campaign {diff.source_campaign_id}</div>
               <ChangedFieldList
                 patch={diff.campaign_patch as Record<string, unknown> | undefined}
-                refKind="campaign"
                 refId={diff.source_campaign_id}
                 reasoningEntries={reasoning?.data.entries}
               />
@@ -82,7 +81,6 @@ export function ChatPreviewEdit({
                 <div className="text-xs text-muted-foreground mb-1">Adset {ap.source_adset_id} — {ap.action}</div>
                 <ChangedFieldList
                   patch={ap.fields as Record<string, unknown> | undefined}
-                  refKind="adset"
                   refId={ap.source_adset_id}
                   reasoningEntries={reasoning?.data.entries}
                 />
@@ -94,7 +92,6 @@ export function ChatPreviewEdit({
                 <div className="text-xs text-muted-foreground mb-1">Ad {ap.source_ad_id} — {ap.action}</div>
                 <ChangedFieldList
                   patch={ap.fields as Record<string, unknown> | undefined}
-                  refKind="ad"
                   refId={ap.source_ad_id}
                   reasoningEntries={reasoning?.data.entries}
                 />
@@ -138,12 +135,10 @@ export function ChatPreviewEdit({
 
 function ChangedFieldList({
   patch,
-  refKind: _refKind,
   refId,
   reasoningEntries,
 }: {
   patch: Record<string, unknown> | undefined;
-  refKind: "campaign" | "adset" | "ad";
   refId: string;
   reasoningEntries?: ReasoningEntries;
 }) {

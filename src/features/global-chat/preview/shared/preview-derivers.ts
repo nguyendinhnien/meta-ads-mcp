@@ -1,6 +1,5 @@
 import type {
   CampaignManageDiffData,
-  CampaignManageExecutionPlanData,
   CampaignManagePageContext,
 } from "@/features/global-chat/global-chat-contract";
 
@@ -46,7 +45,6 @@ export function deriveSourceTargetMapping(
 
 export function deriveCreativeRefs(
   diff: CampaignManageDiffData | undefined,
-  _executionPlan: CampaignManageExecutionPlanData | undefined,
 ): Array<{ assetCode: string }> {
   if (!diff) return [];
   const refs: string[] = [];

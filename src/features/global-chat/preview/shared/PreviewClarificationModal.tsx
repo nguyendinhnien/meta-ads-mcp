@@ -38,9 +38,7 @@ export function PreviewClarificationModal({ request, onSubmit }: Props) {
   return (
     <Dialog
       open={true}
-      onOpenChange={() => {
-        // Block close attempts — force choice.
-      }}
+      onOpenChange={() => {}}
     >
       <DialogContent
         className="sm:max-w-md"

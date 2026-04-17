@@ -8,36 +8,7 @@ import type {
   CampaignManageExecutionPlanEvent,
 } from "@/features/global-chat/global-chat-contract";
 
-const RED_REASONS = new Set([
-  "objective_change",
-  "validation_failed",
-  "structural_change",
-  "audience_change",
-  "cross_account_copy",
-  "tenant_mismatch",
-  "asset_not_ready",
-  "unsafe_drift",
-  "single_operation_required",
-]);
-const YELLOW_REASONS = new Set([
-  "threshold_exceeded",
-  "creative_change",
-]);
-
-type Severity = "red" | "yellow" | "green" | "gray";
-
-function severityFor(reason: string): Severity {
-  if (RED_REASONS.has(reason)) return "red";
-  if (YELLOW_REASONS.has(reason)) return "yellow";
-  return "gray";
-}
-
-const SEVERITY_EMOJI: Record<Severity, string> = {
-  red: "🔴",
-  yellow: "🟡",
-  green: "🟢",
-  gray: "⚪",
-};
+import { severityFor, SEVERITY_EMOJI } from "./risk-severity";
 
 interface Props {
   riskSummary?: CampaignManageRiskSummaryEvent | null;

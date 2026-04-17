@@ -10,8 +10,7 @@ import { Separator } from "@/components/ui/separator";
 import type {
   CampaignManagePreviewPayload,
 } from "@/features/global-chat/global-chat-contract";
-
-type WorkspaceAssets = Array<{ code: string; name: string; type: string }>;
+import type { WorkspaceAssets } from "./shared/preview-types";
 
 interface Props {
   bundle: CampaignManagePreviewPayload | null;
@@ -46,7 +45,7 @@ export function ChatPreviewCreate({
 
   const interpretation = bundle.agentInterpretation?.data;
   const diff = bundle.campaignDiff?.data;
-  const creativeRefs = deriveCreativeRefs(diff, bundle.executionPlan?.data);
+  const creativeRefs = deriveCreativeRefs(diff);
 
   return (
     <div className="flex flex-col h-full overflow-auto p-4 space-y-4">

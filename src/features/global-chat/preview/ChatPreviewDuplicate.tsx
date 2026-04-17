@@ -12,8 +12,7 @@ import type {
   CampaignManagePageContext,
   CampaignManagePreviewPayload,
 } from "@/features/global-chat/global-chat-contract";
-
-type WorkspaceAssets = Array<{ code: string; name: string; type: string }>;
+import type { WorkspaceAssets } from "./shared/preview-types";
 
 interface Props {
   bundle: CampaignManagePreviewPayload | null;
@@ -48,7 +47,7 @@ export function ChatPreviewDuplicate({
 
   const diff = bundle.campaignDiff?.data;
   const mapping = deriveSourceTargetMapping(diff, page);
-  const creativeRefs = deriveCreativeRefs(diff, bundle.executionPlan?.data);
+  const creativeRefs = deriveCreativeRefs(diff);
   const reasoning = bundle.reasoningBundle;
 
   return (
