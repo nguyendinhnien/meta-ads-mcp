@@ -197,11 +197,47 @@ export type CampaignManageQueueResultEvent = {
   data?: Record<string, unknown> & { audit?: CampaignManageAudit };
 };
 
+export type CampaignManageAgentInterpretationEvent = {
+  kind: "agent_interpretation";
+  preview_id: string;
+  data: {
+    summary: string;
+    parsed_fields: Array<{
+      label: string;
+      value: string;
+      confidence: "certain" | "assumed";
+    }>;
+    missing_info: Array<{
+      field: string;
+      default_used?: string;
+      question?: string;
+    }>;
+  };
+};
+
+export type CampaignManageReasoningBundleEvent = {
+  kind: "reasoning_bundle";
+  preview_id: string;
+  data: {
+    entries: Array<{
+      ref: {
+        kind: "campaign" | "adset" | "ad" | "field";
+        id: string;
+        field?: string;
+      };
+      text: string;
+      source_turn_index?: number;
+    }>;
+  };
+};
+
 export type CampaignManagePreviewEvent =
   | CampaignManageRiskSummaryEvent
   | CampaignManageCampaignDiffEvent
   | CampaignManageExecutionPlanEvent
-  | CampaignManageQueueResultEvent;
+  | CampaignManageQueueResultEvent
+  | CampaignManageAgentInterpretationEvent
+  | CampaignManageReasoningBundleEvent;
 
 export type CampaignManagePreviewPayload = {
   type: "campaign_manage";
@@ -210,6 +246,8 @@ export type CampaignManagePreviewPayload = {
   campaignDiff?: CampaignManageCampaignDiffEvent;
   executionPlan?: CampaignManageExecutionPlanEvent;
   queueResult?: CampaignManageQueueResultEvent;
+  agentInterpretation?: CampaignManageAgentInterpretationEvent;
+  reasoningBundle?: CampaignManageReasoningBundleEvent;
 };
 
 export type LegacyPreviewPayload = {
@@ -231,14 +269,41 @@ export function mergeCampaignManagePreview(
           previewId: incoming.preview_id,
         };
 
-  if (incoming.kind === "risk_summary") {
-    return { ...base, riskSummary: incoming };
+  switch (incoming.kind) {
+    case "risk_summary":
+      return { ...base, riskSummary: incoming };
+    case "campaign_diff":
+      return { ...base, campaignDiff: incoming };
+    case "execution_plan":
+      return { ...base, executionPlan: incoming };
+    case "queue_result":
+      return { ...base, queueResult: incoming };
+    case "agent_interpretation":
+      return { ...base, agentInterpretation: incoming };
+    case "reasoning_bundle":
+      return { ...base, reasoningBundle: incoming };
+    default: {
+      // TS exhaustiveness check: will error if a new kind is added to the union
+      // without being handled above. At runtime, unknown kinds are ignored gracefully
+      // so an outdated FE can keep rendering the bundle it understands.
+      incoming satisfies never;
+      return base;
+    }
   }
-  if (incoming.kind === "campaign_diff") {
-    return { ...base, campaignDiff: incoming };
-  }
-  if (incoming.kind === "execution_plan") {
-    return { ...base, executionPlan: incoming };
-  }
-  return { ...base, queueResult: incoming };
 }
+
+/**
+ * SSE event (not a preview artifact) emitted when agent pauses for a user decision
+ * during preview compile. Consumed by the hook + PreviewClarificationModal; separate
+ * channel from the artifact bundle above.
+ */
+export type ClarificationRequest = {
+  request_id: string;
+  question: string;
+  options: Array<{
+    id: string;
+    label: string;
+    default?: boolean;
+  }>;
+  severity: "critical" | "soft";
+};
