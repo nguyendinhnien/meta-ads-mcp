@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { getListAssetsApi } from "@/lib/api";
 import { getAuthToken } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import type { ChatMessage, SubAgent } from "./chat-types";
+import type { CampaignManagePreviewEvent, GlobalChatAgentContext } from "./global-chat-contract";
 import { loadGlobalSessionMessages, saveGlobalSessionMessages } from "./global-chat-sessions";
 
 const MAX_MESSAGES = 20;
@@ -19,9 +20,17 @@ interface UseGlobalChatMessagesOptions {
   sessionId: string;
   onTitleUpdate?: (id: string, title: string) => void;
   onTimestampUpdate?: (id: string) => void;
+  agentContext?: GlobalChatAgentContext | null;
+  onPreview?: (payload: CampaignManagePreviewEvent) => void;
 }
 
-export function useGlobalChatMessages({ sessionId, onTitleUpdate, onTimestampUpdate }: UseGlobalChatMessagesOptions) {
+export function useGlobalChatMessages({
+  sessionId,
+  onTitleUpdate,
+  onTimestampUpdate,
+  agentContext,
+  onPreview,
+}: UseGlobalChatMessagesOptions) {
   const searchParams = useSearchParams();
   const { keys } = useKeys();
 
@@ -43,7 +52,7 @@ export function useGlobalChatMessages({ sessionId, onTitleUpdate, onTimestampUpd
       .catch(() => setRecentAssets([]));
   }, [workspaceCode, adAccountId]);
 
-  const workspaceContext = {
+  const workspaceContext = useMemo(() => ({
     games: (keys.games ?? []).map((g) => ({ id: g.appNameID, name: g.appName })),
     apps: (keys.apps ?? []).map((a) => ({
       code: a.appCode, name: a.name, platform: a.platform,
@@ -56,7 +65,7 @@ export function useGlobalChatMessages({ sessionId, onTitleUpdate, onTimestampUpd
     limits: keys.limits ?? [],
     ad_accounts: (keys.workspace?.manageAdAccounts ?? []).map((a) => ({ id: a.id, name: a.name, type: a.type })),
     assets: recentAssets,
-  };
+  }), [keys.apps, keys.countries, keys.games, keys.limits, keys.pages, keys.workspace?.manageAdAccounts, recentAssets]);
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => loadGlobalSessionMessages(sessionId));
   const [isStreaming, setIsStreaming] = useState(false);
@@ -115,6 +124,18 @@ export function useGlobalChatMessages({ sessionId, onTitleUpdate, onTimestampUpd
           ad_account_id: adAccountId,
           workspace_code: workspaceCode,
           workspace_context: workspaceContext,
+          ...(agentContext?.pageContext
+            ? {
+                agent_context: {
+                  domain: "campaign_manage" as const,
+                  version: "v1" as const,
+                  page: agentContext.pageContext,
+                  ...(agentContext.pageContext.dirty && agentContext.draftContext
+                    ? { draft: agentContext.draftContext }
+                    : {}),
+                },
+              }
+            : {}),
           ...(agentSessionRef.current ? { session_id: agentSessionRef.current } : {}),
         }),
         signal: abortRef.current.signal,
@@ -140,6 +161,11 @@ export function useGlobalChatMessages({ sessionId, onTitleUpdate, onTimestampUpd
           if (!jsonStr) continue;
           let event: Record<string, any>;
           try { event = JSON.parse(jsonStr); } catch { continue; }
+
+          if (event.type === "preview" && event.preview?.kind) {
+            onPreview?.(event.preview as CampaignManagePreviewEvent);
+            continue;
+          }
 
           setMessages((prev) => {
             const last = prev[prev.length - 1];
@@ -212,7 +238,7 @@ export function useGlobalChatMessages({ sessionId, onTitleUpdate, onTimestampUpd
       setIsStreaming(false);
       abortRef.current = null;
     }
-  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId]);
+  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, agentContext, onPreview, workspaceCode, workspaceContext]);
 
   return { messages, isStreaming, sendMessage, clearSession };
 }

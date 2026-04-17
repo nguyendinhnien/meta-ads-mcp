@@ -6,6 +6,14 @@ import { ChatThread } from "./ChatThread";
 import { ChatPreview } from "./ChatPreview";
 import { useGlobalChatSessions } from "@/features/global-chat/global-chat-sessions";
 import { useGlobalChatMessages } from "@/features/global-chat/use-global-chat-messages";
+import {
+  mergeCampaignManagePreview,
+  type CampaignManagePreviewEvent,
+  type PreviewPayload,
+} from "./global-chat-contract";
+import { useGlobalChat } from "./GlobalChatContext";
+
+export type { PreviewPayload } from "./global-chat-contract";
 
 /** Extract HTML from markdown code block or raw HTML document in an assistant message. */
 function extractHtml(content: string): string | null {
@@ -21,14 +29,10 @@ function extractHtml(content: string): string | null {
   return null;
 }
 
-export type PreviewPayload = {
-  type: "campaign" | "queue" | "report" | "json" | "html";
-  data: unknown;
-};
-
 export function ChatLayout() {
-  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(true);
   const [previewContent, setPreviewContent] = useState<PreviewPayload | null>(null);
+  const { agentContext } = useGlobalChat();
 
   const {
     sessions,
@@ -39,21 +43,28 @@ export function ChatLayout() {
     updateSessionTimestamp,
   } = useGlobalChatSessions();
 
+  const handlePreviewEvent = (payload: CampaignManagePreviewEvent) => {
+    setPreviewContent((current) => mergeCampaignManagePreview(current, payload));
+    setPreviewOpen(true);
+  };
+
   const { messages, isStreaming, sendMessage } = useGlobalChatMessages({
     sessionId: activeSessionId,
     onTitleUpdate: updateSessionTitle,
     onTimestampUpdate: updateSessionTimestamp,
+    agentContext,
+    onPreview: handlePreviewEvent,
   });
+
+  useEffect(() => {
+    setPreviewOpen(true);
+    setPreviewContent(null);
+  }, [activeSessionId]);
 
   const handleNewChat = () => {
     createSession();
-    setPreviewOpen(false);
-    setPreviewContent(null);
-  };
-
-  const handlePreview = (payload: PreviewPayload) => {
-    setPreviewContent(payload);
     setPreviewOpen(true);
+    setPreviewContent(null);
   };
 
   // Auto-open HTML preview when the last assistant message finishes streaming
@@ -89,7 +100,6 @@ export function ChatLayout() {
             messages={messages}
             isStreaming={isStreaming}
             onSend={sendMessage}
-            onPreview={handlePreview}
           />
         </ResizablePanel>
         {previewOpen && (

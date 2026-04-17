@@ -11,7 +11,6 @@ interface ChatThreadProps {
   messages: ChatMessage[];
   isStreaming: boolean;
   onSend: (text: string) => void;
-  onPreview: (payload: PreviewPayload) => void;
 }
 
 export function ChatThread({ messages, isStreaming, onSend }: ChatThreadProps) {
