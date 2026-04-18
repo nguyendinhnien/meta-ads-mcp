@@ -60,7 +60,50 @@ function createSessionEntry(): SessionMeta {
   return { id, title: "New chat", updatedAt: Date.now() };
 }
 
+// One-time migration: older builds wrote sessions to unnamespaced keys
+// (`global_chat_sessions_index`, `global_chat_session_<id>`). Move that
+// legacy blob into the current user's namespace when the user hasn't built
+// up any real chat history yet (namespace empty OR only holds the default
+// "New chat" placeholder with no saved messages).
+//
+// Risk: first user to log in after the upgrade claims the legacy data even
+// if it belonged to someone else on the same browser. Accepted tradeoff —
+// internal tool, small user count, full isolation lands with BE-backed
+// sessions in scope B.
+function namespaceIsEmptyOrDefault(userKey: string): boolean {
+  const raw = localStorage.getItem(sessionsIndexKey(userKey));
+  if (!raw) return true;
+  try {
+    const idx = JSON.parse(raw) as SessionMeta[];
+    if (!Array.isArray(idx) || idx.length === 0) return true;
+    if (idx.length > 1) return false;
+    const only = idx[0];
+    if (only.title !== "New chat") return false;
+    return !localStorage.getItem(sessionKey(userKey, only.id));
+  } catch { return false; }
+}
+
+function migrateLegacyIndexInto(userKey: string) {
+  if (typeof window === "undefined") return;
+  const legacyIndexKey = "global_chat_sessions_index";
+  const legacyRaw = localStorage.getItem(legacyIndexKey);
+  if (!legacyRaw) return;
+  if (!namespaceIsEmptyOrDefault(userKey)) return;
+  try {
+    const legacyIndex = JSON.parse(legacyRaw) as SessionMeta[];
+    if (!Array.isArray(legacyIndex) || legacyIndex.length === 0) return;
+    localStorage.setItem(sessionsIndexKey(userKey), legacyRaw);
+    for (const s of legacyIndex) {
+      const legacyMsg = localStorage.getItem(`global_chat_session_${s.id}`);
+      if (legacyMsg) localStorage.setItem(sessionKey(userKey, s.id), legacyMsg);
+      localStorage.removeItem(`global_chat_session_${s.id}`);
+    }
+    localStorage.removeItem(legacyIndexKey);
+  } catch {}
+}
+
 function bootstrapSessions(userKey: string): { sessions: SessionMeta[]; activeId: string } {
+  migrateLegacyIndexInto(userKey);
   const idx = loadIndex(userKey);
   if (idx.length > 0) return { sessions: idx, activeId: idx[0].id };
   const initial = createSessionEntry();
