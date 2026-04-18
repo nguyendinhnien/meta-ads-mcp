@@ -238,6 +238,25 @@ export function useGlobalChatMessages({
             continue;
           }
 
+          // PRD-06 Phase 1: BE emits `message_added` with role=assistant +
+          // metadata.queue_ref after tool_result of create_campaign_manage_queue.
+          // Merge metadata into the current assistant message slot so the
+          // thread renders the "Xem queue #N" deep link inline.
+          if (event.type === "message_added" && event.role === "assistant") {
+            const meta = event.metadata as ChatMessage["metadata"] | undefined;
+            if (meta?.queue_ref) {
+              setMessages((prev) => {
+                const last = prev[prev.length - 1];
+                if (!last || last.role !== "assistant") return prev;
+                return [
+                  ...prev.slice(0, -1),
+                  { ...last, metadata: { ...(last.metadata ?? {}), queue_ref: meta.queue_ref } },
+                ];
+              });
+            }
+            continue;
+          }
+
           // Track tool_use name keyed by id so we can inspect tool_result later.
           if (event.type === "tool_use" && typeof event.id === "string" && typeof event.name === "string") {
             toolNameById.set(event.id, event.name);

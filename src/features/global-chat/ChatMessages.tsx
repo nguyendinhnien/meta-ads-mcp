@@ -12,6 +12,7 @@ import ChatSubAgents from "./ChatSubAgents";
 import ChatThinkingBlock from "./ChatThinkingBlock";
 import ChatToolCalls from "./ChatToolCalls";
 import { ErrorCard } from "./preview/shared/ErrorCard";
+import { QueueRefLink } from "./QueueRefLink";
 import type { ChatMessage } from "./chat-types";
 
 interface ChatMessagesProps {
@@ -70,6 +71,9 @@ export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
                   )
                 ) : (
                   msg.isStreaming && <Loader2Icon className="text-muted-foreground h-3 w-3 animate-spin" />
+                )}
+                {msg.role === "assistant" && msg.metadata?.queue_ref && (
+                  <QueueRefLink queueRef={msg.metadata.queue_ref} />
                 )}
                 {msg.role === "assistant" && msg.resultMeta && <ChatResultFooter meta={msg.resultMeta} />}
               </div>

@@ -68,8 +68,10 @@ export const ListQueue = () => {
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
   const id = parseInt(params.get("id") ?? "0");
+  const highlightQueueGroupId = parseInt(params.get("highlight") ?? "0");
 
   const userInfo = keys.userInfo;
+  const [glowQueueGroupId, setGlowQueueGroupId] = useState<number>(0);
 
   const [listQueue, setListQueue] = useState<QueueConfig[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
@@ -198,6 +200,18 @@ export const ListQueue = () => {
     }
   };
 
+  // Scroll to + glow highlighted queue group when landing via chat deep link
+  // (queue_url in PRD-06 queue_ref.metadata). The glow clears after 3s.
+  useEffect(() => {
+    if (!highlightQueueGroupId || listQueue.length === 0) return;
+    const target = document.getElementById(`queue-group-${highlightQueueGroupId}`);
+    if (!target) return;
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    setGlowQueueGroupId(highlightQueueGroupId);
+    const timer = window.setTimeout(() => setGlowQueueGroupId(0), 3000);
+    return () => window.clearTimeout(timer);
+  }, [highlightQueueGroupId, listQueue.length]);
+
   // create a group queue group by idQueueGroup
   const listQueueGroupTmp = listQueue.reduce((acc: any, queue: QueueConfig) => {
     if (!acc[queue.idQueueGroup]) {
@@ -300,7 +314,14 @@ export const ListQueue = () => {
 
       {!isLoading && listQueueGroup.length == 0 && <div className="p-10">No data found</div>}
       {listQueueGroup.map((g, index) => (
-        <div key={g.idQueueGroup} className="bg-muted/50 flex flex-col gap-2 rounded-xl p-4  shadow-sm">
+        <div
+          key={g.idQueueGroup}
+          id={`queue-group-${g.idQueueGroup}`}
+          className={cn(
+            "bg-muted/50 flex flex-col gap-2 rounded-xl p-4 shadow-sm transition-shadow",
+            glowQueueGroupId === g.idQueueGroup && "ring-2 ring-primary ring-offset-2 shadow-lg",
+          )}
+        >
           <Collapsible className="">
             <CollapsibleTrigger asChild>
               <div className="flex cursor-pointer flex-row items-center gap-4">
