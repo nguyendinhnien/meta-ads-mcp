@@ -79,6 +79,7 @@ function decomposePreviewBundle(resultContent: unknown): CampaignManagePreviewEv
 
 interface UseGlobalChatMessagesOptions {
   sessionId: string;
+  userKey: string;
   onTitleUpdate?: (id: string, title: string) => void;
   onTimestampUpdate?: (id: string) => void;
   onPreview?: (payload: CampaignManagePreviewEvent) => void;
@@ -86,6 +87,7 @@ interface UseGlobalChatMessagesOptions {
 
 export function useGlobalChatMessages({
   sessionId,
+  userKey,
   onTitleUpdate,
   onTimestampUpdate,
   onPreview,
@@ -130,26 +132,26 @@ export function useGlobalChatMessages({
     assets: recentAssets,
   }), [keys.apps, keys.countries, keys.games, keys.limits, keys.pages, keys.workspace?.manageAdAccounts, recentAssets]);
 
-  const [messages, setMessages] = useState<ChatMessage[]>(() => loadGlobalSessionMessages(sessionId));
+  const [messages, setMessages] = useState<ChatMessage[]>(() => loadGlobalSessionMessages(userKey, sessionId));
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const agentSessionRef = useRef<string | null>(null);
 
   useEffect(() => {
-    setMessages(loadGlobalSessionMessages(sessionId));
+    setMessages(loadGlobalSessionMessages(userKey, sessionId));
     agentSessionRef.current = null;
-  }, [sessionId]);
+  }, [sessionId, userKey]);
 
   useEffect(() => {
     if (!isStreaming && messages.length > 0) {
-      saveGlobalSessionMessages(sessionId, messages);
+      saveGlobalSessionMessages(userKey, sessionId, messages);
     }
-  }, [isStreaming, sessionId, messages]);
+  }, [isStreaming, sessionId, userKey, messages]);
 
   const clearSession = useCallback(() => {
-    saveGlobalSessionMessages(sessionId, []);
+    saveGlobalSessionMessages(userKey, sessionId, []);
     setMessages([]);
-  }, [sessionId]);
+  }, [sessionId, userKey]);
 
   const sendMessage = useCallback(async (
     text: string,

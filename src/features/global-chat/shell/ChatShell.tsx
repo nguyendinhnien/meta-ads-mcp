@@ -33,10 +33,14 @@ export function ChatShell({ mode }: Props) {
     clarificationRequest, setClarificationRequest, clearPreviewState,
   } = useGlobalChat();
 
+  // Namespace localStorage by the signed-in user so switching accounts in the
+  // same browser doesn't leak the previous user's session list/messages.
+  const userKey = keys.userInfo?.email ?? "";
+
   const {
     sessions, activeSessionId, setActiveSessionId,
     createSession, updateSessionTitle, updateSessionTimestamp,
-  } = useGlobalChatSessions();
+  } = useGlobalChatSessions(userKey);
 
   const handlePreviewEvent = (payload: CampaignManagePreviewEvent) => {
     const existing = previewArtifacts[payload.preview_id] ?? null;
@@ -49,6 +53,7 @@ export function ChatShell({ mode }: Props) {
     sendClarificationResponse, clearSession, abort,
   } = useGlobalChatMessages({
     sessionId: activeSessionId,
+    userKey,
     onTitleUpdate: updateSessionTitle,
     onTimestampUpdate: updateSessionTimestamp,
     onPreview: handlePreviewEvent,
