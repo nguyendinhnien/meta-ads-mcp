@@ -1,2 +1,2 @@
-// Reserved for future test global setup. Currently empty.
+import "@testing-library/jest-dom";
 export {};
