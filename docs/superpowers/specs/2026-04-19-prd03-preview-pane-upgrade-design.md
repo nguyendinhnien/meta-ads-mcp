@@ -88,7 +88,7 @@ export type CampaignManageArtifactV2 = {
 };
 ```
 
-Existing `CampaignManagePreviewPayload` is **extended** — the new v2 fields are optional on that type so artifacts emitted by pre-A2 BE still parse. FE checks `preview_state !== undefined` as the v2 gate.
+Integration with existing `CampaignManagePreviewPayload`: rather than defining `CampaignManageArtifactV2` as a separate parallel type, we add the seven new v2 fields (`artifact_kind`, `preview_state`, `revision`, `parent_preview_id`, `agent_intent`, `editable_fields`, plus the computed-from-context `preview_id` already present) **onto the existing payload type as optional properties**. The `CampaignManageArtifactV2` above is the named target — the existing `CampaignManagePreviewPayload` becomes that shape with all v2 fields optional. FE then treats `preview_state !== undefined` as the v2-artifact gate; artifacts emitted by pre-A2 BE still parse through the same type and flow into the v1 fallback render path.
 
 ### 2.2 Routing
 
