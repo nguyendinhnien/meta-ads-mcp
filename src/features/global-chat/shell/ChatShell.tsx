@@ -67,24 +67,24 @@ export function ChatShell() {
   // AFTER the active-session switch commit is flushed, otherwise React
   // visibly interleaves the removal with the active row swap and the
   // deleted slot briefly paints the neighbor's content.
-  // Sweep leftover empty "New chat" drafts on mount / user switch. The
-  // session-switch cleanup below only catches drafts the user actively
-  // navigates away from — stale empty rows created before that rule
-  // existed stay forever until the user touches them. This effect gives
-  // them a one-time cleanup without requiring user interaction.
+  // Sweep leftover empty "New chat" drafts once, after sessions finish
+  // hydrating from localStorage for the current user. Using a ref-guarded
+  // flag instead of depending only on [userKey] avoids the previous bug
+  // where the effect fired before `sessions` was populated and the sweep
+  // saw an empty list.
+  const sweptForUserRef = useRef<string>("");
   useEffect(() => {
     if (!userKey) return;
+    if (sweptForUserRef.current === userKey) return;
+    if (sessions.length === 0) return;
+    sweptForUserRef.current = userKey;
     for (const s of sessions) {
       if (s.id === activeSessionId) continue;
       if (s.title !== "New chat") continue;
       if (loadGlobalSessionMessages(userKey, s.id).length > 0) continue;
       queueMicrotask(() => deleteSession(s.id));
     }
-    // Intentionally depend only on userKey — we want a one-shot sweep
-    // per signed-in user, not a perpetual reaper that fires after every
-    // createSession.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userKey]);
+  }, [userKey, sessions, activeSessionId, deleteSession]);
 
   const prevActiveRef = useRef(activeSessionId);
   useEffect(() => {
@@ -113,6 +113,19 @@ export function ChatShell() {
       inputRef.current?.prefill("");
       inputRef.current?.focus();
     });
+  };
+
+  const handleDeleteSession = (id: string) => {
+    // If deleting the active session, jump to another session first so the
+    // messages hook doesn't briefly load a ghost sessionId. Fall back to a
+    // fresh session when the deleted one was the only row left.
+    if (id === activeSessionId) {
+      const next = sessions.find((s) => s.id !== id);
+      if (next) setActiveSessionId(next.id);
+      else createSession();
+      clearPreviewState();
+    }
+    queueMicrotask(() => deleteSession(id));
   };
 
   const handleStop = () => abort();
@@ -152,6 +165,7 @@ export function ChatShell() {
         activeId={activeSessionId}
         onSelect={setActiveSessionId}
         onNew={handleNewChat}
+        onDelete={handleDeleteSession}
       />
       <SidebarInset className="h-svh overflow-hidden">
         <ResizablePanelGroup direction="horizontal" className="flex-1 min-h-0">

@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeftIcon, PlusIcon, SearchIcon } from "lucide-react";
+import { ArrowLeftIcon, PlusIcon, SearchIcon, Trash2Icon } from "lucide-react";
 
 import {
   Sidebar,
@@ -12,6 +12,7 @@ import {
   SidebarHeader,
   SidebarInput,
   SidebarMenu,
+  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarSeparator,
@@ -26,9 +27,10 @@ interface Props {
   activeId: string;
   onSelect: (id: string) => void;
   onNew: () => void;
+  onDelete: (id: string) => void;
 }
 
-export function ChatSidebar({ sessions, activeId, onSelect, onNew }: Props) {
+export function ChatSidebar({ sessions, activeId, onSelect, onNew, onDelete }: Props) {
   const searchParams = useSearchParams();
   const workspaceCode = searchParams.get("workspaceCode") ?? "";
   const adAccountId = searchParams.get("adAccountId") ?? "";
@@ -70,6 +72,19 @@ export function ChatSidebar({ sessions, activeId, onSelect, onNew }: Props) {
                 >
                   <span className="truncate">{s.title}</span>
                 </SidebarMenuButton>
+                <SidebarMenuAction
+                  aria-label={`Delete ${s.title}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (window.confirm(`Delete chat "${s.title}"?`)) {
+                      onDelete(s.id);
+                    }
+                  }}
+                  showOnHover
+                >
+                  <Trash2Icon className="h-3.5 w-3.5" />
+                </SidebarMenuAction>
               </SidebarMenuItem>
             ))}
           </SidebarMenu>
