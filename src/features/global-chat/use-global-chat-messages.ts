@@ -14,9 +14,67 @@ import { loadGlobalSessionMessages, saveGlobalSessionMessages } from "./global-c
 const MAX_MESSAGES = 20;
 const CONFIRM_PUBLISH_MESSAGE = "Xác nhận publish preview";
 
+// Tool names whose result payloads are complete preview bundles that the BE
+// has NOT yet promoted to SSE `type: preview` events. FE workaround: parse the
+// text content and synthesize preview events. Remove this list (and the
+// decomposePreviewBundle call site) once BE emits proper `preview` events.
+const PREVIEW_EMITTING_TOOLS = new Set<string>([
+  "mcp__campaign__chat_first_edit_campaign",
+  "mcp__campaign__chat_first_create_campaign",
+  "mcp__campaign__chat_first_duplicate_campaign",
+  "mcp__campaign__build_campaign_manage_preview",
+  "mcp__campaign__build_campaign_preview",
+]);
+
 function trimMessages(messages: ChatMessage[]): ChatMessage[] {
   if (messages.length <= MAX_MESSAGES) return messages;
   return messages.slice(messages.length - MAX_MESSAGES);
+}
+
+/**
+ * BE workaround: tools like `mcp__campaign__chat_first_edit_campaign` return a
+ * full preview bundle in their tool_result text content but the stream does NOT
+ * re-emit that as individual `type: preview` events. This reader reconstructs
+ * the preview events a proper BE emitter would produce, so the preview pane
+ * renders immediately without waiting for BE to ship the event bridge.
+ */
+function decomposePreviewBundle(resultContent: unknown): CampaignManagePreviewEvent[] {
+  const blocks = Array.isArray(resultContent) ? resultContent : [resultContent];
+  for (const block of blocks) {
+    const text = typeof block === "string" ? block : (block as { text?: string })?.text;
+    if (typeof text !== "string") continue;
+    let parsed: Record<string, unknown>;
+    try { parsed = JSON.parse(text); } catch { continue; }
+    const previewId = typeof parsed.preview_id === "string" ? parsed.preview_id : null;
+    if (!previewId) continue;
+
+    const events: CampaignManagePreviewEvent[] = [];
+    const rs = parsed.risk_summary as Record<string, unknown> | undefined;
+    if (rs && typeof rs === "object") {
+      events.push({ kind: "risk_summary", ...(rs as Omit<CampaignManagePreviewEvent & { kind: "risk_summary" }, "kind">) });
+    }
+    const cd = parsed.campaign_diff as { preview_id?: string; data?: unknown } | undefined;
+    if (cd?.data) {
+      events.push({ kind: "campaign_diff", preview_id: cd.preview_id ?? previewId, data: cd.data } as CampaignManagePreviewEvent);
+    }
+    const ep = parsed.execution_plan as { preview_id?: string; data?: unknown } | undefined;
+    if (ep?.data) {
+      events.push({ kind: "execution_plan", preview_id: ep.preview_id ?? previewId, data: ep.data } as CampaignManagePreviewEvent);
+    }
+    const qr = parsed.queue_result as Record<string, unknown> | undefined;
+    if (qr && typeof qr === "object" && typeof qr.queue_group_id === "number") {
+      events.push({
+        kind: "queue_result",
+        preview_id: (qr.preview_id as string) ?? previewId,
+        queue_group_id: qr.queue_group_id as number,
+        stats: (qr.stats as Record<string, unknown>) ?? {},
+        approval_state: (qr.approval_state as string) ?? "auto",
+        data: qr.data as Record<string, unknown> | undefined,
+      });
+    }
+    if (events.length > 0) return events;
+  }
+  return [];
 }
 
 interface UseGlobalChatMessagesOptions {
@@ -150,6 +208,9 @@ export function useGlobalChatMessages({
       const decoder = new TextDecoder();
       if (!reader) throw new Error("No response stream.");
 
+      // Track tool_use id → tool name so we can inspect matching tool_result
+      // content for preview bundles (BE workaround, see decomposePreviewBundle).
+      const toolNameById = new Map<string, string>();
       let buffer = "";
       while (true) {
         const { done, value } = await reader.read();
@@ -175,6 +236,25 @@ export function useGlobalChatMessages({
           if (event.type === "clarification_request" && event.request) {
             setClarificationRequest(event.request as ClarificationRequest);
             continue;
+          }
+
+          // Track tool_use name keyed by id so we can inspect tool_result later.
+          if (event.type === "tool_use" && typeof event.id === "string" && typeof event.name === "string") {
+            toolNameById.set(event.id, event.name);
+          }
+
+          // BE workaround: decompose preview bundle returned by known preview tools
+          // into the same sequence of CampaignManagePreviewEvent we would get from
+          // proper SSE `type: preview` events.
+          if (event.type === "tool_result" && typeof event.tool_use_id === "string") {
+            const toolName = toolNameById.get(event.tool_use_id);
+            if (toolName && PREVIEW_EMITTING_TOOLS.has(toolName)) {
+              const synthesized = decomposePreviewBundle(event.content);
+              for (const pe of synthesized) {
+                setActivePreviewId(pe.preview_id);
+                onPreview?.(pe);
+              }
+            }
           }
 
           setMessages((prev) => {
