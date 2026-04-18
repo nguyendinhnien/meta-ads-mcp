@@ -9,7 +9,7 @@ import { ChatPreviewPane } from "./ChatPreviewPane";
 import { KeyboardHelpModal } from "./KeyboardHelpModal";
 import type { ChatInputHandle } from "./ChatInput";
 import { useGlobalChat } from "../GlobalChatContext";
-import { useGlobalChatSessions } from "../global-chat-sessions";
+import { useGlobalChatSessions, loadGlobalSessionMessages } from "../global-chat-sessions";
 import { useGlobalChatMessages } from "../use-global-chat-messages";
 import { useKeyboardShortcut } from "../lib/use-keyboard-shortcut";
 import { useKeys } from "@/providers/keys-provider";
@@ -32,7 +32,7 @@ export function ChatShell() {
 
   const {
     sessions, activeSessionId, setActiveSessionId,
-    createSession, updateSessionTitle, updateSessionTimestamp,
+    createSession, deleteSession, updateSessionTitle, updateSessionTimestamp,
   } = useGlobalChatSessions(userKey);
 
   const handlePreviewEvent = (payload: CampaignManagePreviewEvent) => {
@@ -55,6 +55,20 @@ export function ChatShell() {
   useEffect(() => {
     clearPreviewState();
   }, [activeSessionId, clearPreviewState]);
+
+  // When the user switches away from a session that has no messages AND
+  // still carries the default "New chat" title, treat it as an abandoned
+  // draft and remove it from the sidebar.
+  const prevActiveRef = useRef(activeSessionId);
+  useEffect(() => {
+    const prev = prevActiveRef.current;
+    prevActiveRef.current = activeSessionId;
+    if (prev === activeSessionId) return;
+    const prevSession = sessions.find((s) => s.id === prev);
+    if (!prevSession || prevSession.title !== "New chat") return;
+    if (loadGlobalSessionMessages(userKey, prev).length > 0) return;
+    deleteSession(prev);
+  }, [activeSessionId, sessions, userKey, deleteSession]);
 
   const handleNewChat = () => {
     createSession();
