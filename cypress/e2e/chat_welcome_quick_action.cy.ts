@@ -3,7 +3,7 @@
 describe("Chat welcome quick action", () => {
   beforeEach(() => {
     cy.login(Cypress.env("USERNAME"), Cypress.env("PASSWORD"));
-    cy.visit("/chat");
+    cy.visit(Cypress.env("BASE_URL") + "/chat");
   });
 
   it("prefills input with Create template on click + cursor at [tên game]", () => {

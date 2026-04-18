@@ -3,7 +3,7 @@
 describe("Chat publish confirm modal", () => {
   beforeEach(() => {
     cy.login(Cypress.env("USERNAME"), Cypress.env("PASSWORD"));
-    cy.visit("/chat");
+    cy.visit(Cypress.env("BASE_URL") + "/chat");
     cy.intercept("POST", "**/api/v1/agent/chat", {
       statusCode: 200,
       headers: { "Content-Type": "text/event-stream" },

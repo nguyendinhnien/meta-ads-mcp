@@ -3,7 +3,7 @@
 describe("Chat slash commands + keyboard", () => {
   beforeEach(() => {
     cy.login(Cypress.env("USERNAME"), Cypress.env("PASSWORD"));
-    cy.visit("/chat");
+    cy.visit(Cypress.env("BASE_URL") + "/chat");
   });
 
   it("shows slash menu when typing /d", () => {
