@@ -56,19 +56,32 @@ export function ChatShell() {
     clearPreviewState();
   }, [activeSessionId, clearPreviewState]);
 
-  // When the user switches away from a session that has no messages AND
-  // still carries the default "New chat" title, treat it as an abandoned
-  // draft and remove it from the sidebar.
+  // On session switch:
+  //   - If previous session has ZERO messages → it's an abandoned draft,
+  //     delete it (title doesn't matter; "+ New Chat" starts with the
+  //     default "New chat" label but any empty slot is a draft).
+  //   - If previous session still carries the default "New chat" label but
+  //     has messages, backfill the title from the first user message so
+  //     the sidebar doesn't show a row full of indistinguishable "New chat".
   const prevActiveRef = useRef(activeSessionId);
   useEffect(() => {
     const prev = prevActiveRef.current;
     prevActiveRef.current = activeSessionId;
     if (prev === activeSessionId) return;
     const prevSession = sessions.find((s) => s.id === prev);
-    if (!prevSession || prevSession.title !== "New chat") return;
-    if (loadGlobalSessionMessages(userKey, prev).length > 0) return;
-    deleteSession(prev);
-  }, [activeSessionId, sessions, userKey, deleteSession]);
+    if (!prevSession) return;
+    const prevMessages = loadGlobalSessionMessages(userKey, prev);
+    if (prevMessages.length === 0) {
+      deleteSession(prev);
+      return;
+    }
+    if (prevSession.title === "New chat") {
+      const firstUser = prevMessages.find((m) => m.role === "user");
+      if (firstUser?.content) {
+        updateSessionTitle(prev, firstUser.content.slice(0, 40));
+      }
+    }
+  }, [activeSessionId, sessions, userKey, deleteSession, updateSessionTitle]);
 
   const handleNewChat = () => {
     createSession();
