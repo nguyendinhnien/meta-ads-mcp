@@ -1,9 +1,18 @@
 "use client";
+import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useGlobalChat } from "./GlobalChatContext";
 
+// Hide toggle on landing + dedicated chat route — those pages have their own
+// chat entry point (Open Chat button / already in chat). Toggle is for
+// tool-mode pages where user wants a quick chat companion.
+const HIDDEN_ON = ["/", "/chat"];
+
 export function GlobalChatToggle() {
   const { isChatOpen, openChat, closeChat } = useGlobalChat();
+  const pathname = usePathname();
+
+  if (HIDDEN_ON.includes(pathname)) return null;
 
   return (
     <div
