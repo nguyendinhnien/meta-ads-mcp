@@ -3,15 +3,12 @@ import { createContext, useCallback, useContext, useState } from "react";
 import type {
   CampaignManagePreviewPayload,
   ClarificationRequest,
-  GlobalChatAgentContext,
 } from "./global-chat-contract";
 
 interface GlobalChatContextValue {
   isChatOpen: boolean;
   openChat: () => void;
   closeChat: () => void;
-  agentContext: GlobalChatAgentContext | null;
-  setAgentContext: (value: GlobalChatAgentContext | null) => void;
 
   // Preview state
   activePreviewId: string | null;
@@ -29,8 +26,6 @@ const GlobalChatContext = createContext<GlobalChatContextValue>({
   isChatOpen: false,
   openChat: () => {},
   closeChat: () => {},
-  agentContext: null,
-  setAgentContext: () => {},
   activePreviewId: null,
   setActivePreviewId: () => {},
   previewArtifacts: {},
@@ -42,7 +37,6 @@ const GlobalChatContext = createContext<GlobalChatContextValue>({
 
 export function GlobalChatProvider({ children }: { children: React.ReactNode }) {
   const [isChatOpen, setIsChatOpen] = useState(false);
-  const [agentContext, setAgentContext] = useState<GlobalChatAgentContext | null>(null);
   const [activePreviewId, setActivePreviewId] = useState<string | null>(null);
   const [previewArtifacts, setPreviewArtifacts] = useState<Record<string, CampaignManagePreviewPayload>>({});
   const [clarificationRequest, setClarificationRequest] = useState<ClarificationRequest | null>(null);
@@ -63,8 +57,6 @@ export function GlobalChatProvider({ children }: { children: React.ReactNode }) 
         isChatOpen,
         openChat: () => setIsChatOpen(true),
         closeChat: () => setIsChatOpen(false),
-        agentContext,
-        setAgentContext,
         activePreviewId,
         setActivePreviewId,
         previewArtifacts,

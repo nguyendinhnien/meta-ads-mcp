@@ -92,11 +92,6 @@ export type CampaignManageDraftContext = {
   operations: CampaignManageOperation[];
 };
 
-export type GlobalChatAgentContext = {
-  pageContext?: CampaignManagePageContext | null;
-  draftContext?: CampaignManageDraftContext | null;
-};
-
 export type CampaignManageRiskSummaryEvent = {
   kind: "risk_summary";
   preview_id: string;

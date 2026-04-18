@@ -33,7 +33,6 @@ export function ChatLayout() {
   const [previewContent, setPreviewContent] = useState<PreviewPayload | null>(null);
 
   const {
-    agentContext,
     upsertPreviewArtifact,
     activePreviewId,
     previewArtifacts,
@@ -69,7 +68,6 @@ export function ChatLayout() {
     sessionId: activeSessionId,
     onTitleUpdate: updateSessionTitle,
     onTimestampUpdate: updateSessionTimestamp,
-    agentContext,
     onPreview: handlePreviewEvent,
   });
 

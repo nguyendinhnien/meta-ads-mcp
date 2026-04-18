@@ -7,7 +7,7 @@ import { getAuthToken } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { resolveErrorMessage } from "@/lib/agent/error-messages";
 import type { ChatMessage, SubAgent } from "./chat-types";
-import type { CampaignManagePreviewEvent, ClarificationRequest, GlobalChatAgentContext } from "./global-chat-contract";
+import type { CampaignManagePreviewEvent, ClarificationRequest } from "./global-chat-contract";
 import { useGlobalChat } from "./GlobalChatContext";
 import { loadGlobalSessionMessages, saveGlobalSessionMessages } from "./global-chat-sessions";
 
@@ -23,7 +23,6 @@ interface UseGlobalChatMessagesOptions {
   sessionId: string;
   onTitleUpdate?: (id: string, title: string) => void;
   onTimestampUpdate?: (id: string) => void;
-  agentContext?: GlobalChatAgentContext | null;
   onPreview?: (payload: CampaignManagePreviewEvent) => void;
 }
 
@@ -31,7 +30,6 @@ export function useGlobalChatMessages({
   sessionId,
   onTitleUpdate,
   onTimestampUpdate,
-  agentContext,
   onPreview,
 }: UseGlobalChatMessagesOptions) {
   const searchParams = useSearchParams();
@@ -141,18 +139,6 @@ export function useGlobalChatMessages({
           workspace_context: workspaceContext,
           ...(lastPreviewId ? { last_preview_id: lastPreviewId } : {}),
           ...(clarificationResponse ? { clarification_response: clarificationResponse } : {}),
-          ...(agentContext?.pageContext
-            ? {
-                agent_context: {
-                  domain: "campaign_manage" as const,
-                  version: "v1" as const,
-                  page: agentContext.pageContext,
-                  ...(agentContext.pageContext.dirty && agentContext.draftContext
-                    ? { draft: agentContext.draftContext }
-                    : {}),
-                },
-              }
-            : {}),
           ...(agentSessionRef.current ? { session_id: agentSessionRef.current } : {}),
         }),
         signal: abortRef.current.signal,
@@ -273,7 +259,7 @@ export function useGlobalChatMessages({
       setIsStreaming(false);
       abortRef.current = null;
     }
-  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, agentContext, onPreview, workspaceCode, workspaceContext, setActivePreviewId, setClarificationRequest]);
+  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, setActivePreviewId, setClarificationRequest]);
 
   const sendConfirmMessage = useCallback(
     (previewId: string) => sendMessage(CONFIRM_PUBLISH_MESSAGE, { lastPreviewId: previewId }),

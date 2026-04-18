@@ -8,15 +8,11 @@ import { PreviewCreativePreview } from "./shared/PreviewCreativePreview";
 import { deriveSourceTargetMapping, deriveCreativeRefs } from "./shared/preview-derivers";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import type {
-  CampaignManagePageContext,
-  CampaignManagePreviewPayload,
-} from "@/features/global-chat/global-chat-contract";
+import type { CampaignManagePreviewPayload } from "@/features/global-chat/global-chat-contract";
 import type { WorkspaceAssets } from "./shared/preview-types";
 
 interface Props {
   bundle: CampaignManagePreviewPayload | null;
-  page: CampaignManagePageContext;
   confirmState: PreviewConfirmState;
   queueGroupId?: number;
   errorMessage?: string;
@@ -28,7 +24,6 @@ interface Props {
 
 export function ChatPreviewDuplicate({
   bundle,
-  page,
   confirmState,
   queueGroupId,
   errorMessage,
@@ -46,7 +41,8 @@ export function ChatPreviewDuplicate({
   }
 
   const diff = bundle.campaignDiff?.data;
-  const mapping = deriveSourceTargetMapping(diff, page);
+  const audit = bundle.executionPlan?.data.audit;
+  const mapping = deriveSourceTargetMapping(diff, audit);
   const creativeRefs = deriveCreativeRefs(diff);
   const reasoning = bundle.reasoningBundle;
 

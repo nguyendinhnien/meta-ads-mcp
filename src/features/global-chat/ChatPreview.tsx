@@ -56,7 +56,7 @@ export function ChatPreview({
   onRebuild,
   onRetry,
 }: ChatPreviewProps) {
-  const { agentContext, activePreviewId, previewArtifacts } = useGlobalChat();
+  const { activePreviewId, previewArtifacts } = useGlobalChat();
 
   const bundle: CampaignManagePreviewPayload | null = useMemo(() => {
     if (activePreviewId && previewArtifacts[activePreviewId]) return previewArtifacts[activePreviewId];
@@ -64,7 +64,7 @@ export function ChatPreview({
     return null;
   }, [activePreviewId, previewArtifacts, content]);
 
-  const action = agentContext?.pageContext?.action;
+  const action = bundle?.executionPlan?.data.action;
   const confirmState = deriveConfirmState(bundle, isConfirming, confirmErrorMessage, queueGroupId);
 
   const handleConfirm = () => {
@@ -99,19 +99,16 @@ export function ChatPreview({
             onRebuild={onRebuild}
           />
         ) : action === "copy" ? (
-          agentContext?.pageContext ? (
-            <ChatPreviewDuplicate
-              bundle={bundle}
-              page={agentContext.pageContext}
-              confirmState={confirmState}
-              queueGroupId={queueGroupId}
-              errorMessage={confirmErrorMessage}
-              workspaceAssets={workspaceAssets}
-              onConfirm={handleConfirm}
-              onRetry={onRetry}
-              onRebuild={onRebuild}
-            />
-          ) : null
+          <ChatPreviewDuplicate
+            bundle={bundle}
+            confirmState={confirmState}
+            queueGroupId={queueGroupId}
+            errorMessage={confirmErrorMessage}
+            workspaceAssets={workspaceAssets}
+            onConfirm={handleConfirm}
+            onRetry={onRetry}
+            onRebuild={onRebuild}
+          />
         ) : (
           <ChatPreviewCreate
             bundle={bundle}

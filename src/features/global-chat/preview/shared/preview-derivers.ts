@@ -1,6 +1,6 @@
 import type {
+  CampaignManageAudit,
   CampaignManageDiffData,
-  CampaignManagePageContext,
 } from "@/features/global-chat/global-chat-contract";
 
 export type SourceTargetMapping = {
@@ -14,11 +14,12 @@ export type SourceTargetMapping = {
 
 export function deriveSourceTargetMapping(
   diff: CampaignManageDiffData | undefined,
-  page: CampaignManagePageContext,
+  audit: CampaignManageAudit | undefined,
 ): SourceTargetMapping | null {
   if (!diff || diff.op !== "campaign_bundle.copy") return null;
-  const targetAdAccountId = diff.target_ad_account_id ?? page.ad_account_id;
-  const sourceAdAccountId = page.ad_account_id;
+  const sourceAdAccountId = audit?.source_ad_account_id ?? audit?.source_ref?.ad_account_id ?? "";
+  const targetAdAccountId =
+    diff.target_ad_account_id ?? audit?.target_ad_account_id ?? sourceAdAccountId;
   const adaptedFields = diff.changed_fields ?? [];
 
   const skippedEntities = [
@@ -36,7 +37,7 @@ export function deriveSourceTargetMapping(
   return {
     sourceAdAccountId,
     targetAdAccountId,
-    isCrossAccount: sourceAdAccountId !== targetAdAccountId,
+    isCrossAccount: sourceAdAccountId !== "" && sourceAdAccountId !== targetAdAccountId,
     preservedFields,
     adaptedFields,
     skippedEntities,
