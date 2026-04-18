@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import { ChatPreviewEdit } from "../preview/ChatPreviewEdit";
 import { ChatPreviewDuplicate } from "../preview/ChatPreviewDuplicate";
 import { ChatPreviewCreate } from "../preview/ChatPreviewCreate";
-import { ContextBlock } from "./ContextBlock";
 import { PreviewActionBar } from "./PreviewActionBar";
 import { PublishConfirmModal } from "./PublishConfirmModal";
 import { EMPTY_WORKSPACE_ASSETS, type WorkspaceAssets } from "../preview/shared/preview-types";
@@ -15,7 +14,6 @@ import type { CampaignManagePreviewPayload } from "../global-chat-contract";
 
 interface Props {
   bundle: CampaignManagePreviewPayload | null;
-  isStreaming: boolean;
   isConfirming: boolean;
   confirmErrorMessage?: string;
   queueGroupId?: number;
@@ -43,7 +41,7 @@ function deriveConfirmState(
 }
 
 export function ChatPreviewPane({
-  bundle, isStreaming, isConfirming, confirmErrorMessage, queueGroupId,
+  bundle, isConfirming, confirmErrorMessage, queueGroupId,
   lastAssistantMessage, workspaceAssets = EMPTY_WORKSPACE_ASSETS,
   onConfirm, onRebuild, onDiscard,
 }: Props) {
@@ -80,6 +78,7 @@ export function ChatPreviewPane({
       bundle,
       confirmState,
       queueGroupId,
+      approvalState: bundle.queueResult?.approval_state,
       errorMessage: confirmErrorMessage,
       workspaceAssets,
       onConfirm: () => setPublishModalOpen(true),
@@ -93,9 +92,6 @@ export function ChatPreviewPane({
 
   return (
     <div className="flex flex-col h-full border-l bg-background/95">
-      <div className="p-3 border-b shrink-0">
-        <ContextBlock isStreaming={isStreaming} />
-      </div>
       <div className="flex-1 overflow-hidden">{variantNode}</div>
       <div className="border-t p-3 shrink-0 space-y-2">
         <div className="text-[10px] text-muted-foreground">Readonly · Edit qua chat để agent rebuild version mới</div>

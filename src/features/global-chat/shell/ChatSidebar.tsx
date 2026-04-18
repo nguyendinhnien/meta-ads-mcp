@@ -1,9 +1,24 @@
 "use client";
 
-import { PlusIcon, SearchIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeftIcon, PlusIcon, SearchIcon } from "lucide-react";
+
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarHeader,
+  SidebarInput,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarSeparator,
+} from "@/components/ui/sidebar";
+import TeamSwitcher from "@/components/team-switcher";
+import { AccountSelector } from "@/components/custom/account-selector";
+import { NavUser } from "@/components/nav-user";
 import type { SessionMeta } from "../chat-types";
 
 interface Props {
@@ -11,48 +26,71 @@ interface Props {
   activeId: string;
   onSelect: (id: string) => void;
   onNew: () => void;
-  userEmail?: string;
 }
 
-export function ChatSidebar({ sessions, activeId, onSelect, onNew, userEmail }: Props) {
+export function ChatSidebar({ sessions, activeId, onSelect, onNew }: Props) {
+  const searchParams = useSearchParams();
+  const workspaceCode = searchParams.get("workspaceCode") ?? "";
+  const adAccountId = searchParams.get("adAccountId") ?? "";
+  const toolsHref = `/fb/campaigns/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`;
+
   return (
-    <div className="flex flex-col h-full">
-      <div className="p-3 border-b shrink-0 space-y-2">
-        <div className="relative">
-          <SearchIcon className="h-3.5 w-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            disabled
-            placeholder="Search (v1.1)"
-            className="h-8 pl-7 text-xs"
-          />
-        </div>
-        <Button variant="outline" size="sm" className="w-full justify-start gap-2" onClick={onNew}>
-          <PlusIcon className="h-4 w-4" />
-          New Chat
-        </Button>
-      </div>
-      <div className="flex-1 overflow-y-auto py-2">
-        {sessions.map((s) => (
-          <button
-            key={s.id}
-            onClick={() => onSelect(s.id)}
-            className={cn(
-              "w-full text-left px-3 py-2 text-sm transition-colors truncate",
-              "hover:bg-muted",
-              activeId === s.id
-                ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                : "text-muted-foreground",
-            )}
-          >
-            {s.title}
-          </button>
-        ))}
-      </div>
-      {userEmail ? (
-        <div className="p-3 border-t text-xs text-muted-foreground truncate" title={userEmail}>
-          👤 {userEmail}
-        </div>
-      ) : null}
-    </div>
+    <Sidebar variant="inset" collapsible="icon">
+      <SidebarHeader>
+        <TeamSwitcher />
+        <AccountSelector />
+      </SidebarHeader>
+
+      <SidebarContent>
+        <SidebarGroup>
+          <div className="px-2 space-y-2">
+            <div className="relative">
+              <SearchIcon className="h-3.5 w-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+              <SidebarInput
+                disabled
+                placeholder="Search (v1.1)"
+                className="h-8 pl-7 text-xs"
+              />
+            </div>
+            <SidebarMenuButton onClick={onNew} className="justify-start gap-2">
+              <PlusIcon className="h-4 w-4" />
+              <span>New Chat</span>
+            </SidebarMenuButton>
+          </div>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarMenu>
+            {sessions.map((s) => (
+              <SidebarMenuItem key={s.id}>
+                <SidebarMenuButton
+                  onClick={() => onSelect(s.id)}
+                  isActive={activeId === s.id}
+                  tooltip={s.title}
+                >
+                  <span className="truncate">{s.title}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </SidebarGroup>
+      </SidebarContent>
+
+      <SidebarSeparator />
+
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild tooltip="Back to Tools">
+              <Link href={toolsHref}>
+                <ArrowLeftIcon className="h-4 w-4" />
+                <span>Back to Tools</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+        <NavUser />
+      </SidebarFooter>
+    </Sidebar>
   );
 }

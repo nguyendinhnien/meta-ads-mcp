@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { MessagesSquareIcon } from "lucide-react";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
-import { Button } from "@/components/ui/button";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { ChatSidebar } from "./ChatSidebar";
 import { ChatThread } from "./ChatThread";
 import { ChatPreviewPane } from "./ChatPreviewPane";
@@ -17,12 +15,7 @@ import { useKeyboardShortcut } from "../lib/use-keyboard-shortcut";
 import { useKeys } from "@/providers/keys-provider";
 import { mergeCampaignManagePreview, type CampaignManagePreviewEvent } from "../global-chat-contract";
 
-interface Props {
-  mode: "route" | "overlay";
-}
-
-export function ChatShell({ mode }: Props) {
-  const router = useRouter();
+export function ChatShell() {
   const { keys } = useKeys();
   const [helpOpen, setHelpOpen] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
@@ -85,12 +78,6 @@ export function ChatShell({ mode }: Props) {
     if (last?.content) sendMessage(last.content);
   };
 
-  const handleBackToTools = () => {
-    const wsCode = keys.workspace?.workspaceCode ?? "";
-    const accId = keys.workspace?.manageAdAccounts?.[0]?.id ?? "";
-    router.push(`/fb/campaigns/?workspaceCode=${wsCode}&adAccountId=${accId}`);
-  };
-
   const lastAssistantMessage = useMemo(() => {
     return [...messages].reverse().find((m) => m.role === "assistant")?.content;
   }, [messages]);
@@ -109,67 +96,52 @@ export function ChatShell({ mode }: Props) {
   useKeyboardShortcut({ key: "/", meta: true }, () => setHelpOpen((v) => !v));
 
   return (
-    <div className="flex h-full overflow-hidden">
-      <div className="w-[220px] shrink-0 border-r">
-        <ChatSidebar
-          sessions={sessions}
-          activeId={activeSessionId}
-          onSelect={setActiveSessionId}
-          onNew={handleNewChat}
-          userEmail={keys.userInfo?.email}
-        />
-      </div>
-      <ResizablePanelGroup direction="horizontal" className="flex-1">
-        <ResizablePanel defaultSize={60} minSize={40}>
-          <ChatThread
-            messages={messages}
-            isStreaming={isStreaming}
-            clarification={clarificationRequest}
-            lastUserMessage={lastUserMessage}
-            onSend={sendMessage}
-            onStop={handleStop}
-            onNewChat={handleNewChat}
-            onClearSession={clearSession}
-            onOpenHelp={() => setHelpOpen(true)}
-            onClarificationSubmit={(rid, cid, label) => {
-              setClarificationRequest(null);
-              sendClarificationResponse(rid, label, cid);
-            }}
-            onClarificationCancel={() => setClarificationRequest(null)}
-            onRetry={handleRebuild}
-            inputRef={inputRef}
-          />
-        </ResizablePanel>
-        <ResizableHandle withHandle />
-        <ResizablePanel defaultSize={40} minSize={25} maxSize={55}>
-          <ChatPreviewPane
-            bundle={bundle}
-            isStreaming={isStreaming}
-            isConfirming={isConfirming}
-            confirmErrorMessage={lastErrorMeta?.rawMessage}
-            queueGroupId={queueGroupId}
-            lastAssistantMessage={lastAssistantMessage}
-            onConfirm={handleConfirm}
-            onRebuild={handleRebuild}
-            onDiscard={clearPreviewState}
-          />
-        </ResizablePanel>
-      </ResizablePanelGroup>
-
-      {mode === "route" ? (
-        <Button
-          onClick={handleBackToTools}
-          size="icon"
-          className="fixed bottom-6 right-6 h-12 w-12 rounded-full shadow-lg z-40"
-          variant="default"
-          aria-label="Back to tools"
-          title="Back to tools"
-        >
-          <MessagesSquareIcon className="h-5 w-5" />
-        </Button>
-      ) : null}
+    <SidebarProvider>
+      <ChatSidebar
+        sessions={sessions}
+        activeId={activeSessionId}
+        onSelect={setActiveSessionId}
+        onNew={handleNewChat}
+      />
+      <SidebarInset className="overflow-hidden">
+        <ResizablePanelGroup direction="horizontal" className="flex-1">
+          <ResizablePanel defaultSize={60} minSize={40}>
+            <ChatThread
+              messages={messages}
+              isStreaming={isStreaming}
+              clarification={clarificationRequest}
+              lastUserMessage={lastUserMessage}
+              onSend={sendMessage}
+              onStop={handleStop}
+              onNewChat={handleNewChat}
+              onClearSession={clearSession}
+              onOpenHelp={() => setHelpOpen(true)}
+              onClarificationSubmit={(rid, cid, label) => {
+                setClarificationRequest(null);
+                sendClarificationResponse(rid, label, cid);
+              }}
+              onClarificationCancel={() => setClarificationRequest(null)}
+              onRetry={handleRebuild}
+              inputRef={inputRef}
+            />
+          </ResizablePanel>
+          <ResizableHandle withHandle />
+          <ResizablePanel defaultSize={40} minSize={25} maxSize={55}>
+            <ChatPreviewPane
+              bundle={bundle}
+              isConfirming={isConfirming}
+              confirmErrorMessage={lastErrorMeta?.rawMessage}
+              queueGroupId={queueGroupId}
+              lastAssistantMessage={lastAssistantMessage}
+              onConfirm={handleConfirm}
+              onRebuild={handleRebuild}
+              onDiscard={clearPreviewState}
+            />
+          </ResizablePanel>
+        </ResizablePanelGroup>
+      </SidebarInset>
 
       <KeyboardHelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
-    </div>
+    </SidebarProvider>
   );
 }
