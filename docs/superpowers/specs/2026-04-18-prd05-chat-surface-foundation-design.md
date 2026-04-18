@@ -70,7 +70,7 @@ Mode branching totals ~15 LOC. Does not justify duplicate components.
 2. Switch `GlobalChatOverlay` import to `<ChatShell mode="overlay" />`.
 3. Create `/chat/page.tsx` using `<ChatShell mode="route" />`.
 4. Smoke test both modes manually.
-5. Delete `ChatLayout.tsx`, `ChatPreview.tsx`, `PreviewClarificationModal.tsx`, old `ChatThread.tsx` in same PR (final commit).
+5. Delete `ChatLayout.tsx`, `PreviewClarificationModal.tsx`, and old root-level `ChatThread.tsx` in same PR (final commit). **Keep `ChatPreview.tsx`** — it is the variant dispatcher consumed by the new `ChatPreviewPane`.
 
 ---
 
@@ -380,6 +380,10 @@ Simplified 2-breakpoint (full 4-breakpoint deferred to v1.1):
 | `< 1200px` | 220px fixed | fluid | Drawer right — toggle top-right thread, slide 380px overlay |
 
 `< 768px` out-of-scope → banner `"Mở trên desktop để dùng đầy đủ"`.
+
+### 9.1 ContextBlock on `<1200px`
+
+When preview pane is a drawer (closed by default), `ContextBlock` is NOT visible outside the drawer. To keep user aware of current workspace/ad_account context, `ChatThread` header shows a **readonly context summary** (`ZPS Launcher · AdAcc-123`) as a thin bar. Clicking the summary opens the preview drawer focused on `ContextBlock`. Full editing only available inside the drawer.
 
 ---
 
