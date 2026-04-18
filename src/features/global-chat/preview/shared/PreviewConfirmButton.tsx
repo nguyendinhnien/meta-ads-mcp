@@ -15,6 +15,7 @@ export type PreviewConfirmState =
 interface Props {
   state: PreviewConfirmState;
   queueGroupId?: number;
+  approvalState?: string;
   errorMessage?: string;
   onConfirm: () => void;
   onRetry?: () => void;
@@ -23,10 +24,18 @@ interface Props {
 export function PreviewConfirmButton({
   state,
   queueGroupId,
+  approvalState,
   errorMessage,
   onConfirm,
   onRetry,
 }: Props) {
+  const approvalLabel = approvalState === "auto"
+    ? "auto-approved"
+    : approvalState === "approved"
+      ? "approved"
+      : approvalState === "rejected"
+        ? "rejected"
+        : "pending approval";
   switch (state) {
     case "validating":
       return (
@@ -58,7 +67,7 @@ export function PreviewConfirmButton({
           </div>
           {queueGroupId ? (
             <div className="mt-1 text-xs text-muted-foreground">
-              Queue group <code className="font-mono">#{queueGroupId}</code> (pending approval)
+              Queue group <code className="font-mono">#{queueGroupId}</code> ({approvalLabel})
             </div>
           ) : null}
         </div>

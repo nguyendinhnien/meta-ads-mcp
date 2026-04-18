@@ -16,6 +16,7 @@ interface Props {
   bundle: CampaignManagePreviewPayload | null;
   confirmState: PreviewConfirmState;
   queueGroupId?: number;
+  approvalState?: string;
   errorMessage?: string;
   workspaceAssets: WorkspaceAssets;
   lastAssistantMessage?: string;
@@ -28,6 +29,7 @@ export function ChatPreviewCreate({
   bundle,
   confirmState,
   queueGroupId,
+  approvalState,
   errorMessage,
   workspaceAssets,
   lastAssistantMessage,
@@ -109,6 +111,7 @@ export function ChatPreviewCreate({
       <PreviewConfirmButton
         state={confirmState}
         queueGroupId={queueGroupId}
+        approvalState={approvalState}
         errorMessage={errorMessage}
         onConfirm={onConfirm}
         onRetry={onRetry}
