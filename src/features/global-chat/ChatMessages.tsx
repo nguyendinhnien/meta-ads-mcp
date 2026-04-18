@@ -11,13 +11,15 @@ import ChatResultFooter from "./ChatResultFooter";
 import ChatSubAgents from "./ChatSubAgents";
 import ChatThinkingBlock from "./ChatThinkingBlock";
 import ChatToolCalls from "./ChatToolCalls";
+import { ErrorCard } from "./preview/shared/ErrorCard";
 import type { ChatMessage } from "./chat-types";
 
 interface ChatMessagesProps {
   messages: ChatMessage[];
+  onRetry?: () => void;
 }
 
-export default function ChatMessages({ messages }: ChatMessagesProps) {
+export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
   if (messages.length === 0) {
     return (
       <div className="flex h-full items-center justify-center p-4">
@@ -56,7 +58,9 @@ export default function ChatMessages({ messages }: ChatMessagesProps) {
                     : "bg-card border-border text-foreground border"
                 }`}
               >
-                {msg.content ? (
+                {msg.role === "assistant" && msg.errorMeta ? (
+                  <ErrorCard errorMeta={msg.errorMeta} onRetry={onRetry} />
+                ) : msg.content ? (
                   msg.role === "assistant" ? (
                     <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
                       {msg.content}
