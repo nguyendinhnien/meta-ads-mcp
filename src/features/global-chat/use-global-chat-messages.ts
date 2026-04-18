@@ -272,5 +272,9 @@ export function useGlobalChatMessages({
     [sendMessage],
   );
 
-  return { messages, isStreaming, sendMessage, sendConfirmMessage, sendClarificationResponse, clearSession };
+  const abort = useCallback(() => {
+    abortRef.current?.abort();
+  }, []);
+
+  return { messages, isStreaming, sendMessage, sendConfirmMessage, sendClarificationResponse, clearSession, abort };
 }
