@@ -41,6 +41,6 @@ export const QUICK_ACTIONS: readonly QuickAction[] = [
   },
 ];
 
-export function getQuickAction(id: string): QuickAction | undefined {
+export function getQuickAction(id: QuickActionId): QuickAction | undefined {
   return QUICK_ACTIONS.find((a) => a.id === id);
 }
