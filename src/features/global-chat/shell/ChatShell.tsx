@@ -103,10 +103,11 @@ export function ChatShell() {
         onSelect={setActiveSessionId}
         onNew={handleNewChat}
       />
-      <SidebarInset className="overflow-hidden">
-        <ResizablePanelGroup direction="horizontal" className="flex-1">
-          <ResizablePanel defaultSize={60} minSize={40}>
+      <SidebarInset className="h-svh overflow-hidden">
+        <ResizablePanelGroup direction="horizontal" className="flex-1 min-h-0">
+          <ResizablePanel defaultSize={60} minSize={40} className="min-h-0">
             <ChatThread
+              title={sessions.find((s) => s.id === activeSessionId)?.title ?? "New chat"}
               messages={messages}
               isStreaming={isStreaming}
               clarification={clarificationRequest}
@@ -126,7 +127,7 @@ export function ChatShell() {
             />
           </ResizablePanel>
           <ResizableHandle withHandle />
-          <ResizablePanel defaultSize={40} minSize={25} maxSize={55}>
+          <ResizablePanel defaultSize={40} minSize={25} maxSize={55} className="min-h-0">
             <ChatPreviewPane
               bundle={bundle}
               isConfirming={isConfirming}
