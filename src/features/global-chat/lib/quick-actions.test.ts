@@ -1,0 +1,34 @@
+import { describe, it, expect } from "vitest";
+import { QUICK_ACTIONS, getQuickAction } from "./quick-actions";
+
+describe("QUICK_ACTIONS", () => {
+  it("exposes 4 entries (create/edit/duplicate/analyze)", () => {
+    expect(QUICK_ACTIONS).toHaveLength(4);
+    expect(QUICK_ACTIONS.map((a) => a.id)).toEqual([
+      "create", "edit", "duplicate", "analyze",
+    ]);
+  });
+
+  it("each entry has required fields", () => {
+    for (const action of QUICK_ACTIONS) {
+      expect(action.id).toBeTruthy();
+      expect(action.icon).toBeTruthy();
+      expect(action.label).toBeTruthy();
+      expect(action.template).toBeTruthy();
+      expect(action.cursorAt).toBeTruthy();
+      expect(action.template).toContain(action.cursorAt);
+    }
+  });
+
+  it("analyze entry has beta badge flag", () => {
+    expect(QUICK_ACTIONS.find((a) => a.id === "analyze")?.betaBadge).toBe(true);
+  });
+
+  it("getQuickAction returns undefined for unknown id", () => {
+    expect(getQuickAction("unknown")).toBeUndefined();
+  });
+
+  it("getQuickAction returns entry for known id", () => {
+    expect(getQuickAction("create")?.label).toBe("Create campaign");
+  });
+});
