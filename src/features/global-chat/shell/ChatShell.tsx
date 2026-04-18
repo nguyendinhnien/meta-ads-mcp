@@ -67,6 +67,25 @@ export function ChatShell() {
   // AFTER the active-session switch commit is flushed, otherwise React
   // visibly interleaves the removal with the active row swap and the
   // deleted slot briefly paints the neighbor's content.
+  // Sweep leftover empty "New chat" drafts on mount / user switch. The
+  // session-switch cleanup below only catches drafts the user actively
+  // navigates away from — stale empty rows created before that rule
+  // existed stay forever until the user touches them. This effect gives
+  // them a one-time cleanup without requiring user interaction.
+  useEffect(() => {
+    if (!userKey) return;
+    for (const s of sessions) {
+      if (s.id === activeSessionId) continue;
+      if (s.title !== "New chat") continue;
+      if (loadGlobalSessionMessages(userKey, s.id).length > 0) continue;
+      queueMicrotask(() => deleteSession(s.id));
+    }
+    // Intentionally depend only on userKey — we want a one-shot sweep
+    // per signed-in user, not a perpetual reaper that fires after every
+    // createSession.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userKey]);
+
   const prevActiveRef = useRef(activeSessionId);
   useEffect(() => {
     const prev = prevActiveRef.current;
