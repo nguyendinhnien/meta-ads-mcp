@@ -63,6 +63,10 @@ export function ChatShell() {
   //   - If previous session still carries the default "New chat" label but
   //     has messages, backfill the title from the first user message so
   //     the sidebar doesn't show a row full of indistinguishable "New chat".
+  // Both mutations defer with queueMicrotask so the sidebar re-renders
+  // AFTER the active-session switch commit is flushed, otherwise React
+  // visibly interleaves the removal with the active row swap and the
+  // deleted slot briefly paints the neighbor's content.
   const prevActiveRef = useRef(activeSessionId);
   useEffect(() => {
     const prev = prevActiveRef.current;
@@ -72,13 +76,13 @@ export function ChatShell() {
     if (!prevSession) return;
     const prevMessages = loadGlobalSessionMessages(userKey, prev);
     if (prevMessages.length === 0) {
-      deleteSession(prev);
+      queueMicrotask(() => deleteSession(prev));
       return;
     }
     if (prevSession.title === "New chat") {
       const firstUser = prevMessages.find((m) => m.role === "user");
       if (firstUser?.content) {
-        updateSessionTitle(prev, firstUser.content.slice(0, 40));
+        queueMicrotask(() => updateSessionTitle(prev, firstUser.content.slice(0, 40)));
       }
     }
   }, [activeSessionId, sessions, userKey, deleteSession, updateSessionTitle]);
