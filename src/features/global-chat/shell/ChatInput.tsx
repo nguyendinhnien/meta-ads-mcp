@@ -46,7 +46,9 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
     focus: () => taRef.current?.focus(),
   }), []);
 
-  const slashMatch = input.startsWith("/") && !input.includes("\n") ? input : null;
+  const slashMatch = input.startsWith("/") && !input.includes("\n")
+    ? input.split(" ", 1)[0]
+    : null;
 
   const executeSlash = (cmd: SlashCommand) => {
     const parsed = parseSlashInput(input);

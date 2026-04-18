@@ -61,7 +61,10 @@ export function ChatShell({ mode }: Props) {
   const handleNewChat = () => {
     createSession();
     clearPreviewState();
-    requestAnimationFrame(() => inputRef.current?.focus());
+    requestAnimationFrame(() => {
+      inputRef.current?.prefill("");
+      inputRef.current?.focus();
+    });
   };
 
   const handleStop = () => abort();
