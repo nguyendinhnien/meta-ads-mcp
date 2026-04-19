@@ -51,11 +51,12 @@ function V2Duplicate({ bundle, confirmState, queueGroupId, approvalState, errorM
 
   return (
     <ArtifactFrame
-      title="DUPLICATE PREVIEW · Workspace"
+      title="Campaign copy preview"
       state={previewState.state}
       revision={previewState.revision}
       previewId={bundle.previewId}
       parentPreviewId={bundle.parent_preview_id ?? null}
+      instruction="Review copy giúp em. OK thì Publish, muốn chỉnh nhắn qua chat."
     >
       <div className="p-3 space-y-4">
         {groups.preserved.length > 0 ? (

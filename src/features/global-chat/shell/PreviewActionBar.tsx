@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { CopyIcon, RefreshCwIcon, SendIcon, Trash2Icon } from "lucide-react";
+import { CheckIcon, CopyIcon, RefreshCwIcon, SendIcon, Trash2Icon } from "lucide-react";
 import type { PreviewConfirmState } from "../preview/shared/PreviewConfirmButton";
 
 interface Props {
@@ -33,20 +33,42 @@ export function PreviewActionBar({ confirmState, onCopy, onRebuild, onPublishCli
   }
 
   return (
-    <div className="flex items-center gap-2">
-      <Button size="sm" variant="outline" onClick={onCopy} disabled={isValidating}>
-        <CopyIcon className="h-3.5 w-3.5 mr-1" />Copy
+    <div className="space-y-2">
+      <Button
+        size="lg"
+        onClick={onPublishClick}
+        disabled={publishDisabled}
+        className="w-full gap-2"
+      >
+        {isPublished ? (
+          <>
+            <CheckIcon className="h-4 w-4" />
+            Published
+          </>
+        ) : (
+          <>
+            <SendIcon className="h-4 w-4" />
+            Publish campaign
+          </>
+        )}
       </Button>
-      <Button size="sm" variant="outline" onClick={onRebuild} disabled={isValidating}>
-        <RefreshCwIcon className="h-3.5 w-3.5 mr-1" />Rebuild
-      </Button>
-      <Button size="sm" onClick={onPublishClick} disabled={publishDisabled} className="flex-1">
-        <SendIcon className="h-3.5 w-3.5 mr-1" />
-        {isPublished ? "Published ✓" : "Publish"}
-      </Button>
-      <Button size="sm" variant="ghost" onClick={() => setConfirmingDiscard(true)} disabled={isValidating || isPublished}>
-        <Trash2Icon className="h-3.5 w-3.5 mr-1" />Discard
-      </Button>
+      <div className="flex items-center gap-2">
+        <Button size="sm" variant="ghost" onClick={onRebuild} disabled={isValidating} className="flex-1">
+          <RefreshCwIcon className="h-3.5 w-3.5 mr-1" />Rebuild
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onCopy} disabled={isValidating} className="flex-1">
+          <CopyIcon className="h-3.5 w-3.5 mr-1" />Copy
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => setConfirmingDiscard(true)}
+          disabled={isValidating || isPublished}
+          className="flex-1 text-muted-foreground hover:text-destructive"
+        >
+          <Trash2Icon className="h-3.5 w-3.5 mr-1" />Discard
+        </Button>
+      </div>
     </div>
   );
 }

@@ -9,14 +9,18 @@ interface Props {
   revision: number;
   previewId: string;
   parentPreviewId?: string | null;
+  instruction?: React.ReactNode;
   intentSlot?: React.ReactNode;
   errorSlot?: React.ReactNode;
   children: React.ReactNode;
 }
 
+// A2 scope: artifact is effectively read-only until A3 ships the validate
+// round-trip. "editing…" used to fire the moment the user touched a widget
+// but there are no widgets yet — relabel so the badge doesn't mislead.
 const STATE_LABEL: Record<PreviewState, string> = {
-  proposed: "proposed",
-  editing: "editing…",
+  proposed: "ready to review",
+  editing: "draft",
   validated: "validated",
   locked: "locked",
 };
@@ -28,7 +32,7 @@ const STATE_TONE: Record<PreviewState, string> = {
   locked: "bg-muted text-muted-foreground",
 };
 
-export function ArtifactFrame({ title, state, revision, previewId, parentPreviewId, intentSlot, errorSlot, children }: Props) {
+export function ArtifactFrame({ title, state, revision, previewId, parentPreviewId, instruction, intentSlot, errorSlot, children }: Props) {
   return (
     <div className="flex flex-col h-full">
       <div className="border-b px-3 py-2 space-y-2 shrink-0">
@@ -43,6 +47,11 @@ export function ArtifactFrame({ title, state, revision, previewId, parentPreview
             </span>
           ) : null}
         </div>
+        {instruction ? (
+          <div className="border-l-2 border-primary/40 pl-2 text-[11px] text-muted-foreground">
+            {instruction}
+          </div>
+        ) : null}
         {intentSlot}
         {errorSlot}
       </div>

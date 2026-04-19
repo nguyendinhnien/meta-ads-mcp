@@ -38,11 +38,12 @@ function V2Edit({ bundle, confirmState, queueGroupId, approvalState, errorMessag
 
   return (
     <ArtifactFrame
-      title="EDIT PREVIEW · Workspace"
+      title="Campaign edit preview"
       state={previewState.state}
       revision={previewState.revision}
       previewId={bundle.previewId}
       parentPreviewId={bundle.parent_preview_id ?? null}
+      instruction="Review changes giúp em. OK thì Publish, muốn chỉnh thêm nhắn qua chat."
     >
       <div className="p-3 space-y-3">
         {bundle.editable_fields ? (

@@ -15,7 +15,8 @@ describe("ArtifactFrame", () => {
       </ArtifactFrame>,
     );
     expect(screen.getByText("EDIT PREVIEW")).toBeInTheDocument();
-    expect(screen.getByText(/proposed/)).toBeInTheDocument();
+    // "proposed" state renders as "ready to review" badge in the A2 UI.
+    expect(screen.getByText(/ready to review/i)).toBeInTheDocument();
     expect(screen.getByText(/rev 2/)).toBeInTheDocument();
     expect(screen.getByText(/cmpm_abc123/)).toBeInTheDocument();
     expect(screen.getByText("body content")).toBeInTheDocument();

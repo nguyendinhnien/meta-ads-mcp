@@ -172,8 +172,7 @@ export function ChatPreviewPane({
         </div>
       ) : null}
       <div className="flex-1 overflow-hidden">{variantNode}</div>
-      <div className="border-t p-3 shrink-0 space-y-2">
-        <div className="text-[10px] text-muted-foreground">Readonly · Edit qua chat để agent rebuild version mới</div>
+      <div className="border-t p-3 shrink-0">
         <PreviewActionBar
           confirmState={confirmState}
           onCopy={handleCopy}

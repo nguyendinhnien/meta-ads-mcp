@@ -66,11 +66,12 @@ function V2Create({ bundle, confirmState, queueGroupId, approvalState, errorMess
 
   return (
     <ArtifactFrame
-      title="CREATE PREVIEW · Workspace"
+      title="Campaign preview"
       state={previewState.state}
       revision={previewState.revision}
       previewId={bundle.previewId}
       parentPreviewId={bundle.parent_preview_id ?? null}
+      instruction="Review nhanh giúp em. OK thì Publish, muốn chỉnh gì nhắn qua chat."
     >
       <div className="p-3 space-y-3">
         {bundle.editable_fields ? (

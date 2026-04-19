@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { EditableFieldsGroups } from "./EditableFieldsGroups";
 import type { EditableFieldSpec } from "../../global-chat-contract";
 
@@ -14,14 +14,14 @@ function field(partial: Partial<EditableFieldSpec> = {}): EditableFieldSpec {
 const noop = () => {};
 
 describe("EditableFieldsGroups", () => {
-  it("groups fields by path prefix — campaigns/adsets/ads", () => {
+  it("groups fields by entity and labels counts (adsets/ads get index count)", () => {
     render(
       <EditableFieldsGroups
         fields={{
-          "campaigns[0].daily_budget": field({ edit_widget: "number" }),
-          "adsets[0].daily_budget": field({ edit_widget: "number" }),
-          "adsets[0].status": field({ edit_widget: "toggle" }),
-          "ads[0].creative_ref": field({ edit_widget: "text" }),
+          "campaigns[0].daily_budget": field({ edit_widget: "number", agent_suggested_value: 50 }),
+          "adsets[0].daily_budget": field({ edit_widget: "number", agent_suggested_value: 50 }),
+          "adsets[1].daily_budget": field({ edit_widget: "number", agent_suggested_value: 100 }),
+          "ads[0].creative_ref": field({ edit_widget: "text", agent_suggested_value: "pack_a" }),
         }}
         fieldErrors={{}}
         onEdit={noop}
@@ -29,17 +29,17 @@ describe("EditableFieldsGroups", () => {
         onLockedClick={noop}
       />,
     );
-    expect(screen.getByText(/Campaign\s+·\s+1 field/i)).toBeInTheDocument();
-    expect(screen.getByText(/Adsets\s+·\s+2 fields/i)).toBeInTheDocument();
-    expect(screen.getByText(/Ads\s+·\s+1 field/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Campaign$/)).toBeInTheDocument();
+    expect(screen.getByText(/Adsets\s*·\s*2/)).toBeInTheDocument();
+    expect(screen.getByText(/Ads\s*·\s*1/)).toBeInTheDocument();
   });
 
-  it("Campaign group is expanded by default; Adsets + Ads collapsed", () => {
+  it("renders values with human labels, not raw field paths", () => {
     render(
       <EditableFieldsGroups
         fields={{
-          "campaigns[0].daily_budget": field({ edit_widget: "number" }),
-          "adsets[0].status": field({ edit_widget: "toggle" }),
+          "campaigns[0].daily_budget": field({ edit_widget: "number", agent_suggested_value: 50 }),
+          "campaigns[0].status": field({ edit_widget: "toggle", agent_suggested_value: true }),
         }}
         fieldErrors={{}}
         onEdit={noop}
@@ -47,15 +47,19 @@ describe("EditableFieldsGroups", () => {
         onLockedClick={noop}
       />,
     );
-    expect(screen.getByText("campaigns[0].daily_budget")).toBeInTheDocument();
-    expect(screen.queryByText("adsets[0].status")).not.toBeInTheDocument();
+    expect(screen.getByText("Daily budget")).toBeInTheDocument();
+    expect(screen.getByText("Status")).toBeInTheDocument();
+    expect(screen.getByText("50")).toBeInTheDocument();
+    expect(screen.getByText("Active")).toBeInTheDocument();
+    expect(screen.queryByText("campaigns[0].daily_budget")).not.toBeInTheDocument();
   });
 
-  it("click group header toggles expansion", () => {
+  it("adset index labels appear when multiple adsets present", () => {
     render(
       <EditableFieldsGroups
         fields={{
-          "adsets[0].status": field({ edit_widget: "toggle" }),
+          "adsets[0].status": field({ edit_widget: "toggle", agent_suggested_value: true }),
+          "adsets[1].status": field({ edit_widget: "toggle", agent_suggested_value: false }),
         }}
         fieldErrors={{}}
         onEdit={noop}
@@ -63,16 +67,15 @@ describe("EditableFieldsGroups", () => {
         onLockedClick={noop}
       />,
     );
-    expect(screen.queryByText("adsets[0].status")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Adsets/i }));
-    expect(screen.getByText("adsets[0].status")).toBeInTheDocument();
+    expect(screen.getByText("#1")).toBeInTheDocument();
+    expect(screen.getByText("#2")).toBeInTheDocument();
   });
 
-  it("auto_generated fields hide behind reveal footer", () => {
+  it("auto_generated fields hide behind reveal footer with 'reveal' copy", () => {
     render(
       <EditableFieldsGroups
         fields={{
-          "campaigns[0].daily_budget": field({ edit_widget: "number" }),
+          "campaigns[0].daily_budget": field({ edit_widget: "number", agent_suggested_value: 50 }),
           "campaigns[0].name": field({
             edit_widget: "locked_display",
             lock_reason: "auto_generated",
@@ -85,21 +88,16 @@ describe("EditableFieldsGroups", () => {
         onLockedClick={noop}
       />,
     );
-    expect(screen.queryByText("campaigns[0].name")).not.toBeInTheDocument();
+    expect(screen.queryByText("auto-gen-name-xxx")).not.toBeInTheDocument();
     const reveal = screen.getByRole("button", { name: /1 auto-generated field/i });
     fireEvent.click(reveal);
-    expect(screen.getByText("campaigns[0].name")).toBeInTheDocument();
+    expect(screen.getByText("auto-gen-name-xxx")).toBeInTheDocument();
   });
 
-  it("edit_via_chat + structural_field remain visible in main list", () => {
+  it("locked fields render lock icon inline", () => {
     render(
       <EditableFieldsGroups
         fields={{
-          "campaigns[0].budget": field({
-            edit_widget: "locked_display",
-            lock_reason: "edit_via_chat",
-            locked_display_current: "$50",
-          }),
           "campaigns[0].objective": field({
             edit_widget: "locked_display",
             lock_reason: "structural_field",
@@ -112,11 +110,11 @@ describe("EditableFieldsGroups", () => {
         onLockedClick={noop}
       />,
     );
-    expect(screen.getByText("campaigns[0].budget")).toBeInTheDocument();
-    expect(screen.getByText("campaigns[0].objective")).toBeInTheDocument();
+    expect(screen.getByText("OUTCOME_APP_PROMOTION")).toBeInTheDocument();
+    expect(screen.getAllByTestId("lock-icon").length).toBeGreaterThan(0);
   });
 
-  it("renders DiffDisplay for paths listed in changedPaths prop", () => {
+  it("changedPaths render value as diff: old → new", () => {
     render(
       <EditableFieldsGroups
         fields={{
@@ -133,7 +131,12 @@ describe("EditableFieldsGroups", () => {
         onLockedClick={noop}
       />,
     );
-    expect(screen.getByText(/50/)).toBeInTheDocument();
-    expect(screen.getByText(/80/)).toBeInTheDocument();
+    const row = screen.getByText("Daily budget").closest("div");
+    expect(row).toBeTruthy();
+    if (row) {
+      expect(within(row as HTMLElement).getByText("50")).toBeInTheDocument();
+      expect(within(row as HTMLElement).getByText("80")).toBeInTheDocument();
+      expect(within(row as HTMLElement).getByText("→")).toBeInTheDocument();
+    }
   });
 });
