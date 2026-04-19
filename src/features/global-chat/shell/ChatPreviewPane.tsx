@@ -180,15 +180,21 @@ export function ChatPreviewPane({
           Build-preview button sits at the very bottom) scroll inside the
           pane instead of being hidden behind the action bar. */}
       <div className="flex-1 min-h-0 overflow-auto">{variantNode}</div>
-      <div className="border-t p-3 shrink-0">
-        <PreviewActionBar
-          confirmState={confirmState}
-          onCopy={handleCopy}
-          onRebuild={onRebuild}
-          onPublishClick={() => setPublishModalOpen(true)}
-          onDiscard={onDiscard}
-        />
-      </div>
+      {/* Action bar only makes sense once the agent has produced an
+          artifact. Before that (intent receipt / skeleton / composer form)
+          Publish/Rebuild/Copy/Discard are all no-ops, so the whole strip
+          just eats real estate — hide it until a bundle arrives. */}
+      {bundle ? (
+        <div className="border-t p-3 shrink-0">
+          <PreviewActionBar
+            confirmState={confirmState}
+            onCopy={handleCopy}
+            onRebuild={onRebuild}
+            onPublishClick={() => setPublishModalOpen(true)}
+            onDiscard={onDiscard}
+          />
+        </div>
+      ) : null}
       <PublishConfirmModal
         bundle={bundle}
         open={publishModalOpen}
