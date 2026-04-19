@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { ComposerPayload } from "../preview/ComposerForm";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { ChatSidebar } from "./ChatSidebar";
@@ -19,6 +20,8 @@ export function ChatShell() {
   const { keys } = useKeys();
   const [helpOpen, setHelpOpen] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [composerSubmitting, setComposerSubmitting] = useState(false);
   const inputRef = useRef<ChatInputHandle | null>(null);
 
   const {
@@ -55,6 +58,32 @@ export function ChatShell() {
   useEffect(() => {
     clearPreviewState();
   }, [activeSessionId, clearPreviewState]);
+
+  useEffect(() => {
+    setComposerOpen(false);
+  }, [activeSessionId]);
+
+  const handleCreateComposer = () => {
+    clearPreviewState();
+    setComposerOpen(true);
+  };
+
+  const handleComposerSubmit = async (payload: ComposerPayload) => {
+    setComposerSubmitting(true);
+    try {
+      const lines = [
+        "[composer:create]",
+        `game=${payload.game} market=${payload.market}`,
+        `objective=${payload.objective} optimization_goal=${payload.optimization_goal}`,
+        `daily_budget=${payload.daily_budget} status=${payload.status}`,
+        `audience_id=${payload.audience_id} creative_ref=${payload.creative_ref}`,
+      ];
+      await sendMessage(lines.join("\n"));
+      setComposerOpen(false);
+    } finally {
+      setComposerSubmitting(false);
+    }
+  };
 
   // On session switch:
   //   - If previous session has ZERO messages → it's an abandoned draft,
@@ -155,6 +184,17 @@ export function ChatShell() {
     return last?.role === "assistant" ? last.errorMeta : undefined;
   }, [messages]);
 
+  const composerGames = useMemo(
+    () => (keys.games ?? []).map((g) => ({ id: g.appNameID, name: g.appName })),
+    [keys.games],
+  );
+  const composerCountries = useMemo(
+    () => (keys.countries ?? []).map((c) => ({ code: c.code, name: c.name })),
+    [keys.countries],
+  );
+  const composerAudiences = useMemo<Array<{ id: string; name: string }>>(() => [], []);
+  const composerCreatives = useMemo<Array<{ code: string; name: string }>>(() => [], []);
+
   useKeyboardShortcut({ key: "k", meta: true }, handleNewChat);
   useKeyboardShortcut({ key: "/", meta: true }, () => setHelpOpen((v) => !v));
 
@@ -188,6 +228,7 @@ export function ChatShell() {
               onClarificationCancel={() => setClarificationRequest(null)}
               onRetry={handleRebuild}
               inputRef={inputRef}
+              onCreateComposer={handleCreateComposer}
             />
           </ResizablePanel>
           <ResizableHandle withHandle />
@@ -198,6 +239,14 @@ export function ChatShell() {
               confirmErrorMessage={lastErrorMeta?.rawMessage}
               queueGroupId={queueGroupId}
               lastAssistantMessage={lastAssistantMessage}
+              composerOpen={composerOpen}
+              composerSubmitting={composerSubmitting}
+              games={composerGames}
+              countries={composerCountries}
+              audiences={composerAudiences}
+              creatives={composerCreatives}
+              onComposerSubmit={handleComposerSubmit}
+              onComposerClose={() => setComposerOpen(false)}
               onConfirm={handleConfirm}
               onRebuild={handleRebuild}
               onDiscard={clearPreviewState}
