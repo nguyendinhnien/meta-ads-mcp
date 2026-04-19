@@ -235,11 +235,10 @@ export type ArtifactKind = "create_preview" | "edit_preview" | "duplicate_previe
 export type FieldPath = string;
 
 export type AgentIntentSource =
-  | "agent_brief_parse"
+  | "user_brief"
   | "composer_form"
   | "source_campaign"
-  | "duplicate_source"
-  | "structural_change";
+  | "duplicate_source";
 
 export type AgentIntentAmbiguity = {
   field: string;
@@ -257,11 +256,20 @@ export type AgentIntent = {
 
 export type FieldWidgetType = "text" | "number" | "toggle" | "locked_display";
 
+export type EditableFieldValidation = {
+  kind?: "positive_int" | "length_le_600" | "11-token" | string;
+  min?: number;
+  max?: number;
+};
+
 export type EditableFieldSpec = {
   edit_widget: FieldWidgetType;
-  lock_reason?: "structural_field" | "preserve_pattern" | "legacy_readonly";
-  current_value: unknown;
+  lock_reason?: "structural_field" | "edit_via_chat" | "auto_generated";
   agent_suggested_value: unknown;
+  validation?: EditableFieldValidation;
+  // defense-in-depth: BE v2 contract does not emit these, but legacy
+  // artifacts or future min/max passthrough may still surface them.
+  current_value?: unknown;
   number_min?: number;
   number_max?: number;
   number_step?: number;

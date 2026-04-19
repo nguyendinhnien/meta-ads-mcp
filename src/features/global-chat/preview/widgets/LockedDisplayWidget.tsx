@@ -6,14 +6,14 @@ import { cn } from "@/lib/utils";
 interface Props {
   path: string;
   display: string;
-  lockReason: "structural_field" | "preserve_pattern" | "legacy_readonly";
+  lockReason: "structural_field" | "edit_via_chat" | "auto_generated";
   onClick: (path: string) => void;
 }
 
 const LOCK_LABEL: Record<Props["lockReason"], string> = {
   structural_field: "Structural — re-preview to change",
-  preserve_pattern: "Preserved pattern — re-preview to change",
-  legacy_readonly: "Legacy read-only",
+  edit_via_chat: "Edit via chat to re-preview",
+  auto_generated: "Auto-generated — read-only",
 };
 
 export function LockedDisplayWidget({ path, display, lockReason, onClick }: Props) {

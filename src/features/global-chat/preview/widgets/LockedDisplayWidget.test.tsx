@@ -21,8 +21,13 @@ describe("LockedDisplayWidget", () => {
     expect(screen.getByTitle(/structural/i)).toBeInTheDocument();
   });
 
-  it("renders lock reason tooltip label (preserve)", () => {
-    render(<LockedDisplayWidget path="a.bidding" display="LOWEST_COST" lockReason="preserve_pattern" onClick={vi.fn()} />);
-    expect(screen.getByTitle(/preserve/i)).toBeInTheDocument();
+  it("renders lock reason tooltip label (edit_via_chat)", () => {
+    render(<LockedDisplayWidget path="a.bidding" display="LOWEST_COST" lockReason="edit_via_chat" onClick={vi.fn()} />);
+    expect(screen.getByTitle(/chat/i)).toBeInTheDocument();
+  });
+
+  it("renders lock reason tooltip label (auto_generated)", () => {
+    render(<LockedDisplayWidget path="a.campaign_name" display="cmp_xxyyzz" lockReason="auto_generated" onClick={vi.fn()} />);
+    expect(screen.getByTitle(/auto-generated/i)).toBeInTheDocument();
   });
 });

@@ -11,7 +11,7 @@ function makeIntent(overrides: Partial<AgentIntent> = {}): AgentIntent {
       "Optimization goal = APP_INSTALLS",
       "Creative copy = EN-US",
     ],
-    source: "agent_brief_parse",
+    source: "user_brief",
     ...overrides,
   };
 }

@@ -59,8 +59,8 @@ export function FieldWidgetRenderer({ path, spec, error, onEdit, onReset, onLock
       return (
         <LockedDisplayWidget
           path={path}
-          display={spec.locked_display_current ?? String(spec.current_value ?? "")}
-          lockReason={spec.lock_reason ?? "legacy_readonly"}
+          display={spec.locked_display_current ?? String(spec.current_value ?? spec.agent_suggested_value ?? "")}
+          lockReason={spec.lock_reason ?? "auto_generated"}
           onClick={onLockedClick}
         />
       );

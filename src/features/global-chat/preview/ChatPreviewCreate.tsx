@@ -46,7 +46,7 @@ function V2Create({ bundle, confirmState, queueGroupId, approvalState, errorMess
   const [intentConfirmed, setIntentConfirmed] = useState(bundle.agent_intent?.source === "composer_form");
   const totals = bundle.riskSummary?.totals ?? { campaigns: 0, adsets: 0, ads: 0 };
 
-  if (bundle.agent_intent && !intentConfirmed && bundle.agent_intent.source === "agent_brief_parse") {
+  if (bundle.agent_intent && !intentConfirmed && bundle.agent_intent.source === "user_brief") {
     return (
       <ArtifactFrame
         title="CREATE PREVIEW — intent confirmation required"

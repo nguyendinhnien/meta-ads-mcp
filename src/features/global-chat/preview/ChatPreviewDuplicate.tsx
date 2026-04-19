@@ -27,7 +27,8 @@ interface Props {
 }
 
 function tierOf(spec: EditableFieldSpec): "preserved" | "adapted" | "structural" {
-  if (spec.lock_reason === "preserve_pattern") return "preserved";
+  if (spec.lock_reason === "edit_via_chat") return "preserved";
+  if (spec.lock_reason === "auto_generated") return "preserved";
   if (spec.lock_reason === "structural_field") return "structural";
   return "adapted";
 }
@@ -66,7 +67,7 @@ function V2Duplicate({ bundle, confirmState, queueGroupId, approvalState, errorM
               {groups.preserved.map(([path, spec]) => (
                 <li key={path}>
                   <span className="text-muted-foreground">{path}: </span>
-                  <span>{String(spec.current_value)}</span>
+                  <span>{String(spec.current_value ?? spec.agent_suggested_value ?? "")}</span>
                 </li>
               ))}
             </ul>
