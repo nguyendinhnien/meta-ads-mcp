@@ -226,6 +226,50 @@ export type CampaignManageReasoningBundleEvent = {
   };
 };
 
+// --- PRD-03 v2.4 artifact v2 shape ---
+
+export type PreviewState = "proposed" | "editing" | "validated" | "locked";
+
+export type ArtifactKind = "create_preview" | "edit_preview" | "duplicate_preview";
+
+export type FieldPath = string;
+
+export type AgentIntentSource =
+  | "agent_brief_parse"
+  | "composer_form"
+  | "source_campaign"
+  | "duplicate_source"
+  | "structural_change";
+
+export type AgentIntentAmbiguity = {
+  field: string;
+  question: string;
+  options?: string[];
+};
+
+export type AgentIntent = {
+  summary: string;
+  assumptions: string[];
+  source: AgentIntentSource;
+  last_updated_at?: string;
+  ambiguities?: AgentIntentAmbiguity[];
+};
+
+export type FieldWidgetType = "text" | "number" | "toggle" | "locked_display";
+
+export type EditableFieldSpec = {
+  edit_widget: FieldWidgetType;
+  lock_reason?: "structural_field" | "preserve_pattern" | "legacy_readonly";
+  current_value: unknown;
+  agent_suggested_value: unknown;
+  number_min?: number;
+  number_max?: number;
+  number_step?: number;
+  text_max_length?: number;
+  toggle_labels?: { on: string; off: string };
+  locked_display_current?: string;
+};
+
 export type CampaignManagePreviewEvent =
   | CampaignManageRiskSummaryEvent
   | CampaignManageCampaignDiffEvent
@@ -237,12 +281,20 @@ export type CampaignManagePreviewEvent =
 export type CampaignManagePreviewPayload = {
   type: "campaign_manage";
   previewId: string;
+  // legacy bundle pieces (unchanged)
   riskSummary?: CampaignManageRiskSummaryEvent;
   campaignDiff?: CampaignManageCampaignDiffEvent;
   executionPlan?: CampaignManageExecutionPlanEvent;
   queueResult?: CampaignManageQueueResultEvent;
   agentInterpretation?: CampaignManageAgentInterpretationEvent;
   reasoningBundle?: CampaignManageReasoningBundleEvent;
+  // PRD-03 v2.4 fields (optional so pre-A2 artifacts still parse)
+  artifact_kind?: ArtifactKind;
+  preview_state?: PreviewState;
+  revision?: number;
+  parent_preview_id?: string | null;
+  agent_intent?: AgentIntent;
+  editable_fields?: Record<FieldPath, EditableFieldSpec>;
 };
 
 export type LegacyPreviewPayload = {
@@ -285,6 +337,14 @@ export function mergeCampaignManagePreview(
       return base;
     }
   }
+}
+
+/**
+ * True once the payload carries PRD-03 v2.4 fields. Used to pick v2
+ * render path vs v1 readonly-gate fallback during the rollout window.
+ */
+export function isV2Artifact(payload: CampaignManagePreviewPayload | null | undefined): boolean {
+  return payload?.preview_state !== undefined;
 }
 
 /**
