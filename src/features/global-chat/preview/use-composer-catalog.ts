@@ -62,6 +62,7 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
         if (cancelled) return;
         if (res?.result !== "success") {
           setAudiences([]);
+          setKeys((prev) => ({ ...prev, audiences: [] }));
           return;
         }
         const list: unknown[] = Array.isArray(res.saved_audiences) ? res.saved_audiences : [];
@@ -73,6 +74,25 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
             })
             .filter((a): a is ComposerAudience => a !== null),
         );
+        // Also persist the raw catalog (with targeting) into keys so
+        // clarification widgets with `options_source: "audiences"` can
+        // resolve the list + validate against country filters — the
+        // composer-scoped {id, name} projection isn't enough for that.
+        setKeys((prev) => ({
+          ...prev,
+          audiences: list
+            .map((item) => {
+              const a = item as {
+                id?: string;
+                name?: string;
+                active?: boolean;
+                targeting?: unknown;
+              };
+              if (!a?.id || !a?.name) return null;
+              return { id: a.id, name: a.name, active: a.active, targeting: a.targeting };
+            })
+            .filter((a): a is NonNullable<typeof a> => a !== null),
+        }));
       })
       .catch(() => {
         if (!cancelled) setAudiences([]);
