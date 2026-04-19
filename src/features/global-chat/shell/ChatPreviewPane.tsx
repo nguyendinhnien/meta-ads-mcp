@@ -149,7 +149,10 @@ export function ChatPreviewPane({
           <AgentContextCard intent={bundle?.agent_intent} context={agentContext} />
         </div>
       ) : null}
-      <div className="flex-1 overflow-hidden">{variantNode}</div>
+      {/* overflow-auto lets tall content (notably the ComposerForm, whose
+          Build-preview button sits at the very bottom) scroll inside the
+          pane instead of being hidden behind the action bar. */}
+      <div className="flex-1 min-h-0 overflow-auto">{variantNode}</div>
       <div className="border-t p-3 shrink-0">
         <PreviewActionBar
           confirmState={confirmState}
