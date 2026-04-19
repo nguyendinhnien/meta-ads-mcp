@@ -37,7 +37,7 @@ export function AssetPickerWidget({ request, onConfirm }: Props) {
     <div className="space-y-3">
       <AssetPickerField value={assets} onChange={setAssets} />
       <div className="flex justify-end">
-        <Button size="sm" disabled={!ready} onClick={handleConfirm}>
+        <Button disabled={!ready} onClick={handleConfirm} className="min-w-[120px]">
           Xác nhận
         </Button>
       </div>

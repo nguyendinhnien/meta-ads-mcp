@@ -25,11 +25,18 @@ export function ClarificationWidget({ request, onSubmit, onCancel }: Props) {
   };
 
   return (
-    <div className={cn(
-      "rounded-md border-2 p-3 space-y-3 bg-background",
-      isCritical ? "border-destructive" : "border-yellow-500/60",
-    )}>
-      <div className="text-sm font-medium">🤔 {request.question}</div>
+    <div
+      className={cn(
+        "rounded-lg border bg-background shadow-sm p-4 space-y-4",
+        isCritical ? "border-primary/30" : "border-border/60",
+      )}
+    >
+      <div className="flex items-start gap-2">
+        <span className="text-lg leading-none pt-0.5" aria-hidden>🤔</span>
+        <div className="flex-1 text-base font-medium leading-relaxed">
+          {request.question}
+        </div>
+      </div>
 
       {widget === "asset_picker" ? (
         <AssetPickerWidget request={request} onConfirm={handleConfirm} />
@@ -40,8 +47,15 @@ export function ClarificationWidget({ request, onSubmit, onCancel }: Props) {
       )}
 
       {!isCritical ? (
-        <div className="flex justify-end">
-          <Button size="sm" variant="ghost" onClick={onCancel}>Bỏ qua</Button>
+        <div className="flex justify-end pt-1">
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={onCancel}
+            className="text-xs text-muted-foreground hover:text-foreground"
+          >
+            Bỏ qua
+          </Button>
         </div>
       ) : null}
     </div>

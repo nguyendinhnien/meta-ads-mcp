@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { CheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -16,11 +17,9 @@ import type {
 import { summaryLabel, type ChoiceOption } from "./clarification-value";
 
 // Red italic text appended to a disabled option's label.
-function DisabledReason({ reason, wrapped = false }: { reason: string; wrapped?: boolean }) {
+function DisabledReason({ reason }: { reason: string }) {
   return (
-    <span className="ml-2 text-xs italic text-red-500">
-      {wrapped ? `(${reason})` : reason}
-    </span>
+    <span className="text-xs italic text-red-500">{reason}</span>
   );
 }
 
@@ -148,6 +147,12 @@ export function ChoiceWidget({ request, onConfirm }: Props) {
     onConfirm(summaryLabel(value, options), value);
   };
 
+  // When any option carries a description, switch from horizontal chips to
+  // vertical cards so the description reads cleanly under each label. Multi-
+  // select always uses cards (checkbox row pattern).
+  const hasDescriptions = options.some((o) => o.description);
+  const useCardLayout = multi || hasDescriptions;
+
   return (
     <div className="space-y-3">
       {useDropdown ? (
@@ -166,8 +171,8 @@ export function ChoiceWidget({ request, onConfirm }: Props) {
             ))}
           </SelectContent>
         </Select>
-      ) : multi ? (
-        <div className="flex flex-col gap-2 max-h-[220px] overflow-auto">
+      ) : useCardLayout && multi ? (
+        <div className="flex flex-col gap-2 max-h-[260px] overflow-auto">
           {options.map((opt) => {
             const active = picked.has(opt.id);
             const disabled = Boolean(opt.disabled);
@@ -175,8 +180,13 @@ export function ChoiceWidget({ request, onConfirm }: Props) {
               <label
                 key={opt.id}
                 className={cn(
-                  "flex items-start gap-2 text-sm",
-                  disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer",
+                  "flex items-start gap-3 rounded-md border p-3 transition",
+                  active
+                    ? "border-primary bg-primary/5"
+                    : "border-border/60 hover:border-primary/40 hover:bg-muted/40",
+                  disabled
+                    ? "opacity-60 cursor-not-allowed hover:border-border/60 hover:bg-transparent"
+                    : "cursor-pointer",
                 )}
               >
                 <Checkbox
@@ -184,17 +194,59 @@ export function ChoiceWidget({ request, onConfirm }: Props) {
                   onCheckedChange={() => togglePick(opt)}
                   aria-label={opt.label}
                   disabled={disabled}
+                  className="mt-0.5"
                 />
-                <span>
-                  {opt.label}
-                  {disabled && opt.disabled_reason ? (
-                    <DisabledReason reason={opt.disabled_reason} />
-                  ) : null}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 text-sm font-medium">
+                    <span>{opt.label}</span>
+                    {disabled && opt.disabled_reason ? (
+                      <DisabledReason reason={opt.disabled_reason} />
+                    ) : null}
+                  </div>
                   {opt.description ? (
-                    <span className="block text-xs text-muted-foreground">{opt.description}</span>
+                    <div className="text-xs text-muted-foreground mt-0.5">{opt.description}</div>
                   ) : null}
-                </span>
+                </div>
               </label>
+            );
+          })}
+        </div>
+      ) : useCardLayout ? (
+        <div className="flex flex-col gap-2 max-h-[260px] overflow-auto">
+          {options.map((opt) => {
+            const active = picked.has(opt.id);
+            const disabled = Boolean(opt.disabled);
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={active}
+                aria-disabled={disabled}
+                onClick={() => togglePick(opt)}
+                disabled={disabled}
+                className={cn(
+                  "flex items-start gap-3 rounded-md border p-3 text-left transition",
+                  active
+                    ? "border-primary bg-primary/5"
+                    : "border-border/60 hover:border-primary/40 hover:bg-muted/40",
+                  disabled && "opacity-60 cursor-not-allowed hover:border-border/60 hover:bg-transparent",
+                )}
+              >
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 text-sm font-medium">
+                    <span>{opt.label}</span>
+                    {disabled && opt.disabled_reason ? (
+                      <DisabledReason reason={opt.disabled_reason} />
+                    ) : null}
+                  </div>
+                  {opt.description ? (
+                    <div className="text-xs text-muted-foreground mt-0.5">{opt.description}</div>
+                  ) : null}
+                </div>
+                {active ? (
+                  <CheckIcon className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                ) : null}
+              </button>
             );
           })}
         </div>
@@ -211,16 +263,17 @@ export function ChoiceWidget({ request, onConfirm }: Props) {
                 aria-disabled={disabled}
                 onClick={() => togglePick(opt)}
                 className={cn(
-                  "px-3 py-1 rounded-full text-sm border",
+                  "inline-flex items-center gap-1.5 rounded-md border-2 px-3.5 py-1.5 text-sm transition",
                   active
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-background hover:bg-muted",
+                    ? "border-primary bg-primary/10 text-primary font-medium"
+                    : "border-border/60 bg-background hover:border-primary/40 hover:bg-muted/40",
                   disabled && "opacity-50 cursor-not-allowed pointer-events-none",
                 )}
               >
-                {opt.label}
+                {active ? <CheckIcon className="h-3.5 w-3.5" /> : null}
+                <span>{opt.label}</span>
                 {disabled && opt.disabled_reason ? (
-                  <DisabledReason reason={opt.disabled_reason} wrapped />
+                  <DisabledReason reason={opt.disabled_reason} />
                 ) : null}
               </button>
             );
@@ -234,12 +287,12 @@ export function ChoiceWidget({ request, onConfirm }: Props) {
           value={custom}
           onChange={(e) => setCustom(e.target.value)}
           placeholder="Khác: nhập nội dung..."
-          className="h-8"
+          className="h-9"
         />
       ) : null}
 
       <div className="flex justify-end">
-        <Button size="sm" disabled={!ready} onClick={handleConfirm}>
+        <Button disabled={!ready} onClick={handleConfirm} className="min-w-[120px]">
           Xác nhận
         </Button>
       </div>
