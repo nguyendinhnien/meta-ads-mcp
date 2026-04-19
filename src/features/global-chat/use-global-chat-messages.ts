@@ -7,7 +7,11 @@ import { getAuthToken } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { resolveErrorMessage } from "@/lib/agent/error-messages";
 import type { ChatMessage, SubAgent } from "./chat-types";
-import type { CampaignManagePreviewEvent, ClarificationRequest } from "./global-chat-contract";
+import type {
+  CampaignManagePreviewEvent,
+  ClarificationRequest,
+  ClarificationResponseValue,
+} from "./global-chat-contract";
 import { useGlobalChat } from "./GlobalChatContext";
 import { loadGlobalSessionMessages, saveGlobalSessionMessages } from "./global-chat-sessions";
 
@@ -177,7 +181,13 @@ export function useGlobalChatMessages({
     text: string,
     options?: {
       lastPreviewId?: string;
-      clarificationResponse?: { request_id: string; choice: string };
+      clarificationResponse?: {
+        request_id: string;
+        value: ClarificationResponseValue;
+        // Legacy field kept alongside `value` for the choice case so pre-migration BE
+        // continues to work. Drop once BE consumes `value` exclusively.
+        choice?: string;
+      };
     },
   ) => {
     const lastPreviewId = options?.lastPreviewId;
@@ -388,8 +398,21 @@ export function useGlobalChatMessages({
   );
 
   const sendClarificationResponse = useCallback(
-    (requestId: string, choiceLabel: string, choiceId: string) =>
-      sendMessage(choiceLabel, { clarificationResponse: { request_id: requestId, choice: choiceId } }),
+    (
+      requestId: string,
+      label: string,
+      value: ClarificationResponseValue,
+    ) =>
+      sendMessage(label, {
+        clarificationResponse: {
+          request_id: requestId,
+          value,
+          // Legacy hint for BE that still expects `choice: "<id>"` on single-choice picks.
+          ...(value.kind === "choice" && value.choice_ids.length === 1
+            ? { choice: value.choice_ids[0] }
+            : {}),
+        },
+      }),
     [sendMessage],
   );
 

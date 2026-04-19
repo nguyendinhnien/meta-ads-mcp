@@ -5,7 +5,7 @@ import { SparklesIcon } from "lucide-react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import ChatMessages from "../ChatMessages";
 import { WelcomeState } from "./WelcomeState";
-import { InlineClarificationCard } from "../preview/shared/InlineClarificationCard";
+import { ClarificationWidget } from "../preview/shared/widgets/ClarificationWidget";
 import { ChatInput, type ChatInputHandle } from "./ChatInput";
 import type { ChatMessage } from "../chat-types";
 import type { ClarificationRequest } from "../global-chat-contract";
@@ -21,7 +21,11 @@ interface Props {
   onNewChat: () => void;
   onClearSession: () => void;
   onOpenHelp: () => void;
-  onClarificationSubmit: (requestId: string, choiceId: string, choiceLabel: string) => void;
+  onClarificationSubmit: (
+    requestId: string,
+    label: string,
+    value: import("../global-chat-contract").ClarificationResponseValue,
+  ) => void;
   onClarificationCancel: () => void;
   onRetry?: () => void;
   inputRef?: React.Ref<ChatInputHandle>;
@@ -73,7 +77,7 @@ export function ChatThread({
       </div>
       {clarification ? (
         <div className="px-3 pt-2">
-          <InlineClarificationCard
+          <ClarificationWidget
             request={clarification}
             onSubmit={onClarificationSubmit}
             onCancel={onClarificationCancel}

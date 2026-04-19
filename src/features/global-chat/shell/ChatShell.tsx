@@ -332,9 +332,9 @@ export function ChatShell() {
               onNewChat={handleNewChat}
               onClearSession={clearSession}
               onOpenHelp={() => setHelpOpen(true)}
-              onClarificationSubmit={(rid, cid, label) => {
+              onClarificationSubmit={(rid, label, value) => {
                 setClarificationRequest(null);
-                sendClarificationResponse(rid, label, cid);
+                sendClarificationResponse(rid, label, value);
               }}
               onClarificationCancel={() => setClarificationRequest(null)}
               onRetry={handleRebuild}
