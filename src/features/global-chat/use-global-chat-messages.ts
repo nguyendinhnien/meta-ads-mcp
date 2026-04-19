@@ -393,9 +393,14 @@ export function useGlobalChatMessages({
     [sendMessage],
   );
 
+  const appendMessages = useCallback((msgs: ChatMessage[]) => {
+    if (msgs.length === 0) return;
+    setMessages((prev) => [...prev, ...msgs]);
+  }, []);
+
   const abort = useCallback(() => {
     abortRef.current?.abort();
   }, []);
 
-  return { messages, isStreaming, sendMessage, sendConfirmMessage, sendClarificationResponse, clearSession, abort };
+  return { messages, isStreaming, sendMessage, sendConfirmMessage, sendClarificationResponse, clearSession, abort, appendMessages };
 }
