@@ -67,8 +67,19 @@ export type ClarificationRequest = {
   // new — for widget="number_suggest"
   suggest_value?: number;
 
-  // new — echo-back so BE knows which field was answered
-  context?: { field?: string };
+  // new — echo-back so BE knows which field was answered + cross-field filters
+  context?: {
+    field?: string;
+    // Cross-field filter applied by the widget. Opaque shape, interpreted
+    // per widget kind. V1 supports one case:
+    // - audience_select (widget="choice" + options_source="audiences"): reads
+    //   filter_by.country_codes to mark audiences whose targeting doesn't
+    //   match the picked markets as disabled with a "No matching countries"
+    //   reason (legacy tools behavior, see src/lib/utils.ts:1645 validSavedAudiences).
+    filter_by?: {
+      country_codes?: string[];
+    };
+  };
 };
 ```
 
@@ -122,7 +133,7 @@ clarification_response: {
   "context": { "field": "campaign_structure_mode" }
 }
 
-// Audience multi-select (FE catalog)
+// Audience multi-select (FE catalog, cross-field filtered by earlier market pick)
 {
   "request_id": "req_4",
   "question": "Chọn audience cho adset này",
@@ -130,9 +141,15 @@ clarification_response: {
   "widget": "choice",
   "options_source": "audiences",
   "multiple": true,
-  "context": { "field": "adsets[0].saved_audience_ids" }
+  "context": {
+    "field": "adsets[0].saved_audience_ids",
+    "filter_by": { "country_codes": ["US", "UK"] }
+  }
 }
+
 ```
+
+When `filter_by.country_codes` is omitted the widget treats every audience as valid (same as legacy composer behavior).
 
 ### 3.4 Backcompat
 
@@ -155,13 +172,17 @@ Covers ~90% of cases: legacy chips, platform, structure mode, audience, market, 
 **Render rules:**
 - Single-select, ≤6 options → chips row.
 - Single-select, >6 options → dropdown.
-- Multi-select, ≤10 options → checkbox list.
-- Multi-select, >10 options → multi-select dropdown with searchable filter.
+- Multi-select (any count) → checkbox list with max-height scroll.
 - `allow_custom` → "Khác: [___]" text input appended.
+- Disabled options render greyed out / non-clickable with a small red `disabled_reason` after the label (do NOT hide them — legacy tool UX so user knows *why* an expected option is missing).
+
+**Cross-field filtering (V1 — audiences only):**
+When `options_source === "audiences"` and `context.filter_by.country_codes` is set, FE runs each audience through the shared `validSavedAudiences(audience, { countries })` util in `src/lib/utils.ts:1645`. Audiences whose `targeting.geo_locations` countries don't match the picked codes become `disabled: true` with `disabled_reason: "No matching countries"` (exact legacy text + behavior). Matching audiences stay enabled.
 
 **Confirm ready:**
-- Single: one `choice_id` OR non-empty custom text.
-- Multi: ≥1 `choice_id` OR non-empty custom text.
+- Single: one ENABLED `choice_id` picked OR non-empty custom text.
+- Multi: ≥1 ENABLED `choice_id` picked OR non-empty custom text.
+- Disabled options cannot be picked, so they never count toward ready.
 
 **Submit payload:**
 ```ts
@@ -296,6 +317,19 @@ When `request.options_source` is set, `ChoiceWidget` ignores `request.options` a
 
 Unknown `options_source` → fall back to explicit `options` if provided, else empty list (renders Cancel-only state — defensive).
 
+**`ChoiceOption` shape** (used internally by the widget):
+```ts
+type ChoiceOption = {
+  id: string;
+  label: string;
+  description?: string;
+  disabled?: boolean;         // set by FE cross-field filter OR BE-supplied options
+  disabled_reason?: string;   // short red text shown after label when disabled
+};
+```
+
+When `options_source === "audiences"` + `context.filter_by.country_codes` is present, the resolver annotates each item with `disabled`/`disabled_reason` by calling `validSavedAudiences(audience, { countries })` from `src/lib/utils.ts`. BE-supplied options (via `request.options`) may also carry these fields — honored directly.
+
 ---
 
 ## 6. Error handling + fallbacks
@@ -317,6 +351,8 @@ Unknown `options_source` → fall back to explicit `options` if provided, else e
 - `allow_custom: true` + typed text + no option picked → confirms with `{ choice_ids: [], custom: "…" }`.
 - `allow_custom: true` + option picked + NO typed text → confirms with `{ choice_ids: ["id"], custom: undefined }`.
 - `options_source: "audiences"` → widget reads from `useKeys()`, filters by workspace, renders count = expected.
+- `options_source: "audiences"` + `context.filter_by.country_codes: ["US"]` + audience whose targeting geo countries = ["VN"] → audience renders disabled with red "No matching countries" reason; picking it does nothing.
+- `options_source: "audiences"` + `context.filter_by.country_codes: ["US"]` + audience targeting geo countries = ["US"] → audience enabled + pickable.
 - Default `default: true` option pre-selects.
 - Confirm disabled when nothing selected AND no custom text.
 - Chat label summary matches rules in §4.1.
