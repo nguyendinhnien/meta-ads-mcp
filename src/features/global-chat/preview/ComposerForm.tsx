@@ -75,7 +75,10 @@ export function ComposerForm({
   const [optimizationGoal, setOptimizationGoal] = useState<string>(
     initialValues?.optimization_goal ?? COMPOSER_DEFAULT.optimization_goal,
   );
-  const [dailyBudget, setDailyBudget] = useState<number>(
+  // number | "" so the user can actually clear the input to empty instead
+  // of being stuck on "0". canSubmit + handleSubmit both gate on > 0 so an
+  // empty state blocks Build preview until the user types a real number.
+  const [dailyBudget, setDailyBudget] = useState<number | "">(
     initialValues?.adset_daily_budgets?.[0] ?? COMPOSER_DEFAULT.daily_budget,
   );
   const [audienceId, setAudienceId] = useState(initialValues?.saved_audience_ids?.[0] ?? "");
@@ -121,8 +124,9 @@ export function ComposerForm({
   const appStillVisible = visibleApps.some((a) => a.code === appCode);
   const effectiveAppCode = appStillVisible ? appCode : "";
 
+  const budgetAmount = typeof dailyBudget === "number" ? dailyBudget : 0;
   const canSubmit = Boolean(
-    game && market && effectiveAppCode && pageCode && effectiveAudienceId && selectedAssets.length > 0 && dailyBudget > 0,
+    game && market && effectiveAppCode && pageCode && effectiveAudienceId && selectedAssets.length > 0 && budgetAmount > 0,
   );
 
   const handleSubmit = () => {
@@ -132,7 +136,7 @@ export function ComposerForm({
       country_codes: [market],
       objective: COMPOSER_FIXED_OBJECTIVE,
       optimization_goal: optimizationGoal,
-      adset_daily_budgets: [dailyBudget],
+      adset_daily_budgets: [budgetAmount],
       saved_audience_ids: [effectiveAudienceId],
       creative_pack_ids: selectedAssets.map((a) => a.assetCode),
       status: active ? "ACTIVE" : "PAUSED",
@@ -212,8 +216,21 @@ export function ComposerForm({
             id="daily-budget"
             type="number"
             min={1}
+            step={1}
+            inputMode="numeric"
             value={dailyBudget}
-            onChange={(e) => setDailyBudget(Number(e.target.value))}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v === "") {
+                setDailyBudget("");
+                return;
+              }
+              // Floor + clamp ≥ 0 to reject fractional / negative / sci
+              // notation at paste-time — matches the NumberSuggestWidget
+              // clarification input. canSubmit still requires > 0.
+              const n = Math.floor(Number(v));
+              setDailyBudget(Number.isFinite(n) ? Math.max(0, n) : "");
+            }}
             className="h-8 text-sm"
           />
         </div>

@@ -44,21 +44,39 @@ export function NumberSuggestWidgetBody({ request, onChange }: BodyProps) {
         <span className="text-sm text-muted-foreground">$</span>
         <Input
           type="number"
+          min={1}
+          step={1}
+          inputMode="numeric"
           value={amount}
           onChange={(e) => {
             const v = e.target.value;
-            setAmount(v === "" ? "" : Number(v));
+            if (v === "") {
+              setAmount("");
+              return;
+            }
+            // Floor to integer + clamp to ≥ 0. Allow 0 so the ready-gate
+            // handles "user cleared to 0" the same as empty (Confirm stays
+            // disabled); reject negatives / fractional / scientific silently.
+            const n = Math.floor(Number(v));
+            setAmount(Number.isFinite(n) ? Math.max(0, n) : "");
           }}
           className="h-10 text-base"
         />
         <span className="text-sm text-muted-foreground shrink-0">/day</span>
       </div>
 
+      {/* Always show the chip when suggest exists — even when amount is
+          already at suggest (chip then acts as a label confirming the
+          suggested value is in effect). Disable click in that state so a
+          stray press doesn't reset over a freshly-picked same value. */}
       {suggest !== null ? (
         <button
           type="button"
-          onClick={() => setAmount(suggest)}
-          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs border border-primary/40 text-primary bg-primary/5 hover:bg-primary/10 transition"
+          onClick={() => {
+            if (amount !== suggest) setAmount(suggest);
+          }}
+          disabled={amount === suggest}
+          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs border border-primary/40 text-primary bg-primary/5 hover:bg-primary/10 transition disabled:cursor-default disabled:opacity-80 disabled:hover:bg-primary/5"
         >
           <SparklesIcon className="h-3 w-3" />
           <span>Use suggest <span className="font-semibold">${suggest}</span></span>
