@@ -29,7 +29,11 @@ export type ComposerSpec = {
   country_codes: string[];
   objective: string;
   optimization_goal: string;
-  daily_budgets: number[];
+  adset_daily_budgets: number[];
+  // Present + non-empty → CBO mode (campaigns × campaign_daily_budgets
+  // fan-out). null / undefined / empty → ABO mode. A2 composer UI only
+  // emits ABO; CBO picker lands with future multi-budget UX.
+  campaign_daily_budgets?: number[] | null;
   saved_audience_ids: string[];
   creative_pack_ids: string[];
   status: "ACTIVE" | "PAUSED";
@@ -58,7 +62,7 @@ export function ComposerForm({ games, countries, audiences, creatives, submittin
       country_codes: [market],
       objective: COMPOSER_FIXED_OBJECTIVE,
       optimization_goal: optimizationGoal,
-      daily_budgets: [dailyBudget],
+      adset_daily_budgets: [dailyBudget],
       saved_audience_ids: [audienceId],
       creative_pack_ids: [creativeRef],
       status: active ? "ACTIVE" : "PAUSED",

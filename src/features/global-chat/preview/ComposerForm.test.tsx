@@ -66,7 +66,7 @@ describe("ComposerForm", () => {
       game_id: "103",
       country_codes: ["US"],
       objective: "OUTCOME_APP_PROMOTION",
-      daily_budgets: [100],
+      adset_daily_budgets: [100],
       saved_audience_ids: ["aud_1"],
       creative_pack_ids: ["pack_winter_2026"],
       status: "ACTIVE",

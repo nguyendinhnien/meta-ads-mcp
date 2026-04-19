@@ -32,10 +32,14 @@ export function deriveComposerIntent(spec: ComposerSpec, labels: ComposerLabels 
   const countryLabel = labels.countryName ?? spec.country_codes.join(", ");
   const audienceLabel = labels.audienceName ?? spec.saved_audience_ids.join(", ");
   const creativeLabel = labels.creativeName ?? spec.creative_pack_ids.join(", ");
-  const budgetLabel = spec.daily_budgets.map((b) => `$${b}`).join(", ");
+  const budgetLabel = spec.adset_daily_budgets.map((b) => `$${b}`).join(", ");
   const summary = `CREATE campaign ${spec.objective} · ${gameLabel} · ${countryLabel}`;
+  const cboSuffix =
+    spec.campaign_daily_budgets && spec.campaign_daily_budgets.length > 0
+      ? ` · CBO ${spec.campaign_daily_budgets.map((b) => `$${b}`).join(", ")}`
+      : "";
   const assumptions = [
-    `Daily budgets = ${budgetLabel}/day`,
+    `Adset daily budgets = ${budgetLabel}/day${cboSuffix}`,
     `Optimization goal = ${spec.optimization_goal}`,
     `Saved audiences = ${audienceLabel}`,
     `Creative packs = ${creativeLabel}`,

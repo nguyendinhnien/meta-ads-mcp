@@ -12,7 +12,7 @@ const spec: ComposerSpec = {
   country_codes: ["US"],
   objective: "OUTCOME_APP_PROMOTION",
   optimization_goal: "APP_INSTALLS",
-  daily_budgets: [100],
+  adset_daily_budgets: [100],
   saved_audience_ids: ["aud_1"],
   creative_pack_ids: ["pack_winter_2026"],
   status: "ACTIVE",
@@ -28,7 +28,7 @@ describe("deriveComposerIntent", () => {
     });
     expect(intent.summary).toBe("CREATE campaign OUTCOME_APP_PROMOTION · Hay Day · United States");
     expect(intent.assumptions).toEqual([
-      "Daily budgets = $100/day",
+      "Adset daily budgets = $100/day",
       "Optimization goal = APP_INSTALLS",
       "Saved audiences = lookalike_1pct",
       "Creative packs = Winter 2026",
@@ -46,14 +46,20 @@ describe("deriveComposerIntent", () => {
     const multi: ComposerSpec = {
       ...spec,
       country_codes: ["US", "UK"],
-      daily_budgets: [50, 100],
+      adset_daily_budgets: [50, 100],
       saved_audience_ids: ["aud_1", "aud_2"],
       creative_pack_ids: ["pack_a", "pack_b"],
     };
     const intent = deriveComposerIntent(multi);
     expect(intent.summary).toContain("US, UK");
-    expect(intent.assumptions[0]).toBe("Daily budgets = $50, $100/day");
+    expect(intent.assumptions[0]).toBe("Adset daily budgets = $50, $100/day");
     expect(intent.assumptions[2]).toBe("Saved audiences = aud_1, aud_2");
+  });
+
+  it("surfaces CBO campaign_daily_budgets in assumptions when present", () => {
+    const cbo: ComposerSpec = { ...spec, campaign_daily_budgets: [200, 500] };
+    const intent = deriveComposerIntent(cbo);
+    expect(intent.assumptions[0]).toBe("Adset daily budgets = $100/day · CBO $200, $500");
   });
 });
 
