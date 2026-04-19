@@ -78,6 +78,14 @@ export function ChatShell() {
     composerSessionIdRef.current = null;
   }, [activeSessionId]);
 
+  // Composer (structured form) and chat (agent brief-parse) are two
+  // mutually exclusive entry paths. Once the user sends the first message
+  // the agent is source of truth — collapse the composer so the preview
+  // pane can render the agent's artifact / clarification thread.
+  useEffect(() => {
+    if (messages.length > 0) setComposerOpen(false);
+  }, [messages.length]);
+
   const handleCreateComposer = () => {
     clearPreviewState();
     setComposerOpen(true);
