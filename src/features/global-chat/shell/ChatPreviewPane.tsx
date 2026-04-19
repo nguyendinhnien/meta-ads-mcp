@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { Loader2Icon } from "lucide-react";
 import { ChatPreviewEdit } from "../preview/ChatPreviewEdit";
 import { ChatPreviewDuplicate } from "../preview/ChatPreviewDuplicate";
 import { ChatPreviewCreate } from "../preview/ChatPreviewCreate";
@@ -24,6 +25,7 @@ interface Props {
   composerSubmitting: boolean;
   composerAudiencesLoading?: boolean;
   composerCreativesLoading?: boolean;
+  agentActive?: boolean;
   games: Array<{ id: string; name: string }>;
   countries: Array<{ code: string; name: string }>;
   audiences: Array<{ id: string; name: string }>;
@@ -56,7 +58,7 @@ function deriveConfirmState(
 export function ChatPreviewPane({
   bundle, isConfirming, confirmErrorMessage, queueGroupId,
   lastAssistantMessage, workspaceAssets = EMPTY_WORKSPACE_ASSETS,
-  composerOpen, composerSubmitting, composerAudiencesLoading, composerCreativesLoading, games, countries, audiences, creatives,
+  composerOpen, composerSubmitting, composerAudiencesLoading, composerCreativesLoading, agentActive, games, countries, audiences, creatives,
   onComposerSubmit, onComposerClose, onConfirm, onRebuild, onDiscard,
 }: Props) {
   const [publishModalOpen, setPublishModalOpen] = useState(false);
@@ -95,10 +97,24 @@ export function ChatPreviewPane({
         <div className="flex h-full items-center justify-center">
           <div className="max-w-sm space-y-3 text-center">
             <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Preview</div>
-            <div className="text-lg font-semibold">📋 Preview sẽ hiện ở đây</div>
-            <p className="text-sm text-muted-foreground">
-              Gửi message đầu tiên để em draft artifact preview.
-            </p>
+            {agentActive ? (
+              <>
+                <div className="flex items-center justify-center gap-2 text-lg font-semibold">
+                  <Loader2Icon className="h-4 w-4 animate-spin" />
+                  <span>Agent đang làm việc…</span>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Preview sẽ hiện khi artifact sẵn sàng.
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="text-lg font-semibold">📋 Preview sẽ hiện ở đây</div>
+                <p className="text-sm text-muted-foreground">
+                  Gửi message đầu tiên để em draft artifact preview.
+                </p>
+              </>
+            )}
           </div>
         </div>
       );
@@ -117,7 +133,7 @@ export function ChatPreviewPane({
     if (action === "edit" || bundle.artifact_kind === "edit_preview") return <ChatPreviewEdit {...sharedProps} />;
     if (action === "copy" || bundle.artifact_kind === "duplicate_preview") return <ChatPreviewDuplicate {...sharedProps} />;
     return <ChatPreviewCreate {...sharedProps} lastAssistantMessage={lastAssistantMessage} />;
-  }, [bundle, action, confirmState, queueGroupId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, composerOpen, games, countries, audiences, creatives, composerSubmitting, composerAudiencesLoading, composerCreativesLoading, onComposerSubmit, onComposerClose]);
+  }, [bundle, action, confirmState, queueGroupId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, composerOpen, games, countries, audiences, creatives, composerSubmitting, composerAudiencesLoading, composerCreativesLoading, agentActive, onComposerSubmit, onComposerClose]);
 
   return (
     <div className="flex flex-col h-full border-l bg-background/95">

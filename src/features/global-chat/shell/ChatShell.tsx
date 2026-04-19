@@ -302,6 +302,7 @@ export function ChatShell() {
               composerSubmitting={composerSubmitting}
               composerAudiencesLoading={composerAudiencesLoading}
               composerCreativesLoading={composerCreativesLoading}
+              agentActive={messages.length > 0}
               games={composerGames}
               countries={composerCountries}
               audiences={composerAudiences}
