@@ -74,4 +74,31 @@ describe("summaryLabel", () => {
       summaryLabel({ kind: "choice", choice_ids: ["unknown"] }, []),
     ).toBe("unknown");
   });
+
+  it("batch joins nested summaries with ' · '", () => {
+    expect(
+      summaryLabel({
+        kind: "batch",
+        answers: [
+          { question_id: "q1", value: { kind: "choice", choice_ids: ["android"] } },
+          { question_id: "q2", value: { kind: "number_suggest", amount: 50 } },
+        ],
+      }, [
+        { id: "android", label: "android" }
+      ]),
+    ).toBe("android · $50/day");
+  });
+
+  it("batch with single answer still joins (single-item fallback)", () => {
+    expect(
+      summaryLabel({
+        kind: "batch",
+        answers: [
+          { question_id: "q1", value: { kind: "choice", choice_ids: ["ios"] } },
+        ],
+      }, [
+        { id: "ios", label: "ios" }
+      ]),
+    ).toBe("ios");
+  });
 });
