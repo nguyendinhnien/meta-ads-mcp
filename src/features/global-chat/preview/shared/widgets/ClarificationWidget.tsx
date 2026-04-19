@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type {
   ClarificationRequest,
@@ -26,6 +25,10 @@ export function ClarificationWidget({ request, onSubmit, onCancel }: Props) {
     onSubmit(request.request_id, label, value);
   };
 
+  // Cancel only surfaces for non-critical prompts; widgets render it
+  // inline before their own Confirm to keep one unified action row.
+  const cancel = isCritical ? undefined : onCancel;
+
   return (
     <div
       className={cn(
@@ -38,27 +41,14 @@ export function ClarificationWidget({ request, onSubmit, onCancel }: Props) {
       </div>
 
       {isBatch ? (
-        <BatchClarificationWidget request={request} onConfirm={handleConfirm} />
+        <BatchClarificationWidget request={request} onConfirm={handleConfirm} onCancel={cancel} />
       ) : widget === "asset_picker" ? (
-        <AssetPickerWidget request={request} onConfirm={handleConfirm} />
+        <AssetPickerWidget request={request} onConfirm={handleConfirm} onCancel={cancel} />
       ) : widget === "number_suggest" ? (
-        <NumberSuggestWidget request={request} onConfirm={handleConfirm} />
+        <NumberSuggestWidget request={request} onConfirm={handleConfirm} onCancel={cancel} />
       ) : (
-        <ChoiceWidget request={request} onConfirm={handleConfirm} />
+        <ChoiceWidget request={request} onConfirm={handleConfirm} onCancel={cancel} />
       )}
-
-      {!isCritical ? (
-        <div className="flex justify-end pt-1">
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={onCancel}
-            className="text-xs text-muted-foreground hover:text-foreground"
-          >
-            Bỏ qua
-          </Button>
-        </div>
-      ) : null}
     </div>
   );
 }

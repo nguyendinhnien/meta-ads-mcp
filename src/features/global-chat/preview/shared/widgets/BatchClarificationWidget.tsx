@@ -16,6 +16,7 @@ import { NumberSuggestWidgetBody } from "./NumberSuggestWidgetBody";
 interface Props {
   request: ClarificationRequest;
   onConfirm: (label: string, value: ClarificationResponseValue) => void;
+  onCancel?: () => void;
 }
 
 type Answer = { value: ClarificationResponseValue; label: string };
@@ -25,7 +26,7 @@ type Dispatch = (
   label: string,
 ) => void;
 
-export function BatchClarificationWidget({ request, onConfirm }: Props) {
+export function BatchClarificationWidget({ request, onConfirm, onCancel }: Props) {
   const questions = request.questions ?? [];
   const [answers, setAnswers] = useState<Map<string, Answer>>(new Map());
   const [idx, setIdx] = useState(0);
@@ -100,14 +101,27 @@ export function BatchClarificationWidget({ request, onConfirm }: Props) {
         ) : <span />}
 
         {isLast ? (
-          <Button
-            type="button"
-            disabled={!allReady}
-            onClick={handleConfirm}
-            className="min-w-[120px]"
-          >
-            Xác nhận
-          </Button>
+          <div className="flex items-center gap-2">
+            {onCancel ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={onCancel}
+                className="text-xs text-muted-foreground hover:text-foreground"
+              >
+                Bỏ qua
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              disabled={!allReady}
+              onClick={handleConfirm}
+              className="min-w-[120px]"
+            >
+              Xác nhận
+            </Button>
+          </div>
         ) : (
           <Button
             type="button"

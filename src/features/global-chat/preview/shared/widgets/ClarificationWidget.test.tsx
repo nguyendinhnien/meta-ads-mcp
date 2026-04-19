@@ -12,18 +12,36 @@ vi.mock("@/providers/keys-provider", () => {
   return { useKeys: () => ({ keys }) };
 });
 
-// Stub children so dispatcher tests only verify routing + shell.
+// Stub children so dispatcher tests only verify routing + shell. Each stub
+// surfaces its onCancel prop as a Bỏ qua button so we can exercise the
+// dispatcher's cancel propagation without rendering the real widgets.
 vi.mock("./ChoiceWidget", () => ({
-  ChoiceWidget: () => <div data-testid="body-choice" />,
+  ChoiceWidget: ({ onCancel }: { onCancel?: () => void }) => (
+    <div data-testid="body-choice">
+      {onCancel ? <button onClick={onCancel}>Bỏ qua</button> : null}
+    </div>
+  ),
 }));
 vi.mock("./AssetPickerWidget", () => ({
-  AssetPickerWidget: () => <div data-testid="body-asset" />,
+  AssetPickerWidget: ({ onCancel }: { onCancel?: () => void }) => (
+    <div data-testid="body-asset">
+      {onCancel ? <button onClick={onCancel}>Bỏ qua</button> : null}
+    </div>
+  ),
 }));
 vi.mock("./NumberSuggestWidget", () => ({
-  NumberSuggestWidget: () => <div data-testid="body-number" />,
+  NumberSuggestWidget: ({ onCancel }: { onCancel?: () => void }) => (
+    <div data-testid="body-number">
+      {onCancel ? <button onClick={onCancel}>Bỏ qua</button> : null}
+    </div>
+  ),
 }));
 vi.mock("./BatchClarificationWidget", () => ({
-  BatchClarificationWidget: () => <div data-testid="body-batch" />,
+  BatchClarificationWidget: ({ onCancel }: { onCancel?: () => void }) => (
+    <div data-testid="body-batch">
+      {onCancel ? <button onClick={onCancel}>Bỏ qua</button> : null}
+    </div>
+  ),
 }));
 
 function req(partial: Partial<ClarificationRequest> = {}): ClarificationRequest {

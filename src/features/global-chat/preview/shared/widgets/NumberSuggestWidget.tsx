@@ -11,9 +11,10 @@ import { NumberSuggestWidgetBody } from "./NumberSuggestWidgetBody";
 interface Props {
   request: ClarificationRequest;
   onConfirm: (label: string, value: ClarificationResponseValue) => void;
+  onCancel?: () => void;
 }
 
-export function NumberSuggestWidget({ request, onConfirm }: Props) {
+export function NumberSuggestWidget({ request, onConfirm, onCancel }: Props) {
   const [pending, setPending] = useState<{ value: ClarificationResponseValue; label: string } | null>(null);
 
   const handleChange = useCallback(
@@ -26,7 +27,18 @@ export function NumberSuggestWidget({ request, onConfirm }: Props) {
   return (
     <div className="space-y-3">
       <NumberSuggestWidgetBody request={request} onChange={handleChange} />
-      <div className="flex justify-end">
+      <div className="flex items-center justify-end gap-2">
+        {onCancel ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={onCancel}
+            className="text-xs text-muted-foreground hover:text-foreground"
+          >
+            Bỏ qua
+          </Button>
+        ) : null}
         <Button
           disabled={!pending}
           onClick={() => pending && onConfirm(pending.label, pending.value)}
