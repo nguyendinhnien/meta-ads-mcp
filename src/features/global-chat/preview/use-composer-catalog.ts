@@ -10,7 +10,14 @@ import { formatApp, formatCountry, formatGame, formatLimit, formatPage } from "@
 import { useKeys } from "@/providers/keys-provider";
 import type { WorkspaceConfig } from "@/lib/types";
 
-export type ComposerAudience = { id: string; name: string };
+export type ComposerAudience = {
+  id: string;
+  name: string;
+  // Preserved so ComposerForm can filter by selected market via the shared
+  // validSavedAudiences helper (matches ChoiceWidgetBody's audience flow).
+  active?: boolean;
+  targeting?: unknown;
+};
 export type ComposerApp = { code: string; name: string; platform?: string };
 export type ComposerPage = { code: string; name: string };
 
@@ -69,8 +76,10 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
         setAudiences(
           list
             .map((item): ComposerAudience | null => {
-              const a = item as { id?: string; name?: string };
-              return a?.id && a?.name ? { id: a.id, name: a.name } : null;
+              const a = item as { id?: string; name?: string; active?: boolean; targeting?: unknown };
+              return a?.id && a?.name
+                ? { id: a.id, name: a.name, active: a.active, targeting: a.targeting }
+                : null;
             })
             .filter((a): a is ComposerAudience => a !== null),
         );

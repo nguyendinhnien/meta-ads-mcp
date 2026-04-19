@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Loader2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { validSavedAudiences } from "@/lib/utils";
 import {
   COMPOSER_FIXED_OBJECTIVE,
   COMPOSER_OPTIMIZATION_GOALS,
@@ -19,7 +20,10 @@ interface Props {
   countries: Array<{ code: string; name: string }>;
   apps: Array<{ code: string; name: string; platform?: string }>;
   pages: Array<{ code: string; name: string }>;
-  audiences: Array<{ id: string; name: string }>;
+  // `active` + `targeting` required so the form can filter by selected
+  // market via validSavedAudiences — same rule the clarification widget
+  // applies for options_source=audiences.
+  audiences: Array<{ id: string; name: string; active?: boolean; targeting?: unknown }>;
   submitting?: boolean;
   audiencesLoading?: boolean;
   onSubmit: (spec: ComposerSpec) => void;
@@ -58,8 +62,23 @@ export function ComposerForm({
   const [selectedAssets, setSelectedAssets] = useState<AssetConfig[]>([]);
   const [active, setActive] = useState(true);
 
+  // Filter audiences by the selected market — same rule as the clarification
+  // widget (ChoiceWidgetBody's audiences branch). When no market is picked
+  // yet, keep the full list so the dropdown isn't empty on mount; validation
+  // tightens as soon as the user picks a country.
+  const visibleAudiences = useMemo(() => {
+    if (!market) return audiences.filter((a) => a.active !== false);
+    const dataConfig = { countries: [{ code: market }] };
+    return audiences.filter((a) => validSavedAudiences(a, dataConfig).valid);
+  }, [audiences, market]);
+
+  // If the user picks a market that invalidates the currently-picked audience,
+  // clear the pick so stale ids don't submit through to BE.
+  const audienceStillVisible = visibleAudiences.some((a) => a.id === audienceId);
+  const effectiveAudienceId = audienceStillVisible ? audienceId : "";
+
   const canSubmit = Boolean(
-    game && market && appCode && pageCode && audienceId && selectedAssets.length > 0 && dailyBudget > 0,
+    game && market && appCode && pageCode && effectiveAudienceId && selectedAssets.length > 0 && dailyBudget > 0,
   );
 
   const handleSubmit = () => {
@@ -70,7 +89,7 @@ export function ComposerForm({
       objective: COMPOSER_FIXED_OBJECTIVE,
       optimization_goal: optimizationGoal,
       adset_daily_budgets: [dailyBudget],
-      saved_audience_ids: [audienceId],
+      saved_audience_ids: [effectiveAudienceId],
       creative_pack_ids: selectedAssets.map((a) => a.assetCode),
       status: active ? "ACTIVE" : "PAUSED",
       app_code: appCode,
@@ -157,12 +176,18 @@ export function ComposerForm({
           </Label>
           <select
             id="saved-audience"
-            value={audienceId}
+            value={effectiveAudienceId}
             onChange={(e) => setAudienceId(e.target.value)}
             className="w-full h-8 rounded-md border px-2 text-sm"
           >
-            <option value="">{audiencesLoading && !audiences.length ? "Loading audiences…" : "Select audience…"}</option>
-            {audiences.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            <option value="">
+              {audiencesLoading && !audiences.length
+                ? "Loading audiences…"
+                : visibleAudiences.length === 0 && market
+                  ? `No audience matches ${market}`
+                  : "Select audience…"}
+            </option>
+            {visibleAudiences.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </div>
         <div>

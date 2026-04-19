@@ -21,7 +21,14 @@ vi.mock("./shared/AssetPickerField", () => ({
 
 const sampleGames = [{ id: "103", name: "Hay Day" }];
 const sampleCountries = [{ code: "US", name: "United States" }, { code: "UK", name: "United Kingdom" }];
-const sampleAudiences = [{ id: "aud_1", name: "lookalike_1pct" }];
+const sampleAudiences = [
+  {
+    id: "aud_1",
+    name: "lookalike_1pct",
+    active: true,
+    targeting: { geo_locations: { countries: ["US"] } },
+  },
+];
 const sampleApps = [
   { code: "app_xyz", name: "Hay Day", platform: "iOS" },
   { code: "app_abc", name: "Hay Day Android", platform: "Android" },

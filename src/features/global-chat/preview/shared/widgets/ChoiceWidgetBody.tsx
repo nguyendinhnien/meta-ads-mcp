@@ -53,23 +53,27 @@ function useResolvedOptions(request: ChoiceSource): ChoiceOption[] {
     if (src === "audiences") {
       const all = lookup.audiences ?? [];
       const manage = lookup.workspace?.manageAudienceIds;
-      const filtered = Array.isArray(manage)
+      const manageFiltered = Array.isArray(manage)
         ? all.filter((a) => manage.includes(a.id))
         : all;
+      // Drop inactive + country-mismatched audiences from the list entirely
+      // rather than rendering them disabled-with-red-text — cleaner UX,
+      // matches what the composer form now does with the same function.
       const countryCodes = request.context?.filter_by?.country_codes;
       const dataConfig = Array.isArray(countryCodes) && countryCodes.length > 0
         ? { countries: countryCodes.map((c) => ({ code: c })) }
         : null;
-      return filtered.map((a) => {
-        const check = dataConfig
-          ? validSavedAudiences(a, dataConfig)
-          : { valid: true, message: "" };
-        return {
-          id: a.id,
-          label: a.name,
-          ...(check.valid ? {} : { disabled: true, disabled_reason: check.message || "Invalid" }),
-        };
-      });
+      return manageFiltered
+        .filter((a) => {
+          if (!dataConfig) {
+            // No cross-field filter → only require the audience to be active.
+            // active:undefined is treated as "unknown, keep" to stay
+            // compatible with pre-active-flag data.
+            return a.active !== false;
+          }
+          return validSavedAudiences(a, dataConfig).valid;
+        })
+        .map((a) => ({ id: a.id, label: a.name }));
     }
     if (src === "countries") {
       const all = lookup.countries ?? [];

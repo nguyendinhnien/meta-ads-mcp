@@ -171,7 +171,7 @@ describe("ChoiceWidget", () => {
     expect(screen.getByRole("button", { name: /cả hai/i })).toBeInTheDocument();
   });
 
-  it("filter_by.country_codes disables audiences whose targeting doesn't match", () => {
+  it("filter_by.country_codes hides audiences whose targeting doesn't match", () => {
     render(
       <ChoiceWidget
         request={makeRequest({
@@ -183,31 +183,15 @@ describe("ChoiceWidget", () => {
         onConfirm={vi.fn()}
       />,
     );
-    // US/UK targeted audiences remain enabled.
+    // US/UK targeted audiences remain picked-able.
     expect(screen.getByRole("checkbox", { name: "Lookalike 1% US/UK" })).not.toBeDisabled();
     expect(screen.getByRole("checkbox", { name: "Lookalike 5% US/UK" })).not.toBeDisabled();
-    // VN-only audience is disabled + shows the reason.
-    expect(screen.getByRole("checkbox", { name: "VN targeting" })).toBeDisabled();
-    expect(screen.getByText(/no matching countries/i)).toBeInTheDocument();
+    // VN-only audience is filtered out entirely — no disabled row, no red reason.
+    expect(screen.queryByRole("checkbox", { name: "VN targeting" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/no matching countries/i)).not.toBeInTheDocument();
   });
 
-  it("disabled audience cannot be picked (Confirm stays disabled after clicking it)", () => {
-    render(
-      <ChoiceWidget
-        request={makeRequest({
-          options: undefined,
-          options_source: "audiences",
-          multiple: true,
-          context: { filter_by: { country_codes: ["US", "UK"] } },
-        })}
-        onConfirm={vi.fn()}
-      />,
-    );
-    fireEvent.click(screen.getByRole("checkbox", { name: "VN targeting" }));
-    expect(screen.getByRole("button", { name: /xác nhận/i })).toBeDisabled();
-  });
-
-  it("filter_by absent → all audiences enabled (no cross-field filter applied)", () => {
+  it("filter_by absent → all active audiences visible (no cross-field filter applied)", () => {
     render(
       <ChoiceWidget
         request={makeRequest({
