@@ -1,14 +1,15 @@
+// src/features/global-chat/preview/ChatPreviewDuplicate.tsx
 "use client";
 
 import { PreviewRiskHeatmap } from "./shared/PreviewRiskHeatmap";
 import { PreviewAuditFooter } from "./shared/PreviewAuditFooter";
 import { PreviewConfirmButton, type PreviewConfirmState } from "./shared/PreviewConfirmButton";
-import { PreviewReasoning } from "./shared/PreviewReasoning";
-import { PreviewCreativePreview } from "./shared/PreviewCreativePreview";
-import { deriveSourceTargetMapping, deriveCreativeRefs } from "./shared/preview-derivers";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import type { CampaignManagePreviewPayload } from "@/features/global-chat/global-chat-contract";
+import { AgentIntentHeader } from "./shared/AgentIntentHeader";
+import { ArtifactFrame } from "./shared/ArtifactFrame";
+import { FieldWidgetRenderer } from "./widgets/FieldWidgetRenderer";
+import { usePreviewState } from "./state/use-preview-state";
+import { isV2Artifact } from "../global-chat-contract";
+import type { CampaignManagePreviewPayload, EditableFieldSpec } from "../global-chat-contract";
 import type { WorkspaceAssets } from "./shared/preview-types";
 
 interface Props {
@@ -23,111 +24,137 @@ interface Props {
   onRebuild?: () => void;
 }
 
-export function ChatPreviewDuplicate({
-  bundle,
-  confirmState,
-  queueGroupId,
-  approvalState,
-  errorMessage,
-  workspaceAssets,
-  onConfirm,
-  onRetry,
-  onRebuild,
-}: Props) {
-  if (!bundle) {
-    return (
-      <div className="p-4 text-sm text-muted-foreground">
-        Waiting for preview artifacts…
-      </div>
-    );
-  }
+function tierOf(spec: EditableFieldSpec): "preserved" | "adapted" | "structural" {
+  if (spec.lock_reason === "preserve_pattern") return "preserved";
+  if (spec.lock_reason === "structural_field") return "structural";
+  return "adapted";
+}
 
-  const diff = bundle.campaignDiff?.data;
-  const audit = bundle.executionPlan?.data.audit;
-  const mapping = deriveSourceTargetMapping(diff, audit);
-  const creativeRefs = deriveCreativeRefs(diff);
-  const reasoning = bundle.reasoningBundle;
+export function ChatPreviewDuplicate(props: Props) {
+  const { bundle } = props;
+  if (!bundle) return <div className="p-4 text-sm text-muted-foreground">Waiting…</div>;
+  if (!isV2Artifact(bundle)) return <V1Fallback {...props} />;
+  return <V2Duplicate {...props} bundle={bundle} />;
+}
+
+function V2Duplicate({ bundle, confirmState, queueGroupId, approvalState, errorMessage, onConfirm, onRebuild }: Props & { bundle: CampaignManagePreviewPayload }) {
+  const previewState = usePreviewState(bundle);
+  const fields = Object.entries(bundle.editable_fields ?? {});
+  const groups = {
+    preserved: fields.filter(([, s]) => tierOf(s) === "preserved"),
+    adapted: fields.filter(([, s]) => tierOf(s) === "adapted"),
+    structural: fields.filter(([, s]) => tierOf(s) === "structural"),
+  };
+  const ambiguities = bundle.agent_intent?.ambiguities ?? [];
 
   return (
+    <ArtifactFrame
+      title="DUPLICATE PREVIEW · Workspace"
+      state={previewState.state}
+      revision={previewState.revision}
+      previewId={bundle.previewId}
+      parentPreviewId={bundle.parent_preview_id ?? null}
+      intentSlot={bundle.agent_intent ? <AgentIntentHeader intent={bundle.agent_intent} /> : null}
+    >
+      <div className="p-3 space-y-4">
+        {groups.preserved.length > 0 ? (
+          <section className="space-y-2">
+            <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">✓ Preserved (pattern — read-only)</div>
+            <ul className="text-sm space-y-1 font-mono">
+              {groups.preserved.map(([path, spec]) => (
+                <li key={path}>
+                  <span className="text-muted-foreground">{path}: </span>
+                  <span>{String(spec.current_value)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {groups.adapted.length > 0 ? (
+          <section className="space-y-2">
+            <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">↔ Adapted (inline editable)</div>
+            <div className="space-y-2">
+              {groups.adapted.map(([path, spec]) => (
+                <div key={path}>
+                  <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{path}</div>
+                  <FieldWidgetRenderer
+                    path={path}
+                    spec={spec}
+                    error={previewState.fieldErrors[path]}
+                    onEdit={previewState.editField}
+                    onReset={previewState.resetField}
+                    onLockedClick={() => {/* A3 */}}
+                  />
+                </div>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        {groups.structural.length > 0 ? (
+          <section className="space-y-2">
+            <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">🔒 Structural (adapted — re-preview to change)</div>
+            <div className="space-y-2">
+              {groups.structural.map(([path, spec]) => (
+                <div key={path}>
+                  <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{path}</div>
+                  <FieldWidgetRenderer
+                    path={path}
+                    spec={spec}
+                    onEdit={previewState.editField}
+                    onReset={previewState.resetField}
+                    onLockedClick={() => {/* A3 */}}
+                  />
+                </div>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        {ambiguities.length > 0 ? (
+          <section className="rounded-md border border-yellow-500/40 bg-yellow-500/10 p-3 space-y-2">
+            <div className="text-xs font-semibold uppercase tracking-wider text-yellow-700">⚠ Needs decision (agent không tự quyết)</div>
+            <ul className="text-sm space-y-1">
+              {ambiguities.map((a, i) => (
+                <li key={i}>
+                  <span className="font-mono text-xs">{a.field}</span>: {a.question}
+                </li>
+              ))}
+            </ul>
+            <div className="text-[10px] text-muted-foreground">Override via chat.</div>
+          </section>
+        ) : null}
+
+        <PreviewRiskHeatmap riskSummary={bundle.riskSummary} executionPlan={bundle.executionPlan} />
+        <PreviewAuditFooter
+          previewId={bundle.previewId}
+          ttlSeconds={1800}
+          fingerprint={bundle.executionPlan?.data.audit?.payload_fingerprint}
+          revision={previewState.revision}
+          parentPreviewId={bundle.parent_preview_id ?? null}
+          onRebuild={onRebuild}
+        />
+        <PreviewConfirmButton
+          state={confirmState}
+          queueGroupId={queueGroupId}
+          approvalState={approvalState}
+          errorMessage={errorMessage}
+          onConfirm={onConfirm}
+          onRetry={onRebuild}
+        />
+      </div>
+    </ArtifactFrame>
+  );
+}
+
+function V1Fallback({ bundle, confirmState, queueGroupId, approvalState, errorMessage, onConfirm, onRebuild }: Props) {
+  if (!bundle) return null;
+  return (
     <div className="flex flex-col h-full overflow-auto p-4 space-y-4">
-      <section className="rounded-lg border bg-background/70 p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="text-xs text-muted-foreground uppercase tracking-[0.18em]">🔄 Source → Target Mapping</div>
-          <Badge variant="outline">Duplicate</Badge>
-        </div>
-
-        {mapping ? (
-          <>
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <Badge variant="outline">Source {mapping.sourceAdAccountId}</Badge>
-              <span className="text-muted-foreground">→</span>
-              <Badge variant="outline">Target {mapping.targetAdAccountId}</Badge>
-              {mapping.isCrossAccount ? <Badge variant="destructive">Cross-account</Badge> : null}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="rounded-md border p-3 space-y-2">
-                <div className="text-xs uppercase tracking-wide text-muted-foreground">✓ Preserved</div>
-                <ul className="text-sm space-y-1">
-                  {mapping.preservedFields.map((f) => <li key={f}>{f}</li>)}
-                </ul>
-              </div>
-              <div className="rounded-md border p-3 space-y-2">
-                <div className="text-xs uppercase tracking-wide text-muted-foreground">↔ Adapted</div>
-                <ul className="text-sm space-y-1">
-                  {mapping.adaptedFields.length === 0 ? (
-                    <li className="text-muted-foreground">None</li>
-                  ) : (
-                    mapping.adaptedFields.map((f) => (
-                      <li key={f} className="flex items-center gap-2">
-                        <span>{f}</span>
-                        <PreviewReasoning
-                          entries={reasoning?.data.entries}
-                          forRef={{ kind: "field", id: diff?.source_campaign_id ?? "", field: f }}
-                        />
-                      </li>
-                    ))
-                  )}
-                </ul>
-              </div>
-            </div>
-
-            {mapping.skippedEntities.length > 0 ? (
-              <div className="text-xs text-muted-foreground">
-                Skipped entities: {mapping.skippedEntities.join(", ")}
-              </div>
-            ) : null}
-          </>
-        ) : (
-          <div className="text-sm text-muted-foreground">Diff not yet available.</div>
-        )}
-      </section>
-
-      <PreviewCreativePreview
-        assetRefs={creativeRefs}
-        workspaceAssets={workspaceAssets}
-        blockedReasons={bundle.riskSummary?.blocked_reasons}
-      />
-
       <PreviewRiskHeatmap riskSummary={bundle.riskSummary} executionPlan={bundle.executionPlan} />
-
-      <Separator />
-
-      <PreviewConfirmButton
-        state={confirmState}
-        queueGroupId={queueGroupId}
-        approvalState={approvalState}
-        errorMessage={errorMessage}
-        onConfirm={onConfirm}
-        onRetry={onRetry}
-      />
-
-      <PreviewAuditFooter
-        previewId={bundle.previewId}
-        ttlSeconds={1800}
-        fingerprint={bundle.executionPlan?.data.audit?.payload_fingerprint}
-        onRebuild={onRebuild}
-      />
+      <PreviewAuditFooter previewId={bundle.previewId} ttlSeconds={1800} fingerprint={bundle.executionPlan?.data.audit?.payload_fingerprint} onRebuild={onRebuild} />
+      <PreviewConfirmButton state={confirmState} queueGroupId={queueGroupId} approvalState={approvalState} errorMessage={errorMessage} onConfirm={onConfirm} onRetry={onRebuild} />
     </div>
   );
 }
