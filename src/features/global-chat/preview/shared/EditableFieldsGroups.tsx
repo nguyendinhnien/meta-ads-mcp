@@ -245,7 +245,7 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
                                   />
                                   {meta.mediaType === "video" ? (
                                     <span
-                                      data-testid={`video-play-overlay-${creativeRefMatch?.[1] ?? "x"}`}
+                                      data-testid={`video-play-overlay-${creativeRefMatch![1]}`}
                                       className="absolute inset-0 flex items-center justify-center bg-black/30 text-white"
                                     >
                                       <PlayIcon className="h-3 w-3" />
@@ -253,7 +253,7 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
                                   ) : null}
                                 </span>
                               ) : null}
-                              <span className="truncate">
+                              <span className="min-w-0 truncate">
                                 {isChanged && suggestedDiff ? (
                                   <span>
                                     <span className="text-muted-foreground line-through">{suggestedDiff}</span>
