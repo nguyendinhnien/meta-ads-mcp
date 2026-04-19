@@ -29,14 +29,14 @@ interface Props {
   onClarificationCancel: () => void;
   onRetry?: () => void;
   inputRef?: React.Ref<ChatInputHandle>;
-  onCreateComposer?: () => void;
+  onOpenComposer?: () => void;
 }
 
 export function ChatThread({
   title, messages, isStreaming, clarification, lastUserMessage,
   onSend, onStop, onNewChat, onClearSession, onOpenHelp,
   onClarificationSubmit, onClarificationCancel, onRetry, inputRef,
-  onCreateComposer,
+  onOpenComposer,
 }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -63,7 +63,7 @@ export function ChatThread({
       </header>
       <div className="flex-1 overflow-hidden flex flex-col min-h-0">
         {isEmpty ? (
-          <WelcomeState onCreateComposer={onCreateComposer} onPick={(template, cursorAt) => {
+          <WelcomeState onOpenComposer={onOpenComposer} onPick={(template, cursorAt) => {
             const handle = (inputRef as React.MutableRefObject<ChatInputHandle | null>)?.current
               ?? innerRef.current;
             handle?.prefill(template, cursorAt);

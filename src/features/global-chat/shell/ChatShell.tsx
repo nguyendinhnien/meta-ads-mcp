@@ -225,6 +225,10 @@ export function ChatShell() {
   }, [activeSessionId, sessions, userKey, deleteSession, updateSessionTitle]);
 
   const handleNewChat = () => {
+    // Kill any in-flight stream bound to the old session before we switch —
+    // otherwise the SSE loop keeps mutating messages after the new chat
+    // renders, bleeding old chat's state into the new one.
+    abort();
     createSession();
     clearPreviewState();
     requestAnimationFrame(() => {
@@ -347,7 +351,7 @@ export function ChatShell() {
               onClarificationCancel={() => setClarificationRequest(null)}
               onRetry={handleRebuild}
               inputRef={inputRef}
-              onCreateComposer={handleCreateComposer}
+              onOpenComposer={handleCreateComposer}
             />
           </ResizablePanel>
           <ResizableHandle withHandle />

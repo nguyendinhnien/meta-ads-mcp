@@ -21,22 +21,25 @@ export const QUICK_ACTIONS: readonly QuickAction[] = [
     id: "edit",
     icon: "✏️",
     label: "Edit campaign",
-    template: "Edit campaign [campaign_id] đổi [field] thành [value mới]. Lý do: [...]",
-    cursorAt: "[campaign_id]",
+    // Agent resolves the campaign from the natural-language description via
+    // the (pending) search_campaigns tool; FE no longer asks users to paste
+    // an id they don't memorise.
+    template: "Edit campaign [tên hoặc market của camp] đổi [field] thành [value mới]. Lý do: [...]",
+    cursorAt: "[tên hoặc market của camp]",
   },
   {
     id: "duplicate",
     icon: "📑",
     label: "Duplicate campaign",
-    template: "Duplicate campaign [campaign_id] sang ad account [target_ad_account] với audience [new target]. Giữ nguyên creative.",
-    cursorAt: "[campaign_id]",
+    template: "Duplicate campaign [tên hoặc market của camp] [sang thị trường khác / ad account khác] với audience [new target]. Giữ nguyên creative.",
+    cursorAt: "[tên hoặc market của camp]",
   },
   {
     id: "analyze",
     icon: "📊",
-    label: "Analyze performance [beta]",
-    template: "Phân tích performance campaign [campaign_id] tuần qua vs tuần trước. Focus: CTR, CPI, ROAS.",
-    cursorAt: "[campaign_id]",
+    label: "Analyze performance",
+    template: "Phân tích performance campaign [tên hoặc market của camp] tuần qua vs tuần trước. Focus: CTR, CPI, ROAS.",
+    cursorAt: "[tên hoặc market của camp]",
     betaBadge: true,
   },
 ];

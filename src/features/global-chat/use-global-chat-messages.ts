@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { getListAssetsApi } from "@/lib/api";
 import { getAuthToken } from "@/lib/utils";
@@ -207,7 +207,12 @@ export function useGlobalChatMessages({
   // the empty draft with the old session's history.
   const justSwitchedRef = useRef(false);
 
-  useEffect(() => {
+  // useLayoutEffect (not useEffect) so the messages flip commits before the
+  // browser paints. Otherwise "New Chat" renders one frame with the new
+  // sessionId but the previous session's messages still in state, and
+  // ChatPreviewPane's IntentReceipt picks up the stale tools[] for an
+  // instant flash of the old chat's receipt before resetting.
+  useLayoutEffect(() => {
     setMessages(loadGlobalSessionMessages(userKey, sessionId));
     justSwitchedRef.current = true;
     agentSessionRef.current = null;

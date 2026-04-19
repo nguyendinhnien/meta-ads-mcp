@@ -5,10 +5,12 @@ import { QUICK_ACTIONS } from "../lib/quick-actions";
 
 interface Props {
   onPick: (template: string, cursorAt: string) => void;
-  onCreateComposer?: () => void;
+  // Sibling to the prefill-based quick actions — opens the ComposerForm
+  // in the preview pane for users who prefer the structured form path.
+  onOpenComposer?: () => void;
 }
 
-export function WelcomeState({ onPick, onCreateComposer }: Props) {
+export function WelcomeState({ onPick, onOpenComposer }: Props) {
   return (
     <div className="flex flex-col items-center justify-center h-full px-6 py-8 gap-4 text-center">
       <div className="max-w-md space-y-2">
@@ -24,10 +26,7 @@ export function WelcomeState({ onPick, onCreateComposer }: Props) {
             key={action.id}
             variant="outline"
             size="sm"
-            onClick={() => {
-              if (action.id === "create" && onCreateComposer) onCreateComposer();
-              else onPick(action.template, action.cursorAt);
-            }}
+            onClick={() => onPick(action.template, action.cursorAt)}
             className="gap-2"
           >
             <span>{action.icon}</span>
@@ -37,6 +36,17 @@ export function WelcomeState({ onPick, onCreateComposer }: Props) {
             </span>
           </Button>
         ))}
+        {onOpenComposer ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onOpenComposer}
+            className="gap-2"
+          >
+            <span aria-hidden>📋</span>
+            <span>Campaign Composer</span>
+          </Button>
+        ) : null}
       </div>
     </div>
   );
