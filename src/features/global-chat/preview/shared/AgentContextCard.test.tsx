@@ -16,10 +16,17 @@ function makeIntent(overrides: Partial<AgentIntent> = {}): AgentIntent {
 }
 
 describe("AgentContextCard", () => {
-  it("renders summary + source badge", () => {
+  it("renders 'Context' title + source badge + summary line", () => {
     render(<AgentContextCard intent={makeIntent()} />);
+    expect(screen.getByText("Context")).toBeInTheDocument();
     expect(screen.getByText(/CREATE campaign/i)).toBeInTheDocument();
     expect(screen.getByText("composer_form")).toBeInTheDocument();
+  });
+
+  it("renders 'Context' title without intent + drops source badge + summary", () => {
+    render(<AgentContextCard context={{ tools: [{ name: "mcp__x__y" }] }} />);
+    expect(screen.getByText("Context")).toBeInTheDocument();
+    expect(screen.queryByText(/composer_form/)).not.toBeInTheDocument();
   });
 
   it("assumptions chip shows count + expands on click", () => {
@@ -32,7 +39,7 @@ describe("AgentContextCard", () => {
     expect(screen.getByText(/Optimization goal = APP_INSTALLS/)).toBeInTheDocument();
   });
 
-  it("tools chip shows count + reveals tool names when expanded", () => {
+  it("tools chip shows count + reveals short tool names (mcp prefix stripped)", () => {
     render(
       <AgentContextCard
         intent={makeIntent()}
@@ -46,8 +53,10 @@ describe("AgentContextCard", () => {
     );
     const chip = screen.getByRole("button", { name: /2 tools/i });
     fireEvent.click(chip);
-    expect(screen.getByText("mcp__campaign__resolve_game")).toBeInTheDocument();
-    expect(screen.getByText("mcp__campaign__list_audiences")).toBeInTheDocument();
+    expect(screen.getByText("resolve_game")).toBeInTheDocument();
+    expect(screen.getByText("list_audiences")).toBeInTheDocument();
+    // Full name stays as title attribute for hover disclosure.
+    expect(screen.getByTitle("mcp__campaign__resolve_game")).toBeInTheDocument();
   });
 
   it("thinking chip shows count + reveals when expanded", () => {

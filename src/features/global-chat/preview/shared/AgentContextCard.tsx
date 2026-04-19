@@ -19,25 +19,31 @@ interface Props {
 
 type Section = "assumptions" | "tools" | "thinking" | null;
 
+const THINKING_PREVIEW_CHARS = 120;
+
+// Strip MCP namespace prefix so tool names read as the bare function.
+// e.g. "mcp__campaign__chat_first_create_campaign" → "chat_first_create_campaign".
+function shortToolName(name: string): string {
+  const parts = name.split("__");
+  return parts[parts.length - 1] || name;
+}
+
 export function AgentContextCard({ intent, context }: Props) {
   const [expanded, setExpanded] = useState<Section>(null);
   const assumptions = intent?.assumptions ?? [];
   const tools = context?.tools ?? [];
   const thinkings = context?.thinkingBlocks ?? [];
   const ambiguities = intent?.ambiguities ?? [];
-  const headline = intent?.summary ?? "Agent context";
 
   const toggle = (s: Section) => setExpanded((prev) => (prev === s ? null : s));
+  const hasAnyChip =
+    assumptions.length + tools.length + thinkings.length + ambiguities.length > 0;
 
   return (
     <div className="rounded-md border bg-muted/30 text-xs">
-      <div className="flex items-start gap-2 p-2">
-        <TargetIcon className="h-3.5 w-3.5 mt-0.5 text-primary shrink-0" />
-        <div className="flex-1 min-w-0">
-          <div className={cn("truncate", intent ? "font-medium" : "font-medium text-muted-foreground")} title={headline}>
-            {headline}
-          </div>
-        </div>
+      <div className="flex items-center gap-2 p-2">
+        <TargetIcon className="h-3.5 w-3.5 text-primary shrink-0" />
+        <div className="flex-1 min-w-0 font-medium">Context</div>
         {intent ? (
           <Badge variant="outline" className="text-[10px] shrink-0 font-mono">
             {intent.source}
@@ -45,7 +51,13 @@ export function AgentContextCard({ intent, context }: Props) {
         ) : null}
       </div>
 
-      {assumptions.length + tools.length + thinkings.length + ambiguities.length > 0 ? (
+      {intent?.summary ? (
+        <div className="border-t px-2 py-1 text-[11px] text-muted-foreground truncate" title={intent.summary}>
+          {intent.summary}
+        </div>
+      ) : null}
+
+      {hasAnyChip ? (
         <div className="flex flex-wrap items-center gap-1 border-t px-2 py-1.5">
           {assumptions.length > 0 ? (
             <Chip
@@ -88,14 +100,11 @@ export function AgentContextCard({ intent, context }: Props) {
       {expanded === "tools" ? (
         <ul className="border-t px-3 py-2 space-y-1 text-muted-foreground">
           {tools.map((t, i) => (
-            <li key={`${t.name}-${i}`} className="flex items-start gap-1.5">
-              <code className="font-mono text-[10px] text-foreground">{t.name}</code>
+            <li key={`${t.name}-${i}`} className="flex items-center gap-1.5">
+              <code className="font-mono text-[10px] text-foreground" title={t.name}>
+                {shortToolName(t.name)}
+              </code>
               {t.isRunning ? <span className="text-[10px]">· running</span> : null}
-              {t.result ? (
-                <span className="truncate text-[10px]" title={t.result}>
-                  → {t.result.slice(0, 80)}{t.result.length > 80 ? "…" : ""}
-                </span>
-              ) : null}
             </li>
           ))}
         </ul>
@@ -104,17 +113,11 @@ export function AgentContextCard({ intent, context }: Props) {
       {expanded === "thinking" ? (
         <ul className="border-t px-3 py-2 space-y-1 text-muted-foreground">
           {thinkings.map((t, i) => (
-            <li key={i} className="text-[11px] leading-tight whitespace-pre-wrap">
-              {t.length > 240 ? `${t.slice(0, 240)}…` : t}
+            <li key={i} className="text-[11px] leading-tight whitespace-pre-wrap" title={t}>
+              {t.length > THINKING_PREVIEW_CHARS ? `${t.slice(0, THINKING_PREVIEW_CHARS)}…` : t}
             </li>
           ))}
         </ul>
-      ) : null}
-
-      {intent?.last_updated_at ? (
-        <div className="border-t px-2 py-1 text-[10px] text-muted-foreground">
-          last updated: {intent.last_updated_at}
-        </div>
       ) : null}
     </div>
   );
