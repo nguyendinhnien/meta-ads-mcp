@@ -9,6 +9,7 @@ import { PreviewCreativePreview } from "./shared/PreviewCreativePreview";
 import { AgentIntentGate } from "./shared/AgentIntentGate";
 import { ArtifactFrame } from "./shared/ArtifactFrame";
 import { EditableFieldsGroups } from "./shared/EditableFieldsGroups";
+import { deriveCreativeRefs } from "./shared/preview-derivers";
 import { usePreviewState } from "./state/use-preview-state";
 import { isV2Artifact } from "../global-chat-contract";
 import type { CampaignManagePreviewPayload } from "../global-chat-contract";
@@ -44,6 +45,7 @@ function V2Create({ bundle, confirmState, queueGroupId, approvalState, errorMess
   const previewState = usePreviewState(bundle);
   const [intentConfirmed, setIntentConfirmed] = useState(bundle.agent_intent?.source === "composer_form");
   const totals = bundle.riskSummary?.totals ?? { campaigns: 0, adsets: 0, ads: 0 };
+  const assetRefs = deriveCreativeRefs(bundle.campaignDiff?.data);
 
   if (bundle.agent_intent && !intentConfirmed && bundle.agent_intent.source === "user_brief") {
     return (
@@ -85,7 +87,7 @@ function V2Create({ bundle, confirmState, queueGroupId, approvalState, errorMess
         ) : null}
 
         <PreviewCreativePreview
-          assetRefs={[]}
+          assetRefs={assetRefs}
           workspaceAssets={workspaceAssets}
           blockedReasons={bundle.riskSummary?.blocked_reasons}
         />
@@ -110,9 +112,10 @@ function V1Fallback(props: Props) {
   // Preserve previous v1 rendering path (agent_interpretation + creative preview + confirm).
   const { bundle, confirmState, queueGroupId, approvalState, errorMessage, workspaceAssets, onConfirm, onRebuild } = props;
   if (!bundle) return null;
+  const assetRefs = deriveCreativeRefs(bundle.campaignDiff?.data);
   return (
     <div className="flex flex-col h-full overflow-auto p-4 space-y-4">
-      <PreviewCreativePreview assetRefs={[]} workspaceAssets={workspaceAssets} blockedReasons={bundle.riskSummary?.blocked_reasons} />
+      <PreviewCreativePreview assetRefs={assetRefs} workspaceAssets={workspaceAssets} blockedReasons={bundle.riskSummary?.blocked_reasons} />
       <PreviewRiskHeatmap riskSummary={bundle.riskSummary} executionPlan={bundle.executionPlan} />
       <PreviewAuditFooter previewId={bundle.previewId} ttlSeconds={1800} fingerprint={bundle.executionPlan?.data.audit?.payload_fingerprint} onRebuild={onRebuild} />
     </div>
