@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ChevronDownIcon, ChevronRightIcon, TargetIcon, AlertTriangleIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -31,7 +31,21 @@ function shortToolName(name: string): string {
 export function AgentContextCard({ intent, context }: Props) {
   const [expanded, setExpanded] = useState<Section>(null);
   const assumptions = intent?.assumptions ?? [];
-  const tools = context?.tools ?? [];
+  const rawTools = context?.tools ?? [];
+  // Dedupe tool entries by the bare function name so the card shows each
+  // distinct tool once even when the agent reran it several turns in a row.
+  // Keep the first occurrence so "running" state (if any) surfaces.
+  const tools = useMemo(() => {
+    const seen = new Set<string>();
+    const unique: typeof rawTools = [];
+    for (const t of rawTools) {
+      const key = shortToolName(t.name);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      unique.push(t);
+    }
+    return unique;
+  }, [rawTools]);
   const thinkings = context?.thinkingBlocks ?? [];
   const ambiguities = intent?.ambiguities ?? [];
 

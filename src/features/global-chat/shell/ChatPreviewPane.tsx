@@ -7,6 +7,7 @@ import { ChatPreviewEdit } from "../preview/ChatPreviewEdit";
 import { ChatPreviewDuplicate } from "../preview/ChatPreviewDuplicate";
 import { ChatPreviewCreate } from "../preview/ChatPreviewCreate";
 import { ComposerForm, type ComposerSpec } from "../preview/ComposerForm";
+import { PreviewPublishedCard } from "../preview/shared/PreviewPublishedCard";
 import { PreviewActionBar } from "./PreviewActionBar";
 import { PublishConfirmModal } from "./PublishConfirmModal";
 import { EMPTY_WORKSPACE_ASSETS, type WorkspaceAssets } from "../preview/shared/preview-types";
@@ -123,6 +124,18 @@ export function ChatPreviewPane({
             )}
           </div>
         </div>
+      );
+    }
+    // Once the queue accepts the preview, the workspace is done — swap to a
+    // published confirmation card instead of keeping the pre-publish field
+    // list in view. The chat thread continues to carry any follow-up.
+    if (queueGroupId !== undefined) {
+      return (
+        <PreviewPublishedCard
+          bundle={bundle}
+          queueGroupId={queueGroupId}
+          approvalState={bundle.queueResult?.approval_state}
+        />
       );
     }
     const sharedProps = {
