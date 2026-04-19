@@ -30,6 +30,7 @@ export function PreviewRiskHeatmap({ riskSummary, executionPlan }: Props) {
 
   const totals = riskSummary.totals;
   const reasons = riskSummary.blocked_reasons ?? [];
+  const warnings = riskSummary.warnings ?? [];
   const allGreen = reasons.length === 0;
 
   return (
@@ -71,6 +72,25 @@ export function PreviewRiskHeatmap({ riskSummary, executionPlan }: Props) {
           })}
         </ul>
       )}
+
+      {warnings.length > 0 ? (
+        <div className="rounded-md border border-yellow-500/40 bg-yellow-500/10 p-2 space-y-1">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-yellow-700">
+            Notices (non-blocking)
+          </div>
+          <ul className="text-xs space-y-0.5">
+            {warnings.map((w) => {
+              const resolved = resolveErrorMessage(w);
+              return (
+                <li key={w} className="flex items-start gap-1.5">
+                  <span>{SEVERITY_EMOJI.yellow}</span>
+                  <span>{resolved.message}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
 
       {executionPlan?.data.blocked_reasons?.length ? (
         <div className="text-xs text-muted-foreground">

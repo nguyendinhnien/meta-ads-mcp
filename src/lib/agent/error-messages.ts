@@ -86,6 +86,10 @@ export const V2_ERROR_MESSAGES: Record<string, ErrorMessageEntry> = {
     message: "Thay creative cần creative flow riêng.",
     retryable: false,
   },
+  manual_confirm_required: {
+    message: "CREATE cần anh xác nhận thủ công — không auto-run.",
+    retryable: false,
+  },
   cross_account_copy: {
     message: "Target ad account khác source — cần permission cross-account.",
     retryable: false,

@@ -97,6 +97,7 @@ export type CampaignManageRiskSummaryEvent = {
   preview_id: string;
   auto_run_eligible: boolean;
   blocked_reasons: string[];
+  warnings?: string[];
   drift_status: "clean" | "rebased_safe" | "blocked_drift";
   threshold_profile: "conservative";
   totals: { campaigns: number; adsets: number; ads: number };

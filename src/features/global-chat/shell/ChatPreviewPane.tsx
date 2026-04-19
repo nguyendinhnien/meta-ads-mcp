@@ -45,7 +45,9 @@ function deriveConfirmState(
   if (!bundle) return "validating";
   const reasons = bundle.riskSummary?.blocked_reasons ?? [];
   if (reasons.some((r) => RED_REASONS.has(r))) return "blocked";
-  if (!bundle.riskSummary || !bundle.campaignDiff || !bundle.executionPlan) return "validating";
+  if (!bundle.riskSummary || !bundle.executionPlan) return "validating";
+  const isCreate = bundle.artifact_kind === "create_preview";
+  if (!isCreate && !bundle.campaignDiff) return "validating";
   return "ready";
 }
 
