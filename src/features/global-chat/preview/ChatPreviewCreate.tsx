@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { PreviewRiskHeatmap } from "./shared/PreviewRiskHeatmap";
 import { PreviewAuditFooter } from "./shared/PreviewAuditFooter";
-import { PreviewConfirmButton, type PreviewConfirmState } from "./shared/PreviewConfirmButton";
+import type { PreviewConfirmState } from "./shared/PreviewConfirmButton";
 import { PreviewCreativePreview } from "./shared/PreviewCreativePreview";
 import { AgentIntentGate } from "./shared/AgentIntentGate";
 import { ArtifactFrame } from "./shared/ArtifactFrame";
@@ -101,14 +101,6 @@ function V2Create({ bundle, confirmState, queueGroupId, approvalState, errorMess
           onRebuild={onRebuild}
         />
 
-        <PreviewConfirmButton
-          state={confirmState}
-          queueGroupId={queueGroupId}
-          approvalState={approvalState}
-          errorMessage={errorMessage}
-          onConfirm={onConfirm}
-          onRetry={onRebuild}
-        />
       </div>
     </ArtifactFrame>
   );
@@ -123,7 +115,6 @@ function V1Fallback(props: Props) {
       <PreviewCreativePreview assetRefs={[]} workspaceAssets={workspaceAssets} blockedReasons={bundle.riskSummary?.blocked_reasons} />
       <PreviewRiskHeatmap riskSummary={bundle.riskSummary} executionPlan={bundle.executionPlan} />
       <PreviewAuditFooter previewId={bundle.previewId} ttlSeconds={1800} fingerprint={bundle.executionPlan?.data.audit?.payload_fingerprint} onRebuild={onRebuild} />
-      <PreviewConfirmButton state={confirmState} queueGroupId={queueGroupId} approvalState={approvalState} errorMessage={errorMessage} onConfirm={onConfirm} onRetry={onRebuild} />
     </div>
   );
 }

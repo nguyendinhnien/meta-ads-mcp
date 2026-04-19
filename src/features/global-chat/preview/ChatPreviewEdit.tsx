@@ -3,7 +3,7 @@
 
 import { PreviewRiskHeatmap } from "./shared/PreviewRiskHeatmap";
 import { PreviewAuditFooter } from "./shared/PreviewAuditFooter";
-import { PreviewConfirmButton, type PreviewConfirmState } from "./shared/PreviewConfirmButton";
+import type { PreviewConfirmState } from "./shared/PreviewConfirmButton";
 import { ArtifactFrame } from "./shared/ArtifactFrame";
 import { EditableFieldsGroups } from "./shared/EditableFieldsGroups";
 import { usePreviewState } from "./state/use-preview-state";
@@ -68,14 +68,6 @@ function V2Edit({ bundle, confirmState, queueGroupId, approvalState, errorMessag
           onRebuild={onRebuild}
         />
 
-        <PreviewConfirmButton
-          state={confirmState}
-          queueGroupId={queueGroupId}
-          approvalState={approvalState}
-          errorMessage={errorMessage}
-          onConfirm={onConfirm}
-          onRetry={onRebuild}
-        />
       </div>
     </ArtifactFrame>
   );
@@ -87,7 +79,6 @@ function V1Fallback({ bundle, confirmState, queueGroupId, approvalState, errorMe
     <div className="flex flex-col h-full overflow-auto p-4 space-y-4">
       <PreviewRiskHeatmap riskSummary={bundle.riskSummary} executionPlan={bundle.executionPlan} />
       <PreviewAuditFooter previewId={bundle.previewId} ttlSeconds={1800} fingerprint={bundle.executionPlan?.data.audit?.payload_fingerprint} onRebuild={onRebuild} />
-      <PreviewConfirmButton state={confirmState} queueGroupId={queueGroupId} approvalState={approvalState} errorMessage={errorMessage} onConfirm={onConfirm} onRetry={onRebuild} />
     </div>
   );
 }
