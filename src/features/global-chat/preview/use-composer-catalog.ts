@@ -9,16 +9,19 @@ export type ComposerCreative = { code: string; name: string };
 export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
   const [audiences, setAudiences] = useState<ComposerAudience[]>([]);
   const [creatives, setCreatives] = useState<ComposerCreative[]>([]);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!workspaceCode || !adAccountId) {
       setAudiences([]);
       setCreatives([]);
+      setLoading(false);
       return;
     }
     let cancelled = false;
+    setLoading(true);
 
-    getFbSavedAudiencesApi({ workspaceCode, adAccountId })
+    const audiencesTask = getFbSavedAudiencesApi({ workspaceCode, adAccountId })
       .then((res) => {
         if (cancelled) return;
         if (res?.result !== "success") {
@@ -39,7 +42,7 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
         if (!cancelled) setAudiences([]);
       });
 
-    getListAssetsApi({ workspaceCode, adAccountId, limit: 40, view: "shared" })
+    const creativesTask = getListAssetsApi({ workspaceCode, adAccountId, limit: 40, view: "shared" })
       .then((res) => {
         if (cancelled) return;
         const items =
@@ -62,10 +65,14 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
         if (!cancelled) setCreatives([]);
       });
 
+    Promise.allSettled([audiencesTask, creativesTask]).finally(() => {
+      if (!cancelled) setLoading(false);
+    });
+
     return () => {
       cancelled = true;
     };
   }, [workspaceCode, adAccountId]);
 
-  return { audiences, creatives };
+  return { audiences, creatives, loading };
 }

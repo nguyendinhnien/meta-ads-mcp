@@ -8,7 +8,7 @@ const sampleAudiences = [{ id: "aud_1", name: "lookalike_1pct" }];
 const sampleCreatives = [{ code: "pack_winter_2026", name: "Winter 2026" }];
 
 describe("ComposerForm", () => {
-  it("renders 8 essential fields", () => {
+  it("renders 7 visible fields (objective hardcoded, not shown)", () => {
     render(
       <ComposerForm
         games={sampleGames}
@@ -21,7 +21,6 @@ describe("ComposerForm", () => {
     );
     expect(screen.getByLabelText(/game/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/market/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/objective/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/optimization goal/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/daily budget/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/saved audience/i)).toBeInTheDocument();
@@ -66,6 +65,7 @@ describe("ComposerForm", () => {
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
       game_id: "103",
       country_code: "US",
+      objective: "OUTCOME_APP_PROMOTION",
       daily_budget: 100,
       saved_audience_id: "aud_1",
       creative_pack_id: "pack_winter_2026",

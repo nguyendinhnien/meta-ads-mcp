@@ -227,8 +227,11 @@ export function ChatShell() {
     () => (keys.countries ?? []).map((c) => ({ code: c.code, name: c.name })),
     [keys.countries],
   );
-  const { audiences: composerAudiences, creatives: composerCreatives } =
-    useComposerCatalog(workspaceCode, adAccountId);
+  const {
+    audiences: composerAudiences,
+    creatives: composerCreatives,
+    loading: composerCatalogLoading,
+  } = useComposerCatalog(workspaceCode, adAccountId);
 
   useKeyboardShortcut({ key: "k", meta: true }, handleNewChat);
   useKeyboardShortcut({ key: "/", meta: true }, () => setHelpOpen((v) => !v));
@@ -276,6 +279,7 @@ export function ChatShell() {
               lastAssistantMessage={lastAssistantMessage}
               composerOpen={composerOpen}
               composerSubmitting={composerSubmitting}
+              composerCatalogLoading={composerCatalogLoading}
               games={composerGames}
               countries={composerCountries}
               audiences={composerAudiences}

@@ -1,10 +1,13 @@
 import { describe, it, expect } from "vitest";
-import { COMPOSER_OBJECTIVES, COMPOSER_OPTIMIZATION_GOALS, COMPOSER_STATUS } from "./composer-field-registry";
+import {
+  COMPOSER_FIXED_OBJECTIVE,
+  COMPOSER_OPTIMIZATION_GOALS,
+  COMPOSER_STATUS,
+} from "./composer-field-registry";
 
 describe("composer-field-registry", () => {
-  it("objectives include FB-mapped values", () => {
-    expect(COMPOSER_OBJECTIVES.map((o) => o.value)).toContain("OUTCOME_APP_PROMOTION");
-    expect(COMPOSER_OBJECTIVES.map((o) => o.value)).toContain("APP_INSTALLS");
+  it("objective is fixed to OUTCOME_APP_PROMOTION (matches tool-mode hardcode)", () => {
+    expect(COMPOSER_FIXED_OBJECTIVE).toBe("OUTCOME_APP_PROMOTION");
   });
 
   it("optimization goals include canonical FB values", () => {
@@ -17,8 +20,8 @@ describe("composer-field-registry", () => {
     expect(COMPOSER_STATUS).toEqual(["ACTIVE", "PAUSED"]);
   });
 
-  it("all objective options have non-empty label", () => {
-    for (const o of COMPOSER_OBJECTIVES) {
+  it("all optimization-goal options have non-empty label", () => {
+    for (const o of COMPOSER_OPTIMIZATION_GOALS) {
       expect(o.label.length).toBeGreaterThan(0);
     }
   });

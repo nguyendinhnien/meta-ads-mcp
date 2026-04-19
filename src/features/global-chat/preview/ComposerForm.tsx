@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import {
-  COMPOSER_OBJECTIVES,
+  COMPOSER_FIXED_OBJECTIVE,
   COMPOSER_OPTIMIZATION_GOALS,
   COMPOSER_DEFAULT,
 } from "./composer-field-registry";
@@ -18,6 +18,7 @@ interface Props {
   audiences: Array<{ id: string; name: string }>;
   creatives: Array<{ code: string; name: string }>;
   submitting?: boolean;
+  catalogLoading?: boolean;
   onSubmit: (spec: ComposerSpec) => void;
   onCancel: () => void;
 }
@@ -33,24 +34,25 @@ export type ComposerSpec = {
   status: "ACTIVE" | "PAUSED";
 };
 
-export function ComposerForm({ games, countries, audiences, creatives, submitting, onSubmit, onCancel }: Props) {
+export function ComposerForm({ games, countries, audiences, creatives, submitting, catalogLoading, onSubmit, onCancel }: Props) {
   const [game, setGame] = useState("");
   const [market, setMarket] = useState("");
-  const [objective, setObjective] = useState<string>(COMPOSER_DEFAULT.objective);
   const [optimizationGoal, setOptimizationGoal] = useState<string>(COMPOSER_DEFAULT.optimization_goal);
   const [dailyBudget, setDailyBudget] = useState<number>(COMPOSER_DEFAULT.daily_budget);
   const [audienceId, setAudienceId] = useState("");
   const [creativeRef, setCreativeRef] = useState("");
   const [active, setActive] = useState(true);
 
-  const canSubmit = Boolean(game && market && audienceId && creativeRef && dailyBudget > 0);
+  const canSubmit =
+    !catalogLoading &&
+    Boolean(game && market && audienceId && creativeRef && dailyBudget > 0);
 
   const handleSubmit = () => {
     if (!canSubmit) return;
     onSubmit({
       game_id: game,
       country_code: market,
-      objective,
+      objective: COMPOSER_FIXED_OBJECTIVE,
       optimization_goal: optimizationGoal,
       daily_budget: dailyBudget,
       saved_audience_id: audienceId,
@@ -61,7 +63,15 @@ export function ComposerForm({ games, countries, audiences, creatives, submittin
 
   return (
     <div className="p-4 space-y-3">
-      <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Create campaign</div>
+      <div className="flex items-center justify-between">
+        <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Create campaign</div>
+        {catalogLoading ? (
+          <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+            <Loader2Icon className="h-3 w-3 animate-spin" />
+            <span>Loading catalogs…</span>
+          </div>
+        ) : null}
+      </div>
 
       <div className="space-y-2 text-xs">
         <div>
@@ -76,12 +86,6 @@ export function ComposerForm({ games, countries, audiences, creatives, submittin
           <select id="market" value={market} onChange={(e) => setMarket(e.target.value)} className="w-full h-8 rounded-md border px-2 text-sm">
             <option value="">Select market…</option>
             {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
-          </select>
-        </div>
-        <div>
-          <Label htmlFor="objective">Objective</Label>
-          <select id="objective" value={objective} onChange={(e) => setObjective(e.target.value)} className="w-full h-8 rounded-md border px-2 text-sm">
-            {COMPOSER_OBJECTIVES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         </div>
         <div>
@@ -103,15 +107,27 @@ export function ComposerForm({ games, countries, audiences, creatives, submittin
         </div>
         <div>
           <Label htmlFor="saved-audience">Saved audience</Label>
-          <select id="saved-audience" value={audienceId} onChange={(e) => setAudienceId(e.target.value)} className="w-full h-8 rounded-md border px-2 text-sm">
-            <option value="">Select audience…</option>
+          <select
+            id="saved-audience"
+            value={audienceId}
+            onChange={(e) => setAudienceId(e.target.value)}
+            disabled={catalogLoading}
+            className="w-full h-8 rounded-md border px-2 text-sm disabled:opacity-50"
+          >
+            <option value="">{catalogLoading ? "Loading audiences…" : "Select audience…"}</option>
             {audiences.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </div>
         <div>
           <Label htmlFor="creative-pack">Creative pack</Label>
-          <select id="creative-pack" value={creativeRef} onChange={(e) => setCreativeRef(e.target.value)} className="w-full h-8 rounded-md border px-2 text-sm">
-            <option value="">Select creative…</option>
+          <select
+            id="creative-pack"
+            value={creativeRef}
+            onChange={(e) => setCreativeRef(e.target.value)}
+            disabled={catalogLoading}
+            className="w-full h-8 rounded-md border px-2 text-sm disabled:opacity-50"
+          >
+            <option value="">{catalogLoading ? "Loading creatives…" : "Select creative…"}</option>
             {creatives.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
           </select>
         </div>
