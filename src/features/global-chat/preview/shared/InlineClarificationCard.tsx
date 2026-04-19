@@ -20,12 +20,12 @@ export function InlineClarificationCard({ request, onSubmit, onCancel }: Props) 
   const [choiceId, setChoiceId] = useState<string | null>(null);
 
   useEffect(() => {
-    setChoiceId(request.options.find((o) => o.default)?.id ?? null);
+    setChoiceId((request.options ?? []).find((o) => o.default)?.id ?? null);
   }, [request.request_id, request.options]);
 
-  const selected = request.options.find((o) => o.id === choiceId);
+  const selected = (request.options ?? []).find((o) => o.id === choiceId);
   const isCritical = request.severity === "critical";
-  const useDropdown = request.options.length > CHIPS_THRESHOLD;
+  const useDropdown = (request.options ?? []).length > CHIPS_THRESHOLD;
 
   const handleSubmit = () => {
     if (!selected) return;
@@ -45,14 +45,14 @@ export function InlineClarificationCard({ request, onSubmit, onCancel }: Props) 
             <SelectValue placeholder="Chọn..." />
           </SelectTrigger>
           <SelectContent>
-            {request.options.map((opt) => (
+            {(request.options ?? []).map((opt) => (
               <SelectItem key={opt.id} value={opt.id}>{opt.label}</SelectItem>
             ))}
           </SelectContent>
         </Select>
       ) : (
         <div className="flex flex-wrap gap-2">
-          {request.options.map((opt) => {
+          {(request.options ?? []).map((opt) => {
             const active = opt.id === choiceId;
             return (
               <button

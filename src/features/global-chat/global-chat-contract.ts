@@ -364,10 +364,41 @@ export function isV2Artifact(payload: CampaignManagePreviewPayload | null | unde
 export type ClarificationRequest = {
   request_id: string;
   question: string;
-  options: Array<{
+  options?: Array<{
     id: string;
     label: string;
+    description?: string;
     default?: boolean;
+    // BE may pre-annotate disabled options (V1 FE also computes this locally
+    // for options_source = "audiences" + filter_by.country_codes).
+    disabled?: boolean;
+    disabled_reason?: string;
   }>;
   severity: "critical" | "soft";
+
+  // Widget rendering — omit → "choice" (legacy backcompat).
+  widget?: "choice" | "asset_picker" | "number_suggest" | null;
+
+  // For widget = "choice"
+  options_source?: "audiences" | "countries" | "platforms" | null;
+  multiple?: boolean;
+  allow_custom?: boolean;
+
+  // For widget = "number_suggest"
+  suggest_value?: number | null;
+
+  // Echo-back so BE knows which field this answer fills + cross-field filter
+  context?: {
+    field?: string;
+    filter_by?: {
+      // V1: when options_source="audiences", FE runs validSavedAudiences
+      // against each audience with these country codes to mark invalid ones.
+      country_codes?: string[];
+    };
+  };
 };
+
+export type ClarificationResponseValue =
+  | { kind: "choice"; choice_ids: string[]; custom?: string }
+  | { kind: "asset_picker"; asset_codes: string[] }
+  | { kind: "number_suggest"; amount: number };
