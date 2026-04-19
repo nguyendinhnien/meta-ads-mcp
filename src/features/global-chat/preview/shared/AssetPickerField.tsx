@@ -90,6 +90,10 @@ export function AssetPickerField({ value, onChange, disabled }: AssetPickerField
         open={open}
         setOpen={setOpen}
         defaultAssetsSelected={value}
+        // gate: AssetComponent's click handler only enters multi-select mode when
+        // BOTH handleAddAd + handleSelectAd are defined. Without this no-op,
+        // clicking an asset opens the edit modal instead of toggling selection.
+        handleAddAd={() => {}}
         handleAddAds={(assets) => {
           onChange(assets);
           setOpen(false);
