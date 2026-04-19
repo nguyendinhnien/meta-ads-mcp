@@ -219,14 +219,26 @@ export function ChatShell() {
     return last?.role === "assistant" ? last.errorMeta : undefined;
   }, [messages]);
 
-  const composerGames = useMemo(
-    () => (keys.games ?? []).map((g) => ({ id: g.appNameID, name: g.appName })),
-    [keys.games],
-  );
-  const composerCountries = useMemo(
-    () => (keys.countries ?? []).map((c) => ({ code: c.code, name: c.name })),
-    [keys.countries],
-  );
+  // Filter by workspace.manageGames / manageCountries to match tool-mode
+  // campaign-creator (src/components/layout/pages/campaign-creator/home.tsx
+  // lines 164-181). Fall back to unfiltered lists if workspace hasn't
+  // hydrated yet so the user sees *something* instead of a blank list.
+  const composerGames = useMemo(() => {
+    const allGames = keys.games ?? [];
+    const manage = keys.workspace?.manageGames;
+    const source = Array.isArray(manage)
+      ? allGames.filter((g) => manage.includes(g.appNameID))
+      : allGames;
+    return source.map((g) => ({ id: g.appNameID, name: g.appName }));
+  }, [keys.games, keys.workspace?.manageGames]);
+  const composerCountries = useMemo(() => {
+    const allCountries = keys.countries ?? [];
+    const manage = keys.workspace?.manageCountries;
+    const source = Array.isArray(manage)
+      ? allCountries.filter((c) => manage.includes(c.code))
+      : allCountries;
+    return source.map((c) => ({ code: c.code, name: c.name }));
+  }, [keys.countries, keys.workspace?.manageCountries]);
   const {
     audiences: composerAudiences,
     creatives: composerCreatives,

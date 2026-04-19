@@ -1,15 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getFbSavedAudiencesApi, getListAssetsApi, getGeneralDataApi } from "@/lib/api";
+import {
+  getFbSavedAudiencesApi,
+  getListAssetsApi,
+  getGeneralDataApi,
+  getListWorkspacesApi,
+} from "@/lib/api";
 import { formatApp, formatCountry, formatGame, formatLimit, formatPage } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
+import type { WorkspaceConfig } from "@/lib/types";
 
 export type ComposerAudience = { id: string; name: string };
 export type ComposerCreative = { code: string; name: string };
 
 export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
-  const { setKeys } = useKeys();
+  const { keys, setKeys } = useKeys();
   const [audiences, setAudiences] = useState<ComposerAudience[]>([]);
   const [creatives, setCreatives] = useState<ComposerCreative[]>([]);
   const [loading, setLoading] = useState(false);
@@ -41,6 +47,24 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
         }));
       })
       .catch(() => {});
+
+    // Hydrate keys.workspace for the active workspaceCode so downstream
+    // filters (manageGames / manageCountries) work the same as tool-mode
+    // campaign-creator. /chat has no sidebar team-switcher, so nobody else
+    // runs this fetch on direct navigation.
+    const workspaceTask =
+      keys.workspace?.workspaceCode === workspaceCode
+        ? Promise.resolve()
+        : getListWorkspacesApi({ position: "team", limit: 9999 })
+            .then((res) => {
+              if (cancelled) return;
+              const list: WorkspaceConfig[] = Array.isArray(res?.workspaces) ? res.workspaces : [];
+              const active = list.find((w) => w.workspaceCode === workspaceCode);
+              if (active) {
+                setKeys((prev) => ({ ...prev, workspace: active }));
+              }
+            })
+            .catch(() => {});
 
     const audiencesTask = getFbSavedAudiencesApi({ workspaceCode, adAccountId })
       .then((res) => {
@@ -86,13 +110,16 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
         if (!cancelled) setCreatives([]);
       });
 
-    Promise.allSettled([generalTask, audiencesTask, creativesTask]).finally(() => {
+    Promise.allSettled([generalTask, workspaceTask, audiencesTask, creativesTask]).finally(() => {
       if (!cancelled) setLoading(false);
     });
 
     return () => {
       cancelled = true;
     };
+    // keys.workspace read above is an optimization — we intentionally don't
+    // include it in deps to avoid a second fetch right after setKeys writes it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceCode, adAccountId, setKeys]);
 
   return { audiences, creatives, loading };
