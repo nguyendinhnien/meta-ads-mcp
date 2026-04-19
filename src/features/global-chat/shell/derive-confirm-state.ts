@@ -1,12 +1,6 @@
 import type { CampaignManagePreviewPayload } from "../global-chat-contract";
 import type { PreviewConfirmState } from "../preview/shared/PreviewConfirmButton";
-
-// Risk reasons that hard-block publishing. Kept in sync with BE's classification.
-const RED_REASONS = new Set<string>([
-  "policy_violation",
-  "schema_invalid",
-  "missing_required_field",
-]);
+import { RED_REASONS } from "../preview/shared/risk-severity";
 
 export function deriveConfirmState(
   bundle: CampaignManagePreviewPayload | null,

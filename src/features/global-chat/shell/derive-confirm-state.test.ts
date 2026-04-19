@@ -57,8 +57,14 @@ describe("deriveConfirmState", () => {
   });
 
   it("blocked when riskSummary has a red blocked_reason", () => {
-    const b = bundle({ riskSummary: riskSummary({ blocked_reasons: ["policy_violation"] }) });
+    const b = bundle({ riskSummary: riskSummary({ blocked_reasons: ["validation_failed"] }) });
     expect(deriveConfirmState(b, false, undefined, undefined)).toBe("blocked");
+  });
+
+  it("does not block on a reason that is not in RED_REASONS (yellow / unknown)", () => {
+    const b = bundle({ riskSummary: riskSummary({ blocked_reasons: ["threshold_exceeded"] }) });
+    // threshold_exceeded is a yellow reason — should NOT block publishing.
+    expect(deriveConfirmState(b, false, undefined, undefined)).toBe("ready");
   });
 
   it("validating when riskSummary is missing", () => {
