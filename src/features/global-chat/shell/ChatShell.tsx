@@ -18,7 +18,7 @@ import { useKeyboardShortcut } from "../lib/use-keyboard-shortcut";
 import { useKeys } from "@/providers/keys-provider";
 import { mergeCampaignManagePreview, type CampaignManagePreviewEvent } from "../global-chat-contract";
 import { createChatSession } from "../preview/create-session";
-import { artifactOutToPayload, buildComposerCreateBody, submitComposerCreate } from "../preview/composer-submit";
+import { artifactOutToPayload, buildComposerCreateBody, buildComposerTurn, submitComposerCreate } from "../preview/composer-submit";
 import { useComposerCatalog } from "../preview/use-composer-catalog";
 import { getAuthToken } from "@/lib/utils";
 
@@ -63,7 +63,7 @@ export function ChatShell() {
 
   const {
     messages, isStreaming, sendMessage, sendConfirmMessage,
-    sendClarificationResponse, clearSession, abort,
+    sendClarificationResponse, clearSession, abort, appendMessages,
   } = useGlobalChatMessages({
     sessionId: activeSessionId,
     userKey,
@@ -130,6 +130,8 @@ export function ChatShell() {
       }
       upsertPreviewArtifact(payload.previewId, payload);
       setActivePreviewId(payload.previewId);
+      const turn = buildComposerTurn(spec, labels, payload.previewId);
+      appendMessages([turn.user, turn.assistant]);
       setComposerOpen(false);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
