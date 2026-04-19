@@ -4,47 +4,50 @@ import { ChoiceWidget } from "./ChoiceWidget";
 import type { ClarificationRequest } from "../../../global-chat-contract";
 
 // Stub the keys provider so audience/country catalogs can be injected in tests.
-vi.mock("@/providers/keys-provider", () => ({
-  useKeys: () => ({
-    keys: {
-      audiences: [
-        {
-          id: "aud_1",
-          name: "Lookalike 1% US/UK",
-          active: true,
-          targeting: { geo_locations: { countries: ["US", "UK"] } },
-        },
-        {
-          id: "aud_2",
-          name: "Lookalike 5% US/UK",
-          active: true,
-          targeting: { geo_locations: { countries: ["US", "UK"] } },
-        },
-        {
-          id: "aud_4",
-          name: "VN targeting",
-          active: true,
-          targeting: { geo_locations: { countries: ["VN"] } },
-        },
-        {
-          id: "aud_3",
-          name: "Custom CRM",
-          active: true,
-          targeting: { geo_locations: { countries: ["US"] } },
-        },
-      ],
-      countries: [
-        { code: "US", name: "United States" },
-        { code: "UK", name: "United Kingdom" },
-        { code: "BR", name: "Brazil" },
-      ],
-      workspace: {
-        manageAudienceIds: ["aud_1", "aud_2", "aud_4"],
-        manageCountries: ["US", "UK"],
+// Hoisted inside the factory so `keys` has a stable ref across calls —
+// production useLocalStorage preserves identity across renders, and the
+// mock must match or Body's options useMemo will bust every render and
+// cause the emit effect to loop with the wrapper's setState.
+vi.mock("@/providers/keys-provider", () => {
+  const keys = {
+    audiences: [
+      {
+        id: "aud_1",
+        name: "Lookalike 1% US/UK",
+        active: true,
+        targeting: { geo_locations: { countries: ["US", "UK"] } },
       },
+      {
+        id: "aud_2",
+        name: "Lookalike 5% US/UK",
+        active: true,
+        targeting: { geo_locations: { countries: ["US", "UK"] } },
+      },
+      {
+        id: "aud_4",
+        name: "VN targeting",
+        active: true,
+        targeting: { geo_locations: { countries: ["VN"] } },
+      },
+      {
+        id: "aud_3",
+        name: "Custom CRM",
+        active: true,
+        targeting: { geo_locations: { countries: ["US"] } },
+      },
+    ],
+    countries: [
+      { code: "US", name: "United States" },
+      { code: "UK", name: "United Kingdom" },
+      { code: "BR", name: "Brazil" },
+    ],
+    workspace: {
+      manageAudienceIds: ["aud_1", "aud_2", "aud_4"],
+      manageCountries: ["US", "UK"],
     },
-  }),
-}));
+  };
+  return { useKeys: () => ({ keys }) };
+});
 
 function makeRequest(partial: Partial<ClarificationRequest> = {}): ClarificationRequest {
   return {

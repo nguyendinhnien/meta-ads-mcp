@@ -3,9 +3,14 @@ import { render, fireEvent, screen } from "@testing-library/react";
 import { ChoiceWidgetBody } from "./ChoiceWidgetBody";
 import type { ClarificationRequest } from "../../../global-chat-contract";
 
-vi.mock("@/providers/keys-provider", () => ({
-  useKeys: () => ({ keys: { audiences: [], countries: [], workspace: {} } }),
-}));
+// Stable refs — production useLocalStorage-backed useKeys returns the same
+// object across renders. A fresh-object-per-call mock would bust Body's
+// options useMemo every render and cause the emit effect to ping-pong with
+// the wrapper's setState.
+vi.mock("@/providers/keys-provider", () => {
+  const keys = { audiences: [], countries: [], workspace: {} };
+  return { useKeys: () => ({ keys }) };
+});
 
 function req(partial: Partial<ClarificationRequest> = {}): ClarificationRequest {
   return {
