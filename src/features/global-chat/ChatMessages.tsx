@@ -1,9 +1,11 @@
 "use client";
 
-import { Loader2Icon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowDownIcon, Loader2Icon } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 import { markdownComponents } from "./chat-markdown";
@@ -20,7 +22,38 @@ interface ChatMessagesProps {
   onRetry?: () => void;
 }
 
+// How close to the bottom (in px) still counts as "at bottom" — hides the
+// jump button and keeps the stream auto-following new tokens.
+const BOTTOM_THRESHOLD = 80;
+
 export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [atBottom, setAtBottom] = useState(true);
+
+  // Resolve the Radix scroll viewport lazily — the wrapper only exposes it via
+  // data-slot, so we grep the DOM once after mount instead of forking
+  // components/ui/scroll-area.tsx.
+  const getViewport = () =>
+    rootRef.current?.querySelector<HTMLDivElement>('[data-slot="scroll-area-viewport"]') ?? null;
+
+  useEffect(() => {
+    const vp = getViewport();
+    if (!vp) return;
+    const onScroll = () => {
+      const distance = vp.scrollHeight - vp.scrollTop - vp.clientHeight;
+      setAtBottom(distance < BOTTOM_THRESHOLD);
+    };
+    onScroll();
+    vp.addEventListener("scroll", onScroll, { passive: true });
+    return () => vp.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const scrollToBottom = (behavior: ScrollBehavior = "smooth") => {
+    const vp = getViewport();
+    if (!vp) return;
+    vp.scrollTo({ top: vp.scrollHeight, behavior });
+  };
+
   if (messages.length === 0) {
     return (
       <div className="flex h-full items-center justify-center p-4">
@@ -30,7 +63,8 @@ export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
   }
 
   return (
-    <ScrollArea className="min-h-0 flex-1 p-3">
+    <div ref={rootRef} className="relative min-h-0 flex-1">
+      <ScrollArea className="h-full p-3">
       <div className="flex flex-col gap-3">
         {messages.map((msg, idx) => (
           <div key={idx}>
@@ -81,6 +115,19 @@ export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
           </div>
         ))}
       </div>
-    </ScrollArea>
+      </ScrollArea>
+      {!atBottom ? (
+        <Button
+          type="button"
+          size="sm"
+          onClick={() => scrollToBottom("smooth")}
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 gap-1 rounded-full px-3 shadow-md"
+          aria-label="Cuộn xuống tin nhắn mới nhất"
+        >
+          <ArrowDownIcon className="h-4 w-4" />
+          Mới nhất
+        </Button>
+      ) : null}
+    </div>
   );
 }
