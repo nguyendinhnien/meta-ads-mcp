@@ -98,6 +98,8 @@ const CURRENCY_PATHS = new Set<string>([
 ]);
 
 export function isCurrencyPath(path: string): boolean {
+  const deep = deepestEntitySegment(path);
+  if (deep && CURRENCY_PATHS.has(`${deep.entity}[*].${deep.field}`)) return true;
   return CURRENCY_PATHS.has(normalizeFieldPath(path));
 }
 

@@ -53,6 +53,19 @@ function isLocked(spec: EditableFieldSpec): boolean {
   return spec.edit_widget === "locked_display" || Boolean(spec.lock_reason);
 }
 
+// Empty non-locked rows are pure noise — BE emits the field in the schema
+// but the actual value lives at a different tier (e.g. campaign has no
+// daily_budget because budget is set per-adset). Hide so the receipt
+// only shows fields that carry information. Locked rows still render
+// with `—` + lock icon because "locked and empty" is still useful signal.
+function hasDisplayableValue(spec: EditableFieldSpec): boolean {
+  const resolved =
+    spec.locked_display_current ??
+    spec.current_value ??
+    spec.agent_suggested_value;
+  return resolved !== null && resolved !== undefined;
+}
+
 export function EditableFieldsGroups({ fields, changedPaths }: Props) {
   const [revealAuto, setRevealAuto] = useState<Record<GroupKey, boolean>>({
     campaigns: false, adsets: false, ads: false, other: false,
@@ -63,6 +76,33 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
     [fields],
   );
   const changed = useMemo(() => new Set(changedPaths ?? []), [changedPaths]);
+
+  // Campaign-level daily_budget is usually empty because the budget is set
+  // per-adset. Precompute the per-campaign sum so the Campaign row can
+  // show a derived total ($X) instead of "—". Flat-shape adsets
+  // (`adsets[M].daily_budget`) roll into campaign index 0 since BE emits
+  // one campaign at a time in that envelope.
+  const campaignBudgetSums = useMemo(() => {
+    const sums = new Map<number, number>();
+    for (const [path, spec] of entries) {
+      const m = path.match(/^(?:campaigns\[(\d+)\]\.)?adsets\[\d+\]\.daily_budget$/);
+      if (!m) continue;
+      const campIdx = m[1] !== undefined ? Number(m[1]) : 0;
+      const raw =
+        typeof spec.current_value === "number" ? spec.current_value :
+        typeof spec.agent_suggested_value === "number" ? spec.agent_suggested_value :
+        null;
+      if (raw === null) continue;
+      sums.set(campIdx, (sums.get(campIdx) ?? 0) + raw);
+    }
+    return sums;
+  }, [entries]);
+
+  function derivedCampaignBudget(path: FieldPath): number | null {
+    const m = path.match(/^campaigns\[(\d+)\]\.daily_budget$/);
+    if (!m) return null;
+    return campaignBudgetSums.get(Number(m[1])) ?? null;
+  }
 
   const buckets = useMemo(() => {
     const acc: Record<GroupKey, {
@@ -80,13 +120,22 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
         acc[g].auto.push([path, spec]);
         continue;
       }
+      // Drop empty rows from the receipt unless the field is locked or we
+      // can derive a value (e.g. campaign daily_budget rolled up from adsets).
+      if (
+        !isLocked(spec) &&
+        !hasDisplayableValue(spec) &&
+        derivedCampaignBudget(path) === null
+      ) {
+        continue;
+      }
       const idx = entityIndex(path) ?? 0;
       const list = acc[g].main.get(idx) ?? [];
       list.push([path, spec]);
       acc[g].main.set(idx, list);
     }
     return acc;
-  }, [entries]);
+  }, [entries, campaignBudgetSums]);
 
   const groupKeys: GroupKey[] = ["campaigns", "adsets", "ads", "other"];
 
@@ -121,7 +170,11 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
                       {rows.map(([path, spec]) => {
                         const locked = isLocked(spec);
                         const isChanged = changed.has(path);
-                        const displayValue = formatValue(path, spec);
+                        const derived = derivedCampaignBudget(path);
+                        const displayValue =
+                          !hasDisplayableValue(spec) && derived !== null
+                            ? formatCurrency(derived)
+                            : formatValue(path, spec);
                         const suggestedDiff = isChanged
                           ? formatRawValue(path, spec.agent_suggested_value)
                           : null;

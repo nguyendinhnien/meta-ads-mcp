@@ -41,10 +41,13 @@ describe("field-labels", () => {
     expect(entityIndex("misc.other")).toBeNull();
   });
 
-  it("isCurrencyPath flags budget + bid_amount paths", () => {
+  it("isCurrencyPath flags budget + bid_amount paths (flat + nested)", () => {
     expect(isCurrencyPath("campaigns[0].daily_budget")).toBe(true);
     expect(isCurrencyPath("adsets[2].daily_budget")).toBe(true);
     expect(isCurrencyPath("adsets[0].bid_amount")).toBe(true);
+    // Nested shape — BE sometimes emits campaigns[0].adsets[0].daily_budget.
+    expect(isCurrencyPath("campaigns[0].adsets[0].daily_budget")).toBe(true);
+    expect(isCurrencyPath("campaigns[0].adsets[0].bid_amount")).toBe(true);
     expect(isCurrencyPath("campaigns[0].status")).toBe(false);
     expect(isCurrencyPath("ads[0].creative_ref")).toBe(false);
   });

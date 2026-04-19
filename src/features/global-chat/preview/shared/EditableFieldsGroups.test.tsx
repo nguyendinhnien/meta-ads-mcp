@@ -115,6 +115,109 @@ describe("EditableFieldsGroups", () => {
     expect(screen.getAllByTestId("lock-icon").length).toBeGreaterThan(0);
   });
 
+  it("campaign daily_budget falls back to sum of adset budgets when campaign value is empty", () => {
+    render(
+      <EditableFieldsGroups
+        fields={{
+          // Campaign value is empty — budget lives at adset tier.
+          "campaigns[0].daily_budget": field({ edit_widget: "number", agent_suggested_value: null }),
+          "adsets[0].daily_budget": field({ edit_widget: "number", agent_suggested_value: 5000 }),
+          "adsets[1].daily_budget": field({ edit_widget: "number", agent_suggested_value: 3000 }),
+        }}
+        fieldErrors={{}}
+        onEdit={noop}
+        onReset={noop}
+        onLockedClick={noop}
+      />,
+    );
+    // Campaign section: Daily budget shows $80 (sum of 5000 + 3000 cents).
+    expect(screen.getByText("$80")).toBeInTheDocument();
+    // Adset tier still shows individual budgets.
+    expect(screen.getByText("$50")).toBeInTheDocument();
+    expect(screen.getByText("$30")).toBeInTheDocument();
+  });
+
+  it("nested-shape adset budgets roll up into the matching campaign", () => {
+    render(
+      <EditableFieldsGroups
+        fields={{
+          "campaigns[0].daily_budget": field({ edit_widget: "number", agent_suggested_value: null }),
+          "campaigns[0].adsets[0].daily_budget": field({
+            edit_widget: "number",
+            agent_suggested_value: 4000,
+          }),
+          "campaigns[0].adsets[1].daily_budget": field({
+            edit_widget: "number",
+            agent_suggested_value: 6000,
+          }),
+        }}
+        fieldErrors={{}}
+        onEdit={noop}
+        onReset={noop}
+        onLockedClick={noop}
+      />,
+    );
+    expect(screen.getByText("$100")).toBeInTheDocument();
+  });
+
+  it("drops empty non-locked rows — BE emits field but value lives elsewhere", () => {
+    render(
+      <EditableFieldsGroups
+        fields={{
+          // Campaign has no budget because it lives on the adset — drop.
+          "campaigns[0].daily_budget": field({ edit_widget: "number", agent_suggested_value: null }),
+          "campaigns[0].status": field({ edit_widget: "toggle", agent_suggested_value: true }),
+        }}
+        fieldErrors={{}}
+        onEdit={noop}
+        onReset={noop}
+        onLockedClick={noop}
+      />,
+    );
+    expect(screen.queryByText("Daily budget")).not.toBeInTheDocument();
+    expect(screen.getByText("Status")).toBeInTheDocument();
+  });
+
+  it("keeps empty rows when the field is locked (empty + lock is still signal)", () => {
+    render(
+      <EditableFieldsGroups
+        fields={{
+          "campaigns[0].objective": field({
+            edit_widget: "locked_display",
+            lock_reason: "structural_field",
+            locked_display_current: undefined,
+            agent_suggested_value: null,
+          }),
+        }}
+        fieldErrors={{}}
+        onEdit={noop}
+        onReset={noop}
+        onLockedClick={noop}
+      />,
+    );
+    expect(screen.getByText("Objective")).toBeInTheDocument();
+    expect(screen.getByText("—")).toBeInTheDocument();
+  });
+
+  it("adset daily_budget under nested path renders as currency ($50, not 5,000)", () => {
+    render(
+      <EditableFieldsGroups
+        fields={{
+          "campaigns[0].adsets[0].daily_budget": field({
+            edit_widget: "number",
+            agent_suggested_value: 5000,
+          }),
+        }}
+        fieldErrors={{}}
+        onEdit={noop}
+        onReset={noop}
+        onLockedClick={noop}
+      />,
+    );
+    expect(screen.getByText("$50")).toBeInTheDocument();
+    expect(screen.queryByText("5,000")).not.toBeInTheDocument();
+  });
+
   it("changedPaths render value as diff: old → new (currency-formatted)", () => {
     render(
       <EditableFieldsGroups
