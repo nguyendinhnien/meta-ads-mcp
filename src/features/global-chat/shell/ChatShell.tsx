@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { ComposerPayload } from "../preview/ComposerForm";
+import type { ComposerSpec } from "../preview/ComposerForm";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { ChatSidebar } from "./ChatSidebar";
@@ -68,15 +68,18 @@ export function ChatShell() {
     setComposerOpen(true);
   };
 
-  const handleComposerSubmit = async (payload: ComposerPayload) => {
+  // A2 stub: relay composer spec as a chat message so agent composes.
+  // A3 replaces this with submitComposerCreate() once /sessions endpoint
+  // shape is confirmed and session_id is available.
+  const handleComposerSubmit = async (spec: ComposerSpec) => {
     setComposerSubmitting(true);
     try {
       const lines = [
         "[composer:create]",
-        `game=${payload.game} market=${payload.market}`,
-        `objective=${payload.objective} optimization_goal=${payload.optimization_goal}`,
-        `daily_budget=${payload.daily_budget} status=${payload.status}`,
-        `audience_id=${payload.audience_id} creative_ref=${payload.creative_ref}`,
+        `game_id=${spec.game_id} country_code=${spec.country_code}`,
+        `objective=${spec.objective} optimization_goal=${spec.optimization_goal}`,
+        `daily_budget=${spec.daily_budget} status=${spec.status}`,
+        `saved_audience_id=${spec.saved_audience_id} creative_pack_id=${spec.creative_pack_id}`,
       ];
       await sendMessage(lines.join("\n"));
       setComposerOpen(false);

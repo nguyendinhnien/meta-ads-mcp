@@ -64,12 +64,12 @@ describe("ComposerForm", () => {
     expect(btn).not.toBeDisabled();
     fireEvent.click(btn);
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
-      game: "103",
-      market: "US",
+      game_id: "103",
+      country_code: "US",
       daily_budget: 100,
-      audience_id: "aud_1",
-      creative_ref: "pack_winter_2026",
-      source: "composer_form",
+      saved_audience_id: "aud_1",
+      creative_pack_id: "pack_winter_2026",
+      status: "ACTIVE",
     }));
   });
 

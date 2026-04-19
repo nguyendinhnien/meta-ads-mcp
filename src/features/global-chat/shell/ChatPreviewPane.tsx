@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { ChatPreviewEdit } from "../preview/ChatPreviewEdit";
 import { ChatPreviewDuplicate } from "../preview/ChatPreviewDuplicate";
 import { ChatPreviewCreate } from "../preview/ChatPreviewCreate";
-import { ComposerForm, type ComposerPayload } from "../preview/ComposerForm";
+import { ComposerForm, type ComposerSpec } from "../preview/ComposerForm";
 import { PreviewActionBar } from "./PreviewActionBar";
 import { PublishConfirmModal } from "./PublishConfirmModal";
 import { EMPTY_WORKSPACE_ASSETS, type WorkspaceAssets } from "../preview/shared/preview-types";
@@ -26,7 +26,7 @@ interface Props {
   countries: Array<{ code: string; name: string }>;
   audiences: Array<{ id: string; name: string }>;
   creatives: Array<{ code: string; name: string }>;
-  onComposerSubmit: (payload: ComposerPayload) => void;
+  onComposerSubmit: (payload: ComposerSpec) => void;
   onComposerClose: () => void;
   onConfirm: (previewId: string) => void;
   onRebuild: () => void;

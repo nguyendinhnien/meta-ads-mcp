@@ -18,20 +18,19 @@ interface Props {
   audiences: Array<{ id: string; name: string }>;
   creatives: Array<{ code: string; name: string }>;
   submitting?: boolean;
-  onSubmit: (payload: ComposerPayload) => void;
+  onSubmit: (spec: ComposerSpec) => void;
   onCancel: () => void;
 }
 
-export type ComposerPayload = {
-  game: string;
-  market: string;
+export type ComposerSpec = {
+  game_id: string;
+  country_code: string;
   objective: string;
   optimization_goal: string;
   daily_budget: number;
-  audience_id: string;
-  creative_ref: string;
+  saved_audience_id: string;
+  creative_pack_id: string;
   status: "ACTIVE" | "PAUSED";
-  source: "composer_form";
 };
 
 export function ComposerForm({ games, countries, audiences, creatives, submitting, onSubmit, onCancel }: Props) {
@@ -49,15 +48,14 @@ export function ComposerForm({ games, countries, audiences, creatives, submittin
   const handleSubmit = () => {
     if (!canSubmit) return;
     onSubmit({
-      game,
-      market,
+      game_id: game,
+      country_code: market,
       objective,
       optimization_goal: optimizationGoal,
       daily_budget: dailyBudget,
-      audience_id: audienceId,
-      creative_ref: creativeRef,
+      saved_audience_id: audienceId,
+      creative_pack_id: creativeRef,
       status: active ? "ACTIVE" : "PAUSED",
-      source: "composer_form",
     });
   };
 
