@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { toast } from "sonner";
 import type { ComposerSpec } from "../preview/ComposerForm";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -15,6 +17,9 @@ import { useGlobalChatMessages } from "../use-global-chat-messages";
 import { useKeyboardShortcut } from "../lib/use-keyboard-shortcut";
 import { useKeys } from "@/providers/keys-provider";
 import { mergeCampaignManagePreview, type CampaignManagePreviewEvent } from "../global-chat-contract";
+import { createChatSession } from "../preview/create-session";
+import { artifactOutToPayload, buildComposerCreateBody, submitComposerCreate } from "../preview/composer-submit";
+import { getAuthToken } from "@/lib/utils";
 
 export function ChatShell() {
   const { keys } = useKeys();
@@ -27,7 +32,12 @@ export function ChatShell() {
   const {
     upsertPreviewArtifact, activePreviewId, previewArtifacts,
     clarificationRequest, setClarificationRequest, clearPreviewState,
+    setActivePreviewId,
   } = useGlobalChat();
+
+  const searchParams = useSearchParams();
+  const adAccountId = searchParams.get("adAccountId") ?? keys.workspace?.manageAdAccounts?.[0]?.id ?? "";
+  const workspaceCode = searchParams.get("workspaceCode") ?? keys.workspace?.workspaceCode ?? "";
 
   // Namespace localStorage by the signed-in user so switching accounts in the
   // same browser doesn't leak the previous user's session list/messages.
@@ -59,8 +69,12 @@ export function ChatShell() {
     clearPreviewState();
   }, [activeSessionId, clearPreviewState]);
 
+  // Composer session is separate from the global-chat session (localStorage key).
+  // Reuse across submits within the same active chat session, reset on switch.
+  const composerSessionIdRef = useRef<string | null>(null);
   useEffect(() => {
     setComposerOpen(false);
+    composerSessionIdRef.current = null;
   }, [activeSessionId]);
 
   const handleCreateComposer = () => {
@@ -68,21 +82,38 @@ export function ChatShell() {
     setComposerOpen(true);
   };
 
-  // A2 stub: relay composer spec as a chat message so agent composes.
-  // A3 replaces this with submitComposerCreate() once /sessions endpoint
-  // shape is confirmed and session_id is available.
   const handleComposerSubmit = async (spec: ComposerSpec) => {
+    if (!workspaceCode || !adAccountId) {
+      toast.error("Composer cần workspace + ad account trong URL query.");
+      return;
+    }
     setComposerSubmitting(true);
     try {
-      const lines = [
-        "[composer:create]",
-        `game_id=${spec.game_id} country_code=${spec.country_code}`,
-        `objective=${spec.objective} optimization_goal=${spec.optimization_goal}`,
-        `daily_budget=${spec.daily_budget} status=${spec.status}`,
-        `saved_audience_id=${spec.saved_audience_id} creative_pack_id=${spec.creative_pack_id}`,
-      ];
-      await sendMessage(lines.join("\n"));
+      const accessToken = getAuthToken();
+      if (!composerSessionIdRef.current) {
+        const session = await createChatSession(
+          { workspace_code: workspaceCode, ad_account_id: adAccountId },
+          { accessToken },
+        );
+        composerSessionIdRef.current = session.session_id;
+      }
+      const labels = {
+        gameName: keys.games?.find((g) => g.appNameID === spec.game_id)?.appName,
+        countryName: keys.countries?.find((c) => c.code === spec.country_code)?.name,
+      };
+      const body = buildComposerCreateBody(composerSessionIdRef.current, spec, labels);
+      const raw = await submitComposerCreate(body, { accessToken });
+      const payload = artifactOutToPayload(raw);
+      if (!payload) {
+        toast.error("Preview response không hợp lệ — BE trả sai shape.");
+        return;
+      }
+      upsertPreviewArtifact(payload.previewId, payload);
+      setActivePreviewId(payload.previewId);
       setComposerOpen(false);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      toast.error(`Composer submit failed: ${message}`);
     } finally {
       setComposerSubmitting(false);
     }

@@ -1,4 +1,13 @@
 import type { ComposerSpec } from "./ComposerForm";
+import type {
+  AgentIntent,
+  ArtifactKind,
+  CampaignManagePreviewPayload,
+  CampaignManageRiskSummaryEvent,
+  EditableFieldSpec,
+  FieldPath,
+  PreviewState,
+} from "../global-chat-contract";
 
 export type ComposerIntent = {
   summary: string;
@@ -68,4 +77,73 @@ export async function submitComposerCreate(
     throw new Error(`Composer submit failed (${res.status}): ${detail || res.statusText}`);
   }
   return res.json();
+}
+
+function asObject(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+/**
+ * Best-effort converter from BE's ArtifactOut (REST response of POST
+ * /api/v1/preview/create) into the FE-facing CampaignManagePreviewPayload
+ * used by the preview pane. Tolerant of field absence because the exact
+ * shape is still settling — anything v2-shaped we can find is hoisted,
+ * the rest stays undefined.
+ */
+export function artifactOutToPayload(raw: unknown): CampaignManagePreviewPayload | null {
+  const top = asObject(raw);
+  if (!top) return null;
+  const data = asObject(top.data) ?? {};
+  const previewId =
+    (typeof top.artifact_id === "string" && top.artifact_id) ||
+    (typeof data.preview_id === "string" && (data.preview_id as string)) ||
+    "";
+  if (!previewId) return null;
+
+  const riskSource = asObject(data.risk_summary);
+  let riskSummary: CampaignManageRiskSummaryEvent | undefined;
+  if (riskSource) {
+    const totalsSource = asObject(riskSource.totals) ?? {};
+    riskSummary = {
+      kind: "risk_summary",
+      preview_id: previewId,
+      auto_run_eligible: Boolean(riskSource.auto_run_eligible),
+      blocked_reasons: Array.isArray(riskSource.blocked_reasons)
+        ? (riskSource.blocked_reasons as string[])
+        : [],
+      warnings: Array.isArray(riskSource.warnings) ? (riskSource.warnings as string[]) : undefined,
+      drift_status: (riskSource.drift_status as CampaignManageRiskSummaryEvent["drift_status"]) ?? "clean",
+      threshold_profile: "conservative",
+      totals: {
+        campaigns: Number(totalsSource.campaigns ?? 0),
+        adsets: Number(totalsSource.adsets ?? 0),
+        ads: Number(totalsSource.ads ?? 0),
+      },
+    };
+  }
+
+  const editableFields = asObject(data.editable_fields);
+
+  return {
+    type: "campaign_manage",
+    previewId,
+    riskSummary,
+    artifact_kind: (top.artifact_kind as ArtifactKind) ?? (data.artifact_kind as ArtifactKind) ?? undefined,
+    preview_state: (top.preview_state as PreviewState) ?? (data.preview_state as PreviewState) ?? undefined,
+    revision: typeof top.revision === "number"
+      ? top.revision
+      : typeof data.revision === "number"
+        ? (data.revision as number)
+        : undefined,
+    parent_preview_id:
+      typeof top.parent_version_id === "string"
+        ? (top.parent_version_id as string)
+        : null,
+    agent_intent: asObject(data.agent_intent) as AgentIntent | undefined,
+    editable_fields: editableFields
+      ? (editableFields as Record<FieldPath, EditableFieldSpec>)
+      : undefined,
+  };
 }

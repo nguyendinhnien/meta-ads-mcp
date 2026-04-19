@@ -3,6 +3,7 @@ import {
   deriveComposerIntent,
   buildComposerCreateBody,
   submitComposerCreate,
+  artifactOutToPayload,
 } from "./composer-submit";
 import type { ComposerSpec } from "./ComposerForm";
 
@@ -92,5 +93,66 @@ describe("submitComposerCreate", () => {
     await expect(submitComposerCreate(body, { baseUrl: "http://api.test" })).rejects.toThrow(
       /422.*missing spec.game_id/,
     );
+  });
+});
+
+describe("artifactOutToPayload", () => {
+  it("maps top-level v2 fields + data.risk_summary into FE payload", () => {
+    const artifactOut = {
+      artifact_id: "art_xyz",
+      version_id: "v1",
+      parent_version_id: null,
+      artifact_type: "campaign_preview",
+      artifact_kind: "create_preview",
+      preview_state: "proposed",
+      revision: 0,
+      data: {
+        artifact_kind: "create_preview",
+        preview_state: "proposed",
+        revision: 0,
+        agent_intent: {
+          summary: "CREATE campaign Hay Day US",
+          assumptions: ["Budget = $100/day"],
+          source: "composer_form",
+        },
+        editable_fields: {
+          "campaigns[0].daily_budget": {
+            edit_widget: "number",
+            agent_suggested_value: 100,
+          },
+        },
+        campaign_diff: null,
+        risk_summary: {
+          auto_run_eligible: false,
+          blocked_reasons: ["manual_confirm_required"],
+          warnings: [],
+          drift_status: "clean",
+          totals: { campaigns: 1, adsets: 1, ads: 3 },
+        },
+      },
+    };
+    const payload = artifactOutToPayload(artifactOut);
+    expect(payload).not.toBeNull();
+    expect(payload!.previewId).toBe("art_xyz");
+    expect(payload!.artifact_kind).toBe("create_preview");
+    expect(payload!.preview_state).toBe("proposed");
+    expect(payload!.revision).toBe(0);
+    expect(payload!.agent_intent?.source).toBe("composer_form");
+    expect(payload!.editable_fields?.["campaigns[0].daily_budget"]?.edit_widget).toBe("number");
+    expect(payload!.riskSummary?.totals).toEqual({ campaigns: 1, adsets: 1, ads: 3 });
+    expect(payload!.riskSummary?.blocked_reasons).toEqual(["manual_confirm_required"]);
+  });
+
+  it("returns null when no artifact_id or data.preview_id is present", () => {
+    expect(artifactOutToPayload(null)).toBeNull();
+    expect(artifactOutToPayload({ data: {} })).toBeNull();
+  });
+
+  it("falls back to data.preview_id when top-level artifact_id missing", () => {
+    const payload = artifactOutToPayload({
+      data: { preview_id: "cmpm_fallback", artifact_kind: "edit_preview" },
+    });
+    expect(payload?.previewId).toBe("cmpm_fallback");
+    expect(payload?.artifact_kind).toBe("edit_preview");
   });
 });
