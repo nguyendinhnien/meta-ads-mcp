@@ -41,9 +41,15 @@ vi.mock("@/providers/keys-provider", () => {
       { code: "UK", name: "United Kingdom" },
       { code: "BR", name: "Brazil" },
     ],
+    apps: [
+      { appCode: "app_mai", name: "Install-only App", platform: "Android", haveEvent: 0 },
+      { appCode: "app_evt", name: "Event-tracked App", platform: "iOS", haveEvent: 1 },
+      { appCode: "app_other_ws", name: "Other Workspace App", platform: "Android", haveEvent: 1 },
+    ],
     workspace: {
       manageAudienceIds: ["aud_1", "aud_2", "aud_4"],
       manageCountries: ["US", "UK"],
+      manageApps: ["app_mai", "app_evt"],
     },
   };
   return { useKeys: () => ({ keys }) };
@@ -220,5 +226,82 @@ describe("ChoiceWidget", () => {
     const beta = screen.getByRole("button", { name: /beta/i });
     expect(beta).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByText(/locked by be/i)).toBeInTheDocument();
+  });
+
+  it("options_source='apps' reads keys.apps + filters by manageApps", () => {
+    render(
+      <ChoiceWidget
+        request={makeRequest({ options: undefined, options_source: "apps" })}
+        onConfirm={vi.fn()}
+      />,
+    );
+    // Workspace manages app_mai + app_evt only — app_other_ws is hidden.
+    expect(screen.getByRole("button", { name: /install-only app/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /event-tracked app/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /other workspace app/i })).not.toBeInTheDocument();
+  });
+
+  it("filter_by.optimization_goal=APP_INSTALLS → shows all workspace apps (no event gating)", () => {
+    render(
+      <ChoiceWidget
+        request={makeRequest({
+          options: undefined,
+          options_source: "apps",
+          context: { filter_by: { optimization_goal: "APP_INSTALLS" } },
+        })}
+        onConfirm={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /install-only app/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /event-tracked app/i })).toBeInTheDocument();
+  });
+
+  it("filter_by.optimization_goal=OUTCOME_APP_PROMOTION → hides apps with haveEvent=0", () => {
+    render(
+      <ChoiceWidget
+        request={makeRequest({
+          options: undefined,
+          options_source: "apps",
+          context: { filter_by: { optimization_goal: "OUTCOME_APP_PROMOTION" } },
+        })}
+        onConfirm={vi.fn()}
+      />,
+    );
+    // Install-only app gets filtered out; event-tracked stays.
+    expect(screen.queryByRole("button", { name: /install-only app/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /event-tracked app/i })).toBeInTheDocument();
+  });
+
+  it("optimization_goal key omitted → no event gating applied (BE 'not confirmed yet' convention)", () => {
+    render(
+      <ChoiceWidget
+        request={makeRequest({
+          options: undefined,
+          options_source: "apps",
+          context: { filter_by: {} },
+        })}
+        onConfirm={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /install-only app/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /event-tracked app/i })).toBeInTheDocument();
+  });
+
+  it("legacy inline options for apps still render (catalog-unavailable fallback)", () => {
+    render(
+      <ChoiceWidget
+        request={makeRequest({
+          // No options_source → take inline options path; back-compat with
+          // agents that still send the list inline instead of using the catalog.
+          options: [
+            { id: "app_legacy_1", label: "Legacy App 1" },
+            { id: "app_legacy_2", label: "Legacy App 2" },
+          ],
+        })}
+        onConfirm={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /legacy app 1/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /legacy app 2/i })).toBeInTheDocument();
   });
 });

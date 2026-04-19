@@ -401,7 +401,7 @@ export type ClarificationRequest = {
   severity: "critical" | "soft";
 
   widget?: "choice" | "asset_picker" | "number_suggest" | null;
-  options_source?: "audiences" | "countries" | "platforms" | null;
+  options_source?: "audiences" | "countries" | "platforms" | "apps" | null;
   multiple?: boolean;
   allow_custom?: boolean;
 
@@ -409,7 +409,10 @@ export type ClarificationRequest = {
 
   context?: {
     field?: string;
-    filter_by?: { country_codes?: string[] };
+    // BE convention: key is OMITTED when the corresponding upstream field
+    // isn't confirmed yet. FE uses `in` checks to distinguish "not gated"
+    // vs "gated by an empty value".
+    filter_by?: { country_codes?: string[]; optimization_goal?: string };
   };
 
   // NEW — multi-question batch. When present + non-empty, FE renders each
@@ -430,11 +433,14 @@ export type ClarificationSubQuestion = {
     disabled?: boolean;
     disabled_reason?: string;
   }>;
-  options_source?: "audiences" | "countries" | "platforms";
+  options_source?: "audiences" | "countries" | "platforms" | "apps";
   multiple?: boolean;
   allow_custom?: boolean;
   suggest_value?: number;
-  context?: { field?: string; filter_by?: { country_codes?: string[] } };
+  context?: {
+    field?: string;
+    filter_by?: { country_codes?: string[]; optimization_goal?: string };
+  };
 };
 
 export type ClarificationResponseValue =

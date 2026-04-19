@@ -38,9 +38,17 @@ interface BodyProps {
 type KeysLookup = {
   audiences?: Array<{ id: string; name: string; active?: boolean; targeting?: unknown }>;
   countries?: Array<{ code: string; name: string }>;
+  apps?: Array<{
+    appCode: string;
+    name: string;
+    platform?: string;
+    applicationId?: string;
+    haveEvent?: number;
+  }>;
   workspace?: {
     manageAudienceIds?: string[];
     manageCountries?: string[];
+    manageApps?: string[];
   };
 };
 
@@ -83,6 +91,28 @@ function useResolvedOptions(request: ChoiceSource): ChoiceOption[] {
         : all;
       return filtered.map((c) => ({ id: c.code, label: c.name }));
     }
+    if (src === "apps") {
+      const all = lookup.apps ?? [];
+      const manage = lookup.workspace?.manageApps;
+      const manageFiltered = Array.isArray(manage)
+        ? all.filter((a) => manage.includes(a.appCode) || (a.applicationId ? manage.includes(a.applicationId) : false))
+        : all;
+      // Goal gating mirrors composer + legacy campaign-creator: apps with
+      // haveEvent=0 cannot serve non-APP_INSTALLS goals. BE convention: the
+      // `optimization_goal` key is OMITTED from filter_by when the goal
+      // hasn't been confirmed yet, so `"optimization_goal" in filter_by` is
+      // the right check (distinguishes "not gated" from "gated but empty").
+      const fb = request.context?.filter_by;
+      const goalGated = fb && typeof fb === "object" && "optimization_goal" in fb;
+      const goal = goalGated ? fb!.optimization_goal : undefined;
+      const needsEvents = goalGated && typeof goal === "string" && goal.length > 0 && goal !== "APP_INSTALLS";
+      return manageFiltered
+        .filter((a) => (needsEvents ? a.haveEvent === 1 : true))
+        .map((a) => ({
+          id: a.appCode,
+          label: a.platform ? `${a.name} (${a.platform})` : a.name,
+        }));
+    }
     return (request.options ?? []).map((o) => ({
       id: o.id,
       label: o.label,
@@ -93,10 +123,14 @@ function useResolvedOptions(request: ChoiceSource): ChoiceOption[] {
     request.options,
     request.options_source,
     request.context?.filter_by?.country_codes,
+    request.context?.filter_by?.optimization_goal,
+    request.context?.filter_by,
     lookup.audiences,
     lookup.countries,
+    lookup.apps,
     lookup.workspace?.manageAudienceIds,
     lookup.workspace?.manageCountries,
+    lookup.workspace?.manageApps,
   ]);
 }
 
