@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Loader2Icon } from "lucide-react";
 import { ChatPreviewEdit } from "../preview/ChatPreviewEdit";
 import { ChatPreviewDuplicate } from "../preview/ChatPreviewDuplicate";
 import { ChatPreviewCreate } from "../preview/ChatPreviewCreate";
@@ -15,6 +14,7 @@ import { deriveConfirmState } from "./derive-confirm-state";
 import { deriveIntentFields } from "../preview/shared/derive-intent-fields";
 import { deriveComposerSpecFromTools } from "../preview/derive-composer-spec";
 import { IntentReceipt } from "../preview/shared/IntentReceipt";
+import { PreviewProgressSkeleton } from "../preview/shared/PreviewProgressSkeleton";
 import type { CampaignManagePreviewPayload } from "../global-chat-contract";
 import { AgentContextCard, type AgentContext } from "../preview/shared/AgentContextCard";
 
@@ -88,34 +88,33 @@ export function ChatPreviewPane({
     if (!bundle) {
       // While the agent is still resolving fields (before the final preview
       // tool fires), synthesize a receipt from tool-call inputs so the pane
-      // fills progressively instead of stalling on a spinner. Falls through
-      // to the placeholder when no known keys have been observed yet.
+      // fills progressively instead of stalling on a spinner. When no known
+      // keys have been observed yet but the agent IS active, fall through
+      // to the skeleton — shows the shape of the receipt-to-come plus a
+      // humanized status line for the current tool. Idle (no agent work)
+      // keeps the original onboarding copy.
       const intentRows = agentActive ? deriveIntentFields(agentContext?.tools) : [];
       if (intentRows.length > 0) {
         return <IntentReceipt rows={intentRows} agentActive={agentActive} />;
+      }
+      if (agentActive) {
+        // Most recent tool still running wins; else just the most recent
+        // tool fires as the status line. `isRunning` is only set while the
+        // stream is mid-call, so it's a good "what is the agent doing right
+        // now" signal.
+        const tools = agentContext?.tools ?? [];
+        const running = [...tools].reverse().find((t) => t.isRunning);
+        const currentTool = running?.name ?? tools[tools.length - 1]?.name ?? null;
+        return <PreviewProgressSkeleton currentTool={currentTool} />;
       }
       return (
         <div className="flex h-full items-center justify-center">
           <div className="max-w-sm space-y-3 text-center">
             <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Preview</div>
-            {agentActive ? (
-              <>
-                <div className="flex items-center justify-center gap-2 text-lg font-semibold">
-                  <Loader2Icon className="h-4 w-4 animate-spin" />
-                  <span>Agent đang làm việc…</span>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Preview sẽ hiện khi artifact sẵn sàng.
-                </p>
-              </>
-            ) : (
-              <>
-                <div className="text-lg font-semibold">📋 Preview sẽ hiện ở đây</div>
-                <p className="text-sm text-muted-foreground">
-                  Gửi message đầu tiên để em draft artifact preview.
-                </p>
-              </>
-            )}
+            <div className="text-lg font-semibold">📋 Preview sẽ hiện ở đây</div>
+            <p className="text-sm text-muted-foreground">
+              Gửi message đầu tiên để em draft artifact preview.
+            </p>
           </div>
         </div>
       );
