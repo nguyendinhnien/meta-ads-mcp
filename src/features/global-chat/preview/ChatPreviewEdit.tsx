@@ -1,22 +1,17 @@
+// src/features/global-chat/preview/ChatPreviewEdit.tsx
 "use client";
 
 import { PreviewRiskHeatmap } from "./shared/PreviewRiskHeatmap";
 import { PreviewAuditFooter } from "./shared/PreviewAuditFooter";
 import { PreviewConfirmButton, type PreviewConfirmState } from "./shared/PreviewConfirmButton";
-import { PreviewReasoning } from "./shared/PreviewReasoning";
-import { PreviewCreativePreview } from "./shared/PreviewCreativePreview";
-import { deriveCreativeRefs } from "./shared/preview-derivers";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import type {
-  CampaignManagePreviewPayload,
-  CampaignManageReasoningBundleEvent,
-} from "@/features/global-chat/global-chat-contract";
+import { AgentIntentHeader } from "./shared/AgentIntentHeader";
+import { ArtifactFrame } from "./shared/ArtifactFrame";
+import { DiffDisplay } from "./shared/DiffDisplay";
+import { FieldWidgetRenderer } from "./widgets/FieldWidgetRenderer";
+import { usePreviewState } from "./state/use-preview-state";
+import { isV2Artifact } from "../global-chat-contract";
+import type { CampaignManagePreviewPayload } from "../global-chat-contract";
 import type { WorkspaceAssets } from "./shared/preview-types";
-
-const CREATIVE_FIELDS = new Set(["creative_ref", "text_payload"]);
-
-type ReasoningEntries = CampaignManageReasoningBundleEvent["data"]["entries"];
 
 interface Props {
   bundle: CampaignManagePreviewPayload | null;
@@ -30,138 +25,86 @@ interface Props {
   onRebuild?: () => void;
 }
 
-export function ChatPreviewEdit({
-  bundle,
-  confirmState,
-  queueGroupId,
-  approvalState,
-  errorMessage,
-  workspaceAssets,
-  onConfirm,
-  onRetry,
-  onRebuild,
-}: Props) {
-  if (!bundle) {
-    return (
-      <div className="p-4 text-sm text-muted-foreground">
-        Waiting for preview artifacts…
-      </div>
-    );
-  }
+export function ChatPreviewEdit(props: Props) {
+  const { bundle } = props;
+  if (!bundle) return <div className="p-4 text-sm text-muted-foreground">Waiting…</div>;
+  if (!isV2Artifact(bundle)) return <V1Fallback {...props} />;
+  return <V2Edit {...props} bundle={bundle} />;
+}
 
-  const diff = bundle.campaignDiff?.data;
-  const risk = bundle.riskSummary;
-  const execution = bundle.executionPlan;
-  const reasoning = bundle.reasoningBundle;
-  const changedFields = diff?.changed_fields ?? [];
-  const needsCreative =
-    changedFields.some((f) => CREATIVE_FIELDS.has(f)) ||
-    (risk?.blocked_reasons ?? []).includes("creative_change");
-  const creativeRefs = needsCreative ? deriveCreativeRefs(diff) : [];
+function V2Edit({ bundle, confirmState, queueGroupId, approvalState, errorMessage, onConfirm, onRebuild }: Props & { bundle: CampaignManagePreviewPayload }) {
+  const previewState = usePreviewState(bundle);
+  const changed = bundle.campaignDiff?.data.changed_fields ?? [];
 
   return (
-    <div className="flex flex-col h-full overflow-auto p-4 space-y-4">
-      <section className="rounded-lg border bg-background/70 p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="text-xs text-muted-foreground uppercase tracking-[0.18em]">🎯 What Changed</div>
-          <Badge variant="outline">Edit</Badge>
-        </div>
-
-        {diff ? (
-          <div className="space-y-3 text-sm">
-            <div>
-              <div className="text-xs text-muted-foreground mb-1">Campaign {diff.source_campaign_id}</div>
-              <ChangedFieldList
-                patch={diff.campaign_patch as Record<string, unknown> | undefined}
-                refId={diff.source_campaign_id}
-                reasoningEntries={reasoning?.data.entries}
-              />
-            </div>
-
-            {(diff.adset_patches ?? []).map((ap) => (
-              <div key={ap.source_adset_id} className="pl-4 border-l-2 border-muted">
-                <div className="text-xs text-muted-foreground mb-1">Adset {ap.source_adset_id} — {ap.action}</div>
-                <ChangedFieldList
-                  patch={ap.fields as Record<string, unknown> | undefined}
-                  refId={ap.source_adset_id}
-                  reasoningEntries={reasoning?.data.entries}
-                />
-              </div>
-            ))}
-
-            {(diff.ad_patches ?? []).map((ap) => (
-              <div key={ap.source_ad_id} className="pl-8 border-l-2 border-muted">
-                <div className="text-xs text-muted-foreground mb-1">Ad {ap.source_ad_id} — {ap.action}</div>
-                <ChangedFieldList
-                  patch={ap.fields as Record<string, unknown> | undefined}
-                  refId={ap.source_ad_id}
-                  reasoningEntries={reasoning?.data.entries}
-                />
-              </div>
-            ))}
+    <ArtifactFrame
+      title="EDIT PREVIEW · Workspace"
+      state={previewState.state}
+      revision={previewState.revision}
+      previewId={bundle.previewId}
+      parentPreviewId={bundle.parent_preview_id ?? null}
+      intentSlot={bundle.agent_intent ? <AgentIntentHeader intent={bundle.agent_intent} /> : null}
+    >
+      <div className="p-3 space-y-3">
+        {bundle.editable_fields ? (
+          <div className="space-y-2">
+            {Object.entries(bundle.editable_fields).map(([path, spec]) => {
+              const isChanged = changed.includes(path);
+              return (
+                <div key={path} className="space-y-1">
+                  <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{path}</div>
+                  {isChanged ? (
+                    <DiffDisplay
+                      before={String(spec.agent_suggested_value ?? "")}
+                      after={String(spec.current_value ?? "")}
+                    />
+                  ) : (
+                    <FieldWidgetRenderer
+                      path={path}
+                      spec={spec}
+                      error={previewState.fieldErrors[path]}
+                      onEdit={previewState.editField}
+                      onReset={previewState.resetField}
+                      onLockedClick={() => {/* A3 */}}
+                    />
+                  )}
+                </div>
+              );
+            })}
           </div>
-        ) : (
-          <div className="text-sm text-muted-foreground">No diff yet.</div>
-        )}
-      </section>
+        ) : null}
 
-      {needsCreative ? (
-        <PreviewCreativePreview
-          assetRefs={creativeRefs}
-          workspaceAssets={workspaceAssets}
-          blockedReasons={risk?.blocked_reasons}
+        <PreviewRiskHeatmap riskSummary={bundle.riskSummary} executionPlan={bundle.executionPlan} />
+
+        <PreviewAuditFooter
+          previewId={bundle.previewId}
+          ttlSeconds={1800}
+          fingerprint={bundle.executionPlan?.data.audit?.payload_fingerprint}
+          revision={previewState.revision}
+          parentPreviewId={bundle.parent_preview_id ?? null}
+          onRebuild={onRebuild}
         />
-      ) : null}
 
-      <PreviewRiskHeatmap riskSummary={risk} executionPlan={execution} />
-
-      <Separator />
-
-      <PreviewConfirmButton
-        state={confirmState}
-        queueGroupId={queueGroupId}
-        approvalState={approvalState}
-        errorMessage={errorMessage}
-        onConfirm={onConfirm}
-        onRetry={onRetry}
-      />
-
-      <PreviewAuditFooter
-        previewId={bundle.previewId}
-        ttlSeconds={execution?.data.audit ? 1800 : undefined}
-        fingerprint={execution?.data.audit?.payload_fingerprint}
-        onRebuild={onRebuild}
-      />
-    </div>
+        <PreviewConfirmButton
+          state={confirmState}
+          queueGroupId={queueGroupId}
+          approvalState={approvalState}
+          errorMessage={errorMessage}
+          onConfirm={onConfirm}
+          onRetry={onRebuild}
+        />
+      </div>
+    </ArtifactFrame>
   );
 }
 
-function ChangedFieldList({
-  patch,
-  refId,
-  reasoningEntries,
-}: {
-  patch: Record<string, unknown> | undefined;
-  refId: string;
-  reasoningEntries?: ReasoningEntries;
-}) {
-  const entries = Object.entries(patch ?? {});
-  if (entries.length === 0)
-    return <div className="text-xs text-muted-foreground">No field-level change.</div>;
+function V1Fallback({ bundle, confirmState, queueGroupId, approvalState, errorMessage, onConfirm, onRebuild }: Props) {
+  if (!bundle) return null;
   return (
-    <ul className="space-y-1">
-      {entries.map(([field, value]) => (
-        <li key={field} className="flex items-center gap-2 text-sm">
-          <span className="font-medium">{field}:</span>
-          <span className="font-mono text-xs">
-            {typeof value === "object" ? JSON.stringify(value) : String(value)}
-          </span>
-          <PreviewReasoning
-            entries={reasoningEntries}
-            forRef={{ kind: "field", id: refId, field }}
-          />
-        </li>
-      ))}
-    </ul>
+    <div className="flex flex-col h-full overflow-auto p-4 space-y-4">
+      <PreviewRiskHeatmap riskSummary={bundle.riskSummary} executionPlan={bundle.executionPlan} />
+      <PreviewAuditFooter previewId={bundle.previewId} ttlSeconds={1800} fingerprint={bundle.executionPlan?.data.audit?.payload_fingerprint} onRebuild={onRebuild} />
+      <PreviewConfirmButton state={confirmState} queueGroupId={queueGroupId} approvalState={approvalState} errorMessage={errorMessage} onConfirm={onConfirm} onRetry={onRebuild} />
+    </div>
   );
 }
