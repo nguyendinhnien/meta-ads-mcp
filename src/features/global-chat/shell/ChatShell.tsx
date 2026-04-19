@@ -55,6 +55,12 @@ export function ChatShell() {
     upsertPreviewArtifact(payload.preview_id, merged);
   };
 
+  // Shared BE agent session id between composer flow (/sessions +
+  // /preview/create) and chat flow (/agent/chat). Without this the two
+  // paths live in different BE sessions and the agent can't see a
+  // composer-created artifact in follow-up chat.
+  const agentSessionIdRef = useRef<string | null>(null);
+
   const {
     messages, isStreaming, sendMessage, sendConfirmMessage,
     sendClarificationResponse, clearSession, abort,
@@ -64,18 +70,18 @@ export function ChatShell() {
     onTitleUpdate: updateSessionTitle,
     onTimestampUpdate: updateSessionTimestamp,
     onPreview: handlePreviewEvent,
+    externalAgentSessionIdRef: agentSessionIdRef,
   });
 
   useEffect(() => {
     clearPreviewState();
   }, [activeSessionId, clearPreviewState]);
 
-  // Composer session is separate from the global-chat session (localStorage key).
-  // Reuse across submits within the same active chat session, reset on switch.
-  const composerSessionIdRef = useRef<string | null>(null);
+  // Reset shared agent session id when the user switches localStorage
+  // session (new chat thread = new BE session).
   useEffect(() => {
     setComposerOpen(false);
-    composerSessionIdRef.current = null;
+    agentSessionIdRef.current = null;
   }, [activeSessionId]);
 
   // Composer (structured form) and chat (agent brief-parse) are two
@@ -99,12 +105,12 @@ export function ChatShell() {
     setComposerSubmitting(true);
     try {
       const accessToken = getAuthToken();
-      if (!composerSessionIdRef.current) {
+      if (!agentSessionIdRef.current) {
         const session = await createChatSession(
           { workspace_code: workspaceCode, ad_account_id: adAccountId },
           { accessToken },
         );
-        composerSessionIdRef.current = session.session_id;
+        agentSessionIdRef.current = session.session_id;
       }
       const labels = {
         gameName: keys.games?.find((g) => g.appNameID === spec.game_id)?.appName,
@@ -113,7 +119,7 @@ export function ChatShell() {
           .map((c) => c.name)
           .join(", "),
       };
-      const body = buildComposerCreateBody(composerSessionIdRef.current, spec, labels);
+      const body = buildComposerCreateBody(agentSessionIdRef.current, spec, labels);
       const raw = await submitComposerCreate(body, { accessToken });
       const payload = artifactOutToPayload(raw);
       if (!payload) {

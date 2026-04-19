@@ -83,6 +83,12 @@ interface UseGlobalChatMessagesOptions {
   onTitleUpdate?: (id: string, title: string) => void;
   onTimestampUpdate?: (id: string) => void;
   onPreview?: (payload: CampaignManagePreviewEvent) => void;
+  // Optional externally-owned BE session id so the composer flow (which
+  // POSTs /sessions + /preview/create) and the chat flow can share one
+  // agent session — without this, agent.chat starts a fresh session and
+  // can't see the composer's artifact. When omitted, the hook manages its
+  // own internal ref as before.
+  externalAgentSessionIdRef?: React.MutableRefObject<string | null>;
 }
 
 export function useGlobalChatMessages({
@@ -91,6 +97,7 @@ export function useGlobalChatMessages({
   onTitleUpdate,
   onTimestampUpdate,
   onPreview,
+  externalAgentSessionIdRef,
 }: UseGlobalChatMessagesOptions) {
   const searchParams = useSearchParams();
   const { keys } = useKeys();
@@ -135,7 +142,8 @@ export function useGlobalChatMessages({
   const [messages, setMessages] = useState<ChatMessage[]>(() => loadGlobalSessionMessages(userKey, sessionId));
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
-  const agentSessionRef = useRef<string | null>(null);
+  const internalAgentSessionRef = useRef<string | null>(null);
+  const agentSessionRef = externalAgentSessionIdRef ?? internalAgentSessionRef;
 
   // Skip the persist effect on the commit that just switched sessions.
   // Without this, the persist effect reads the PREVIOUS session's messages
