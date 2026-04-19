@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { LockIcon } from "lucide-react";
+import { LockIcon, PlayIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { EditableFieldSpec, FieldPath } from "../../global-chat-contract";
 import { entityIndex, entityOfPath, formatCurrency, humanizeFieldPath, isCurrencyPath } from "./field-labels";
@@ -66,15 +66,56 @@ function hasDisplayableValue(spec: EditableFieldSpec): boolean {
   return resolved !== null && resolved !== undefined;
 }
 
+type AdCreativeMeta = { thumbUrl: string; mediaType: "image" | "video" };
+
+// BE pairs creative_thumb_url + creative_media_type with each ads[N].creative_ref
+// as locked_display fields. Fold them out of the normal row iteration and expose
+// a per-ad-index lookup so the creative_ref row can render an inline thumb
+// without showing the thumb/media-type fields as separate labeled rows.
+function pairAdCreativeMeta(
+  entries: [FieldPath, EditableFieldSpec][],
+): { filtered: [FieldPath, EditableFieldSpec][]; metaByAdIdx: Map<number, AdCreativeMeta> } {
+  const thumbRe = /^ads\[(\d+)\]\.creative_thumb_url$/;
+  const typeRe = /^ads\[(\d+)\]\.creative_media_type$/;
+  const metaByAdIdx = new Map<number, AdCreativeMeta>();
+  const filtered: [FieldPath, EditableFieldSpec][] = [];
+
+  for (const [path, spec] of entries) {
+    const tm = path.match(thumbRe);
+    if (tm) {
+      const idx = Number(tm[1]);
+      const current = metaByAdIdx.get(idx) ?? { thumbUrl: "", mediaType: "image" as const };
+      const url = typeof spec.locked_display_current === "string" ? spec.locked_display_current : "";
+      metaByAdIdx.set(idx, { ...current, thumbUrl: url });
+      continue;
+    }
+    const mm = path.match(typeRe);
+    if (mm) {
+      const idx = Number(mm[1]);
+      const current = metaByAdIdx.get(idx) ?? { thumbUrl: "", mediaType: "image" as const };
+      const raw = typeof spec.locked_display_current === "string" ? spec.locked_display_current : "";
+      const mediaType: "image" | "video" = raw === "video" ? "video" : "image";
+      metaByAdIdx.set(idx, { ...current, mediaType });
+      continue;
+    }
+    filtered.push([path, spec]);
+  }
+  return { filtered, metaByAdIdx };
+}
+
 export function EditableFieldsGroups({ fields, changedPaths }: Props) {
   const [revealAuto, setRevealAuto] = useState<Record<GroupKey, boolean>>({
     campaigns: false, adsets: false, ads: false, other: false,
   });
 
-  const entries = useMemo(
+  const rawEntries = useMemo(
     () => Object.entries(fields) as [FieldPath, EditableFieldSpec][],
     [fields],
   );
+  const { entries, adCreativeMeta } = useMemo(() => {
+    const { filtered, metaByAdIdx } = pairAdCreativeMeta(rawEntries);
+    return { entries: filtered, adCreativeMeta: metaByAdIdx };
+  }, [rawEntries]);
   const changed = useMemo(() => new Set(changedPaths ?? []), [changedPaths]);
 
   // Campaign-level daily_budget is usually empty because the budget is set
@@ -178,6 +219,9 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
                         const suggestedDiff = isChanged
                           ? formatRawValue(path, spec.agent_suggested_value)
                           : null;
+                        const creativeRefMatch = path.match(/^ads\[(\d+)\]\.creative_ref$/);
+                        const meta = creativeRefMatch ? adCreativeMeta.get(Number(creativeRefMatch[1])) : undefined;
+                        const showThumb = Boolean(creativeRefMatch && meta && meta.thumbUrl);
                         return (
                           <div
                             key={path}
@@ -188,18 +232,38 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
                               {humanizeFieldPath(path)}
                             </dt>
                             <dd className={cn(
-                              "flex-1 min-w-0 truncate",
+                              "flex-1 min-w-0 flex items-center gap-2",
                               locked ? "text-muted-foreground" : "font-medium",
                             )}>
-                              {isChanged && suggestedDiff ? (
-                                <span>
-                                  <span className="text-muted-foreground line-through">{suggestedDiff}</span>
-                                  <span className="mx-1 text-muted-foreground">→</span>
-                                  <span className="font-medium">{displayValue}</span>
+                              {showThumb && meta ? (
+                                <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded bg-muted">
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={meta.thumbUrl}
+                                    alt={`Creative ${String(spec.agent_suggested_value ?? spec.current_value ?? path)}`}
+                                    className="h-full w-full object-cover"
+                                  />
+                                  {meta.mediaType === "video" ? (
+                                    <span
+                                      data-testid={`video-play-overlay-${creativeRefMatch?.[1] ?? "x"}`}
+                                      className="absolute inset-0 flex items-center justify-center bg-black/30 text-white"
+                                    >
+                                      <PlayIcon className="h-3 w-3" />
+                                    </span>
+                                  ) : null}
                                 </span>
-                              ) : (
-                                displayValue
-                              )}
+                              ) : null}
+                              <span className="truncate">
+                                {isChanged && suggestedDiff ? (
+                                  <span>
+                                    <span className="text-muted-foreground line-through">{suggestedDiff}</span>
+                                    <span className="mx-1 text-muted-foreground">→</span>
+                                    <span className="font-medium">{displayValue}</span>
+                                  </span>
+                                ) : (
+                                  displayValue
+                                )}
+                              </span>
                               {locked ? (
                                 <LockIcon
                                   data-testid="lock-icon"

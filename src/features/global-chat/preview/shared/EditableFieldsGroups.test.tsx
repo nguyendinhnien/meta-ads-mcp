@@ -244,4 +244,139 @@ describe("EditableFieldsGroups", () => {
       expect(within(row as HTMLElement).getByText("→")).toBeInTheDocument();
     }
   });
+
+  it("renders a thumbnail on the creative_ref row when creative_thumb_url is present", () => {
+    render(
+      <EditableFieldsGroups
+        fields={{
+          "ads[0].creative_ref": field({
+            edit_widget: "text",
+            agent_suggested_value: "asset_abc",
+          }),
+          "ads[0].creative_thumb_url": field({
+            edit_widget: "locked_display",
+            lock_reason: "structural_field",
+            locked_display_current: "https://cdn/thumb.jpg",
+            agent_suggested_value: null,
+          }),
+          "ads[0].creative_media_type": field({
+            edit_widget: "locked_display",
+            lock_reason: "structural_field",
+            locked_display_current: "image",
+            agent_suggested_value: null,
+          }),
+        }}
+        fieldErrors={{}}
+        onEdit={noop}
+        onReset={noop}
+        onLockedClick={noop}
+      />,
+    );
+    const thumb = screen.getByRole("img", { name: /creative asset_abc/i });
+    expect(thumb).toHaveAttribute("src", "https://cdn/thumb.jpg");
+  });
+
+  it("overlays a play icon when creative_media_type is video", () => {
+    render(
+      <EditableFieldsGroups
+        fields={{
+          "ads[0].creative_ref": field({
+            edit_widget: "text",
+            agent_suggested_value: "asset_vid",
+          }),
+          "ads[0].creative_thumb_url": field({
+            edit_widget: "locked_display",
+            lock_reason: "structural_field",
+            locked_display_current: "https://cdn/poster.jpg",
+            agent_suggested_value: null,
+          }),
+          "ads[0].creative_media_type": field({
+            edit_widget: "locked_display",
+            lock_reason: "structural_field",
+            locked_display_current: "video",
+            agent_suggested_value: null,
+          }),
+        }}
+        fieldErrors={{}}
+        onEdit={noop}
+        onReset={noop}
+        onLockedClick={noop}
+      />,
+    );
+    expect(screen.getByTestId("video-play-overlay-0")).toBeInTheDocument();
+  });
+
+  it("creative_thumb_url and creative_media_type do not render as their own labeled rows", () => {
+    render(
+      <EditableFieldsGroups
+        fields={{
+          "ads[0].creative_ref": field({
+            edit_widget: "text",
+            agent_suggested_value: "asset_abc",
+          }),
+          "ads[0].creative_thumb_url": field({
+            edit_widget: "locked_display",
+            lock_reason: "structural_field",
+            locked_display_current: "https://cdn/thumb.jpg",
+            agent_suggested_value: null,
+          }),
+          "ads[0].creative_media_type": field({
+            edit_widget: "locked_display",
+            lock_reason: "structural_field",
+            locked_display_current: "image",
+            agent_suggested_value: null,
+          }),
+        }}
+        fieldErrors={{}}
+        onEdit={noop}
+        onReset={noop}
+        onLockedClick={noop}
+      />,
+    );
+    expect(screen.queryByText(/creative thumb url/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/creative media type/i)).not.toBeInTheDocument();
+  });
+
+  it("creative_ref without thumb URL falls back to code-only row (no img element)", () => {
+    render(
+      <EditableFieldsGroups
+        fields={{
+          "ads[0].creative_ref": field({
+            edit_widget: "text",
+            agent_suggested_value: "asset_abc",
+          }),
+        }}
+        fieldErrors={{}}
+        onEdit={noop}
+        onReset={noop}
+        onLockedClick={noop}
+      />,
+    );
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.getByText("asset_abc")).toBeInTheDocument();
+  });
+
+  it("empty creative_thumb_url (EDIT artifact sprint-1) falls back to code-only row", () => {
+    render(
+      <EditableFieldsGroups
+        fields={{
+          "ads[0].creative_ref": field({
+            edit_widget: "text",
+            agent_suggested_value: "asset_abc",
+          }),
+          "ads[0].creative_thumb_url": field({
+            edit_widget: "locked_display",
+            lock_reason: "structural_field",
+            locked_display_current: "",
+            agent_suggested_value: null,
+          }),
+        }}
+        fieldErrors={{}}
+        onEdit={noop}
+        onReset={noop}
+        onLockedClick={noop}
+      />,
+    );
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
 });
