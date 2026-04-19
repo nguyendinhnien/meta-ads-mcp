@@ -1,4 +1,5 @@
 import type { ComposerSpec } from "./ComposerForm";
+import type { ChatMessage } from "../chat-types";
 import type {
   AgentIntent,
   ArtifactKind,
@@ -195,4 +196,56 @@ export function artifactOutToPayload(raw: unknown): CampaignManagePreviewPayload
       ? (editableFields as Record<FieldPath, EditableFieldSpec>)
       : undefined,
   };
+}
+
+export type ComposerTurn = {
+  user: ChatMessage;
+  assistant: ChatMessage;
+};
+
+/**
+ * Build a synthetic user+assistant message pair that reflects a completed
+ * composer submit into the chat thread. Keeps the chat pane from sticking
+ * on Welcome state and gives the agent an in-history record for any
+ * follow-up turn.
+ */
+export function buildComposerTurn(
+  spec: ComposerSpec,
+  labels: ComposerLabels,
+  artifactId: string,
+): ComposerTurn {
+  const gameLabel = labels.gameName ?? spec.game_id;
+  const countryLabel = labels.countryName ?? spec.country_codes.join(", ");
+  const appLabel = labels.appName ?? spec.app_code;
+  const pageLabel = labels.pageName ?? spec.page_code;
+  const audienceLabel = labels.audienceName ?? spec.saved_audience_ids.join(", ");
+  const creativeLabel = labels.creativeName ?? spec.creative_pack_ids.join(", ");
+  const budgetLabel = spec.adset_daily_budgets.map((b) => `$${b}`).join(", ");
+
+  const firstLine = `Composer · CREATE · ${gameLabel} · ${countryLabel} · ${budgetLabel}/day`;
+  const bullets = [
+    `- Game: ${gameLabel} (${spec.game_id})`,
+    `- Market: ${countryLabel}`,
+    `- App: ${appLabel}`,
+    `- Page: ${pageLabel}`,
+    `- Objective: ${spec.objective}`,
+    `- Optimization: ${spec.optimization_goal}`,
+    `- Adset budgets: ${budgetLabel}/day`,
+    `- Audiences: ${audienceLabel}`,
+    `- Creatives: ${creativeLabel}`,
+    `- Status: ${spec.status}`,
+  ];
+  const userContent = [firstLine, ...bullets].join("\n");
+
+  const user: ChatMessage = {
+    role: "user",
+    content: userContent,
+    isStreaming: false,
+  };
+  const assistant: ChatMessage = {
+    role: "assistant",
+    content: `Đã build preview \`${artifactId}\`. Anh muốn chỉnh gì hoặc hỏi thêm về preview này không?`,
+    isStreaming: false,
+  };
+  return { user, assistant };
 }

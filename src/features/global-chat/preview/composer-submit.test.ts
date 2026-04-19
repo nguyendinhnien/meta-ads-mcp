@@ -6,6 +6,8 @@ import {
   artifactOutToPayload,
 } from "./composer-submit";
 import type { ComposerSpec } from "./ComposerForm";
+import type { ChatMessage } from "../chat-types";
+import { buildComposerTurn } from "./composer-submit";
 
 const spec: ComposerSpec = {
   game_id: "103",
@@ -133,6 +135,56 @@ describe("submitComposerCreate", () => {
     await expect(submitComposerCreate(body, { baseUrl: "http://api.test" })).rejects.toThrow(
       /422.*Permission denied/,
     );
+  });
+});
+
+describe("buildComposerTurn", () => {
+  it("produces a user + assistant pair with non-streaming flags", () => {
+    const turn = buildComposerTurn(spec, {
+      gameName: "Hay Day",
+      countryName: "United States",
+      appName: "Hay Day iOS",
+      pageName: "Hay Day Official",
+      audienceName: "lookalike_1pct",
+      creativeName: "Winter 2026",
+    }, "art_abc123");
+    expect(turn.user.role).toBe("user");
+    expect(turn.assistant.role).toBe("assistant");
+    expect(turn.user.isStreaming).toBe(false);
+    expect(turn.assistant.isStreaming).toBe(false);
+  });
+
+  it("user bubble first line is the title summary and bullet lines cover all spec fields", () => {
+    const turn = buildComposerTurn(spec, {
+      gameName: "Hay Day",
+      countryName: "United States",
+    }, "art_abc123");
+    const lines = turn.user.content.split("\n");
+    expect(lines[0]).toBe("Composer · CREATE · Hay Day · United States · $100/day");
+    const joined = lines.join("\n");
+    expect(joined).toContain("- Game: Hay Day (103)");
+    expect(joined).toContain("- Market: United States");
+    expect(joined).toContain("- App: app_xyz");
+    expect(joined).toContain("- Page: page_abc");
+    expect(joined).toContain("- Objective: OUTCOME_APP_PROMOTION");
+    expect(joined).toContain("- Optimization: APP_INSTALLS");
+    expect(joined).toContain("- Adset budgets: $100/day");
+    expect(joined).toContain("- Audiences: aud_1");
+    expect(joined).toContain("- Creatives: pack_winter_2026");
+    expect(joined).toContain("- Status: ACTIVE");
+  });
+
+  it("assistant bubble contains the artifact id and a follow-up invitation", () => {
+    const turn = buildComposerTurn(spec, {}, "art_xyz999");
+    expect(turn.assistant.content).toContain("art_xyz999");
+    expect(turn.assistant.content).toMatch(/chỉnh gì|hỏi thêm/);
+  });
+
+  it("joins multi-value arrays with comma in bullets", () => {
+    const multi: typeof spec = { ...spec, country_codes: ["US", "UK"], adset_daily_budgets: [50, 100] };
+    const turn = buildComposerTurn(multi, {}, "art_m");
+    expect(turn.user.content).toContain("- Market: US, UK");
+    expect(turn.user.content).toContain("- Adset budgets: $50, $100/day");
   });
 });
 
