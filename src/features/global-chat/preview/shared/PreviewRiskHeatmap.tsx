@@ -33,6 +33,33 @@ export function PreviewRiskHeatmap({ riskSummary, executionPlan }: Props) {
   const warnings = riskSummary.warnings ?? [];
   const allGreen = reasons.length === 0;
 
+  const onlyManualConfirm =
+    reasons.length === 0 ||
+    (reasons.length === 1 && reasons[0] === "manual_confirm_required");
+  if (onlyManualConfirm && warnings.length === 0) {
+    const driftLabel = formatLabel(riskSummary.drift_status);
+    return (
+      <div className="flex flex-wrap items-center gap-2 rounded-md border bg-background/70 px-3 py-2 text-xs">
+        <span>{SEVERITY_EMOJI.green}</span>
+        <span className="font-medium">Validation pass</span>
+        <span className="text-muted-foreground">·</span>
+        <span className="text-muted-foreground">
+          {totals.campaigns} campaign{totals.campaigns === 1 ? "" : "s"}
+        </span>
+        <span className="text-muted-foreground">·</span>
+        <span className="text-muted-foreground">
+          {totals.adsets} adset{totals.adsets === 1 ? "" : "s"}
+        </span>
+        <span className="text-muted-foreground">·</span>
+        <span className="text-muted-foreground">
+          {totals.ads} ad{totals.ads === 1 ? "" : "s"}
+        </span>
+        <span className="text-muted-foreground">·</span>
+        <span className="text-muted-foreground">drift: {driftLabel}</span>
+      </div>
+    );
+  }
+
   return (
     <section className="rounded-lg border bg-background/70 p-4 space-y-3">
       <div className="text-xs text-muted-foreground uppercase tracking-[0.18em]">Risk Assessment</div>
