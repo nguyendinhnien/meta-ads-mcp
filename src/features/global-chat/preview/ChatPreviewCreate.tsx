@@ -1,12 +1,10 @@
 // src/features/global-chat/preview/ChatPreviewCreate.tsx
 "use client";
 
-import { useState } from "react";
 import { PreviewRiskHeatmap } from "./shared/PreviewRiskHeatmap";
 import { PreviewAuditFooter } from "./shared/PreviewAuditFooter";
 import type { PreviewConfirmState } from "./shared/PreviewConfirmButton";
 import { PreviewCreativePreview } from "./shared/PreviewCreativePreview";
-import { AgentIntentGate } from "./shared/AgentIntentGate";
 import { ArtifactFrame } from "./shared/ArtifactFrame";
 import { EditableFieldsGroups } from "./shared/EditableFieldsGroups";
 import { deriveCreativeRefs } from "./shared/preview-derivers";
@@ -43,28 +41,12 @@ export function ChatPreviewCreate(props: Props) {
 
 function V2Create({ bundle, confirmState, queueGroupId, approvalState, errorMessage, workspaceAssets, onConfirm, onRebuild }: Props & { bundle: CampaignManagePreviewPayload }) {
   const previewState = usePreviewState(bundle);
-  const [intentConfirmed, setIntentConfirmed] = useState(bundle.agent_intent?.source === "composer_form");
-  const totals = bundle.riskSummary?.totals ?? { campaigns: 0, adsets: 0, ads: 0 };
   const assetRefs = deriveCreativeRefs(bundle.campaignDiff?.data);
 
-  if (bundle.agent_intent && !intentConfirmed && bundle.agent_intent.source === "user_brief") {
-    return (
-      <ArtifactFrame
-        title="CREATE PREVIEW — intent confirmation required"
-        state={previewState.state}
-        revision={previewState.revision}
-        previewId={bundle.previewId}
-        parentPreviewId={bundle.parent_preview_id ?? null}
-      >
-        <AgentIntentGate
-          intent={bundle.agent_intent}
-          totals={totals}
-          onConfirm={() => setIntentConfirmed(true)}
-          onRebuild={() => onRebuild?.()}
-        />
-      </ArtifactFrame>
-    );
-  }
+  // The user_brief intent-gate used to live here; ChatPreviewPane now
+  // intercepts that case upstream and renders a pre-filled ComposerForm.
+  // V2Create is reached only when the user has accepted the intent (or
+  // the bundle came from composer_form / source_campaign / duplicate_source).
 
   return (
     <ArtifactFrame

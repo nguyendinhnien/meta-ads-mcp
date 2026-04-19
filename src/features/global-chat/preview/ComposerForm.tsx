@@ -31,6 +31,15 @@ interface Props {
   audiencesLoading?: boolean;
   onSubmit: (spec: ComposerSpec) => void;
   onCancel: () => void;
+  // Seeds the form when the intent-gate pre-fills with values parsed from
+  // the agent's tool trail (see derive-composer-spec.ts). Leave unset for
+  // the manual-composer entry path so the form starts blank.
+  initialValues?: Partial<ComposerSpec>;
+  // Optional label overrides so the intent-gate variant can relabel without
+  // forking the form. Defaults match the manual-composer copy.
+  title?: string;
+  submitLabel?: string;
+  cancelLabel?: string;
 }
 
 export type ComposerSpec = {
@@ -54,16 +63,31 @@ export function ComposerForm({
   games, countries, apps, pages, audiences,
   submitting, audiencesLoading,
   onSubmit, onCancel,
+  initialValues,
+  title = "Create campaign",
+  submitLabel = "Build preview",
+  cancelLabel = "Cancel",
 }: Props) {
-  const [game, setGame] = useState("");
-  const [market, setMarket] = useState("");
-  const [appCode, setAppCode] = useState("");
-  const [pageCode, setPageCode] = useState("");
-  const [optimizationGoal, setOptimizationGoal] = useState<string>(COMPOSER_DEFAULT.optimization_goal);
-  const [dailyBudget, setDailyBudget] = useState<number>(COMPOSER_DEFAULT.daily_budget);
-  const [audienceId, setAudienceId] = useState("");
+  const [game, setGame] = useState(initialValues?.game_id ?? "");
+  const [market, setMarket] = useState(initialValues?.country_codes?.[0] ?? "");
+  const [appCode, setAppCode] = useState(initialValues?.app_code ?? "");
+  const [pageCode, setPageCode] = useState(initialValues?.page_code ?? "");
+  const [optimizationGoal, setOptimizationGoal] = useState<string>(
+    initialValues?.optimization_goal ?? COMPOSER_DEFAULT.optimization_goal,
+  );
+  const [dailyBudget, setDailyBudget] = useState<number>(
+    initialValues?.adset_daily_budgets?.[0] ?? COMPOSER_DEFAULT.daily_budget,
+  );
+  const [audienceId, setAudienceId] = useState(initialValues?.saved_audience_ids?.[0] ?? "");
+  // Creative pack codes are strings with no asset metadata attached; the
+  // ComposerForm flow doesn't resolve codes → AssetConfig objects, so we
+  // can't auto-seed the picker. Show a hint instead when the agent's
+  // interpretation carried creative codes, and let the user re-pick.
   const [selectedAssets, setSelectedAssets] = useState<AssetConfig[]>([]);
-  const [active, setActive] = useState(true);
+  const creativeHint = initialValues?.creative_pack_ids?.length
+    ? `Agent đã parse ${initialValues.creative_pack_ids.length} creative. Chọn lại để giữ hoặc đổi.`
+    : null;
+  const [active, setActive] = useState(initialValues?.status !== "PAUSED");
 
   // Filter audiences by the selected market — same rule as the clarification
   // widget (ChoiceWidgetBody's audiences branch). active:undefined is
@@ -119,7 +143,7 @@ export function ComposerForm({
 
   return (
     <div className="p-4 space-y-3">
-      <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Create campaign</div>
+      <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{title}</div>
 
       <div className="space-y-2 text-xs">
         <div>
@@ -223,6 +247,9 @@ export function ComposerForm({
             onChange={setSelectedAssets}
             disabled={submitting}
           />
+          {creativeHint ? (
+            <p className="text-[11px] text-muted-foreground mt-1">{creativeHint}</p>
+          ) : null}
         </div>
         <div className="flex items-center gap-2 pt-1">
           <Switch checked={active} onCheckedChange={setActive} />
@@ -231,12 +258,12 @@ export function ComposerForm({
       </div>
 
       <div className="flex items-center gap-2 pt-2">
-        <Button variant="ghost" onClick={onCancel} disabled={submitting}>Cancel</Button>
+        <Button variant="ghost" onClick={onCancel} disabled={submitting}>{cancelLabel}</Button>
         <Button onClick={handleSubmit} disabled={!canSubmit || submitting} className="flex-1">
           {submitting ? (
             <><Loader2Icon className="h-4 w-4 mr-2 animate-spin" />Building preview…</>
           ) : (
-            "Build preview"
+            submitLabel
           )}
         </Button>
       </div>
