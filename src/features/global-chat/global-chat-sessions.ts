@@ -112,8 +112,11 @@ function bootstrapSessions(userKey: string): { sessions: SessionMeta[]; activeId
 }
 
 export function useGlobalChatSessions(userKey: string) {
-  const [sessions, setSessions] = useState<SessionMeta[]>(() => bootstrapSessions(userKey).sessions);
-  const [activeSessionId, setActiveSessionId] = useState<string>(() => bootstrapSessions(userKey).activeId);
+  // Single bootstrap call shared by both useState initializers — avoids
+  // running migrateLegacyIndexInto + loadIndex twice on mount.
+  const initial = bootstrapSessions(userKey);
+  const [sessions, setSessions] = useState<SessionMeta[]>(initial.sessions);
+  const [activeSessionId, setActiveSessionId] = useState<string>(initial.activeId);
 
   // Reload when the signed-in user changes so nobody sees another user's list.
   useEffect(() => {

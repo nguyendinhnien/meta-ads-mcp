@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useCallback, useContext, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import type {
   CampaignManagePreviewPayload,
   ClarificationRequest,
@@ -51,21 +51,31 @@ export function GlobalChatProvider({ children }: { children: React.ReactNode }) 
     setClarificationRequest(null);
   }, []);
 
+  const openChat = useCallback(() => setIsChatOpen(true), []);
+  const closeChat = useCallback(() => setIsChatOpen(false), []);
+
+  // Stable value object — prevents every consumer from re-rendering when
+  // unrelated state changes. Provider sits at app root, so churn here has
+  // wide blast radius (every SSE tick updating activePreviewId).
+  const value = useMemo<GlobalChatContextValue>(() => ({
+    isChatOpen,
+    openChat,
+    closeChat,
+    activePreviewId,
+    setActivePreviewId,
+    previewArtifacts,
+    upsertPreviewArtifact,
+    clearPreviewState,
+    clarificationRequest,
+    setClarificationRequest,
+  }), [
+    isChatOpen, openChat, closeChat,
+    activePreviewId, previewArtifacts, upsertPreviewArtifact, clearPreviewState,
+    clarificationRequest,
+  ]);
+
   return (
-    <GlobalChatContext.Provider
-      value={{
-        isChatOpen,
-        openChat: () => setIsChatOpen(true),
-        closeChat: () => setIsChatOpen(false),
-        activePreviewId,
-        setActivePreviewId,
-        previewArtifacts,
-        upsertPreviewArtifact,
-        clearPreviewState,
-        clarificationRequest,
-        setClarificationRequest,
-      }}
-    >
+    <GlobalChatContext.Provider value={value}>
       {children}
     </GlobalChatContext.Provider>
   );

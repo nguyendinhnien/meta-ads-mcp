@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import type { ComposerSpec } from "../preview/ComposerForm";
@@ -54,11 +54,14 @@ export function ChatShell() {
     createSession, deleteSession, updateSessionTitle, updateSessionTimestamp,
   } = useGlobalChatSessions(userKey);
 
-  const handlePreviewEvent = (payload: CampaignManagePreviewEvent) => {
+  // Memoized so useGlobalChatMessages' sendMessage useCallback (which lists
+  // onPreview in its deps) doesn't get recreated on every ChatShell render
+  // during streaming.
+  const handlePreviewEvent = useCallback((payload: CampaignManagePreviewEvent) => {
     const existing = previewArtifacts[payload.preview_id] ?? null;
     const merged = mergeCampaignManagePreview(existing, payload);
     upsertPreviewArtifact(payload.preview_id, merged);
-  };
+  }, [previewArtifacts, upsertPreviewArtifact]);
 
   // Shared BE agent session id between composer flow (/sessions +
   // /preview/create) and chat flow (/agent/chat). Without this the two
@@ -252,25 +255,30 @@ export function ChatShell() {
     finally { setIsConfirming(false); }
   };
 
-  const handleRebuild = () => {
-    const last = [...messages].reverse().find((m) => m.role === "user");
-    if (last?.content) sendMessage(last.content);
-  };
-
-  const lastAssistantMessage = useMemo(() => {
-    return [...messages].reverse().find((m) => m.role === "assistant")?.content;
-  }, [messages]);
-
-  const agentContext = useMemo(() => {
-    const last = [...messages].reverse().find((m) => m.role === "assistant");
+  // Walk messages once from the tail; pick out latest assistant + latest user
+  // in a single pass instead of three independent reverse() copies.
+  const { lastAssistantMessage, agentContext, lastUserMessage } = useMemo(() => {
+    let assistant: typeof messages[number] | undefined;
+    let user: typeof messages[number] | undefined;
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const m = messages[i];
+      if (!assistant && m.role === "assistant") assistant = m;
+      if (!user && m.role === "user") user = m;
+      if (assistant && user) break;
+    }
     return {
-      tools: last?.toolCalls ?? [],
-      thinkingBlocks: last?.thinkingBlocks ?? [],
+      lastAssistantMessage: assistant?.content,
+      agentContext: {
+        tools: assistant?.toolCalls ?? [],
+        thinkingBlocks: assistant?.thinkingBlocks ?? [],
+      },
+      lastUserMessage: user?.content ?? "",
     };
   }, [messages]);
-  const lastUserMessage = useMemo(() => {
-    return [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
-  }, [messages]);
+
+  const handleRebuild = () => {
+    if (lastUserMessage) sendMessage(lastUserMessage);
+  };
 
   const bundle = activePreviewId ? previewArtifacts[activePreviewId] ?? null : null;
   const queueGroupId = bundle?.queueResult?.queue_group_id;
