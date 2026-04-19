@@ -75,8 +75,11 @@ type AdCreativeMeta = { thumbUrl: string; mediaType: "image" | "video" };
 function pairAdCreativeMeta(
   entries: [FieldPath, EditableFieldSpec][],
 ): { filtered: [FieldPath, EditableFieldSpec][]; metaByAdIdx: Map<number, AdCreativeMeta> } {
-  const thumbRe = /^ads\[(\d+)\]\.creative_thumb_url$/;
-  const typeRe = /^ads\[(\d+)\]\.creative_media_type$/;
+  // BE emits both flat (`ads[0].creative_thumb_url`) and nested
+  // (`campaigns[0].adsets[0].ads[0].creative_thumb_url`) paths — match the
+  // deepest `ads[N]` segment so nested artifacts still land in the meta map.
+  const thumbRe = /ads\[(\d+)\]\.creative_thumb_url$/;
+  const typeRe = /ads\[(\d+)\]\.creative_media_type$/;
   const metaByAdIdx = new Map<number, AdCreativeMeta>();
   const filtered: [FieldPath, EditableFieldSpec][] = [];
 
@@ -219,7 +222,7 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
                         const suggestedDiff = isChanged
                           ? formatRawValue(path, spec.agent_suggested_value)
                           : null;
-                        const creativeRefMatch = path.match(/^ads\[(\d+)\]\.creative_ref$/);
+                        const creativeRefMatch = path.match(/ads\[(\d+)\]\.creative_ref$/);
                         const meta = creativeRefMatch ? adCreativeMeta.get(Number(creativeRefMatch[1])) : undefined;
                         const showThumb = Boolean(creativeRefMatch && meta && meta.thumbUrl);
                         return (

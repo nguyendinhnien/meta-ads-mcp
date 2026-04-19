@@ -245,6 +245,38 @@ describe("EditableFieldsGroups", () => {
     }
   });
 
+  it("nested-shape creative_thumb_url path still renders the thumbnail", () => {
+    render(
+      <EditableFieldsGroups
+        fields={{
+          "campaigns[0].adsets[0].ads[0].creative_ref": field({
+            edit_widget: "text",
+            agent_suggested_value: "asset_nested",
+          }),
+          "campaigns[0].adsets[0].ads[0].creative_thumb_url": field({
+            edit_widget: "locked_display",
+            lock_reason: "structural_field",
+            locked_display_current: "https://cdn/nested.jpg",
+            agent_suggested_value: null,
+          }),
+          "campaigns[0].adsets[0].ads[0].creative_media_type": field({
+            edit_widget: "locked_display",
+            lock_reason: "structural_field",
+            locked_display_current: "video",
+            agent_suggested_value: null,
+          }),
+        }}
+        fieldErrors={{}}
+        onEdit={noop}
+        onReset={noop}
+        onLockedClick={noop}
+      />,
+    );
+    const thumb = screen.getByRole("img", { name: /creative asset_nested/i });
+    expect(thumb).toHaveAttribute("src", "https://cdn/nested.jpg");
+    expect(screen.getByTestId("video-play-overlay-0")).toBeInTheDocument();
+  });
+
   it("renders a thumbnail on the creative_ref row when creative_thumb_url is present", () => {
     render(
       <EditableFieldsGroups
