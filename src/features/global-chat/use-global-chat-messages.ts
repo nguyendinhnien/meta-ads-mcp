@@ -76,6 +76,31 @@ function decomposePreviewBundle(resultContent: unknown): CampaignManagePreviewEv
         data: qr.data as Record<string, unknown> | undefined,
       });
     }
+    // PRD-03 v2.4 metadata — gates the receipt-style preview pane. BE emits
+    // these alongside the legacy fields; without synthesizing the event the
+    // FE falls back to V1 and EditableFieldsGroups/intent/preview_state
+    // never render.
+    const hasV2Meta =
+      parsed.editable_fields !== undefined ||
+      parsed.agent_intent !== undefined ||
+      parsed.artifact_kind !== undefined ||
+      parsed.preview_state !== undefined ||
+      parsed.revision !== undefined ||
+      parsed.parent_preview_id !== undefined;
+    if (hasV2Meta) {
+      type MetaEvent = Extract<CampaignManagePreviewEvent, { kind: "artifact_meta" }>;
+      const meta: MetaEvent = {
+        kind: "artifact_meta",
+        preview_id: previewId,
+        ...(parsed.artifact_kind !== undefined ? { artifact_kind: parsed.artifact_kind as MetaEvent["artifact_kind"] } : {}),
+        ...(parsed.preview_state !== undefined ? { preview_state: parsed.preview_state as MetaEvent["preview_state"] } : {}),
+        ...(typeof parsed.revision === "number" ? { revision: parsed.revision } : {}),
+        ...(parsed.parent_preview_id !== undefined ? { parent_preview_id: parsed.parent_preview_id as string | null } : {}),
+        ...(parsed.agent_intent !== undefined ? { agent_intent: parsed.agent_intent as MetaEvent["agent_intent"] } : {}),
+        ...(parsed.editable_fields !== undefined ? { editable_fields: parsed.editable_fields as MetaEvent["editable_fields"] } : {}),
+      };
+      events.push(meta);
+    }
     if (events.length > 0) return events;
   }
   return [];

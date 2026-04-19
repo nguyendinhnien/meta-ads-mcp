@@ -279,13 +279,29 @@ export type EditableFieldSpec = {
   locked_display_current?: string;
 };
 
+// Carries PRD-03 v2.4 artifact metadata (editable_fields, agent_intent,
+// artifact_kind, preview_state, revision, parent_preview_id) out of a raw
+// BE preview bundle so the receipt-style preview pane has something to
+// render. Each field is optional; merge spreads whatever is present.
+export type CampaignManageArtifactMetaEvent = {
+  kind: "artifact_meta";
+  preview_id: string;
+  artifact_kind?: ArtifactKind;
+  preview_state?: PreviewState;
+  revision?: number;
+  parent_preview_id?: string | null;
+  agent_intent?: AgentIntent;
+  editable_fields?: Record<FieldPath, EditableFieldSpec>;
+};
+
 export type CampaignManagePreviewEvent =
   | CampaignManageRiskSummaryEvent
   | CampaignManageCampaignDiffEvent
   | CampaignManageExecutionPlanEvent
   | CampaignManageQueueResultEvent
   | CampaignManageAgentInterpretationEvent
-  | CampaignManageReasoningBundleEvent;
+  | CampaignManageReasoningBundleEvent
+  | CampaignManageArtifactMetaEvent;
 
 export type CampaignManagePreviewPayload = {
   type: "campaign_manage";
@@ -338,6 +354,16 @@ export function mergeCampaignManagePreview(
       return { ...base, agentInterpretation: incoming };
     case "reasoning_bundle":
       return { ...base, reasoningBundle: incoming };
+    case "artifact_meta":
+      return {
+        ...base,
+        ...(incoming.artifact_kind !== undefined ? { artifact_kind: incoming.artifact_kind } : {}),
+        ...(incoming.preview_state !== undefined ? { preview_state: incoming.preview_state } : {}),
+        ...(incoming.revision !== undefined ? { revision: incoming.revision } : {}),
+        ...(incoming.parent_preview_id !== undefined ? { parent_preview_id: incoming.parent_preview_id } : {}),
+        ...(incoming.agent_intent !== undefined ? { agent_intent: incoming.agent_intent } : {}),
+        ...(incoming.editable_fields !== undefined ? { editable_fields: incoming.editable_fields } : {}),
+      };
     default: {
       // TS exhaustiveness check: will error if a new kind is added to the union
       // without being handled above. At runtime, unknown kinds are ignored gracefully
