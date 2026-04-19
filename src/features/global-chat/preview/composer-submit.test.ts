@@ -247,4 +247,13 @@ describe("artifactOutToPayload", () => {
     expect(payload?.previewId).toBe("cmpm_fallback");
     expect(payload?.artifact_kind).toBe("edit_preview");
   });
+
+  it("prefers data.preview_id over top.artifact_id when both are present", () => {
+    // BE emits both; chat-flow publish keys on preview_id, not artifact_id.
+    const payload = artifactOutToPayload({
+      artifact_id: "art_should_be_ignored",
+      data: { preview_id: "cmpm_canonical" },
+    });
+    expect(payload?.previewId).toBe("cmpm_canonical");
+  });
 });

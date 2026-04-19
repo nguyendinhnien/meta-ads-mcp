@@ -83,20 +83,29 @@ function pairAdCreativeMeta(
   const metaByAdIdx = new Map<number, AdCreativeMeta>();
   const filtered: [FieldPath, EditableFieldSpec][] = [];
 
+  // BE may carry the URL on locked_display_current, current_value, or
+  // agent_suggested_value depending on artifact shape — try all three.
+  const pickString = (spec: EditableFieldSpec): string => {
+    const raw =
+      spec.locked_display_current ??
+      spec.current_value ??
+      spec.agent_suggested_value;
+    return typeof raw === "string" ? raw : "";
+  };
+
   for (const [path, spec] of entries) {
     const tm = path.match(thumbRe);
     if (tm) {
       const idx = Number(tm[1]);
       const current = metaByAdIdx.get(idx) ?? { thumbUrl: "", mediaType: "image" as const };
-      const url = typeof spec.locked_display_current === "string" ? spec.locked_display_current : "";
-      metaByAdIdx.set(idx, { ...current, thumbUrl: url });
+      metaByAdIdx.set(idx, { ...current, thumbUrl: pickString(spec) });
       continue;
     }
     const mm = path.match(typeRe);
     if (mm) {
       const idx = Number(mm[1]);
       const current = metaByAdIdx.get(idx) ?? { thumbUrl: "", mediaType: "image" as const };
-      const raw = typeof spec.locked_display_current === "string" ? spec.locked_display_current : "";
+      const raw = pickString(spec);
       const mediaType: "image" | "video" = raw === "video" ? "video" : "image";
       metaByAdIdx.set(idx, { ...current, mediaType });
       continue;

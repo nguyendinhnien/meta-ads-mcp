@@ -146,9 +146,12 @@ export function artifactOutToPayload(raw: unknown): CampaignManagePreviewPayload
   const top = asObject(raw);
   if (!top) return null;
   const data = asObject(top.data) ?? {};
+  // BE returns BOTH top.artifact_id (art_xxx) and data.preview_id (cmpm_xxx).
+  // The chat-flow publish endpoint keys on preview_id, so prefer that — using
+  // artifact_id here causes /agent/chat to return preview_not_found on Publish.
   const previewId =
-    (typeof top.artifact_id === "string" && top.artifact_id) ||
     (typeof data.preview_id === "string" && (data.preview_id as string)) ||
+    (typeof top.artifact_id === "string" && top.artifact_id) ||
     "";
   if (!previewId) return null;
 
