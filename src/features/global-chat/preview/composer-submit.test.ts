@@ -16,6 +16,8 @@ const spec: ComposerSpec = {
   saved_audience_ids: ["aud_1"],
   creative_pack_ids: ["pack_winter_2026"],
   status: "ACTIVE",
+  app_code: "app_xyz",
+  page_code: "page_abc",
 };
 
 describe("deriveComposerIntent", () => {
@@ -25,11 +27,15 @@ describe("deriveComposerIntent", () => {
       countryName: "United States",
       audienceName: "lookalike_1pct",
       creativeName: "Winter 2026",
+      appName: "Hay Day iOS",
+      pageName: "Hay Day Official",
     });
     expect(intent.summary).toBe("CREATE campaign OUTCOME_APP_PROMOTION · Hay Day · United States");
     expect(intent.assumptions).toEqual([
       "Adset daily budgets = $100/day",
       "Optimization goal = APP_INSTALLS",
+      "App = Hay Day iOS",
+      "Page = Hay Day Official",
       "Saved audiences = lookalike_1pct",
       "Creative packs = Winter 2026",
       "Status on create = ACTIVE",
@@ -39,7 +45,8 @@ describe("deriveComposerIntent", () => {
   it("falls back to raw IDs when labels missing", () => {
     const intent = deriveComposerIntent(spec);
     expect(intent.summary).toBe("CREATE campaign OUTCOME_APP_PROMOTION · 103 · US");
-    expect(intent.assumptions[2]).toBe("Saved audiences = aud_1");
+    expect(intent.assumptions).toContain("App = app_xyz");
+    expect(intent.assumptions).toContain("Page = page_abc");
   });
 
   it("joins multi values with comma in summary + assumptions", () => {
@@ -53,7 +60,7 @@ describe("deriveComposerIntent", () => {
     const intent = deriveComposerIntent(multi);
     expect(intent.summary).toContain("US, UK");
     expect(intent.assumptions[0]).toBe("Adset daily budgets = $50, $100/day");
-    expect(intent.assumptions[2]).toBe("Saved audiences = aud_1, aud_2");
+    expect(intent.assumptions).toContain("Saved audiences = aud_1, aud_2");
   });
 
   it("surfaces CBO campaign_daily_budgets in assumptions when present", () => {

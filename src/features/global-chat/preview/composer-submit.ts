@@ -19,6 +19,8 @@ export type ComposerLabels = {
   countryName?: string;
   audienceName?: string;
   creativeName?: string;
+  appName?: string;
+  pageName?: string;
 };
 
 export type ComposerCreateRequest = {
@@ -32,6 +34,8 @@ export function deriveComposerIntent(spec: ComposerSpec, labels: ComposerLabels 
   const countryLabel = labels.countryName ?? spec.country_codes.join(", ");
   const audienceLabel = labels.audienceName ?? spec.saved_audience_ids.join(", ");
   const creativeLabel = labels.creativeName ?? spec.creative_pack_ids.join(", ");
+  const appLabel = labels.appName ?? spec.app_code;
+  const pageLabel = labels.pageName ?? spec.page_code;
   const budgetLabel = spec.adset_daily_budgets.map((b) => `$${b}`).join(", ");
   const summary = `CREATE campaign ${spec.objective} · ${gameLabel} · ${countryLabel}`;
   const cboSuffix =
@@ -41,6 +45,8 @@ export function deriveComposerIntent(spec: ComposerSpec, labels: ComposerLabels 
   const assumptions = [
     `Adset daily budgets = ${budgetLabel}/day${cboSuffix}`,
     `Optimization goal = ${spec.optimization_goal}`,
+    `App = ${appLabel}`,
+    `Page = ${pageLabel}`,
     `Saved audiences = ${audienceLabel}`,
     `Creative packs = ${creativeLabel}`,
     `Status on create = ${spec.status}`,

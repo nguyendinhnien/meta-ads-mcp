@@ -118,6 +118,8 @@ export function ChatShell() {
           ?.filter((c) => spec.country_codes.includes(c.code))
           .map((c) => c.name)
           .join(", "),
+        appName: keys.apps?.find((a) => a.appCode === spec.app_code)?.name,
+        pageName: keys.pages?.find((p) => p.pageCode === spec.page_code)?.name,
       };
       const body = buildComposerCreateBody(agentSessionIdRef.current, spec, labels);
       const raw = await submitComposerCreate(body, { accessToken });
@@ -267,6 +269,8 @@ export function ChatShell() {
   const {
     audiences: composerAudiences,
     creatives: composerCreatives,
+    apps: composerApps,
+    pages: composerPages,
     audiencesLoading: composerAudiencesLoading,
     creativesLoading: composerCreativesLoading,
   } = useComposerCatalog(workspaceCode, adAccountId);
@@ -323,6 +327,8 @@ export function ChatShell() {
               agentActive={messages.length > 0}
               games={composerGames}
               countries={composerCountries}
+              apps={composerApps}
+              pages={composerPages}
               audiences={composerAudiences}
               creatives={composerCreatives}
               onComposerSubmit={handleComposerSubmit}

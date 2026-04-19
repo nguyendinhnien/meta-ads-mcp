@@ -15,6 +15,8 @@ import {
 interface Props {
   games: Array<{ id: string; name: string }>;
   countries: Array<{ code: string; name: string }>;
+  apps: Array<{ code: string; name: string; platform?: string }>;
+  pages: Array<{ code: string; name: string }>;
   audiences: Array<{ id: string; name: string }>;
   creatives: Array<{ code: string; name: string }>;
   submitting?: boolean;
@@ -37,26 +39,31 @@ export type ComposerSpec = {
   saved_audience_ids: string[];
   creative_pack_ids: string[];
   status: "ACTIVE" | "PAUSED";
+  app_code: string;
+  page_code: string;
 };
 
-export function ComposerForm({ games, countries, audiences, creatives, submitting, audiencesLoading, creativesLoading, onSubmit, onCancel }: Props) {
+export function ComposerForm({
+  games, countries, apps, pages, audiences, creatives,
+  submitting, audiencesLoading, creativesLoading,
+  onSubmit, onCancel,
+}: Props) {
   const [game, setGame] = useState("");
   const [market, setMarket] = useState("");
+  const [appCode, setAppCode] = useState("");
+  const [pageCode, setPageCode] = useState("");
   const [optimizationGoal, setOptimizationGoal] = useState<string>(COMPOSER_DEFAULT.optimization_goal);
   const [dailyBudget, setDailyBudget] = useState<number>(COMPOSER_DEFAULT.daily_budget);
   const [audienceId, setAudienceId] = useState("");
   const [creativeRef, setCreativeRef] = useState("");
   const [active, setActive] = useState(true);
 
-  // Build preview needs all fields filled. Catalog fetches no longer gate
-  // submit — user can select + submit as soon as their required list loads.
-  const canSubmit = Boolean(game && market && audienceId && creativeRef && dailyBudget > 0);
+  const canSubmit = Boolean(
+    game && market && appCode && pageCode && audienceId && creativeRef && dailyBudget > 0,
+  );
 
   const handleSubmit = () => {
     if (!canSubmit) return;
-    // UI is still single-select for A2 scope — wrap each fan-out field in
-    // a length-1 array to match BE's Level-B array contract. Switching UI
-    // to multi-select later just widens the array values; shape is stable.
     onSubmit({
       game_id: game,
       country_codes: [market],
@@ -66,6 +73,8 @@ export function ComposerForm({ games, countries, audiences, creatives, submittin
       saved_audience_ids: [audienceId],
       creative_pack_ids: [creativeRef],
       status: active ? "ACTIVE" : "PAUSED",
+      app_code: appCode,
+      page_code: pageCode,
     });
   };
 
@@ -86,6 +95,42 @@ export function ComposerForm({ games, countries, audiences, creatives, submittin
           <select id="market" value={market} onChange={(e) => setMarket(e.target.value)} className="w-full h-8 rounded-md border px-2 text-sm">
             <option value="">Select market…</option>
             {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+          </select>
+        </div>
+        <div>
+          <Label htmlFor="app-code">App *</Label>
+          <select
+            id="app-code"
+            value={appCode}
+            onChange={(e) => setAppCode(e.target.value)}
+            disabled={apps.length === 0}
+            className="w-full h-8 rounded-md border px-2 text-sm disabled:opacity-50"
+          >
+            <option value="">
+              {apps.length === 0 ? "No apps available in this workspace" : "Select app…"}
+            </option>
+            {apps.map((a) => (
+              <option key={a.code} value={a.code}>
+                {a.platform ? `${a.name} (${a.platform})` : a.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <Label htmlFor="page-code">Page *</Label>
+          <select
+            id="page-code"
+            value={pageCode}
+            onChange={(e) => setPageCode(e.target.value)}
+            disabled={pages.length === 0}
+            className="w-full h-8 rounded-md border px-2 text-sm disabled:opacity-50"
+          >
+            <option value="">
+              {pages.length === 0 ? "No pages available in this workspace" : "Select page…"}
+            </option>
+            {pages.map((p) => (
+              <option key={p.code} value={p.code}>{p.name}</option>
+            ))}
           </select>
         </div>
         <div>

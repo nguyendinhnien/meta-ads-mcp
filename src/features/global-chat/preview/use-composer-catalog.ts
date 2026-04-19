@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   getFbSavedAudiencesApi,
   getListAssetsApi,
@@ -13,6 +13,8 @@ import type { WorkspaceConfig } from "@/lib/types";
 
 export type ComposerAudience = { id: string; name: string };
 export type ComposerCreative = { code: string; name: string };
+export type ComposerApp = { code: string; name: string; platform?: string };
+export type ComposerPage = { code: string; name: string };
 
 export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
   const { keys, setKeys } = useKeys();
@@ -31,8 +33,6 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
     }
     let cancelled = false;
 
-    // Background refresh for games/countries — only if keys is empty (cold /chat
-    // entry without the sidebar team-switcher). Don't block any form UI on this.
     if (!keys.games?.length || !keys.countries?.length) {
       getGeneralDataApi()
         .then((res) => {
@@ -49,7 +49,6 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
         .catch(() => {});
     }
 
-    // Background workspace hydrate — same non-blocking principle.
     if (keys.workspace?.workspaceCode !== workspaceCode) {
       getListWorkspacesApi({ position: "team", limit: 9999 })
         .then((res) => {
@@ -118,10 +117,39 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
     return () => {
       cancelled = true;
     };
-    // keys.games/countries/workspace read above are freshness hints — skipping
-    // them from deps avoids re-fetch right after setKeys writes them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceCode, adAccountId, setKeys]);
 
-  return { audiences, creatives, audiencesLoading, creativesLoading };
+  // Apps + pages come from the keys provider that getGeneralDataApi populates
+  // above. Workspace filter: BE already scopes /v1/apps and /v1/pages by
+  // workspaceCode, so when the records don't carry workspaceCode locally we
+  // fall back to the full list (matches tool-mode campaign-creator).
+  const apps = useMemo<ComposerApp[]>(() => {
+    const source = keys.apps ?? [];
+    return source
+      .filter((a) => {
+        const wc = (a as { workspaceCode?: string }).workspaceCode;
+        return !wc || wc === workspaceCode;
+      })
+      .map((a) => ({
+        code: a.appCode,
+        name: a.name,
+        platform: a.platform,
+      }));
+  }, [keys.apps, workspaceCode]);
+
+  const pages = useMemo<ComposerPage[]>(() => {
+    const source = keys.pages ?? [];
+    return source
+      .filter((p) => {
+        const wc = (p as { workspaceCode?: string }).workspaceCode;
+        return !wc || wc === workspaceCode;
+      })
+      .map((p) => ({
+        code: p.pageCode,
+        name: p.name,
+      }));
+  }, [keys.pages, workspaceCode]);
+
+  return { audiences, creatives, apps, pages, audiencesLoading, creativesLoading };
 }

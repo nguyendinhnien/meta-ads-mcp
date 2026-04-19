@@ -6,13 +6,20 @@ const sampleGames = [{ id: "103", name: "Hay Day" }];
 const sampleCountries = [{ code: "US", name: "United States" }, { code: "UK", name: "United Kingdom" }];
 const sampleAudiences = [{ id: "aud_1", name: "lookalike_1pct" }];
 const sampleCreatives = [{ code: "pack_winter_2026", name: "Winter 2026" }];
+const sampleApps = [
+  { code: "app_xyz", name: "Hay Day", platform: "iOS" },
+  { code: "app_abc", name: "Hay Day Android", platform: "Android" },
+];
+const samplePages = [{ code: "page_abc", name: "Hay Day Official" }];
 
 describe("ComposerForm", () => {
-  it("renders 7 visible fields (objective hardcoded, not shown)", () => {
+  it("renders 9 visible fields (objective hardcoded, not shown)", () => {
     render(
       <ComposerForm
         games={sampleGames}
         countries={sampleCountries}
+        apps={sampleApps}
+        pages={samplePages}
         audiences={sampleAudiences}
         creatives={sampleCreatives}
         onSubmit={vi.fn()}
@@ -21,6 +28,8 @@ describe("ComposerForm", () => {
     );
     expect(screen.getByLabelText(/game/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/market/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/app \*/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/page \*/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/optimization goal/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/daily budget/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/saved audience/i)).toBeInTheDocument();
@@ -33,6 +42,8 @@ describe("ComposerForm", () => {
       <ComposerForm
         games={sampleGames}
         countries={sampleCountries}
+        apps={sampleApps}
+        pages={samplePages}
         audiences={sampleAudiences}
         creatives={sampleCreatives}
         onSubmit={vi.fn()}
@@ -48,6 +59,8 @@ describe("ComposerForm", () => {
       <ComposerForm
         games={sampleGames}
         countries={sampleCountries}
+        apps={sampleApps}
+        pages={samplePages}
         audiences={sampleAudiences}
         creatives={sampleCreatives}
         onSubmit={onSubmit}
@@ -56,6 +69,8 @@ describe("ComposerForm", () => {
     );
     fireEvent.change(screen.getByLabelText(/game/i), { target: { value: "103" } });
     fireEvent.change(screen.getByLabelText(/market/i), { target: { value: "US" } });
+    fireEvent.change(screen.getByLabelText(/app \*/i), { target: { value: "app_xyz" } });
+    fireEvent.change(screen.getByLabelText(/page \*/i), { target: { value: "page_abc" } });
     fireEvent.change(screen.getByLabelText(/saved audience/i), { target: { value: "aud_1" } });
     fireEvent.change(screen.getByLabelText(/creative pack/i), { target: { value: "pack_winter_2026" } });
     fireEvent.change(screen.getByLabelText(/daily budget/i), { target: { value: "100" } });
@@ -70,6 +85,8 @@ describe("ComposerForm", () => {
       saved_audience_ids: ["aud_1"],
       creative_pack_ids: ["pack_winter_2026"],
       status: "ACTIVE",
+      app_code: "app_xyz",
+      page_code: "page_abc",
     }));
   });
 
@@ -79,6 +96,8 @@ describe("ComposerForm", () => {
       <ComposerForm
         games={sampleGames}
         countries={sampleCountries}
+        apps={sampleApps}
+        pages={samplePages}
         audiences={sampleAudiences}
         creatives={sampleCreatives}
         onSubmit={vi.fn()}
@@ -94,6 +113,8 @@ describe("ComposerForm", () => {
       <ComposerForm
         games={sampleGames}
         countries={sampleCountries}
+        apps={sampleApps}
+        pages={samplePages}
         audiences={sampleAudiences}
         creatives={sampleCreatives}
         submitting
@@ -102,5 +123,30 @@ describe("ComposerForm", () => {
       />,
     );
     expect(screen.getByRole("button", { name: /building/i })).toBeDisabled();
+  });
+
+  it("Build preview stays disabled until app_code + page_code filled", () => {
+    render(
+      <ComposerForm
+        games={sampleGames}
+        countries={sampleCountries}
+        apps={sampleApps}
+        pages={samplePages}
+        audiences={sampleAudiences}
+        creatives={sampleCreatives}
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText(/game/i), { target: { value: "103" } });
+    fireEvent.change(screen.getByLabelText(/market/i), { target: { value: "US" } });
+    fireEvent.change(screen.getByLabelText(/saved audience/i), { target: { value: "aud_1" } });
+    fireEvent.change(screen.getByLabelText(/creative pack/i), { target: { value: "pack_winter_2026" } });
+    fireEvent.change(screen.getByLabelText(/daily budget/i), { target: { value: "100" } });
+    expect(screen.getByRole("button", { name: /build preview/i })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(/app \*/i), { target: { value: "app_xyz" } });
+    expect(screen.getByRole("button", { name: /build preview/i })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(/page \*/i), { target: { value: "page_abc" } });
+    expect(screen.getByRole("button", { name: /build preview/i })).not.toBeDisabled();
   });
 });
