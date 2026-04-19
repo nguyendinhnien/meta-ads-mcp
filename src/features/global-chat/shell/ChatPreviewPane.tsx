@@ -12,6 +12,8 @@ import { PreviewActionBar } from "./PreviewActionBar";
 import { PublishConfirmModal } from "./PublishConfirmModal";
 import { EMPTY_WORKSPACE_ASSETS, type WorkspaceAssets } from "../preview/shared/preview-types";
 import { deriveConfirmState } from "./derive-confirm-state";
+import { deriveIntentFields } from "../preview/shared/derive-intent-fields";
+import { IntentReceipt } from "../preview/shared/IntentReceipt";
 import type { CampaignManagePreviewPayload } from "../global-chat-contract";
 import { AgentContextCard, type AgentContext } from "../preview/shared/AgentContextCard";
 
@@ -78,6 +80,14 @@ export function ChatPreviewPane({
       );
     }
     if (!bundle) {
+      // While the agent is still resolving fields (before the final preview
+      // tool fires), synthesize a receipt from tool-call inputs so the pane
+      // fills progressively instead of stalling on a spinner. Falls through
+      // to the placeholder when no known keys have been observed yet.
+      const intentRows = agentActive ? deriveIntentFields(agentContext?.tools) : [];
+      if (intentRows.length > 0) {
+        return <IntentReceipt rows={intentRows} agentActive={agentActive} />;
+      }
       return (
         <div className="flex h-full items-center justify-center">
           <div className="max-w-sm space-y-3 text-center">
