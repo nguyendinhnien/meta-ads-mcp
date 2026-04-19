@@ -110,10 +110,13 @@ export function ChatShell() {
   }, [previewArtifacts, activePreviewId, userKey, activeSessionId]);
 
   // Reset shared agent session id when the user switches localStorage
-  // session (new chat thread = new BE session).
+  // session (new chat thread = new BE session). Also clear the chat
+  // input — a quick-action prefill left hanging in the old session
+  // would otherwise bleed into the new one.
   useEffect(() => {
     setComposerOpen(false);
     agentSessionIdRef.current = null;
+    inputRef.current?.prefill("");
   }, [activeSessionId]);
 
   // Composer (structured form) and chat (agent brief-parse) are two
