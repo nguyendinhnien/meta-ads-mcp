@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { SendHorizonalIcon, SquareIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,21 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
 ) {
   const [input, setInput] = useState("");
   const taRef = useRef<HTMLTextAreaElement>(null);
+
+  // Auto-grow the textarea up to 4 lines, then scroll internally. Resize on
+  // every input change (typing, prefill, slash templates) — reset to auto
+  // first so the textarea can shrink back when content is deleted.
+  useEffect(() => {
+    const ta = taRef.current;
+    if (!ta) return;
+    const cs = getComputedStyle(ta);
+    const lineHeight = parseFloat(cs.lineHeight) || 20;
+    const paddingY =
+      (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    const maxH = lineHeight * 4 + paddingY;
+    ta.style.height = "auto";
+    ta.style.height = `${Math.min(ta.scrollHeight, maxH)}px`;
+  }, [input]);
 
   useImperativeHandle(ref, () => ({
     prefill: (template, cursorAt) => {
@@ -118,7 +133,11 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
           onKeyDown={handleKeyDown}
           placeholder={isStreaming ? "Đang xử lý... (Esc để dừng)" : "Hỏi em về UA campaign... (/ để xem commands)"}
           disabled={isStreaming}
-          className="min-h-[40px] max-h-[240px] resize-none text-sm"
+          // Height is driven by the useEffect above; keep resize-none so the
+          // user can't fight the auto-grow, and overflow-y-auto so text past
+          // the 4-line cap scrolls inside instead of pushing the send button
+          // off-screen.
+          className="resize-none text-sm overflow-y-auto"
           rows={1}
         />
         {isStreaming ? (
