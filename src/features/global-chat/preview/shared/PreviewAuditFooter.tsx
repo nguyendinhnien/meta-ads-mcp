@@ -42,38 +42,45 @@ export function PreviewAuditFooter({
   const expired = remaining === 0;
   const minutes = Math.floor(remaining / 60);
   const seconds = remaining % 60;
+  const ttlLabel = expired ? "EXPIRED" : `${minutes}m ${seconds.toString().padStart(2, "0")}s`;
+  const shortId = previewId.length > 16 ? `${previewId.slice(0, 16)}…` : previewId;
+  const shortFp = fingerprint ? (fingerprint.length > 8 ? `${fingerprint.slice(0, 8)}…` : fingerprint) : null;
+  const shortParent = parentPreviewId && parentPreviewId.length > 16
+    ? `${parentPreviewId.slice(0, 16)}…`
+    : parentPreviewId;
 
   return (
-    <footer className="border-t pt-3 mt-3 space-y-2 text-xs text-muted-foreground">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span>Preview ID: <code className="font-mono">{previewId}</code></span>
-        <span>|</span>
-        <span className={expired ? "text-destructive font-semibold" : ""}>
-          TTL: {expired ? "EXPIRED" : `${minutes}m ${seconds.toString().padStart(2, "0")}s`}
-        </span>
-      </div>
-
-      {(fingerprint || sourceTurnIndex !== undefined) && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {fingerprint ? (
-            <span>Fingerprint: <code className="font-mono">{fingerprint.slice(0, 16)}…</code></span>
-          ) : null}
-          {fingerprint && sourceTurnIndex !== undefined ? <span>|</span> : null}
-          {sourceTurnIndex !== undefined ? <span>Source turn: msg #{sourceTurnIndex}</span> : null}
-          {typeof revision === "number" ? (
-            <span className="ml-2 text-[10px] text-muted-foreground">rev {revision}</span>
-          ) : null}
-          {parentPreviewId ? (
-            <span className="ml-2 text-[10px] text-muted-foreground">
-              parent: <code className="font-mono">{parentPreviewId}</code>
-            </span>
-          ) : null}
-        </div>
-      )}
-
+    <footer className="mt-3 flex flex-wrap items-center gap-2 border-t pt-2 text-[10px] text-muted-foreground">
+      <span className="font-mono" title={previewId}>{shortId}</span>
+      <span>·</span>
+      <span className={expired ? "text-destructive font-semibold" : ""}>TTL {ttlLabel}</span>
+      {shortFp ? (
+        <>
+          <span>·</span>
+          <span className="font-mono" title={fingerprint}>fp {shortFp}</span>
+        </>
+      ) : null}
+      {typeof revision === "number" ? (
+        <>
+          <span>·</span>
+          <span>rev {revision}</span>
+        </>
+      ) : null}
+      {shortParent ? (
+        <>
+          <span>·</span>
+          <span className="font-mono" title={parentPreviewId ?? undefined}>parent {shortParent}</span>
+        </>
+      ) : null}
+      {sourceTurnIndex !== undefined ? (
+        <>
+          <span>·</span>
+          <span>src msg #{sourceTurnIndex}</span>
+        </>
+      ) : null}
       {expired && onRebuild ? (
-        <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={onRebuild}>
-          <RefreshCwIcon className="h-3 w-3 mr-1" />
+        <Button variant="ghost" size="sm" className="ml-auto h-6 px-2 text-[10px]" onClick={onRebuild}>
+          <RefreshCwIcon className="mr-1 h-3 w-3" />
           Rebuild
         </Button>
       ) : null}
