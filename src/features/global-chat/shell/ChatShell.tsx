@@ -262,24 +262,31 @@ export function ChatShell() {
     finally { setIsConfirming(false); }
   };
 
-  // Walk messages once from the tail; pick out latest assistant + latest user
-  // in a single pass instead of three independent reverse() copies.
+  // Walk messages once; aggregate every assistant turn's tool calls +
+  // thinking blocks so the preview pane's IntentReceipt keeps the fields it
+  // resolved in earlier turns (game/market/platform picked several
+  // clarifications ago would otherwise disappear the moment the agent
+  // emits a new turn with tool inputs that don't re-carry them).
+  // AgentContextCard dedupes tools by name so the concatenation doesn't
+  // make its chips noisy.
   const { lastAssistantMessage, agentContext, lastUserMessage } = useMemo(() => {
-    let assistant: typeof messages[number] | undefined;
-    let user: typeof messages[number] | undefined;
-    for (let i = messages.length - 1; i >= 0; i--) {
-      const m = messages[i];
-      if (!assistant && m.role === "assistant") assistant = m;
-      if (!user && m.role === "user") user = m;
-      if (assistant && user) break;
+    const allTools: NonNullable<typeof messages[number]["toolCalls"]> = [];
+    const allThinking: string[] = [];
+    let lastAssistant: typeof messages[number] | undefined;
+    let lastUser: typeof messages[number] | undefined;
+    for (const m of messages) {
+      if (m.role === "assistant") {
+        if (m.toolCalls?.length) allTools.push(...m.toolCalls);
+        if (m.thinkingBlocks?.length) allThinking.push(...m.thinkingBlocks);
+        lastAssistant = m;
+      } else if (m.role === "user") {
+        lastUser = m;
+      }
     }
     return {
-      lastAssistantMessage: assistant?.content,
-      agentContext: {
-        tools: assistant?.toolCalls ?? [],
-        thinkingBlocks: assistant?.thinkingBlocks ?? [],
-      },
-      lastUserMessage: user?.content ?? "",
+      lastAssistantMessage: lastAssistant?.content,
+      agentContext: { tools: allTools, thinkingBlocks: allThinking },
+      lastUserMessage: lastUser?.content ?? "",
     };
   }, [messages]);
 
