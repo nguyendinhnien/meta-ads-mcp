@@ -30,7 +30,7 @@ export function AssetPickerWidget({ request, onConfirm }: Props) {
       kind: "asset_picker",
       asset_codes: assets.map((a) => a.assetCode),
     };
-    onConfirm(summaryLabel(value, []), value);
+    onConfirm(summaryLabel(value), value);
   };
 
   return (

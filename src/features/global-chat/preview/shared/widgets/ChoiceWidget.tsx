@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -13,6 +14,15 @@ import type {
   ClarificationResponseValue,
 } from "../../../global-chat-contract";
 import { summaryLabel, type ChoiceOption } from "./clarification-value";
+
+// Red italic text appended to a disabled option's label.
+function DisabledReason({ reason, wrapped = false }: { reason: string; wrapped?: boolean }) {
+  return (
+    <span className="ml-2 text-xs italic text-red-500">
+      {wrapped ? `(${reason})` : reason}
+    </span>
+  );
+}
 
 const CHIPS_THRESHOLD = 6;
 
@@ -27,16 +37,26 @@ interface Props {
   onConfirm: (label: string, value: ClarificationResponseValue) => void;
 }
 
+// Runtime shape of the fields ChoiceWidget reads from the keys provider.
+// The provider's own type doesn't include audiences / manageAudienceIds yet.
+type KeysLookup = {
+  audiences?: Array<{ id: string; name: string; active?: boolean; targeting?: unknown }>;
+  countries?: Array<{ code: string; name: string }>;
+  workspace?: {
+    manageAudienceIds?: string[];
+    manageCountries?: string[];
+  };
+};
+
 function useResolvedOptions(request: ClarificationRequest): ChoiceOption[] {
   const { keys } = useKeys();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const keysAny = keys as any;
+  const lookup = keys as unknown as KeysLookup;
   return useMemo(() => {
     const src = request.options_source;
     if (src === "platforms") return HARDCODED_PLATFORMS;
     if (src === "audiences") {
-      const all = (keysAny.audiences ?? []) as Array<{ id: string; name: string; active?: boolean; targeting?: unknown }>;
-      const manage = keysAny.workspace?.manageAudienceIds as string[] | undefined;
+      const all = lookup.audiences ?? [];
+      const manage = lookup.workspace?.manageAudienceIds;
       const filtered = Array.isArray(manage)
         ? all.filter((a) => manage.includes(a.id))
         : all;
@@ -56,8 +76,8 @@ function useResolvedOptions(request: ClarificationRequest): ChoiceOption[] {
       });
     }
     if (src === "countries") {
-      const all = (keysAny.countries ?? []) as Array<{ code: string; name: string }>;
-      const manage = keysAny.workspace?.manageCountries as string[] | undefined;
+      const all = lookup.countries ?? [];
+      const manage = lookup.workspace?.manageCountries;
       const filtered = Array.isArray(manage)
         ? all.filter((c) => manage.includes(c.code))
         : all;
@@ -70,15 +90,14 @@ function useResolvedOptions(request: ClarificationRequest): ChoiceOption[] {
       description: o.description,
       ...(o.disabled ? { disabled: true, disabled_reason: o.disabled_reason } : {}),
     }));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     request.options,
     request.options_source,
     request.context?.filter_by?.country_codes,
-    keysAny.audiences,
-    keysAny.countries,
-    keysAny.workspace?.manageAudienceIds,
-    keysAny.workspace?.manageCountries,
+    lookup.audiences,
+    lookup.countries,
+    lookup.workspace?.manageAudienceIds,
+    lookup.workspace?.manageCountries,
   ]);
 }
 
@@ -109,10 +128,13 @@ export function ChoiceWidget({ request, onConfirm }: Props) {
   };
 
   // Ready when ≥1 ENABLED option picked, or (allow_custom and non-empty text).
-  // Disabled picks can't land here (togglePick short-circuits), but we still
-  // filter defensively in case state lags behind props.
-  const enabledPicked = Array.from(picked).filter(
-    (id) => !options.find((o) => o.id === id)?.disabled,
+  // togglePick already short-circuits disabled picks; the filter guards the
+  // edge case where options become newly-disabled while selection lags behind.
+  const enabledPicked = useMemo(
+    () => Array.from(picked).filter(
+      (id) => !options.find((o) => o.id === id)?.disabled,
+    ),
+    [picked, options],
   );
   const ready = enabledPicked.length > 0 || (allowCustom && custom.trim().length > 0);
 
@@ -166,9 +188,7 @@ export function ChoiceWidget({ request, onConfirm }: Props) {
                 <span>
                   {opt.label}
                   {disabled && opt.disabled_reason ? (
-                    <span className="ml-2 text-xs italic text-red-500">
-                      {opt.disabled_reason}
-                    </span>
+                    <DisabledReason reason={opt.disabled_reason} />
                   ) : null}
                   {opt.description ? (
                     <span className="block text-xs text-muted-foreground">{opt.description}</span>
@@ -200,9 +220,7 @@ export function ChoiceWidget({ request, onConfirm }: Props) {
               >
                 {opt.label}
                 {disabled && opt.disabled_reason ? (
-                  <span className="ml-2 text-xs italic text-red-500">
-                    ({opt.disabled_reason})
-                  </span>
+                  <DisabledReason reason={opt.disabled_reason} wrapped />
                 ) : null}
               </button>
             );
@@ -211,12 +229,12 @@ export function ChoiceWidget({ request, onConfirm }: Props) {
       )}
 
       {allowCustom ? (
-        <input
+        <Input
           type="text"
           value={custom}
           onChange={(e) => setCustom(e.target.value)}
           placeholder="Khác: nhập nội dung..."
-          className="w-full h-8 rounded-md border px-2 text-sm"
+          className="h-8"
         />
       ) : null}
 

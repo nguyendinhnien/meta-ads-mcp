@@ -10,9 +10,10 @@ export type ChoiceOption = {
 
 // Summary string shown as the user's reply message in chat. Keep it short —
 // BE uses `value` as the source of truth; this is a human-facing recap.
+// `options` default is [] — asset_picker and number_suggest kinds don't use it.
 export function summaryLabel(
   value: ClarificationResponseValue,
-  options: ChoiceOption[],
+  options: ChoiceOption[] = [],
 ): string {
   switch (value.kind) {
     case "choice": {
@@ -21,11 +22,9 @@ export function summaryLabel(
         return hit ? hit.label : id;
       });
       const parts: string[] = [];
-      if (labels.length === 0) {
-        // custom-only submission
-      } else if (labels.length <= 3) {
+      if (labels.length > 0 && labels.length <= 3) {
         parts.push(labels.join(" · "));
-      } else {
+      } else if (labels.length > 3) {
         parts.push(`${labels.slice(0, 2).join(" · ")} · +${labels.length - 2} more`);
       }
       if (value.custom) parts.push(value.custom);
