@@ -209,7 +209,9 @@ export function useGlobalChatMessages({
       lastPreviewId?: string;
       clarificationResponse?: {
         request_id: string;
-        value: ClarificationResponseValue;
+        value?: ClarificationResponseValue;
+        // Batch mode: one entry per sub-question, ordered like request.questions[].
+        values?: Array<{ question_id: string; value: ClarificationResponseValue }>;
         // Legacy field kept alongside `value` for the choice case so pre-migration BE
         // continues to work. Drop once BE consumes `value` exclusively.
         choice?: string;
@@ -444,17 +446,22 @@ export function useGlobalChatMessages({
       requestId: string,
       label: string,
       value: ClarificationResponseValue,
-    ) =>
-      sendMessage(label, {
-        clarificationResponse: {
-          request_id: requestId,
-          value,
-          // Legacy hint for BE that still expects `choice: "<id>"` on single-choice picks.
-          ...(value.kind === "choice" && value.choice_ids.length === 1
-            ? { choice: value.choice_ids[0] }
-            : {}),
-        },
-      }),
+    ) => {
+      const body = value.kind === "batch"
+        ? {
+            request_id: requestId,
+            values: value.answers,
+          }
+        : {
+            request_id: requestId,
+            value,
+            // Legacy hint for BE that still expects `choice: "<id>"` on single-choice picks.
+            ...(value.kind === "choice" && value.choice_ids.length === 1
+              ? { choice: value.choice_ids[0] }
+              : {}),
+          };
+      return sendMessage(label, { clarificationResponse: body });
+    },
     [sendMessage],
   );
 

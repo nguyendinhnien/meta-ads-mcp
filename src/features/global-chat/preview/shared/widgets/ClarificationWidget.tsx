@@ -7,6 +7,7 @@ import type {
   ClarificationResponseValue,
 } from "../../../global-chat-contract";
 import { AssetPickerWidget } from "./AssetPickerWidget";
+import { BatchClarificationWidget } from "./BatchClarificationWidget";
 import { ChoiceWidget } from "./ChoiceWidget";
 import { NumberSuggestWidget } from "./NumberSuggestWidget";
 
@@ -18,6 +19,7 @@ interface Props {
 
 export function ClarificationWidget({ request, onSubmit, onCancel }: Props) {
   const isCritical = request.severity === "critical";
+  const isBatch = Array.isArray(request.questions) && request.questions.length > 0;
   const widget = request.widget ?? "choice";
 
   const handleConfirm = (label: string, value: ClarificationResponseValue) => {
@@ -31,14 +33,13 @@ export function ClarificationWidget({ request, onSubmit, onCancel }: Props) {
         isCritical ? "border-primary/30" : "border-border/60",
       )}
     >
-      <div className="flex items-start gap-2">
-        <span className="text-lg leading-none pt-0.5" aria-hidden>🤔</span>
-        <div className="flex-1 text-base font-medium leading-relaxed">
-          {request.question}
-        </div>
+      <div className="text-base font-medium leading-relaxed">
+        {request.question}
       </div>
 
-      {widget === "asset_picker" ? (
+      {isBatch ? (
+        <BatchClarificationWidget request={request} onConfirm={handleConfirm} />
+      ) : widget === "asset_picker" ? (
         <AssetPickerWidget request={request} onConfirm={handleConfirm} />
       ) : widget === "number_suggest" ? (
         <NumberSuggestWidget request={request} onConfirm={handleConfirm} />

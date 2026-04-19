@@ -3,10 +3,14 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { ClarificationWidget } from "./ClarificationWidget";
 import type { ClarificationRequest } from "../../../global-chat-contract";
 
-// Keys stub so ChoiceWidget's useKeys doesn't throw during dispatcher tests.
-vi.mock("@/providers/keys-provider", () => ({
-  useKeys: () => ({ keys: { audiences: [], countries: [], workspace: {} } }),
-}));
+// Keys stub — children are mocked below so the real useKeys path isn't
+// exercised, but we keep the factory-hoisted `keys` pattern for consistency
+// with the other widget test files (and as a safety net if a future test
+// un-mocks a child).
+vi.mock("@/providers/keys-provider", () => {
+  const keys = { audiences: [], countries: [], workspace: {} };
+  return { useKeys: () => ({ keys }) };
+});
 
 // Stub children so dispatcher tests only verify routing + shell.
 vi.mock("./ChoiceWidget", () => ({
@@ -17,6 +21,9 @@ vi.mock("./AssetPickerWidget", () => ({
 }));
 vi.mock("./NumberSuggestWidget", () => ({
   NumberSuggestWidget: () => <div data-testid="body-number" />,
+}));
+vi.mock("./BatchClarificationWidget", () => ({
+  BatchClarificationWidget: () => <div data-testid="body-batch" />,
 }));
 
 function req(partial: Partial<ClarificationRequest> = {}): ClarificationRequest {
@@ -89,5 +96,37 @@ describe("ClarificationWidget", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: /bỏ qua/i }));
     expect(onCancel).toHaveBeenCalledOnce();
+  });
+
+  it("routes to BatchClarificationWidget when request.questions[] is non-empty", () => {
+    render(
+      <ClarificationWidget
+        request={req({
+          questions: [
+            {
+              question_id: "q1",
+              question: "Q1",
+              widget: "choice",
+              options: [{ id: "a", label: "A" }],
+            },
+          ],
+        })}
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId("body-batch")).toBeInTheDocument();
+  });
+
+  it("empty questions[] falls through to single-question widget (defensive)", () => {
+    render(
+      <ClarificationWidget
+        request={req({ questions: [], widget: "choice" })}
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.queryByTestId("body-batch")).not.toBeInTheDocument();
+    expect(screen.getByTestId("body-choice")).toBeInTheDocument();
   });
 });
