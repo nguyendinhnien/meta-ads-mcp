@@ -352,6 +352,13 @@ export function useGlobalChatMessages({
               case "text":
               case "stream_delta": {
                 const chunk = (event.content ?? "") as string;
+                // BE's final text event carries `finalized: true` — replace the
+                // streaming buffer with the canonical text rather than append,
+                // otherwise the final message duplicates deltas already
+                // accumulated during streaming.
+                if (event.finalized === true) {
+                  return [...rest, { ...last, content: chunk }];
+                }
                 if (chunk.length > 0 && last.content.length > 0 && chunk.startsWith(last.content)) {
                   return [...rest, { ...last, content: chunk }];
                 }
