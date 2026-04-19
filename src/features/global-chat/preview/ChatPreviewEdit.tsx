@@ -4,7 +4,6 @@
 import { PreviewRiskHeatmap } from "./shared/PreviewRiskHeatmap";
 import { PreviewAuditFooter } from "./shared/PreviewAuditFooter";
 import { PreviewConfirmButton, type PreviewConfirmState } from "./shared/PreviewConfirmButton";
-import { AgentContextCard, type AgentContext } from "./shared/AgentContextCard";
 import { ArtifactFrame } from "./shared/ArtifactFrame";
 import { EditableFieldsGroups } from "./shared/EditableFieldsGroups";
 import { usePreviewState } from "./state/use-preview-state";
@@ -21,7 +20,6 @@ interface Props {
   approvalState?: string;
   errorMessage?: string;
   workspaceAssets: WorkspaceAssets;
-  agentContext?: AgentContext;
   onConfirm: () => void;
   onRetry?: () => void;
   onRebuild?: () => void;
@@ -34,7 +32,7 @@ export function ChatPreviewEdit(props: Props) {
   return <V2Edit {...props} bundle={bundle} />;
 }
 
-function V2Edit({ bundle, confirmState, queueGroupId, approvalState, errorMessage, agentContext, onConfirm, onRebuild }: Props & { bundle: CampaignManagePreviewPayload }) {
+function V2Edit({ bundle, confirmState, queueGroupId, approvalState, errorMessage, onConfirm, onRebuild }: Props & { bundle: CampaignManagePreviewPayload }) {
   const previewState = usePreviewState(bundle);
   const changed = bundle.campaignDiff?.data.changed_fields ?? [];
 
@@ -45,7 +43,6 @@ function V2Edit({ bundle, confirmState, queueGroupId, approvalState, errorMessag
       revision={previewState.revision}
       previewId={bundle.previewId}
       parentPreviewId={bundle.parent_preview_id ?? null}
-      intentSlot={bundle.agent_intent ? <AgentContextCard intent={bundle.agent_intent} context={agentContext} /> : null}
     >
       <div className="p-3 space-y-3">
         {bundle.editable_fields ? (

@@ -13,7 +13,7 @@ import { EMPTY_WORKSPACE_ASSETS, type WorkspaceAssets } from "../preview/shared/
 import { RED_REASONS } from "../preview/shared/risk-severity";
 import type { PreviewConfirmState } from "../preview/shared/PreviewConfirmButton";
 import type { CampaignManagePreviewPayload } from "../global-chat-contract";
-import type { AgentContext } from "../preview/shared/AgentContextCard";
+import { AgentContextCard, type AgentContext } from "../preview/shared/AgentContextCard";
 
 interface Props {
   bundle: CampaignManagePreviewPayload | null;
@@ -132,7 +132,6 @@ export function ChatPreviewPane({
       approvalState: bundle.queueResult?.approval_state,
       errorMessage: confirmErrorMessage,
       workspaceAssets,
-      agentContext,
       onConfirm: () => setPublishModalOpen(true),
       onRebuild,
       onRetry: onRebuild,
@@ -142,8 +141,23 @@ export function ChatPreviewPane({
     return <ChatPreviewCreate {...sharedProps} lastAssistantMessage={lastAssistantMessage} />;
   }, [bundle, action, confirmState, queueGroupId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, agentContext, onRebuild, composerOpen, games, countries, apps, pages, audiences, creatives, composerSubmitting, composerAudiencesLoading, composerCreativesLoading, agentActive, onComposerSubmit, onComposerClose]);
 
+  // Context card is pinned top — independent of artifact state so it keeps
+  // updating while the agent is still in a clarification loop and no bundle
+  // exists yet. Hidden during the composer-form-only state (composer open +
+  // no bundle) because the composer is a form, not an agent interaction.
+  const hasContextContent =
+    Boolean(bundle?.agent_intent) ||
+    (agentContext?.tools?.length ?? 0) > 0 ||
+    (agentContext?.thinkingBlocks?.length ?? 0) > 0;
+  const showContextCard = !(composerOpen && !bundle) && (hasContextContent || Boolean(agentActive));
+
   return (
     <div className="flex flex-col h-full border-l bg-background/95">
+      {showContextCard ? (
+        <div className="border-b p-2 shrink-0">
+          <AgentContextCard intent={bundle?.agent_intent} context={agentContext} />
+        </div>
+      ) : null}
       <div className="flex-1 overflow-hidden">{variantNode}</div>
       <div className="border-t p-3 shrink-0 space-y-2">
         <div className="text-[10px] text-muted-foreground">Readonly · Edit qua chat để agent rebuild version mới</div>

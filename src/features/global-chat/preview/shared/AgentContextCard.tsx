@@ -13,7 +13,7 @@ export type AgentContext = {
 };
 
 interface Props {
-  intent: AgentIntent;
+  intent?: AgentIntent;
   context?: AgentContext;
 }
 
@@ -21,10 +21,11 @@ type Section = "assumptions" | "tools" | "thinking" | null;
 
 export function AgentContextCard({ intent, context }: Props) {
   const [expanded, setExpanded] = useState<Section>(null);
-  const assumptions = intent.assumptions ?? [];
+  const assumptions = intent?.assumptions ?? [];
   const tools = context?.tools ?? [];
   const thinkings = context?.thinkingBlocks ?? [];
-  const ambiguities = intent.ambiguities ?? [];
+  const ambiguities = intent?.ambiguities ?? [];
+  const headline = intent?.summary ?? "Agent context";
 
   const toggle = (s: Section) => setExpanded((prev) => (prev === s ? null : s));
 
@@ -33,44 +34,48 @@ export function AgentContextCard({ intent, context }: Props) {
       <div className="flex items-start gap-2 p-2">
         <TargetIcon className="h-3.5 w-3.5 mt-0.5 text-primary shrink-0" />
         <div className="flex-1 min-w-0">
-          <div className="font-medium truncate" title={intent.summary}>
-            {intent.summary}
+          <div className={cn("truncate", intent ? "font-medium" : "font-medium text-muted-foreground")} title={headline}>
+            {headline}
           </div>
         </div>
-        <Badge variant="outline" className="text-[10px] shrink-0 font-mono">
-          {intent.source}
-        </Badge>
+        {intent ? (
+          <Badge variant="outline" className="text-[10px] shrink-0 font-mono">
+            {intent.source}
+          </Badge>
+        ) : null}
       </div>
 
-      <div className="flex flex-wrap items-center gap-1 border-t px-2 py-1.5">
-        {assumptions.length > 0 ? (
-          <Chip
-            active={expanded === "assumptions"}
-            onClick={() => toggle("assumptions")}
-            label={`${assumptions.length} assumption${assumptions.length === 1 ? "" : "s"}`}
-          />
-        ) : null}
-        {tools.length > 0 ? (
-          <Chip
-            active={expanded === "tools"}
-            onClick={() => toggle("tools")}
-            label={`↗ ${tools.length} tool${tools.length === 1 ? "" : "s"}`}
-          />
-        ) : null}
-        {thinkings.length > 0 ? (
-          <Chip
-            active={expanded === "thinking"}
-            onClick={() => toggle("thinking")}
-            label={`💭 ${thinkings.length} thinking`}
-          />
-        ) : null}
-        {ambiguities.length > 0 ? (
-          <span className="inline-flex items-center gap-1 rounded border border-yellow-500/40 bg-yellow-500/10 px-1.5 py-0.5 text-[10px] text-yellow-800">
-            <AlertTriangleIcon className="h-3 w-3" />
-            {ambiguities.length} decision pending
-          </span>
-        ) : null}
-      </div>
+      {assumptions.length + tools.length + thinkings.length + ambiguities.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-1 border-t px-2 py-1.5">
+          {assumptions.length > 0 ? (
+            <Chip
+              active={expanded === "assumptions"}
+              onClick={() => toggle("assumptions")}
+              label={`${assumptions.length} assumption${assumptions.length === 1 ? "" : "s"}`}
+            />
+          ) : null}
+          {tools.length > 0 ? (
+            <Chip
+              active={expanded === "tools"}
+              onClick={() => toggle("tools")}
+              label={`↗ ${tools.length} tool${tools.length === 1 ? "" : "s"}`}
+            />
+          ) : null}
+          {thinkings.length > 0 ? (
+            <Chip
+              active={expanded === "thinking"}
+              onClick={() => toggle("thinking")}
+              label={`💭 ${thinkings.length} thinking`}
+            />
+          ) : null}
+          {ambiguities.length > 0 ? (
+            <span className="inline-flex items-center gap-1 rounded border border-yellow-500/40 bg-yellow-500/10 px-1.5 py-0.5 text-[10px] text-yellow-800">
+              <AlertTriangleIcon className="h-3 w-3" />
+              {ambiguities.length} decision pending
+            </span>
+          ) : null}
+        </div>
+      ) : null}
 
       {expanded === "assumptions" ? (
         <ul className="border-t px-3 py-2 space-y-0.5 text-muted-foreground">
@@ -106,7 +111,7 @@ export function AgentContextCard({ intent, context }: Props) {
         </ul>
       ) : null}
 
-      {intent.last_updated_at ? (
+      {intent?.last_updated_at ? (
         <div className="border-t px-2 py-1 text-[10px] text-muted-foreground">
           last updated: {intent.last_updated_at}
         </div>

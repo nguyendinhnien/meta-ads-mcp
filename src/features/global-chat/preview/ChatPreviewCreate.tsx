@@ -6,7 +6,6 @@ import { PreviewRiskHeatmap } from "./shared/PreviewRiskHeatmap";
 import { PreviewAuditFooter } from "./shared/PreviewAuditFooter";
 import { PreviewConfirmButton, type PreviewConfirmState } from "./shared/PreviewConfirmButton";
 import { PreviewCreativePreview } from "./shared/PreviewCreativePreview";
-import { AgentContextCard, type AgentContext } from "./shared/AgentContextCard";
 import { AgentIntentGate } from "./shared/AgentIntentGate";
 import { ArtifactFrame } from "./shared/ArtifactFrame";
 import { EditableFieldsGroups } from "./shared/EditableFieldsGroups";
@@ -25,7 +24,6 @@ interface Props {
   errorMessage?: string;
   workspaceAssets: WorkspaceAssets;
   lastAssistantMessage?: string;
-  agentContext?: AgentContext;
   onConfirm: () => void;
   onRetry?: () => void;
   onRebuild?: () => void;
@@ -42,7 +40,7 @@ export function ChatPreviewCreate(props: Props) {
   return <V2Create {...props} bundle={bundle} />;
 }
 
-function V2Create({ bundle, confirmState, queueGroupId, approvalState, errorMessage, workspaceAssets, agentContext, onConfirm, onRebuild }: Props & { bundle: CampaignManagePreviewPayload }) {
+function V2Create({ bundle, confirmState, queueGroupId, approvalState, errorMessage, workspaceAssets, onConfirm, onRebuild }: Props & { bundle: CampaignManagePreviewPayload }) {
   const previewState = usePreviewState(bundle);
   const [intentConfirmed, setIntentConfirmed] = useState(bundle.agent_intent?.source === "composer_form");
   const totals = bundle.riskSummary?.totals ?? { campaigns: 0, adsets: 0, ads: 0 };
@@ -73,7 +71,6 @@ function V2Create({ bundle, confirmState, queueGroupId, approvalState, errorMess
       revision={previewState.revision}
       previewId={bundle.previewId}
       parentPreviewId={bundle.parent_preview_id ?? null}
-      intentSlot={bundle.agent_intent ? <AgentContextCard intent={bundle.agent_intent} context={agentContext} /> : null}
     >
       <div className="p-3 space-y-3">
         {bundle.editable_fields ? (
@@ -118,14 +115,10 @@ function V2Create({ bundle, confirmState, queueGroupId, approvalState, errorMess
 
 function V1Fallback(props: Props) {
   // Preserve previous v1 rendering path (agent_interpretation + creative preview + confirm).
-  const { bundle, confirmState, queueGroupId, approvalState, errorMessage, workspaceAssets, lastAssistantMessage, onConfirm, onRebuild } = props;
+  const { bundle, confirmState, queueGroupId, approvalState, errorMessage, workspaceAssets, onConfirm, onRebuild } = props;
   if (!bundle) return null;
   return (
     <div className="flex flex-col h-full overflow-auto p-4 space-y-4">
-      <section className="rounded-lg border bg-background/70 p-4 space-y-3">
-        <div className="text-xs text-muted-foreground uppercase tracking-[0.18em]">Agent interpretation</div>
-        <p className="text-sm whitespace-pre-wrap">{lastAssistantMessage ?? "No interpretation."}</p>
-      </section>
       <PreviewCreativePreview assetRefs={[]} workspaceAssets={workspaceAssets} blockedReasons={bundle.riskSummary?.blocked_reasons} />
       <PreviewRiskHeatmap riskSummary={bundle.riskSummary} executionPlan={bundle.executionPlan} />
       <PreviewAuditFooter previewId={bundle.previewId} ttlSeconds={1800} fingerprint={bundle.executionPlan?.data.audit?.payload_fingerprint} onRebuild={onRebuild} />
