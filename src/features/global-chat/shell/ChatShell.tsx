@@ -14,6 +14,11 @@ import type { ChatInputHandle } from "./ChatInput";
 import { useGlobalChat } from "../GlobalChatContext";
 import { useGlobalChatSessions, loadGlobalSessionMessages } from "../global-chat-sessions";
 import { useGlobalChatMessages } from "../use-global-chat-messages";
+import {
+  clearStoredPreviewState,
+  loadPreviewState,
+  savePreviewState,
+} from "../preview-persistence";
 import { useKeyboardShortcut } from "../lib/use-keyboard-shortcut";
 import { useKeys } from "@/providers/keys-provider";
 import { mergeCampaignManagePreview, type CampaignManagePreviewEvent } from "../global-chat-contract";
@@ -73,9 +78,33 @@ export function ChatShell() {
     externalAgentSessionIdRef: agentSessionIdRef,
   });
 
+  // Preview state survives F5 per-session. On session switch / mount, hydrate
+  // from localStorage (or reset to empty if none stored). justSwitchedRef
+  // suppresses the save effect on the commit that follows a hydration so we
+  // don't overwrite a session's storage with the previous session's state.
+  const justSwitchedPreviewRef = useRef(true);
   useEffect(() => {
+    const stored = loadPreviewState(userKey, activeSessionId);
     clearPreviewState();
-  }, [activeSessionId, clearPreviewState]);
+    if (stored) {
+      for (const [id, artifact] of Object.entries(stored.artifacts)) {
+        upsertPreviewArtifact(id, artifact);
+      }
+      setActivePreviewId(stored.activeId);
+    }
+    justSwitchedPreviewRef.current = true;
+  }, [activeSessionId, userKey, clearPreviewState, upsertPreviewArtifact, setActivePreviewId]);
+
+  useEffect(() => {
+    if (justSwitchedPreviewRef.current) {
+      justSwitchedPreviewRef.current = false;
+      return;
+    }
+    savePreviewState(userKey, activeSessionId, {
+      artifacts: previewArtifacts,
+      activeId: activePreviewId,
+    });
+  }, [previewArtifacts, activePreviewId, userKey, activeSessionId]);
 
   // Reset shared agent session id when the user switches localStorage
   // session (new chat thread = new BE session).
@@ -211,6 +240,7 @@ export function ChatShell() {
       else createSession();
       clearPreviewState();
     }
+    clearStoredPreviewState(userKey, id);
     queueMicrotask(() => deleteSession(id));
   };
 
