@@ -81,6 +81,32 @@ function decomposePreviewBundle(resultContent: unknown): CampaignManagePreviewEv
   return [];
 }
 
+/**
+ * BE's `mcp__campaign__raise_clarification` tool returns the clarification
+ * request shape INSIDE tool_result text content rather than as a top-level
+ * `clarification_request` SSE event. Extract the embedded payload so the
+ * dispatcher can render a widget. Tolerant of the event arriving via either
+ * channel — this helper only fires when the tool-call path is used.
+ *
+ * Inner shape (flat, BE-emitted): `{ type: "clarification_request", request_id, question, widget, options?, ... }`
+ * Outer shape we return to setClarificationRequest: the same fields minus `type`.
+ */
+function extractClarificationFromToolResult(resultContent: unknown): ClarificationRequest | null {
+  const blocks = Array.isArray(resultContent) ? resultContent : [resultContent];
+  for (const block of blocks) {
+    const text = typeof block === "string" ? block : (block as { text?: string })?.text;
+    if (typeof text !== "string") continue;
+    let parsed: Record<string, unknown>;
+    try { parsed = JSON.parse(text); } catch { continue; }
+    if (parsed.type !== "clarification_request") continue;
+    if (typeof parsed.request_id !== "string" || typeof parsed.question !== "string") continue;
+    // Strip the inner `type` tag; the rest maps 1:1 onto ClarificationRequest.
+    const { type: _t, ...rest } = parsed;
+    return rest as unknown as ClarificationRequest;
+  }
+  return null;
+}
+
 interface UseGlobalChatMessagesOptions {
   sessionId: string;
   userKey: string;
@@ -305,6 +331,15 @@ export function useGlobalChatMessages({
                 setActivePreviewId(pe.preview_id);
                 onPreview?.(pe);
               }
+            }
+            // BE workaround: mcp__campaign__raise_clarification returns the
+            // clarification payload inside tool_result text content instead of
+            // emitting a separate clarification_request SSE event. Intercept
+            // the tool_result and hoist the payload into state so widgets
+            // render. Also compatible with BE later emitting the proper event.
+            if (toolName && toolName.includes("raise_clarification")) {
+              const parsed = extractClarificationFromToolResult(event.content);
+              if (parsed) setClarificationRequest(parsed);
             }
           }
 
