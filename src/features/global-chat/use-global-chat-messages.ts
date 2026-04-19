@@ -12,8 +12,9 @@ import type {
   ClarificationRequest,
   ClarificationResponseValue,
 } from "./global-chat-contract";
-import { useGlobalChat } from "./GlobalChatContext";
+import { useGlobalChat, type ClarificationAnswer } from "./GlobalChatContext";
 import { loadGlobalSessionMessages, saveGlobalSessionMessages } from "./global-chat-sessions";
+import { summaryLabel } from "./preview/shared/widgets/clarification-value";
 
 const MAX_MESSAGES = 20;
 const CONFIRM_PUBLISH_MESSAGE = "Xác nhận publish preview";
@@ -159,6 +160,8 @@ export function useGlobalChatMessages({
   const {
     setActivePreviewId,
     setClarificationRequest,
+    clarificationRequest,
+    recordClarificationAnswers,
   } = useGlobalChat();
 
   const adAccountId = searchParams.get("adAccountId") ?? keys.workspace?.manageAdAccounts?.[0]?.id ?? "";
@@ -477,6 +480,37 @@ export function useGlobalChatMessages({
       label: string,
       value: ClarificationResponseValue,
     ) => {
+      // Capture resolved answers into the context's clarification store so
+      // IntentReceipt can reflect user picks BEFORE the agent's next tool
+      // call surfaces the same fields. See derive-intent-fields.ts and
+      // ChatPreviewPane for how the rows get merged with the tool trail.
+      const req = clarificationRequest;
+      const captured: ClarificationAnswer[] = [];
+      if (value.kind === "batch" && req?.questions?.length) {
+        for (const answer of value.answers) {
+          const sub = req.questions.find((q) => q.question_id === answer.question_id);
+          const subLabel = summaryLabel(answer.value, sub?.options ?? []);
+          captured.push({
+            question_id: answer.question_id,
+            label: subLabel,
+            value: answer.value,
+          });
+        }
+      } else if (value.kind !== "batch" && req) {
+        // Single-question clarifications have no explicit question_id; fall
+        // back to options_source (which already matches our receipt labels)
+        // or widget kind so asset_picker → "creative" / number_suggest →
+        // "budget". Unknown singles still get stored under request_id but
+        // won't map to a receipt row — harmless.
+        const syntheticId =
+          (typeof req.options_source === "string" && req.options_source) ||
+          (req.widget === "asset_picker" ? "creative" : null) ||
+          (req.widget === "number_suggest" ? "budget" : null) ||
+          req.request_id;
+        captured.push({ question_id: syntheticId, label, value });
+      }
+      if (captured.length > 0) recordClarificationAnswers(captured);
+
       const body = value.kind === "batch"
         ? {
             request_id: requestId,
@@ -492,7 +526,7 @@ export function useGlobalChatMessages({
           };
       return sendMessage(label, { clarificationResponse: body });
     },
-    [sendMessage],
+    [sendMessage, clarificationRequest, recordClarificationAnswers],
   );
 
   const appendMessages = useCallback((msgs: ChatMessage[]) => {

@@ -3,7 +3,19 @@ import { createContext, useCallback, useContext, useMemo, useState } from "react
 import type {
   CampaignManagePreviewPayload,
   ClarificationRequest,
+  ClarificationResponseValue,
 } from "./global-chat-contract";
+
+// One entry per resolved clarification — keyed by question_id inside the
+// Map below. The receipt-shape IntentReceipt reads these so user-confirmed
+// picks (platform / audiences / budget / creative) show up as soon as the
+// user answers, without waiting for the agent to call a tool that carries
+// the resolved field in its input.
+export type ClarificationAnswer = {
+  question_id: string;
+  label: string;
+  value: ClarificationResponseValue;
+};
 
 interface GlobalChatContextValue {
   isChatOpen: boolean;
@@ -20,6 +32,8 @@ interface GlobalChatContextValue {
   // Clarification state
   clarificationRequest: ClarificationRequest | null;
   setClarificationRequest: (req: ClarificationRequest | null) => void;
+  clarificationAnswers: Map<string, ClarificationAnswer>;
+  recordClarificationAnswers: (entries: ClarificationAnswer[]) => void;
 }
 
 const GlobalChatContext = createContext<GlobalChatContextValue>({
@@ -33,6 +47,8 @@ const GlobalChatContext = createContext<GlobalChatContextValue>({
   clearPreviewState: () => {},
   clarificationRequest: null,
   setClarificationRequest: () => {},
+  clarificationAnswers: new Map(),
+  recordClarificationAnswers: () => {},
 });
 
 export function GlobalChatProvider({ children }: { children: React.ReactNode }) {
@@ -40,6 +56,7 @@ export function GlobalChatProvider({ children }: { children: React.ReactNode }) 
   const [activePreviewId, setActivePreviewId] = useState<string | null>(null);
   const [previewArtifacts, setPreviewArtifacts] = useState<Record<string, CampaignManagePreviewPayload>>({});
   const [clarificationRequest, setClarificationRequest] = useState<ClarificationRequest | null>(null);
+  const [clarificationAnswers, setClarificationAnswers] = useState<Map<string, ClarificationAnswer>>(() => new Map());
 
   const upsertPreviewArtifact = useCallback((id: string, payload: CampaignManagePreviewPayload) => {
     setPreviewArtifacts((prev) => ({ ...prev, [id]: payload }));
@@ -49,6 +66,16 @@ export function GlobalChatProvider({ children }: { children: React.ReactNode }) 
     setActivePreviewId(null);
     setPreviewArtifacts({});
     setClarificationRequest(null);
+    setClarificationAnswers(new Map());
+  }, []);
+
+  const recordClarificationAnswers = useCallback((entries: ClarificationAnswer[]) => {
+    if (entries.length === 0) return;
+    setClarificationAnswers((prev) => {
+      const next = new Map(prev);
+      for (const entry of entries) next.set(entry.question_id, entry);
+      return next;
+    });
   }, []);
 
   const openChat = useCallback(() => setIsChatOpen(true), []);
@@ -68,10 +95,13 @@ export function GlobalChatProvider({ children }: { children: React.ReactNode }) 
     clearPreviewState,
     clarificationRequest,
     setClarificationRequest,
+    clarificationAnswers,
+    recordClarificationAnswers,
   }), [
     isChatOpen, openChat, closeChat,
     activePreviewId, previewArtifacts, upsertPreviewArtifact, clearPreviewState,
     clarificationRequest,
+    clarificationAnswers, recordClarificationAnswers,
   ]);
 
   return (

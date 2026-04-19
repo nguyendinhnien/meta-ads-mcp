@@ -13,8 +13,55 @@
 // carries intent data, add its input keys here.
 
 import type { ToolCall } from "../../chat-types";
+import type { ClarificationAnswer } from "../../GlobalChatContext";
 
 export type IntentRow = { label: string; value: string };
+
+// Clarification question_id → receipt label. Keys listed bare AND with the
+// q_ prefix since the BE spec doc uses both conventions. Unknown ids fall
+// through silently (the existing tool deriver will eventually pick them up
+// when the agent's next tool call carries the resolved field).
+const QUESTION_ID_TO_LABEL: Record<string, string> = {
+  q_platform: "Platform",
+  platform: "Platform",
+  platforms: "Platform",
+  q_market: "Market",
+  q_markets: "Market",
+  q_countries: "Market",
+  q_country: "Market",
+  market: "Market",
+  markets: "Market",
+  countries: "Market",
+  country: "Market",
+  q_audience: "Audiences",
+  q_audiences: "Audiences",
+  audience: "Audiences",
+  audiences: "Audiences",
+  q_creative: "Creatives",
+  q_creatives: "Creatives",
+  q_creative_pack: "Creatives",
+  q_media: "Creatives",
+  creative: "Creatives",
+  creatives: "Creatives",
+  creative_pack: "Creatives",
+  media: "Creatives",
+  q_app: "App",
+  app: "App",
+  apps: "App",
+  q_page: "Page",
+  page: "Page",
+  pages: "Page",
+  q_budget: "Budget/adset",
+  budget: "Budget/adset",
+  q_optimization_goal: "Optimization goal",
+  optimization_goal: "Optimization goal",
+  q_status: "Status",
+  status: "Status",
+};
+
+export function questionIdToReceiptLabel(questionId: string): string | null {
+  return QUESTION_ID_TO_LABEL[questionId.toLowerCase()] ?? null;
+}
 
 const LABEL_ORDER: Array<{ key: string; label: string }> = [
   { key: "game_id", label: "Game" },
@@ -88,4 +135,45 @@ export function deriveIntentFields(tools: ToolCall[] | undefined): IntentRow[] {
   return LABEL_ORDER
     .filter(({ key }) => values.has(key))
     .map(({ key, label }) => ({ label, value: values.get(key) ?? "" }));
+}
+
+// Turn every captured clarification answer into an IntentRow. Unknown
+// question_ids are dropped silently (consistent with the tool deriver).
+// Later entries for the same receipt label override earlier ones — handy
+// when the user answers then changes their mind in a follow-up turn.
+export function deriveIntentRowsFromClarifications(
+  answers: Iterable<ClarificationAnswer>,
+): IntentRow[] {
+  const byLabel = new Map<string, string>();
+  for (const answer of answers) {
+    if (!answer.label) continue;
+    const label = questionIdToReceiptLabel(answer.question_id);
+    if (!label) continue;
+    byLabel.set(label, answer.label);
+  }
+  // Keep the same canonical LABEL_ORDER the tool deriver uses so merging
+  // downstream produces a stable row order.
+  return LABEL_ORDER
+    .filter(({ label }) => byLabel.has(label))
+    .map(({ label }) => ({ label, value: byLabel.get(label) ?? "" }));
+}
+
+// Merge tool-derived rows with clarification-derived rows. Clarifications
+// win on label clash (user-confirmed picks override anything the agent
+// might have inferred) and the canonical LABEL_ORDER is preserved.
+export function mergeIntentRows(
+  toolRows: IntentRow[],
+  clarificationRows: IntentRow[],
+): IntentRow[] {
+  const toolByLabel = new Map(toolRows.map((r) => [r.label, r.value]));
+  const clarByLabel = new Map(clarificationRows.map((r) => [r.label, r.value]));
+  const merged: IntentRow[] = [];
+  for (const { label } of LABEL_ORDER) {
+    if (clarByLabel.has(label)) {
+      merged.push({ label, value: clarByLabel.get(label) ?? "" });
+    } else if (toolByLabel.has(label)) {
+      merged.push({ label, value: toolByLabel.get(label) ?? "" });
+    }
+  }
+  return merged;
 }

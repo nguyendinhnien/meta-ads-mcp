@@ -1,6 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { deriveIntentFields } from "./derive-intent-fields";
+import {
+  deriveIntentFields,
+  deriveIntentRowsFromClarifications,
+  mergeIntentRows,
+  questionIdToReceiptLabel,
+} from "./derive-intent-fields";
 import type { ToolCall } from "../../chat-types";
+import type { ClarificationAnswer } from "../../GlobalChatContext";
 
 function tool(name: string, input: Record<string, unknown>): ToolCall {
   return { name, input };
@@ -134,5 +140,112 @@ describe("deriveIntentFields", () => {
         }),
       ]),
     ).toEqual([{ label: "Game", value: "cacheta_br" }]);
+  });
+});
+
+function answer(
+  question_id: string,
+  label: string,
+  choice_ids: string[] = [],
+): ClarificationAnswer {
+  return {
+    question_id,
+    label,
+    value: { kind: "choice", choice_ids },
+  };
+}
+
+describe("questionIdToReceiptLabel", () => {
+  it("maps known BE conventions (both bare and q_-prefixed) to receipt labels", () => {
+    expect(questionIdToReceiptLabel("q_platform")).toBe("Platform");
+    expect(questionIdToReceiptLabel("platforms")).toBe("Platform");
+    expect(questionIdToReceiptLabel("audiences")).toBe("Audiences");
+    expect(questionIdToReceiptLabel("q_audience")).toBe("Audiences");
+    expect(questionIdToReceiptLabel("media")).toBe("Creatives");
+    expect(questionIdToReceiptLabel("q_creative_pack")).toBe("Creatives");
+    expect(questionIdToReceiptLabel("q_budget")).toBe("Budget/adset");
+    expect(questionIdToReceiptLabel("budget")).toBe("Budget/adset");
+  });
+
+  it("returns null for unknown question_ids (silently skipped downstream)", () => {
+    expect(questionIdToReceiptLabel("q_structure_mode")).toBeNull();
+    expect(questionIdToReceiptLabel("random_id")).toBeNull();
+  });
+});
+
+describe("deriveIntentRowsFromClarifications", () => {
+  it("returns [] for empty input", () => {
+    expect(deriveIntentRowsFromClarifications([])).toEqual([]);
+  });
+
+  it("maps a single answer to its receipt label", () => {
+    expect(
+      deriveIntentRowsFromClarifications([answer("q_platform", "Android", ["android"])]),
+    ).toEqual([{ label: "Platform", value: "Android" }]);
+  });
+
+  it("preserves canonical LABEL_ORDER across multiple answers", () => {
+    expect(
+      deriveIntentRowsFromClarifications([
+        answer("q_creatives", "2 creatives"),
+        answer("q_platform", "Android", ["android"]),
+        answer("q_audiences", "BR - Card Game"),
+      ]),
+    ).toEqual([
+      { label: "Platform", value: "Android" },
+      { label: "Audiences", value: "BR - Card Game" },
+      { label: "Creatives", value: "2 creatives" },
+    ]);
+  });
+
+  it("silently skips unknown question_ids", () => {
+    expect(
+      deriveIntentRowsFromClarifications([
+        answer("q_structure_mode", "Split by audience"),
+        answer("q_platform", "iOS"),
+      ]),
+    ).toEqual([{ label: "Platform", value: "iOS" }]);
+  });
+
+  it("later entry for the same receipt label overrides earlier one", () => {
+    expect(
+      deriveIntentRowsFromClarifications([
+        answer("q_platform", "Android"),
+        answer("q_platform", "iOS"),
+      ]),
+    ).toEqual([{ label: "Platform", value: "iOS" }]);
+  });
+});
+
+describe("mergeIntentRows", () => {
+  it("clarification rows override tool rows on label clash", () => {
+    expect(
+      mergeIntentRows(
+        [
+          { label: "Platform", value: "iOS" },
+          { label: "Market", value: "US" },
+        ],
+        [{ label: "Platform", value: "Android" }],
+      ),
+    ).toEqual([
+      { label: "Market", value: "US" },
+      { label: "Platform", value: "Android" },
+    ]);
+  });
+
+  it("tool rows survive when no clarification covers that label", () => {
+    expect(
+      mergeIntentRows(
+        [{ label: "Game", value: "cacheta_br" }],
+        [{ label: "Platform", value: "Android" }],
+      ),
+    ).toEqual([
+      { label: "Game", value: "cacheta_br" },
+      { label: "Platform", value: "Android" },
+    ]);
+  });
+
+  it("both empty → []", () => {
+    expect(mergeIntentRows([], [])).toEqual([]);
   });
 });

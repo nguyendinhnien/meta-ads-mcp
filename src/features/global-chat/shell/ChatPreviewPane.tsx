@@ -11,10 +11,15 @@ import { PreviewActionBar } from "./PreviewActionBar";
 import { PublishConfirmModal } from "./PublishConfirmModal";
 import { EMPTY_WORKSPACE_ASSETS, type WorkspaceAssets } from "../preview/shared/preview-types";
 import { deriveConfirmState } from "./derive-confirm-state";
-import { deriveIntentFields } from "../preview/shared/derive-intent-fields";
+import {
+  deriveIntentFields,
+  deriveIntentRowsFromClarifications,
+  mergeIntentRows,
+} from "../preview/shared/derive-intent-fields";
 import { deriveComposerSpecFromTools } from "../preview/derive-composer-spec";
 import { IntentReceipt } from "../preview/shared/IntentReceipt";
 import { PreviewProgressSkeleton } from "../preview/shared/PreviewProgressSkeleton";
+import { useGlobalChat } from "../GlobalChatContext";
 import type { CampaignManagePreviewPayload } from "../global-chat-contract";
 import { AgentContextCard, type AgentContext } from "../preview/shared/AgentContextCard";
 
@@ -55,6 +60,7 @@ export function ChatPreviewPane({
   // this to the current previewId so the receipt renders immediately. A
   // new bundle (different previewId) re-arms the gate automatically.
   const [intentConfirmedForId, setIntentConfirmedForId] = useState<string | null>(null);
+  const { clarificationAnswers } = useGlobalChat();
   const action = bundle?.executionPlan?.data.action ?? bundle?.artifact_kind;
   const confirmState = deriveConfirmState(bundle, isConfirming, confirmErrorMessage, queueGroupId);
 
@@ -93,7 +99,15 @@ export function ChatPreviewPane({
       // to the skeleton — shows the shape of the receipt-to-come plus a
       // humanized status line for the current tool. Idle (no agent work)
       // keeps the original onboarding copy.
-      const intentRows = agentActive ? deriveIntentFields(agentContext?.tools) : [];
+      // Two sources feed the receipt: (1) agent tool inputs (spec keys as
+      // they land) and (2) user-confirmed clarification answers. Merge so
+      // clarification wins on label clash — the user's pick is more
+      // authoritative than anything the agent inferred.
+      const toolRows = agentActive ? deriveIntentFields(agentContext?.tools) : [];
+      const clarRows = agentActive
+        ? deriveIntentRowsFromClarifications(clarificationAnswers.values())
+        : [];
+      const intentRows = mergeIntentRows(toolRows, clarRows);
       if (intentRows.length > 0) {
         return <IntentReceipt rows={intentRows} agentActive={agentActive} />;
       }
@@ -172,7 +186,7 @@ export function ChatPreviewPane({
     if (action === "edit" || bundle.artifact_kind === "edit_preview") return <ChatPreviewEdit {...sharedProps} />;
     if (action === "copy" || bundle.artifact_kind === "duplicate_preview") return <ChatPreviewDuplicate {...sharedProps} />;
     return <ChatPreviewCreate {...sharedProps} lastAssistantMessage={lastAssistantMessage} />;
-  }, [bundle, action, confirmState, queueGroupId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, composerOpen, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, agentActive, agentContext, onComposerSubmit, onComposerClose, intentConfirmedForId]);
+  }, [bundle, action, confirmState, queueGroupId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, composerOpen, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, agentActive, agentContext, onComposerSubmit, onComposerClose, intentConfirmedForId, clarificationAnswers]);
 
   // Context card is pinned top — independent of artifact state so it keeps
   // updating while the agent is still in a clarification loop and no bundle
