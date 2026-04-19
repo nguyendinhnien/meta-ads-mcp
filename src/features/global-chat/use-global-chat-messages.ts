@@ -137,12 +137,24 @@ export function useGlobalChatMessages({
   const abortRef = useRef<AbortController | null>(null);
   const agentSessionRef = useRef<string | null>(null);
 
+  // Skip the persist effect on the commit that just switched sessions.
+  // Without this, the persist effect reads the PREVIOUS session's messages
+  // state (setMessages scheduled by the load effect hasn't committed yet)
+  // and writes them under the NEW sessionId's localStorage key, poisoning
+  // the empty draft with the old session's history.
+  const justSwitchedRef = useRef(false);
+
   useEffect(() => {
     setMessages(loadGlobalSessionMessages(userKey, sessionId));
+    justSwitchedRef.current = true;
     agentSessionRef.current = null;
   }, [sessionId, userKey]);
 
   useEffect(() => {
+    if (justSwitchedRef.current) {
+      justSwitchedRef.current = false;
+      return;
+    }
     if (!isStreaming && messages.length > 0) {
       saveGlobalSessionMessages(userKey, sessionId, messages);
     }
