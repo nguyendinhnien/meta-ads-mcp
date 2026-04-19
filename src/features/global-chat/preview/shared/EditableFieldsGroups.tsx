@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { LockIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { EditableFieldSpec, FieldPath } from "../../global-chat-contract";
-import { entityIndex, entityOfPath, humanizeFieldPath } from "./field-labels";
+import { entityIndex, entityOfPath, formatCurrency, humanizeFieldPath, isCurrencyPath } from "./field-labels";
 
 type GroupKey = "campaigns" | "adsets" | "ads" | "other";
 
@@ -27,15 +27,26 @@ const GROUP_LABELS: Record<GroupKey, string> = {
   other: "Other",
 };
 
-function formatValue(spec: EditableFieldSpec): string {
+function formatRawValue(path: FieldPath, value: unknown): string {
+  if (value === null || value === undefined) return "—";
+  if (typeof value === "boolean") return value ? "Active" : "Paused";
+  if (typeof value === "number") {
+    return isCurrencyPath(path) ? formatCurrency(value) : value.toLocaleString();
+  }
+  // String numbers (e.g. BE sometimes sends "5000") for currency paths:
+  if (isCurrencyPath(path) && typeof value === "string") {
+    const n = Number(value);
+    if (Number.isFinite(n)) return formatCurrency(n);
+  }
+  return String(value);
+}
+
+function formatValue(path: FieldPath, spec: EditableFieldSpec): string {
   const value =
     spec.locked_display_current ??
     spec.current_value ??
     spec.agent_suggested_value;
-  if (value === null || value === undefined) return "—";
-  if (typeof value === "boolean") return value ? "Active" : "Paused";
-  if (typeof value === "number") return value.toLocaleString();
-  return String(value);
+  return formatRawValue(path, value);
 }
 
 function isLocked(spec: EditableFieldSpec): boolean {
@@ -110,9 +121,9 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
                       {rows.map(([path, spec]) => {
                         const locked = isLocked(spec);
                         const isChanged = changed.has(path);
-                        const displayValue = formatValue(spec);
+                        const displayValue = formatValue(path, spec);
                         const suggestedDiff = isChanged
-                          ? String(spec.agent_suggested_value ?? "")
+                          ? formatRawValue(path, spec.agent_suggested_value)
                           : null;
                         return (
                           <div
@@ -170,7 +181,7 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
                             {humanizeFieldPath(path)}
                           </dt>
                           <dd className="flex-1 min-w-0 truncate text-muted-foreground">
-                            {formatValue(spec)}
+                            {formatValue(path, spec)}
                             <LockIcon data-testid="lock-icon" className="ml-1 inline-block h-3 w-3 align-baseline" />
                           </dd>
                         </div>

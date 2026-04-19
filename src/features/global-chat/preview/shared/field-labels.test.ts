@@ -1,5 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { humanizeFieldPath, entityOfPath, entityIndex, normalizeFieldPath } from "./field-labels";
+import {
+  humanizeFieldPath,
+  entityOfPath,
+  entityIndex,
+  normalizeFieldPath,
+  isCurrencyPath,
+  formatCurrency,
+} from "./field-labels";
 
 describe("field-labels", () => {
   it("humanizeFieldPath maps known paths to friendly labels", () => {
@@ -32,5 +39,20 @@ describe("field-labels", () => {
     expect(entityIndex("campaigns[0].daily_budget")).toBe(0);
     expect(entityIndex("adsets[3].status")).toBe(3);
     expect(entityIndex("misc.other")).toBeNull();
+  });
+
+  it("isCurrencyPath flags budget + bid_amount paths", () => {
+    expect(isCurrencyPath("campaigns[0].daily_budget")).toBe(true);
+    expect(isCurrencyPath("adsets[2].daily_budget")).toBe(true);
+    expect(isCurrencyPath("adsets[0].bid_amount")).toBe(true);
+    expect(isCurrencyPath("campaigns[0].status")).toBe(false);
+    expect(isCurrencyPath("ads[0].creative_ref")).toBe(false);
+  });
+
+  it("formatCurrency converts cents → $X (integer) or $X.YZ (fractional)", () => {
+    expect(formatCurrency(5000)).toBe("$50");
+    expect(formatCurrency(1234)).toBe("$12.34");
+    expect(formatCurrency(0)).toBe("$0");
+    expect(formatCurrency(100)).toBe("$1");
   });
 });

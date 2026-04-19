@@ -38,13 +38,30 @@ function titleCaseSegment(segment: string): string {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+// BE emits both flat (`adsets[0].daily_budget`) and nested
+// (`campaigns[0].adsets[0].daily_budget`) paths — classify by the DEEPEST
+// entity segment so a nested path still lands in the adset / ad bucket.
+const DEEPEST_ENTITY_RE = /(campaigns|adsets|ads)\[\d+\]\.([a-z_]+)$/i;
+
+function deepestEntitySegment(path: string): { entity: "campaigns" | "adsets" | "ads"; field: string } | null {
+  const m = path.match(DEEPEST_ENTITY_RE);
+  if (!m) return null;
+  return { entity: m[1] as "campaigns" | "adsets" | "ads", field: m[2] };
+}
+
 /**
  * Human-readable label for a field path, e.g.
  *   "campaigns[0].daily_budget" → "Daily budget"
+ *   "campaigns[0].adsets[0].daily_budget" → "Daily budget"  (nested)
  *   "adsets[0].saved_audience_id" → "Audience"
  *   "ads[0].some_new_field" → "Some New Field" (fallback)
  */
 export function humanizeFieldPath(path: string): string {
+  const deep = deepestEntitySegment(path);
+  if (deep) {
+    const key = `${deep.entity}[*].${deep.field}`;
+    if (FIELD_LABELS[key]) return FIELD_LABELS[key];
+  }
   const normalized = normalizeFieldPath(path);
   const hit = FIELD_LABELS[normalized];
   if (hit) return hit;
@@ -53,16 +70,41 @@ export function humanizeFieldPath(path: string): string {
   return titleCaseSegment(cleaned) || path;
 }
 
-/** Entity tier of a path ("campaigns" / "adsets" / "ads" / "other"). */
+/** Entity tier of a path, using the deepest segment. */
 export function entityOfPath(path: string): "campaigns" | "adsets" | "ads" | "other" {
+  const deep = deepestEntitySegment(path);
+  if (deep) return deep.entity;
   if (path.startsWith("campaigns")) return "campaigns";
   if (path.startsWith("adsets")) return "adsets";
   if (path.startsWith("ads")) return "ads";
   return "other";
 }
 
-/** Extract the numeric index, e.g. "adsets[2].status" → 2. Null if none. */
+/** Extract the numeric index of the deepest entity segment. */
 export function entityIndex(path: string): number | null {
-  const match = path.match(/\[(\d+)\]/);
-  return match ? Number(match[1]) : null;
+  const matches = [...path.matchAll(/\[(\d+)\]/g)];
+  if (matches.length === 0) return null;
+  return Number(matches[matches.length - 1][1]);
+}
+
+// Currency-denominated paths — BE stores these in FB API minor currency
+// units (cents for USD). Receipt layer divides by 100 and formats as $X.
+const CURRENCY_PATHS = new Set<string>([
+  "campaigns[*].daily_budget",
+  "campaigns[*].lifetime_budget",
+  "adsets[*].daily_budget",
+  "adsets[*].lifetime_budget",
+  "adsets[*].bid_amount",
+]);
+
+export function isCurrencyPath(path: string): boolean {
+  return CURRENCY_PATHS.has(normalizeFieldPath(path));
+}
+
+/** Format a minor-currency (cents) amount as "$X" or "$X.YZ". */
+export function formatCurrency(cents: number): string {
+  const dollars = cents / 100;
+  const whole = Math.round(dollars * 100) / 100;
+  const display = Number.isInteger(whole) ? whole.toString() : whole.toFixed(2);
+  return `$${display}`;
 }
