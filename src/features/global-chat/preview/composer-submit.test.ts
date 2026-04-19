@@ -108,6 +108,19 @@ describe("submitComposerCreate", () => {
       /422.*missing spec.game_id/,
     );
   });
+
+  it("unwraps nested JSON detail payload for error message", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 422,
+      statusText: "Unprocessable Entity",
+      text: async () => JSON.stringify({ detail: JSON.stringify({ error: "Permission denied" }) }),
+    }) as unknown as typeof fetch;
+    const body = buildComposerCreateBody("sess_abc", spec);
+    await expect(submitComposerCreate(body, { baseUrl: "http://api.test" })).rejects.toThrow(
+      /422.*Permission denied/,
+    );
+  });
 });
 
 describe("artifactOutToPayload", () => {

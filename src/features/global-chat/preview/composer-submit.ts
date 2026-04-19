@@ -77,9 +77,45 @@ export async function submitComposerCreate(
   });
   if (!res.ok) {
     const detail = await res.text().catch(() => "");
-    throw new Error(`Composer submit failed (${res.status}): ${detail || res.statusText}`);
+    throw new Error(`Composer submit failed (${res.status}): ${formatErrorDetail(detail) || res.statusText}`);
   }
   return res.json();
+}
+
+// BE wraps error payloads in two layers: the outer response body is
+// { detail: "<string>" } where the string itself may be a JSON blob like
+// '{"error": "Permission denied"}', or a validation-errors array. Unwrap
+// down to the innermost human-readable message so toast copy stays tight.
+function formatErrorDetail(raw: string): string {
+  if (!raw) return "";
+  const trimmed = raw.trim();
+  let current: unknown = trimmed;
+  for (let i = 0; i < 3; i++) {
+    if (typeof current !== "string") break;
+    try {
+      current = JSON.parse(current);
+    } catch {
+      break;
+    }
+  }
+  if (typeof current === "string") return current;
+  if (Array.isArray(current)) {
+    return current
+      .map((item) => {
+        if (!item || typeof item !== "object") return String(item);
+        const entry = item as { msg?: string; loc?: unknown[] };
+        const loc = Array.isArray(entry.loc) ? entry.loc.join(".") : "";
+        return [loc, entry.msg].filter(Boolean).join(": ");
+      })
+      .join("; ");
+  }
+  if (current && typeof current === "object") {
+    const obj = current as Record<string, unknown>;
+    if (typeof obj.error === "string") return obj.error;
+    if (typeof obj.detail === "string") return obj.detail;
+    if (typeof obj.message === "string") return obj.message;
+  }
+  return trimmed;
 }
 
 function asObject(value: unknown): Record<string, unknown> | null {
