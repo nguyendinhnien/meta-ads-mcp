@@ -11,8 +11,7 @@ import { PreviewPublishedCard } from "../preview/shared/PreviewPublishedCard";
 import { PreviewActionBar } from "./PreviewActionBar";
 import { PublishConfirmModal } from "./PublishConfirmModal";
 import { EMPTY_WORKSPACE_ASSETS, type WorkspaceAssets } from "../preview/shared/preview-types";
-import { RED_REASONS } from "../preview/shared/risk-severity";
-import type { PreviewConfirmState } from "../preview/shared/PreviewConfirmButton";
+import { deriveConfirmState } from "./derive-confirm-state";
 import type { CampaignManagePreviewPayload } from "../global-chat-contract";
 import { AgentContextCard, type AgentContext } from "../preview/shared/AgentContextCard";
 
@@ -40,23 +39,6 @@ interface Props {
   onDiscard: () => void;
 }
 
-function deriveConfirmState(
-  bundle: CampaignManagePreviewPayload | null,
-  isConfirming: boolean,
-  errorMessage: string | undefined,
-  queueGroupId: number | undefined,
-): PreviewConfirmState {
-  if (queueGroupId !== undefined) return "published";
-  if (errorMessage) return "failed";
-  if (isConfirming) return "confirming";
-  if (!bundle) return "validating";
-  const reasons = bundle.riskSummary?.blocked_reasons ?? [];
-  if (reasons.some((r) => RED_REASONS.has(r))) return "blocked";
-  if (!bundle.riskSummary || !bundle.executionPlan) return "validating";
-  const isCreate = bundle.artifact_kind === "create_preview";
-  if (!isCreate && !bundle.campaignDiff) return "validating";
-  return "ready";
-}
 
 export function ChatPreviewPane({
   bundle, isConfirming, confirmErrorMessage, queueGroupId,
