@@ -108,7 +108,10 @@ export function ChatShell() {
       }
       const labels = {
         gameName: keys.games?.find((g) => g.appNameID === spec.game_id)?.appName,
-        countryName: keys.countries?.find((c) => c.code === spec.country_code)?.name,
+        countryName: keys.countries
+          ?.filter((c) => spec.country_codes.includes(c.code))
+          .map((c) => c.name)
+          .join(", "),
       };
       const body = buildComposerCreateBody(composerSessionIdRef.current, spec, labels);
       const raw = await submitComposerCreate(body, { accessToken });

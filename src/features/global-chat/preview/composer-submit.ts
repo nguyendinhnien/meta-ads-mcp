@@ -29,13 +29,16 @@ export type ComposerCreateRequest = {
 
 export function deriveComposerIntent(spec: ComposerSpec, labels: ComposerLabels = {}): ComposerIntent {
   const gameLabel = labels.gameName ?? spec.game_id;
-  const countryLabel = labels.countryName ?? spec.country_code;
+  const countryLabel = labels.countryName ?? spec.country_codes.join(", ");
+  const audienceLabel = labels.audienceName ?? spec.saved_audience_ids.join(", ");
+  const creativeLabel = labels.creativeName ?? spec.creative_pack_ids.join(", ");
+  const budgetLabel = spec.daily_budgets.map((b) => `$${b}`).join(", ");
   const summary = `CREATE campaign ${spec.objective} · ${gameLabel} · ${countryLabel}`;
   const assumptions = [
-    `Daily budget = $${spec.daily_budget}/day`,
+    `Daily budgets = ${budgetLabel}/day`,
     `Optimization goal = ${spec.optimization_goal}`,
-    `Saved audience = ${labels.audienceName ?? spec.saved_audience_id}`,
-    `Creative pack = ${labels.creativeName ?? spec.creative_pack_id}`,
+    `Saved audiences = ${audienceLabel}`,
+    `Creative packs = ${creativeLabel}`,
     `Status on create = ${spec.status}`,
   ];
   return { summary, assumptions };

@@ -64,11 +64,11 @@ describe("ComposerForm", () => {
     fireEvent.click(btn);
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
       game_id: "103",
-      country_code: "US",
+      country_codes: ["US"],
       objective: "OUTCOME_APP_PROMOTION",
-      daily_budget: 100,
-      saved_audience_id: "aud_1",
-      creative_pack_id: "pack_winter_2026",
+      daily_budgets: [100],
+      saved_audience_ids: ["aud_1"],
+      creative_pack_ids: ["pack_winter_2026"],
       status: "ACTIVE",
     }));
   });

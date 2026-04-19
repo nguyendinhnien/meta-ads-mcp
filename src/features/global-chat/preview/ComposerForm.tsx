@@ -26,12 +26,12 @@ interface Props {
 
 export type ComposerSpec = {
   game_id: string;
-  country_code: string;
+  country_codes: string[];
   objective: string;
   optimization_goal: string;
-  daily_budget: number;
-  saved_audience_id: string;
-  creative_pack_id: string;
+  daily_budgets: number[];
+  saved_audience_ids: string[];
+  creative_pack_ids: string[];
   status: "ACTIVE" | "PAUSED";
 };
 
@@ -50,14 +50,17 @@ export function ComposerForm({ games, countries, audiences, creatives, submittin
 
   const handleSubmit = () => {
     if (!canSubmit) return;
+    // UI is still single-select for A2 scope — wrap each fan-out field in
+    // a length-1 array to match BE's Level-B array contract. Switching UI
+    // to multi-select later just widens the array values; shape is stable.
     onSubmit({
       game_id: game,
-      country_code: market,
+      country_codes: [market],
       objective: COMPOSER_FIXED_OBJECTIVE,
       optimization_goal: optimizationGoal,
-      daily_budget: dailyBudget,
-      saved_audience_id: audienceId,
-      creative_pack_id: creativeRef,
+      daily_budgets: [dailyBudget],
+      saved_audience_ids: [audienceId],
+      creative_pack_ids: [creativeRef],
       status: active ? "ACTIVE" : "PAUSED",
     });
   };

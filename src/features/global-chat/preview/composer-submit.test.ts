@@ -9,12 +9,12 @@ import type { ComposerSpec } from "./ComposerForm";
 
 const spec: ComposerSpec = {
   game_id: "103",
-  country_code: "US",
+  country_codes: ["US"],
   objective: "OUTCOME_APP_PROMOTION",
   optimization_goal: "APP_INSTALLS",
-  daily_budget: 100,
-  saved_audience_id: "aud_1",
-  creative_pack_id: "pack_winter_2026",
+  daily_budgets: [100],
+  saved_audience_ids: ["aud_1"],
+  creative_pack_ids: ["pack_winter_2026"],
   status: "ACTIVE",
 };
 
@@ -28,10 +28,10 @@ describe("deriveComposerIntent", () => {
     });
     expect(intent.summary).toBe("CREATE campaign OUTCOME_APP_PROMOTION · Hay Day · United States");
     expect(intent.assumptions).toEqual([
-      "Daily budget = $100/day",
+      "Daily budgets = $100/day",
       "Optimization goal = APP_INSTALLS",
-      "Saved audience = lookalike_1pct",
-      "Creative pack = Winter 2026",
+      "Saved audiences = lookalike_1pct",
+      "Creative packs = Winter 2026",
       "Status on create = ACTIVE",
     ]);
   });
@@ -39,7 +39,21 @@ describe("deriveComposerIntent", () => {
   it("falls back to raw IDs when labels missing", () => {
     const intent = deriveComposerIntent(spec);
     expect(intent.summary).toBe("CREATE campaign OUTCOME_APP_PROMOTION · 103 · US");
-    expect(intent.assumptions[2]).toBe("Saved audience = aud_1");
+    expect(intent.assumptions[2]).toBe("Saved audiences = aud_1");
+  });
+
+  it("joins multi values with comma in summary + assumptions", () => {
+    const multi: ComposerSpec = {
+      ...spec,
+      country_codes: ["US", "UK"],
+      daily_budgets: [50, 100],
+      saved_audience_ids: ["aud_1", "aud_2"],
+      creative_pack_ids: ["pack_a", "pack_b"],
+    };
+    const intent = deriveComposerIntent(multi);
+    expect(intent.summary).toContain("US, UK");
+    expect(intent.assumptions[0]).toBe("Daily budgets = $50, $100/day");
+    expect(intent.assumptions[2]).toBe("Saved audiences = aud_1, aud_2");
   });
 });
 
