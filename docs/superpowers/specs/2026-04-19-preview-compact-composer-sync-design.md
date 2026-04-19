@@ -1,14 +1,15 @@
-# Preview Pane Compact Layout + Composer Chat Sync
+# Preview Pane Compact Layout + Composer Chat Sync + Composer App/Page Pickers
 
 **Date:** 2026-04-19
-**Scope:** A2 post-integration polish (FE-only, no BE contract changes)
+**Scope:** A2 post-integration polish (FE only except for tracking a BE contract change on composer spec — app_code / page_code)
 
 ## Goal
 
-Tidy two rough edges observed during composer smoke:
+Tidy three rough edges observed during composer smoke:
 
 1. **Composer bypass leaves the chat thread on Welcome state** with stale quick-action buttons, even though the user already produced an artifact. The chat history should reflect the composer action so Welcome collapses and any follow-up turn rides on visible context.
 2. **Preview pane feels cluttered** after an artifact lands — 7 stacked sections, many auto-generated / redundant rows (e.g. locked `campaign_name`, hardcoded `objective`, `status` duplicated with the composer switch). Narrow pane → lots of scrolling, low scan value.
+3. **BE added two required composer fields** (`app_code`, `page_code`) on `POST /api/v1/preview/create`. Composer form currently doesn't collect them, so every submit 422s until FE ships pickers.
 
 ## Non-Goals
 
@@ -168,15 +169,119 @@ art_8b30130ac438… · TTL 29m · fp 4f3a… · rev 0
 - `PreviewAuditFooter` unit:
   - Single-line output; long previewId/fingerprint truncate with `title`.
 
+## Feature 3 — Composer App + Page pickers
+
+### Contract change (already shipped BE-side)
+
+`POST /api/v1/preview/create` now requires two additional fields inside `spec`:
+
+```jsonc
+{
+  "spec": {
+    // existing fields (game_id, country_codes, objective, ...)
+    "app_code":  "app_nxd9rupw0z5h8rihfo72xzyhq",   // required — string app_<26chars>
+    "page_code": "page_abd7r768allzpntq35lvyr42s"   // required — string page_<26chars>
+  }
+}
+```
+
+Validation errors surfaced by BE (422):
+
+- `spec.app_code is required` / `app_code '<x>' not in workspace '<ws>'`
+- `spec.page_code is required` / `page_code '<x>' not in workspace '<ws>'`
+
+### Behaviour
+
+Two new dropdowns in `ComposerForm`, placed after Market and before Saved audience (so the user picks the target app + page before picking targeting assets):
+
+```
+Game                [ dropdown ]
+Market              [ dropdown ]
+App *               [ dropdown ]  ← NEW
+Page *              [ dropdown ]  ← NEW
+Optimization goal   [ dropdown ]
+Daily budget ($)    [ number   ]
+Saved audience      [ dropdown ]
+Creative pack       [ dropdown ]
+Status              [ switch   ]
+```
+
+Both fields are required; Build preview stays disabled until both are non-empty (extends the existing `canSubmit` predicate).
+
+### Data source
+
+Reuse the keys provider that `useComposerCatalog` already hydrates on mount (`getGeneralDataApi` populates `keys.apps` + `keys.pages`). No new API call needed — the general data fetch returns the same records as `/v1/apps/` and `/v1/pages/` dedicated endpoints.
+
+### Filter rules
+
+- **Apps:** filter by workspace. Source shape in keys: `{ appCode, name, platform, applicationId, haveEvent, workspaceCode }`. Keep only apps where `app.workspaceCode === workspaceCode` if the field is present; otherwise fall back to the full list (tool-mode `campaign-creator` currently renders the full list without workspace filter because the endpoint already scopes by workspace; follow the same pattern).
+- **Platform consistency:** the Fb campaign creator keeps one platform per campaign (`storeAppInfo.platform` drives `is_skadnetwork_attribution`). We don't have a separate `platform` picker — the selected app's `platform` is the source of truth. Display the platform inline in the option label (`Cacheta ZingPlay – Pife (Android)`) so the user sees what they're picking. BE enforces the iOS/Android coherence rule server-side; FE does not pre-filter.
+- **Pages:** filter by workspace. Shape: `{ pageCode, name, pageId, instagramUserId, workspaceCode? }`. Same fallback semantics as apps.
+
+### Option rendering
+
+- App: `<option value={a.appCode}>{a.name} ({a.platform})</option>`.
+- Page: `<option value={p.pageCode}>{p.name}</option>`.
+- If list is empty → placeholder reads `No apps available in this workspace` / `No pages available in this workspace`, select disabled.
+
+### ComposerSpec type extension
+
+```ts
+export type ComposerSpec = {
+  game_id: string;
+  country_codes: string[];
+  objective: string;
+  optimization_goal: string;
+  adset_daily_budgets: number[];
+  campaign_daily_budgets?: number[] | null;
+  saved_audience_ids: string[];
+  creative_pack_ids: string[];
+  status: "ACTIVE" | "PAUSED";
+  app_code: string;   // NEW
+  page_code: string;  // NEW
+};
+```
+
+### Components
+
+| File | Change |
+|---|---|
+| `src/features/global-chat/preview/ComposerForm.tsx` | Add `apps` + `pages` props (shape: `{ code, name, platform? }[]`). Add two `useState` + two `<select>` blocks. Extend `canSubmit` + `handleSubmit` payload. |
+| `src/features/global-chat/preview/ComposerForm.test.tsx` | Update the "renders N fields" test to assert presence of `App` + `Page` labels. Update the submit payload expectation to include `app_code` + `page_code`. |
+| `src/features/global-chat/preview/use-composer-catalog.ts` | Extend returned catalog with `apps` + `pages` derived from `keys.apps` / `keys.pages` (already hydrated); filter by workspace when the data has that field. |
+| `src/features/global-chat/shell/ChatShell.tsx` | Pull `apps` + `pages` from the hook and thread through `ChatPreviewPane` → `ComposerForm`. Include app/page names in `labels` for intent summary. |
+| `src/features/global-chat/shell/ChatPreviewPane.tsx` | Pass-through `apps` + `pages` props. |
+| `src/features/global-chat/preview/composer-submit.ts` | `deriveComposerIntent` adds an `App: {name}` + `Page: {name}` line to assumptions when provided via labels. |
+
+### Tests
+
+- `ComposerForm` unit:
+  - Renders App + Page select with option labels from props.
+  - Build preview disabled when app_code empty.
+  - Build preview disabled when page_code empty.
+  - Submit payload contains `app_code` + `page_code`.
+- `useComposerCatalog` unit / integration:
+  - Exposes apps + pages derived from keys.
+- `composer-submit` unit:
+  - `deriveComposerIntent` includes App + Page lines when labels supplied.
+  - Builds body with `app_code` + `page_code` in spec.
+
+### Edge cases
+
+- **Workspace switch while composer open:** current effect already resets composer + session on `activeSessionId` change; apps/pages re-derive from keys automatically. No extra wiring.
+- **Cold /chat entry with empty keys.apps:** `getGeneralDataApi` fetch in `useComposerCatalog` populates on mount. Same loading semantics as games/countries — select shows placeholder until fetch lands; Build preview disabled until populated.
+- **App has platform mismatch with eventual objective:** BE 422 surfaces; error-detail parser already unwraps `{detail: "..."}` shape into the toast.
+
 ## Flag gating
 
 Both features ride the existing `NEXT_PUBLIC_PREVIEW_V2_ENABLED` flag — they only render inside the V2 paths that the flag already gates. No new flags introduced.
 
 ## Rollout
 
-1. Ship Feature 1 (synthetic turn) first. Small, isolated, low risk.
-2. Ship Feature 2 (compact layout) second. Larger visual delta — smoke check each variant.
-3. Both land on `feature/agent-20260420` behind current flag.
+1. Ship **Feature 3** first — composer pickers. Composer is 422-blocked until these fields land; unblocks QC of the whole A2 flow.
+2. Ship **Feature 1** (synthetic turn) next. Small, isolated, low risk.
+3. Ship **Feature 2** (compact layout) last. Larger visual delta — smoke check each variant.
+4. All three land on `feature/agent-20260420` behind the existing `NEXT_PUBLIC_PREVIEW_V2_ENABLED` flag.
 
 ## Open questions (decide during writing-plans)
 
