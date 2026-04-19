@@ -6,14 +6,10 @@ describe("Chat welcome quick action", () => {
     cy.visit(Cypress.env("BASE_URL") + "/chat");
   });
 
-  it("prefills input with Create template on click + cursor at [tên game]", () => {
+  it("opens composer form on Create click (no prefill)", () => {
     cy.contains("button", "Create campaign").click();
-    cy.get("textarea").invoke("val").should("match", /Tạo campaign UA cho game/);
-    cy.get("textarea").then(($ta) => {
-      const ta = $ta[0] as HTMLTextAreaElement;
-      expect(ta.selectionStart).to.be.greaterThan(0);
-      expect(ta.value.substring(ta.selectionStart, ta.selectionEnd)).to.equal("[tên game]");
-    });
+    cy.contains("button", /build preview/i).should("be.visible");
+    cy.get("textarea").invoke("val").should("not.match", /Tạo campaign UA/);
   });
 
   it("does not auto-send (must press Enter)", () => {
