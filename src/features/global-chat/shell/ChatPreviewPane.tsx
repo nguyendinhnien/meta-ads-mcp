@@ -16,7 +16,6 @@ import {
   deriveIntentRowsFromClarifications,
   mergeIntentRows,
 } from "../preview/shared/derive-intent-fields";
-import { deriveComposerSpecFromTools } from "../preview/derive-composer-spec";
 import { IntentReceipt } from "../preview/shared/IntentReceipt";
 import { PreviewProgressSkeleton } from "../preview/shared/PreviewProgressSkeleton";
 import { useGlobalChat } from "../GlobalChatContext";
@@ -55,11 +54,6 @@ export function ChatPreviewPane({
   onComposerSubmit, onComposerClose, onConfirm, onRebuild, onDiscard,
 }: Props) {
   const [publishModalOpen, setPublishModalOpen] = useState(false);
-  // Per-previewId flag for "keep agent intent as-is, skip rebuild" — once
-  // the user clicks the secondary button in the intent-gate form we flip
-  // this to the current previewId so the receipt renders immediately. A
-  // new bundle (different previewId) re-arms the gate automatically.
-  const [intentConfirmedForId, setIntentConfirmedForId] = useState<string | null>(null);
   const { clarificationAnswers } = useGlobalChat();
   const action = bundle?.executionPlan?.data.action ?? bundle?.artifact_kind;
   const confirmState = deriveConfirmState(bundle, isConfirming, confirmErrorMessage, queueGroupId);
@@ -145,33 +139,10 @@ export function ChatPreviewPane({
         />
       );
     }
-    // Intent-gate: when the agent parsed a user brief into this preview
-    // (source === "user_brief") and the user hasn't accepted yet, show the
-    // ComposerForm pre-filled with the agent's parse. Submit re-runs
-    // /preview/create with any tweaks; "Giữ intent" flips the per-id flag
-    // and the receipt below renders as-is.
-    const needsIntentReview =
-      bundle.agent_intent?.source === "user_brief" &&
-      intentConfirmedForId !== bundle.previewId;
-    if (needsIntentReview) {
-      return (
-        <ComposerForm
-          games={games}
-          countries={countries}
-          apps={apps}
-          pages={pages}
-          audiences={audiences}
-          submitting={composerSubmitting}
-          audiencesLoading={composerAudiencesLoading}
-          initialValues={deriveComposerSpecFromTools(agentContext?.tools)}
-          title="Review agent intent"
-          submitLabel="Rebuild với thay đổi"
-          cancelLabel="Giữ intent, xem preview"
-          onSubmit={onComposerSubmit}
-          onCancel={() => setIntentConfirmedForId(bundle.previewId)}
-        />
-      );
-    }
+    // Intent gate removed: landing on a bundle — regardless of
+    // agent_intent.source — shows the full preview receipt directly.
+    // Users explicitly didn't want a second form pass after submitting
+    // the composer (or after the agent finished parsing a chat brief).
     const sharedProps = {
       bundle,
       confirmState,
@@ -186,7 +157,7 @@ export function ChatPreviewPane({
     if (action === "edit" || bundle.artifact_kind === "edit_preview") return <ChatPreviewEdit {...sharedProps} />;
     if (action === "copy" || bundle.artifact_kind === "duplicate_preview") return <ChatPreviewDuplicate {...sharedProps} />;
     return <ChatPreviewCreate {...sharedProps} lastAssistantMessage={lastAssistantMessage} />;
-  }, [bundle, action, confirmState, queueGroupId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, composerOpen, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, agentActive, agentContext, onComposerSubmit, onComposerClose, intentConfirmedForId, clarificationAnswers]);
+  }, [bundle, action, confirmState, queueGroupId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, composerOpen, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, agentActive, agentContext, onComposerSubmit, onComposerClose, clarificationAnswers]);
 
   // Context card is pinned top — independent of artifact state so it keeps
   // updating while the agent is still in a clarification loop and no bundle
