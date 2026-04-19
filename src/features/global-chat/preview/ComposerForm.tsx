@@ -63,13 +63,17 @@ export function ComposerForm({
   const [active, setActive] = useState(true);
 
   // Filter audiences by the selected market — same rule as the clarification
-  // widget (ChoiceWidgetBody's audiences branch). When no market is picked
-  // yet, keep the full list so the dropdown isn't empty on mount; validation
-  // tightens as soon as the user picks a country.
+  // widget (ChoiceWidgetBody's audiences branch). active:undefined is
+  // tolerated (BE doesn't always send the flag); only active:false removes
+  // the entry. When no market is picked yet we keep everything so the
+  // dropdown isn't empty on mount.
   const visibleAudiences = useMemo(() => {
-    if (!market) return audiences.filter((a) => a.active !== false);
+    const activeOnly = audiences.filter((a) => a.active !== false);
+    if (!market) return activeOnly;
     const dataConfig = { countries: [{ code: market }] };
-    return audiences.filter((a) => validSavedAudiences(a, dataConfig).valid);
+    // Force active:true into the helper so it only decides via targeting
+    // vs the selected country (its own active check rejects undefined).
+    return activeOnly.filter((a) => validSavedAudiences({ ...a, active: true }, dataConfig).valid);
   }, [audiences, market]);
 
   // If the user picks a market that invalidates the currently-picked audience,

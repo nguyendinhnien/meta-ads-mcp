@@ -65,13 +65,13 @@ function useResolvedOptions(request: ChoiceSource): ChoiceOption[] {
         : null;
       return manageFiltered
         .filter((a) => {
-          if (!dataConfig) {
-            // No cross-field filter → only require the audience to be active.
-            // active:undefined is treated as "unknown, keep" to stay
-            // compatible with pre-active-flag data.
-            return a.active !== false;
-          }
-          return validSavedAudiences(a, dataConfig).valid;
+          // active:undefined means "field not sent by BE" — keep (pre-flag
+          // data is common). Only active:false removes the audience.
+          if (a.active === false) return false;
+          if (!dataConfig) return true;
+          // validSavedAudiences strict-rejects active:undefined; force true
+          // so the helper only decides via targeting vs selected countries.
+          return validSavedAudiences({ ...a, active: true }, dataConfig).valid;
         })
         .map((a) => ({ id: a.id, label: a.name }));
     }
