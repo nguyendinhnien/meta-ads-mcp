@@ -6,8 +6,7 @@ import { PreviewAuditFooter } from "./shared/PreviewAuditFooter";
 import { PreviewConfirmButton, type PreviewConfirmState } from "./shared/PreviewConfirmButton";
 import { AgentContextCard, type AgentContext } from "./shared/AgentContextCard";
 import { ArtifactFrame } from "./shared/ArtifactFrame";
-import { DiffDisplay } from "./shared/DiffDisplay";
-import { FieldWidgetRenderer } from "./widgets/FieldWidgetRenderer";
+import { EditableFieldsGroups } from "./shared/EditableFieldsGroups";
 import { usePreviewState } from "./state/use-preview-state";
 import { isV2Artifact } from "../global-chat-contract";
 import type { CampaignManagePreviewPayload } from "../global-chat-contract";
@@ -50,31 +49,14 @@ function V2Edit({ bundle, confirmState, queueGroupId, approvalState, errorMessag
     >
       <div className="p-3 space-y-3">
         {bundle.editable_fields ? (
-          <div className="space-y-2">
-            {Object.entries(bundle.editable_fields).map(([path, spec]) => {
-              const isChanged = changed.includes(path);
-              return (
-                <div key={path} className="space-y-1">
-                  <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{path}</div>
-                  {isChanged ? (
-                    <DiffDisplay
-                      before={String(spec.agent_suggested_value ?? "")}
-                      after={String(spec.current_value ?? "")}
-                    />
-                  ) : (
-                    <FieldWidgetRenderer
-                      path={path}
-                      spec={spec}
-                      error={previewState.fieldErrors[path]}
-                      onEdit={previewState.editField}
-                      onReset={previewState.resetField}
-                      onLockedClick={() => {/* A3 */}}
-                    />
-                  )}
-                </div>
-              );
-            })}
-          </div>
+          <EditableFieldsGroups
+            fields={bundle.editable_fields}
+            fieldErrors={previewState.fieldErrors}
+            changedPaths={changed}
+            onEdit={previewState.editField}
+            onReset={previewState.resetField}
+            onLockedClick={() => {/* A3 */}}
+          />
         ) : null}
 
         <PreviewRiskHeatmap riskSummary={bundle.riskSummary} executionPlan={bundle.executionPlan} />
