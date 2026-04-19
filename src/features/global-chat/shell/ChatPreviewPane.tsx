@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { ChatPreviewEdit } from "../preview/ChatPreviewEdit";
 import { ChatPreviewDuplicate } from "../preview/ChatPreviewDuplicate";
 import { ChatPreviewCreate } from "../preview/ChatPreviewCreate";
+import { ComposerForm, type ComposerPayload } from "../preview/ComposerForm";
 import { PreviewActionBar } from "./PreviewActionBar";
 import { PublishConfirmModal } from "./PublishConfirmModal";
 import { EMPTY_WORKSPACE_ASSETS, type WorkspaceAssets } from "../preview/shared/preview-types";
@@ -19,6 +20,14 @@ interface Props {
   queueGroupId?: number;
   lastAssistantMessage?: string;
   workspaceAssets?: WorkspaceAssets;
+  composerOpen: boolean;
+  composerSubmitting: boolean;
+  games: Array<{ id: string; name: string }>;
+  countries: Array<{ code: string; name: string }>;
+  audiences: Array<{ id: string; name: string }>;
+  creatives: Array<{ code: string; name: string }>;
+  onComposerSubmit: (payload: ComposerPayload) => void;
+  onComposerClose: () => void;
   onConfirm: (previewId: string) => void;
   onRebuild: () => void;
   onDiscard: () => void;
@@ -43,10 +52,11 @@ function deriveConfirmState(
 export function ChatPreviewPane({
   bundle, isConfirming, confirmErrorMessage, queueGroupId,
   lastAssistantMessage, workspaceAssets = EMPTY_WORKSPACE_ASSETS,
-  onConfirm, onRebuild, onDiscard,
+  composerOpen, composerSubmitting, games, countries, audiences, creatives,
+  onComposerSubmit, onComposerClose, onConfirm, onRebuild, onDiscard,
 }: Props) {
   const [publishModalOpen, setPublishModalOpen] = useState(false);
-  const action = bundle?.executionPlan?.data.action;
+  const action = bundle?.executionPlan?.data.action ?? bundle?.artifact_kind;
   const confirmState = deriveConfirmState(bundle, isConfirming, confirmErrorMessage, queueGroupId);
 
   const handleCopy = () => {
@@ -61,6 +71,19 @@ export function ChatPreviewPane({
   };
 
   const variantNode = useMemo(() => {
+    if (composerOpen && !bundle) {
+      return (
+        <ComposerForm
+          games={games}
+          countries={countries}
+          audiences={audiences}
+          creatives={creatives}
+          submitting={composerSubmitting}
+          onSubmit={onComposerSubmit}
+          onCancel={onComposerClose}
+        />
+      );
+    }
     if (!bundle) {
       return (
         <div className="flex h-full items-center justify-center">
@@ -85,10 +108,10 @@ export function ChatPreviewPane({
       onRebuild,
       onRetry: onRebuild,
     };
-    if (action === "edit") return <ChatPreviewEdit {...sharedProps} />;
-    if (action === "copy") return <ChatPreviewDuplicate {...sharedProps} />;
+    if (action === "edit" || bundle.artifact_kind === "edit_preview") return <ChatPreviewEdit {...sharedProps} />;
+    if (action === "copy" || bundle.artifact_kind === "duplicate_preview") return <ChatPreviewDuplicate {...sharedProps} />;
     return <ChatPreviewCreate {...sharedProps} lastAssistantMessage={lastAssistantMessage} />;
-  }, [bundle, action, confirmState, queueGroupId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild]);
+  }, [bundle, action, confirmState, queueGroupId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, composerOpen, games, countries, audiences, creatives, composerSubmitting, onComposerSubmit, onComposerClose]);
 
   return (
     <div className="flex flex-col h-full border-l bg-background/95">
