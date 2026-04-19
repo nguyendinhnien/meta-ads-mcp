@@ -18,55 +18,53 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
   const { keys, setKeys } = useKeys();
   const [audiences, setAudiences] = useState<ComposerAudience[]>([]);
   const [creatives, setCreatives] = useState<ComposerCreative[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [audiencesLoading, setAudiencesLoading] = useState(false);
+  const [creativesLoading, setCreativesLoading] = useState(false);
 
   useEffect(() => {
     if (!workspaceCode || !adAccountId) {
       setAudiences([]);
       setCreatives([]);
-      setLoading(false);
+      setAudiencesLoading(false);
+      setCreativesLoading(false);
       return;
     }
     let cancelled = false;
-    setLoading(true);
 
-    // Refresh games/countries/apps into keys provider the same way tool-mode
-    // campaign-creator does (use-api-campaign.ts getFbSavedAudiences). Without
-    // this, landing on /chat without coming via the tool leaves keys.games
-    // and keys.countries empty, so the composer selects render with nothing.
-    const generalTask = getGeneralDataApi()
-      .then((res) => {
-        if (cancelled || res?.result !== "success") return;
-        setKeys((prev) => ({
-          ...prev,
-          apps: res.apps?.map(formatApp) ?? prev.apps,
-          pages: res.pages?.map(formatPage) ?? prev.pages,
-          countries: res.countries?.map(formatCountry) ?? prev.countries,
-          games: res.games?.map(formatGame) ?? prev.games,
-          limits: res.limits?.map(formatLimit) ?? prev.limits,
-        }));
-      })
-      .catch(() => {});
+    // Background refresh for games/countries — only if keys is empty (cold /chat
+    // entry without the sidebar team-switcher). Don't block any form UI on this.
+    if (!keys.games?.length || !keys.countries?.length) {
+      getGeneralDataApi()
+        .then((res) => {
+          if (cancelled || res?.result !== "success") return;
+          setKeys((prev) => ({
+            ...prev,
+            apps: res.apps?.map(formatApp) ?? prev.apps,
+            pages: res.pages?.map(formatPage) ?? prev.pages,
+            countries: res.countries?.map(formatCountry) ?? prev.countries,
+            games: res.games?.map(formatGame) ?? prev.games,
+            limits: res.limits?.map(formatLimit) ?? prev.limits,
+          }));
+        })
+        .catch(() => {});
+    }
 
-    // Hydrate keys.workspace for the active workspaceCode so downstream
-    // filters (manageGames / manageCountries) work the same as tool-mode
-    // campaign-creator. /chat has no sidebar team-switcher, so nobody else
-    // runs this fetch on direct navigation.
-    const workspaceTask =
-      keys.workspace?.workspaceCode === workspaceCode
-        ? Promise.resolve()
-        : getListWorkspacesApi({ position: "team", limit: 9999 })
-            .then((res) => {
-              if (cancelled) return;
-              const list: WorkspaceConfig[] = Array.isArray(res?.workspaces) ? res.workspaces : [];
-              const active = list.find((w) => w.workspaceCode === workspaceCode);
-              if (active) {
-                setKeys((prev) => ({ ...prev, workspace: active }));
-              }
-            })
-            .catch(() => {});
+    // Background workspace hydrate — same non-blocking principle.
+    if (keys.workspace?.workspaceCode !== workspaceCode) {
+      getListWorkspacesApi({ position: "team", limit: 9999 })
+        .then((res) => {
+          if (cancelled) return;
+          const list: WorkspaceConfig[] = Array.isArray(res?.workspaces) ? res.workspaces : [];
+          const active = list.find((w) => w.workspaceCode === workspaceCode);
+          if (active) {
+            setKeys((prev) => ({ ...prev, workspace: active }));
+          }
+        })
+        .catch(() => {});
+    }
 
-    const audiencesTask = getFbSavedAudiencesApi({ workspaceCode, adAccountId })
+    setAudiencesLoading(true);
+    getFbSavedAudiencesApi({ workspaceCode, adAccountId })
       .then((res) => {
         if (cancelled) return;
         if (res?.result !== "success") {
@@ -85,9 +83,13 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
       })
       .catch(() => {
         if (!cancelled) setAudiences([]);
+      })
+      .finally(() => {
+        if (!cancelled) setAudiencesLoading(false);
       });
 
-    const creativesTask = getListAssetsApi({ workspaceCode, adAccountId, limit: 40, view: "shared" })
+    setCreativesLoading(true);
+    getListAssetsApi({ workspaceCode, adAccountId, limit: 40, view: "shared" })
       .then((res) => {
         if (cancelled) return;
         const items =
@@ -108,19 +110,18 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
       })
       .catch(() => {
         if (!cancelled) setCreatives([]);
+      })
+      .finally(() => {
+        if (!cancelled) setCreativesLoading(false);
       });
-
-    Promise.allSettled([generalTask, workspaceTask, audiencesTask, creativesTask]).finally(() => {
-      if (!cancelled) setLoading(false);
-    });
 
     return () => {
       cancelled = true;
     };
-    // keys.workspace read above is an optimization — we intentionally don't
-    // include it in deps to avoid a second fetch right after setKeys writes it.
+    // keys.games/countries/workspace read above are freshness hints — skipping
+    // them from deps avoids re-fetch right after setKeys writes them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceCode, adAccountId, setKeys]);
 
-  return { audiences, creatives, loading };
+  return { audiences, creatives, audiencesLoading, creativesLoading };
 }

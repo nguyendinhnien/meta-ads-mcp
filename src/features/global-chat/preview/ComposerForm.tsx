@@ -18,7 +18,8 @@ interface Props {
   audiences: Array<{ id: string; name: string }>;
   creatives: Array<{ code: string; name: string }>;
   submitting?: boolean;
-  catalogLoading?: boolean;
+  audiencesLoading?: boolean;
+  creativesLoading?: boolean;
   onSubmit: (spec: ComposerSpec) => void;
   onCancel: () => void;
 }
@@ -34,7 +35,7 @@ export type ComposerSpec = {
   status: "ACTIVE" | "PAUSED";
 };
 
-export function ComposerForm({ games, countries, audiences, creatives, submitting, catalogLoading, onSubmit, onCancel }: Props) {
+export function ComposerForm({ games, countries, audiences, creatives, submitting, audiencesLoading, creativesLoading, onSubmit, onCancel }: Props) {
   const [game, setGame] = useState("");
   const [market, setMarket] = useState("");
   const [optimizationGoal, setOptimizationGoal] = useState<string>(COMPOSER_DEFAULT.optimization_goal);
@@ -43,9 +44,9 @@ export function ComposerForm({ games, countries, audiences, creatives, submittin
   const [creativeRef, setCreativeRef] = useState("");
   const [active, setActive] = useState(true);
 
-  const canSubmit =
-    !catalogLoading &&
-    Boolean(game && market && audienceId && creativeRef && dailyBudget > 0);
+  // Build preview needs all fields filled. Catalog fetches no longer gate
+  // submit — user can select + submit as soon as their required list loads.
+  const canSubmit = Boolean(game && market && audienceId && creativeRef && dailyBudget > 0);
 
   const handleSubmit = () => {
     if (!canSubmit) return;
@@ -63,15 +64,7 @@ export function ComposerForm({ games, countries, audiences, creatives, submittin
 
   return (
     <div className="p-4 space-y-3">
-      <div className="flex items-center justify-between">
-        <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Create campaign</div>
-        {catalogLoading ? (
-          <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-            <Loader2Icon className="h-3 w-3 animate-spin" />
-            <span>Loading catalogs…</span>
-          </div>
-        ) : null}
-      </div>
+      <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Create campaign</div>
 
       <div className="space-y-2 text-xs">
         <div>
@@ -106,28 +99,32 @@ export function ComposerForm({ games, countries, audiences, creatives, submittin
           />
         </div>
         <div>
-          <Label htmlFor="saved-audience">Saved audience</Label>
+          <Label htmlFor="saved-audience" className="flex items-center gap-1">
+            <span>Saved audience</span>
+            {audiencesLoading ? <Loader2Icon className="h-3 w-3 animate-spin text-muted-foreground" /> : null}
+          </Label>
           <select
             id="saved-audience"
             value={audienceId}
             onChange={(e) => setAudienceId(e.target.value)}
-            disabled={catalogLoading}
-            className="w-full h-8 rounded-md border px-2 text-sm disabled:opacity-50"
+            className="w-full h-8 rounded-md border px-2 text-sm"
           >
-            <option value="">{catalogLoading ? "Loading audiences…" : "Select audience…"}</option>
+            <option value="">{audiencesLoading && !audiences.length ? "Loading audiences…" : "Select audience…"}</option>
             {audiences.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </div>
         <div>
-          <Label htmlFor="creative-pack">Creative pack</Label>
+          <Label htmlFor="creative-pack" className="flex items-center gap-1">
+            <span>Creative pack</span>
+            {creativesLoading ? <Loader2Icon className="h-3 w-3 animate-spin text-muted-foreground" /> : null}
+          </Label>
           <select
             id="creative-pack"
             value={creativeRef}
             onChange={(e) => setCreativeRef(e.target.value)}
-            disabled={catalogLoading}
-            className="w-full h-8 rounded-md border px-2 text-sm disabled:opacity-50"
+            className="w-full h-8 rounded-md border px-2 text-sm"
           >
-            <option value="">{catalogLoading ? "Loading creatives…" : "Select creative…"}</option>
+            <option value="">{creativesLoading && !creatives.length ? "Loading creatives…" : "Select creative…"}</option>
             {creatives.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
           </select>
         </div>

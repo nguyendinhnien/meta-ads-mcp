@@ -242,7 +242,8 @@ export function ChatShell() {
   const {
     audiences: composerAudiences,
     creatives: composerCreatives,
-    loading: composerCatalogLoading,
+    audiencesLoading: composerAudiencesLoading,
+    creativesLoading: composerCreativesLoading,
   } = useComposerCatalog(workspaceCode, adAccountId);
 
   useKeyboardShortcut({ key: "k", meta: true }, handleNewChat);
@@ -291,7 +292,8 @@ export function ChatShell() {
               lastAssistantMessage={lastAssistantMessage}
               composerOpen={composerOpen}
               composerSubmitting={composerSubmitting}
-              composerCatalogLoading={composerCatalogLoading}
+              composerAudiencesLoading={composerAudiencesLoading}
+              composerCreativesLoading={composerCreativesLoading}
               games={composerGames}
               countries={composerCountries}
               audiences={composerAudiences}
