@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import type {
   ClarificationRequest,
   ClarificationResponseValue,
@@ -26,6 +28,7 @@ type Dispatch = (
 export function BatchClarificationWidget({ request, onConfirm }: Props) {
   const questions = request.questions ?? [];
   const [answers, setAnswers] = useState<Map<string, Answer>>(new Map());
+  const [idx, setIdx] = useState(0);
 
   // Single stable dispatcher. Per-question closures live inside SubSection so
   // each Body receives a stable onChange ref (Body's emit effect lists onChange
@@ -46,7 +49,10 @@ export function BatchClarificationWidget({ request, onConfirm }: Props) {
     });
   }, []);
 
+  const total = questions.length;
   const allReady = questions.every((q) => answers.has(q.question_id));
+  const isLast = idx >= total - 1;
+  const isFirst = idx <= 0;
 
   const handleConfirm = () => {
     if (!allReady) return;
@@ -61,18 +67,60 @@ export function BatchClarificationWidget({ request, onConfirm }: Props) {
   };
 
   return (
-    <div className="space-y-5">
-      {questions.map((q) => (
-        <SubSection key={q.question_id} question={q} dispatch={dispatch} />
+    <div className="space-y-4">
+      {total > 1 ? (
+        <div className="text-xs text-muted-foreground">
+          Câu {idx + 1}/{total}
+        </div>
+      ) : null}
+
+      {/* All sections stay mounted so Body state (picked values, custom
+          text, suggest amount) survives Prev/Next navigation; only the
+          active one is visible. */}
+      {questions.map((q, i) => (
+        <div key={q.question_id} className={cn(i !== idx && "hidden")}>
+          <SubSection question={q} dispatch={dispatch} />
+        </div>
       ))}
-      <div className="flex justify-end">
-        <Button
-          disabled={!allReady}
-          onClick={handleConfirm}
-          className="min-w-[120px]"
-        >
-          Xác nhận
-        </Button>
+
+      <div className="flex items-center justify-between gap-2">
+        {total > 1 ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={isFirst}
+            onClick={() => setIdx((i) => Math.max(0, i - 1))}
+            className="gap-1"
+            aria-label="Câu trước"
+          >
+            <ChevronLeftIcon className="h-4 w-4" />
+            Trước
+          </Button>
+        ) : <span />}
+
+        {isLast ? (
+          <Button
+            type="button"
+            disabled={!allReady}
+            onClick={handleConfirm}
+            className="min-w-[120px]"
+          >
+            Xác nhận
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => setIdx((i) => Math.min(total - 1, i + 1))}
+            className="gap-1"
+            aria-label="Câu kế"
+          >
+            Sau
+            <ChevronRightIcon className="h-4 w-4" />
+          </Button>
+        )}
       </div>
     </div>
   );
