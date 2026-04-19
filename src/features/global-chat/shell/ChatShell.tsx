@@ -184,7 +184,8 @@ export function ChatShell() {
     if (prevSession.title === "New chat") {
       const firstUser = prevMessages.find((m) => m.role === "user");
       if (firstUser?.content) {
-        queueMicrotask(() => updateSessionTitle(prev, firstUser.content.slice(0, 40)));
+        const firstLine = firstUser.content.split("\n", 1)[0];
+        queueMicrotask(() => updateSessionTitle(prev, firstLine.slice(0, 40)));
       }
     }
   }, [activeSessionId, sessions, userKey, deleteSession, updateSessionTitle]);
