@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { CheckIcon, LoaderIcon, AlertTriangleIcon, XCircleIcon } from "lucide-react";
+import type { PreviewState } from "../../global-chat-contract";
 
 export type PreviewConfirmState =
   | "validating"
@@ -94,8 +95,7 @@ export function PreviewConfirmButton({
     case "blocked":
       return (
         <Button disabled variant="destructive" className="w-full">
-          <XCircleIcon className="h-4 w-4 mr-2" />
-          Resolve blocks to publish
+          Resolve blockers to publish
         </Button>
       );
     case "expired":
@@ -105,4 +105,11 @@ export function PreviewConfirmButton({
         </Button>
       );
   }
+}
+
+export function statefromPreviewState(previewState: PreviewState): PreviewConfirmState {
+  if (previewState === "locked") return "published";
+  if (previewState === "editing") return "validating";
+  if (previewState === "proposed") return "ready";
+  return "ready";
 }
