@@ -9,6 +9,8 @@ interface Props {
   ttlSeconds?: number;
   fingerprint?: string;
   sourceTurnIndex?: number;
+  revision?: number;
+  parentPreviewId?: string | null;
   onRebuild?: () => void;
 }
 
@@ -19,6 +21,8 @@ export function PreviewAuditFooter({
   ttlSeconds = DEFAULT_TTL_SECONDS,
   fingerprint,
   sourceTurnIndex,
+  revision,
+  parentPreviewId,
   onRebuild,
 }: Props) {
   const [remaining, setRemaining] = useState(ttlSeconds);
@@ -56,6 +60,14 @@ export function PreviewAuditFooter({
           ) : null}
           {fingerprint && sourceTurnIndex !== undefined ? <span>|</span> : null}
           {sourceTurnIndex !== undefined ? <span>Source turn: msg #{sourceTurnIndex}</span> : null}
+          {typeof revision === "number" ? (
+            <span className="ml-2 text-[10px] text-muted-foreground">rev {revision}</span>
+          ) : null}
+          {parentPreviewId ? (
+            <span className="ml-2 text-[10px] text-muted-foreground">
+              parent: <code className="font-mono">{parentPreviewId}</code>
+            </span>
+          ) : null}
         </div>
       )}
 
