@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getFbSavedAudiencesApi, getListAssetsApi } from "@/lib/api";
+import { getFbSavedAudiencesApi, getListAssetsApi, getGeneralDataApi } from "@/lib/api";
+import { formatApp, formatCountry, formatGame, formatLimit, formatPage } from "@/lib/utils";
+import { useKeys } from "@/providers/keys-provider";
 
 export type ComposerAudience = { id: string; name: string };
 export type ComposerCreative = { code: string; name: string };
 
 export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
+  const { setKeys } = useKeys();
   const [audiences, setAudiences] = useState<ComposerAudience[]>([]);
   const [creatives, setCreatives] = useState<ComposerCreative[]>([]);
   const [loading, setLoading] = useState(false);
@@ -20,6 +23,24 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
     }
     let cancelled = false;
     setLoading(true);
+
+    // Refresh games/countries/apps into keys provider the same way tool-mode
+    // campaign-creator does (use-api-campaign.ts getFbSavedAudiences). Without
+    // this, landing on /chat without coming via the tool leaves keys.games
+    // and keys.countries empty, so the composer selects render with nothing.
+    const generalTask = getGeneralDataApi()
+      .then((res) => {
+        if (cancelled || res?.result !== "success") return;
+        setKeys((prev) => ({
+          ...prev,
+          apps: res.apps?.map(formatApp) ?? prev.apps,
+          pages: res.pages?.map(formatPage) ?? prev.pages,
+          countries: res.countries?.map(formatCountry) ?? prev.countries,
+          games: res.games?.map(formatGame) ?? prev.games,
+          limits: res.limits?.map(formatLimit) ?? prev.limits,
+        }));
+      })
+      .catch(() => {});
 
     const audiencesTask = getFbSavedAudiencesApi({ workspaceCode, adAccountId })
       .then((res) => {
@@ -65,14 +86,14 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
         if (!cancelled) setCreatives([]);
       });
 
-    Promise.allSettled([audiencesTask, creativesTask]).finally(() => {
+    Promise.allSettled([generalTask, audiencesTask, creativesTask]).finally(() => {
       if (!cancelled) setLoading(false);
     });
 
     return () => {
       cancelled = true;
     };
-  }, [workspaceCode, adAccountId]);
+  }, [workspaceCode, adAccountId, setKeys]);
 
   return { audiences, creatives, loading };
 }
