@@ -12,6 +12,8 @@ import { isV2Artifact } from "../global-chat-contract";
 import type { CampaignManagePreviewPayload, EditableFieldSpec } from "../global-chat-contract";
 import type { WorkspaceAssets } from "./shared/preview-types";
 
+const V2_ENABLED = process.env.NEXT_PUBLIC_PREVIEW_V2_ENABLED === "true";
+
 interface Props {
   bundle: CampaignManagePreviewPayload | null;
   confirmState: PreviewConfirmState;
@@ -33,7 +35,7 @@ function tierOf(spec: EditableFieldSpec): "preserved" | "adapted" | "structural"
 export function ChatPreviewDuplicate(props: Props) {
   const { bundle } = props;
   if (!bundle) return <div className="p-4 text-sm text-muted-foreground">Waiting…</div>;
-  if (!isV2Artifact(bundle)) return <V1Fallback {...props} />;
+  if (!V2_ENABLED || !isV2Artifact(bundle)) return <V1Fallback {...props} />;
   return <V2Duplicate {...props} bundle={bundle} />;
 }
 
