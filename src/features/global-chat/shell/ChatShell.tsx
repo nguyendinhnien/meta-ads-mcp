@@ -301,11 +301,9 @@ export function ChatShell() {
   }, [keys.countries, keys.workspace?.manageCountries]);
   const {
     audiences: composerAudiences,
-    creatives: composerCreatives,
     apps: composerApps,
     pages: composerPages,
     audiencesLoading: composerAudiencesLoading,
-    creativesLoading: composerCreativesLoading,
   } = useComposerCatalog(workspaceCode, adAccountId);
 
   useKeyboardShortcut({ key: "k", meta: true }, handleNewChat);
@@ -356,14 +354,12 @@ export function ChatShell() {
               composerOpen={composerOpen}
               composerSubmitting={composerSubmitting}
               composerAudiencesLoading={composerAudiencesLoading}
-              composerCreativesLoading={composerCreativesLoading}
               agentActive={messages.length > 0}
               games={composerGames}
               countries={composerCountries}
               apps={composerApps}
               pages={composerPages}
               audiences={composerAudiences}
-              creatives={composerCreatives}
               onComposerSubmit={handleComposerSubmit}
               onComposerClose={() => setComposerOpen(false)}
               onConfirm={handleConfirm}

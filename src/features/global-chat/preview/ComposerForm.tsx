@@ -11,6 +11,8 @@ import {
   COMPOSER_OPTIMIZATION_GOALS,
   COMPOSER_DEFAULT,
 } from "./composer-field-registry";
+import type { AssetConfig } from "@/lib/types";
+import { AssetPickerField } from "./shared/AssetPickerField";
 
 interface Props {
   games: Array<{ id: string; name: string }>;
@@ -18,10 +20,8 @@ interface Props {
   apps: Array<{ code: string; name: string; platform?: string }>;
   pages: Array<{ code: string; name: string }>;
   audiences: Array<{ id: string; name: string }>;
-  creatives: Array<{ code: string; name: string }>;
   submitting?: boolean;
   audiencesLoading?: boolean;
-  creativesLoading?: boolean;
   onSubmit: (spec: ComposerSpec) => void;
   onCancel: () => void;
 }
@@ -44,8 +44,8 @@ export type ComposerSpec = {
 };
 
 export function ComposerForm({
-  games, countries, apps, pages, audiences, creatives,
-  submitting, audiencesLoading, creativesLoading,
+  games, countries, apps, pages, audiences,
+  submitting, audiencesLoading,
   onSubmit, onCancel,
 }: Props) {
   const [game, setGame] = useState("");
@@ -55,11 +55,11 @@ export function ComposerForm({
   const [optimizationGoal, setOptimizationGoal] = useState<string>(COMPOSER_DEFAULT.optimization_goal);
   const [dailyBudget, setDailyBudget] = useState<number>(COMPOSER_DEFAULT.daily_budget);
   const [audienceId, setAudienceId] = useState("");
-  const [creativeRef, setCreativeRef] = useState("");
+  const [selectedAssets, setSelectedAssets] = useState<AssetConfig[]>([]);
   const [active, setActive] = useState(true);
 
   const canSubmit = Boolean(
-    game && market && appCode && pageCode && audienceId && creativeRef && dailyBudget > 0,
+    game && market && appCode && pageCode && audienceId && selectedAssets.length > 0 && dailyBudget > 0,
   );
 
   const handleSubmit = () => {
@@ -71,7 +71,7 @@ export function ComposerForm({
       optimization_goal: optimizationGoal,
       adset_daily_budgets: [dailyBudget],
       saved_audience_ids: [audienceId],
-      creative_pack_ids: [creativeRef],
+      creative_pack_ids: selectedAssets.map((a) => a.assetCode),
       status: active ? "ACTIVE" : "PAUSED",
       app_code: appCode,
       page_code: pageCode,
@@ -166,19 +166,14 @@ export function ComposerForm({
           </select>
         </div>
         <div>
-          <Label htmlFor="creative-pack" className="flex items-center gap-1">
-            <span>Creative pack</span>
-            {creativesLoading ? <Loader2Icon className="h-3 w-3 animate-spin text-muted-foreground" /> : null}
+          <Label className="flex items-center gap-1">
+            <span>Creatives</span>
           </Label>
-          <select
-            id="creative-pack"
-            value={creativeRef}
-            onChange={(e) => setCreativeRef(e.target.value)}
-            className="w-full h-8 rounded-md border px-2 text-sm"
-          >
-            <option value="">{creativesLoading && !creatives.length ? "Loading creatives…" : "Select creative…"}</option>
-            {creatives.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
-          </select>
+          <AssetPickerField
+            value={selectedAssets}
+            onChange={setSelectedAssets}
+            disabled={submitting}
+          />
         </div>
         <div className="flex items-center gap-2 pt-1">
           <Switch checked={active} onCheckedChange={setActive} />

@@ -2,10 +2,26 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { ComposerForm } from "./ComposerForm";
 
+vi.mock("./shared/AssetPickerField", () => ({
+  AssetPickerField: ({ value, onChange }: { value: unknown[]; onChange: (v: unknown[]) => void }) => (
+    <div>
+      <button
+        onClick={() =>
+          onChange([
+            { assetCode: "asset_alpha", assetName: "Alpha", assetType: "image" },
+          ])
+        }
+      >
+        mock-pick-alpha
+      </button>
+      <span data-testid="mock-picker-count">{value.length}</span>
+    </div>
+  ),
+}));
+
 const sampleGames = [{ id: "103", name: "Hay Day" }];
 const sampleCountries = [{ code: "US", name: "United States" }, { code: "UK", name: "United Kingdom" }];
 const sampleAudiences = [{ id: "aud_1", name: "lookalike_1pct" }];
-const sampleCreatives = [{ code: "pack_winter_2026", name: "Winter 2026" }];
 const sampleApps = [
   { code: "app_xyz", name: "Hay Day", platform: "iOS" },
   { code: "app_abc", name: "Hay Day Android", platform: "Android" },
@@ -13,7 +29,7 @@ const sampleApps = [
 const samplePages = [{ code: "page_abc", name: "Hay Day Official" }];
 
 describe("ComposerForm", () => {
-  it("renders 9 visible fields (objective hardcoded, not shown)", () => {
+  it("renders all required fields", () => {
     render(
       <ComposerForm
         games={sampleGames}
@@ -21,7 +37,6 @@ describe("ComposerForm", () => {
         apps={sampleApps}
         pages={samplePages}
         audiences={sampleAudiences}
-        creatives={sampleCreatives}
         onSubmit={vi.fn()}
         onCancel={vi.fn()}
       />,
@@ -33,7 +48,7 @@ describe("ComposerForm", () => {
     expect(screen.getByLabelText(/optimization goal/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/daily budget/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/saved audience/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/creative pack/i)).toBeInTheDocument();
+    expect(screen.getByText(/creatives/i)).toBeInTheDocument();
     expect(screen.getByRole("switch")).toBeInTheDocument();
   });
 
@@ -45,7 +60,6 @@ describe("ComposerForm", () => {
         apps={sampleApps}
         pages={samplePages}
         audiences={sampleAudiences}
-        creatives={sampleCreatives}
         onSubmit={vi.fn()}
         onCancel={vi.fn()}
       />,
@@ -53,7 +67,28 @@ describe("ComposerForm", () => {
     expect(screen.getByRole("button", { name: /build preview/i })).toBeDisabled();
   });
 
-  it("submit fires onSubmit with collected payload when filled", () => {
+  it("Build preview stays disabled until at least one creative is picked", () => {
+    render(
+      <ComposerForm
+        games={sampleGames}
+        countries={sampleCountries}
+        apps={sampleApps}
+        pages={samplePages}
+        audiences={sampleAudiences}
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText(/game/i), { target: { value: "103" } });
+    fireEvent.change(screen.getByLabelText(/market/i), { target: { value: "US" } });
+    fireEvent.change(screen.getByLabelText(/app \*/i), { target: { value: "app_xyz" } });
+    fireEvent.change(screen.getByLabelText(/page \*/i), { target: { value: "page_abc" } });
+    fireEvent.change(screen.getByLabelText(/saved audience/i), { target: { value: "aud_1" } });
+    fireEvent.change(screen.getByLabelText(/daily budget/i), { target: { value: "100" } });
+    expect(screen.getByRole("button", { name: /build preview/i })).toBeDisabled();
+  });
+
+  it("submit fires onSubmit with creative_pack_ids from picked assetCodes", () => {
     const onSubmit = vi.fn();
     render(
       <ComposerForm
@@ -62,7 +97,6 @@ describe("ComposerForm", () => {
         apps={sampleApps}
         pages={samplePages}
         audiences={sampleAudiences}
-        creatives={sampleCreatives}
         onSubmit={onSubmit}
         onCancel={vi.fn()}
       />,
@@ -72,8 +106,8 @@ describe("ComposerForm", () => {
     fireEvent.change(screen.getByLabelText(/app \*/i), { target: { value: "app_xyz" } });
     fireEvent.change(screen.getByLabelText(/page \*/i), { target: { value: "page_abc" } });
     fireEvent.change(screen.getByLabelText(/saved audience/i), { target: { value: "aud_1" } });
-    fireEvent.change(screen.getByLabelText(/creative pack/i), { target: { value: "pack_winter_2026" } });
     fireEvent.change(screen.getByLabelText(/daily budget/i), { target: { value: "100" } });
+    fireEvent.click(screen.getByRole("button", { name: /mock-pick-alpha/i }));
     const btn = screen.getByRole("button", { name: /build preview/i });
     expect(btn).not.toBeDisabled();
     fireEvent.click(btn);
@@ -83,7 +117,7 @@ describe("ComposerForm", () => {
       objective: "OUTCOME_APP_PROMOTION",
       adset_daily_budgets: [100],
       saved_audience_ids: ["aud_1"],
-      creative_pack_ids: ["pack_winter_2026"],
+      creative_pack_ids: ["asset_alpha"],
       status: "ACTIVE",
       app_code: "app_xyz",
       page_code: "page_abc",
@@ -99,7 +133,6 @@ describe("ComposerForm", () => {
         apps={sampleApps}
         pages={samplePages}
         audiences={sampleAudiences}
-        creatives={sampleCreatives}
         onSubmit={vi.fn()}
         onCancel={onCancel}
       />,
@@ -116,7 +149,6 @@ describe("ComposerForm", () => {
         apps={sampleApps}
         pages={samplePages}
         audiences={sampleAudiences}
-        creatives={sampleCreatives}
         submitting
         onSubmit={vi.fn()}
         onCancel={vi.fn()}
@@ -133,7 +165,6 @@ describe("ComposerForm", () => {
         apps={sampleApps}
         pages={samplePages}
         audiences={sampleAudiences}
-        creatives={sampleCreatives}
         onSubmit={vi.fn()}
         onCancel={vi.fn()}
       />,
@@ -141,12 +172,8 @@ describe("ComposerForm", () => {
     fireEvent.change(screen.getByLabelText(/game/i), { target: { value: "103" } });
     fireEvent.change(screen.getByLabelText(/market/i), { target: { value: "US" } });
     fireEvent.change(screen.getByLabelText(/saved audience/i), { target: { value: "aud_1" } });
-    fireEvent.change(screen.getByLabelText(/creative pack/i), { target: { value: "pack_winter_2026" } });
     fireEvent.change(screen.getByLabelText(/daily budget/i), { target: { value: "100" } });
+    fireEvent.click(screen.getByRole("button", { name: /mock-pick-alpha/i }));
     expect(screen.getByRole("button", { name: /build preview/i })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText(/app \*/i), { target: { value: "app_xyz" } });
-    expect(screen.getByRole("button", { name: /build preview/i })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText(/page \*/i), { target: { value: "page_abc" } });
-    expect(screen.getByRole("button", { name: /build preview/i })).not.toBeDisabled();
   });
 });

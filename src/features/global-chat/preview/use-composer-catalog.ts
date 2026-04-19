@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   getFbSavedAudiencesApi,
-  getListAssetsApi,
   getGeneralDataApi,
   getListWorkspacesApi,
 } from "@/lib/api";
@@ -12,23 +11,18 @@ import { useKeys } from "@/providers/keys-provider";
 import type { WorkspaceConfig } from "@/lib/types";
 
 export type ComposerAudience = { id: string; name: string };
-export type ComposerCreative = { code: string; name: string };
 export type ComposerApp = { code: string; name: string; platform?: string };
 export type ComposerPage = { code: string; name: string };
 
 export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
   const { keys, setKeys } = useKeys();
   const [audiences, setAudiences] = useState<ComposerAudience[]>([]);
-  const [creatives, setCreatives] = useState<ComposerCreative[]>([]);
   const [audiencesLoading, setAudiencesLoading] = useState(false);
-  const [creativesLoading, setCreativesLoading] = useState(false);
 
   useEffect(() => {
     if (!workspaceCode || !adAccountId) {
       setAudiences([]);
-      setCreatives([]);
       setAudiencesLoading(false);
-      setCreativesLoading(false);
       return;
     }
     let cancelled = false;
@@ -87,33 +81,6 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
         if (!cancelled) setAudiencesLoading(false);
       });
 
-    setCreativesLoading(true);
-    getListAssetsApi({ workspaceCode, adAccountId, limit: 40, view: "shared" })
-      .then((res) => {
-        if (cancelled) return;
-        const items =
-          res?.data?.records ??
-          res?.data?.items ??
-          res?.items ??
-          [];
-        setCreatives(
-          (items as unknown[])
-            .map((raw): ComposerCreative | null => {
-              const a = raw as { asset_code?: string; assetCode?: string; asset_name?: string; assetName?: string };
-              const code = a.asset_code ?? a.assetCode ?? "";
-              const name = a.asset_name ?? a.assetName ?? "";
-              return code ? { code, name: name || code } : null;
-            })
-            .filter((c): c is ComposerCreative => c !== null),
-        );
-      })
-      .catch(() => {
-        if (!cancelled) setCreatives([]);
-      })
-      .finally(() => {
-        if (!cancelled) setCreativesLoading(false);
-      });
-
     return () => {
       cancelled = true;
     };
@@ -151,5 +118,5 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
       }));
   }, [keys.pages, workspaceCode]);
 
-  return { audiences, creatives, apps, pages, audiencesLoading, creativesLoading };
+  return { audiences, apps, pages, audiencesLoading };
 }
