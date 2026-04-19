@@ -18,7 +18,10 @@ import { AssetPickerField } from "./shared/AssetPickerField";
 interface Props {
   games: Array<{ id: string; name: string }>;
   countries: Array<{ code: string; name: string }>;
-  apps: Array<{ code: string; name: string; platform?: string }>;
+  // `haveEvent` (1/0) lets the form hide apps that don't support the
+  // selected non-MAI optimization goal — same rule as legacy
+  // campaign-creator/update-campaign.tsx.
+  apps: Array<{ code: string; name: string; platform?: string; haveEvent?: number }>;
   pages: Array<{ code: string; name: string }>;
   // `active` + `targeting` required so the form can filter by selected
   // market via validSavedAudiences — same rule the clarification widget
@@ -81,8 +84,21 @@ export function ComposerForm({
   const audienceStillVisible = visibleAudiences.some((a) => a.id === audienceId);
   const effectiveAudienceId = audienceStillVisible ? audienceId : "";
 
+  // Non-MAI goals (AEO / VEO / anything !== APP_INSTALLS) need event
+  // tracking. Drop apps whose haveEvent=0 from the picker — same rule as
+  // legacy campaign-creator/update-campaign.tsx (line 811). Effective
+  // appCode clears if the currently-picked app becomes invalid after
+  // a goal change, so BE never sees a stale value.
+  const requiresEvents = optimizationGoal !== "APP_INSTALLS";
+  const visibleApps = useMemo(() => {
+    if (!requiresEvents) return apps;
+    return apps.filter((a) => a.haveEvent === 1);
+  }, [apps, requiresEvents]);
+  const appStillVisible = visibleApps.some((a) => a.code === appCode);
+  const effectiveAppCode = appStillVisible ? appCode : "";
+
   const canSubmit = Boolean(
-    game && market && appCode && pageCode && effectiveAudienceId && selectedAssets.length > 0 && dailyBudget > 0,
+    game && market && effectiveAppCode && pageCode && effectiveAudienceId && selectedAssets.length > 0 && dailyBudget > 0,
   );
 
   const handleSubmit = () => {
@@ -96,7 +112,7 @@ export function ComposerForm({
       saved_audience_ids: [effectiveAudienceId],
       creative_pack_ids: selectedAssets.map((a) => a.assetCode),
       status: active ? "ACTIVE" : "PAUSED",
-      app_code: appCode,
+      app_code: effectiveAppCode,
       page_code: pageCode,
     });
   };
@@ -124,15 +140,19 @@ export function ComposerForm({
           <Label htmlFor="app-code">App *</Label>
           <select
             id="app-code"
-            value={appCode}
+            value={effectiveAppCode}
             onChange={(e) => setAppCode(e.target.value)}
-            disabled={apps.length === 0}
+            disabled={visibleApps.length === 0}
             className="w-full h-8 rounded-md border px-2 text-sm disabled:opacity-50"
           >
             <option value="">
-              {apps.length === 0 ? "No apps available in this workspace" : "Select app…"}
+              {apps.length === 0
+                ? "No apps available in this workspace"
+                : visibleApps.length === 0 && requiresEvents
+                  ? "No apps with event tracking for this goal"
+                  : "Select app…"}
             </option>
-            {apps.map((a) => (
+            {visibleApps.map((a) => (
               <option key={a.code} value={a.code}>
                 {a.platform ? `${a.name} (${a.platform})` : a.name}
               </option>

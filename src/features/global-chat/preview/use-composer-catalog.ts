@@ -18,7 +18,15 @@ export type ComposerAudience = {
   active?: boolean;
   targeting?: unknown;
 };
-export type ComposerApp = { code: string; name: string; platform?: string };
+export type ComposerApp = {
+  code: string;
+  name: string;
+  platform?: string;
+  // 1 = app has FB event tracking wired (required for non-MAI goals like AEO/VEO);
+  // 0 = install tracking only, goal must be APP_INSTALLS. Mirrors legacy
+  // campaign-creator/update-campaign.tsx which disables apps by this rule.
+  haveEvent?: number;
+};
 export type ComposerPage = { code: string; name: string };
 
 export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
@@ -140,6 +148,7 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
         code: a.appCode,
         name: a.name,
         platform: a.platform,
+        haveEvent: a.haveEvent,
       }));
   }, [keys.apps, workspaceCode]);
 
