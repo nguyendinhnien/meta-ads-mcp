@@ -19,6 +19,7 @@ import { useKeys } from "@/providers/keys-provider";
 import { mergeCampaignManagePreview, type CampaignManagePreviewEvent } from "../global-chat-contract";
 import { createChatSession } from "../preview/create-session";
 import { artifactOutToPayload, buildComposerCreateBody, submitComposerCreate } from "../preview/composer-submit";
+import { useComposerCatalog } from "../preview/use-composer-catalog";
 import { getAuthToken } from "@/lib/utils";
 
 export function ChatShell() {
@@ -226,8 +227,8 @@ export function ChatShell() {
     () => (keys.countries ?? []).map((c) => ({ code: c.code, name: c.name })),
     [keys.countries],
   );
-  const composerAudiences = useMemo<Array<{ id: string; name: string }>>(() => [], []);
-  const composerCreatives = useMemo<Array<{ code: string; name: string }>>(() => [], []);
+  const { audiences: composerAudiences, creatives: composerCreatives } =
+    useComposerCatalog(workspaceCode, adAccountId);
 
   useKeyboardShortcut({ key: "k", meta: true }, handleNewChat);
   useKeyboardShortcut({ key: "/", meta: true }, () => setHelpOpen((v) => !v));
