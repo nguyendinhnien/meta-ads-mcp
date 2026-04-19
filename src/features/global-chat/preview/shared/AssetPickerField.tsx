@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { ImageIcon, PlayIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import type { AssetConfig } from "@/lib/types";
 import { AssetBrowser } from "@/components/layout/pages/campaign-manage/asset-browser";
 
@@ -56,9 +55,7 @@ export function AssetPickerField({ value, onChange, disabled }: AssetPickerField
                 className="relative flex items-center gap-2 rounded-md border bg-background px-2 py-1 text-xs"
               >
                 <span
-                  className={cn(
-                    "relative h-8 w-8 shrink-0 overflow-hidden rounded bg-muted",
-                  )}
+                  className="relative h-8 w-8 shrink-0 overflow-hidden rounded bg-muted"
                 >
                   {url ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -76,6 +73,7 @@ export function AssetPickerField({ value, onChange, disabled }: AssetPickerField
                 <span className="max-w-[120px] truncate">{asset.assetName}</span>
                 <button
                   type="button"
+                  disabled={disabled}
                   aria-label={`Remove ${asset.assetName}`}
                   onClick={() => removeOne(asset.assetCode)}
                   className="text-muted-foreground hover:text-destructive"
