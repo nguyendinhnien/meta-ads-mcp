@@ -62,7 +62,7 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
         if (cancelled) return;
         if (res?.result !== "success") {
           setAudiences([]);
-          setKeys((prev) => ({ ...prev, audiences: [] }));
+          setKeys((prev) => (prev.audiences && prev.audiences.length === 0 ? prev : { ...prev, audiences: [] }));
           return;
         }
         const list: unknown[] = Array.isArray(res.saved_audiences) ? res.saved_audiences : [];
@@ -78,21 +78,30 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
         // clarification widgets with `options_source: "audiences"` can
         // resolve the list + validate against country filters — the
         // composer-scoped {id, name} projection isn't enough for that.
-        setKeys((prev) => ({
-          ...prev,
-          audiences: list
-            .map((item) => {
-              const a = item as {
-                id?: string;
-                name?: string;
-                active?: boolean;
-                targeting?: unknown;
-              };
-              if (!a?.id || !a?.name) return null;
-              return { id: a.id, name: a.name, active: a.active, targeting: a.targeting };
-            })
-            .filter((a): a is NonNullable<typeof a> => a !== null),
-        }));
+        //
+        // IMPORTANT: useLocalStorage re-creates setKeys on every render,
+        // which invalidates this effect's deps. Guard by content-equality
+        // so the update is a no-op when the catalog didn't change —
+        // otherwise we loop (setKeys → new setKeys ref → effect fires →
+        // fetch → setKeys → …) and the composer form stays stuck.
+        const nextAudiences = list
+          .map((item) => {
+            const a = item as {
+              id?: string;
+              name?: string;
+              active?: boolean;
+              targeting?: unknown;
+            };
+            if (!a?.id || !a?.name) return null;
+            return { id: a.id, name: a.name, active: a.active, targeting: a.targeting };
+          })
+          .filter((a): a is NonNullable<typeof a> => a !== null);
+        setKeys((prev) => {
+          const prevSerialized = JSON.stringify(prev.audiences ?? []);
+          const nextSerialized = JSON.stringify(nextAudiences);
+          if (prevSerialized === nextSerialized) return prev;
+          return { ...prev, audiences: nextAudiences };
+        });
       })
       .catch(() => {
         if (!cancelled) setAudiences([]);
