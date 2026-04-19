@@ -4,7 +4,7 @@
 import { PreviewRiskHeatmap } from "./shared/PreviewRiskHeatmap";
 import { PreviewAuditFooter } from "./shared/PreviewAuditFooter";
 import { PreviewConfirmButton, type PreviewConfirmState } from "./shared/PreviewConfirmButton";
-import { AgentIntentHeader } from "./shared/AgentIntentHeader";
+import { AgentContextCard, type AgentContext } from "./shared/AgentContextCard";
 import { ArtifactFrame } from "./shared/ArtifactFrame";
 import { FieldWidgetRenderer } from "./widgets/FieldWidgetRenderer";
 import { usePreviewState } from "./state/use-preview-state";
@@ -21,6 +21,7 @@ interface Props {
   approvalState?: string;
   errorMessage?: string;
   workspaceAssets: WorkspaceAssets;
+  agentContext?: AgentContext;
   onConfirm: () => void;
   onRetry?: () => void;
   onRebuild?: () => void;
@@ -40,7 +41,7 @@ export function ChatPreviewDuplicate(props: Props) {
   return <V2Duplicate {...props} bundle={bundle} />;
 }
 
-function V2Duplicate({ bundle, confirmState, queueGroupId, approvalState, errorMessage, onConfirm, onRebuild }: Props & { bundle: CampaignManagePreviewPayload }) {
+function V2Duplicate({ bundle, confirmState, queueGroupId, approvalState, errorMessage, agentContext, onConfirm, onRebuild }: Props & { bundle: CampaignManagePreviewPayload }) {
   const previewState = usePreviewState(bundle);
   const fields = Object.entries(bundle.editable_fields ?? {});
   const groups = {
@@ -57,7 +58,7 @@ function V2Duplicate({ bundle, confirmState, queueGroupId, approvalState, errorM
       revision={previewState.revision}
       previewId={bundle.previewId}
       parentPreviewId={bundle.parent_preview_id ?? null}
-      intentSlot={bundle.agent_intent ? <AgentIntentHeader intent={bundle.agent_intent} /> : null}
+      intentSlot={bundle.agent_intent ? <AgentContextCard intent={bundle.agent_intent} context={agentContext} /> : null}
     >
       <div className="p-3 space-y-4">
         {groups.preserved.length > 0 ? (

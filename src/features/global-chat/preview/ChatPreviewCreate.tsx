@@ -6,7 +6,7 @@ import { PreviewRiskHeatmap } from "./shared/PreviewRiskHeatmap";
 import { PreviewAuditFooter } from "./shared/PreviewAuditFooter";
 import { PreviewConfirmButton, type PreviewConfirmState } from "./shared/PreviewConfirmButton";
 import { PreviewCreativePreview } from "./shared/PreviewCreativePreview";
-import { AgentIntentHeader } from "./shared/AgentIntentHeader";
+import { AgentContextCard, type AgentContext } from "./shared/AgentContextCard";
 import { AgentIntentGate } from "./shared/AgentIntentGate";
 import { ArtifactFrame } from "./shared/ArtifactFrame";
 import { FieldWidgetRenderer } from "./widgets/FieldWidgetRenderer";
@@ -25,6 +25,7 @@ interface Props {
   errorMessage?: string;
   workspaceAssets: WorkspaceAssets;
   lastAssistantMessage?: string;
+  agentContext?: AgentContext;
   onConfirm: () => void;
   onRetry?: () => void;
   onRebuild?: () => void;
@@ -41,7 +42,7 @@ export function ChatPreviewCreate(props: Props) {
   return <V2Create {...props} bundle={bundle} />;
 }
 
-function V2Create({ bundle, confirmState, queueGroupId, approvalState, errorMessage, workspaceAssets, onConfirm, onRebuild }: Props & { bundle: CampaignManagePreviewPayload }) {
+function V2Create({ bundle, confirmState, queueGroupId, approvalState, errorMessage, workspaceAssets, agentContext, onConfirm, onRebuild }: Props & { bundle: CampaignManagePreviewPayload }) {
   const previewState = usePreviewState(bundle);
   const [intentConfirmed, setIntentConfirmed] = useState(bundle.agent_intent?.source === "composer_form");
   const totals = bundle.riskSummary?.totals ?? { campaigns: 0, adsets: 0, ads: 0 };
@@ -72,7 +73,7 @@ function V2Create({ bundle, confirmState, queueGroupId, approvalState, errorMess
       revision={previewState.revision}
       previewId={bundle.previewId}
       parentPreviewId={bundle.parent_preview_id ?? null}
-      intentSlot={bundle.agent_intent ? <AgentIntentHeader intent={bundle.agent_intent} /> : null}
+      intentSlot={bundle.agent_intent ? <AgentContextCard intent={bundle.agent_intent} context={agentContext} /> : null}
     >
       <div className="p-3 space-y-3">
         {bundle.editable_fields ? (

@@ -13,6 +13,7 @@ import { EMPTY_WORKSPACE_ASSETS, type WorkspaceAssets } from "../preview/shared/
 import { RED_REASONS } from "../preview/shared/risk-severity";
 import type { PreviewConfirmState } from "../preview/shared/PreviewConfirmButton";
 import type { CampaignManagePreviewPayload } from "../global-chat-contract";
+import type { AgentContext } from "../preview/shared/AgentContextCard";
 
 interface Props {
   bundle: CampaignManagePreviewPayload | null;
@@ -20,6 +21,7 @@ interface Props {
   confirmErrorMessage?: string;
   queueGroupId?: number;
   lastAssistantMessage?: string;
+  agentContext?: AgentContext;
   workspaceAssets?: WorkspaceAssets;
   composerOpen: boolean;
   composerSubmitting: boolean;
@@ -57,7 +59,7 @@ function deriveConfirmState(
 
 export function ChatPreviewPane({
   bundle, isConfirming, confirmErrorMessage, queueGroupId,
-  lastAssistantMessage, workspaceAssets = EMPTY_WORKSPACE_ASSETS,
+  lastAssistantMessage, agentContext, workspaceAssets = EMPTY_WORKSPACE_ASSETS,
   composerOpen, composerSubmitting, composerAudiencesLoading, composerCreativesLoading, agentActive, games, countries, audiences, creatives,
   onComposerSubmit, onComposerClose, onConfirm, onRebuild, onDiscard,
 }: Props) {
@@ -126,6 +128,7 @@ export function ChatPreviewPane({
       approvalState: bundle.queueResult?.approval_state,
       errorMessage: confirmErrorMessage,
       workspaceAssets,
+      agentContext,
       onConfirm: () => setPublishModalOpen(true),
       onRebuild,
       onRetry: onRebuild,
@@ -133,7 +136,7 @@ export function ChatPreviewPane({
     if (action === "edit" || bundle.artifact_kind === "edit_preview") return <ChatPreviewEdit {...sharedProps} />;
     if (action === "copy" || bundle.artifact_kind === "duplicate_preview") return <ChatPreviewDuplicate {...sharedProps} />;
     return <ChatPreviewCreate {...sharedProps} lastAssistantMessage={lastAssistantMessage} />;
-  }, [bundle, action, confirmState, queueGroupId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, composerOpen, games, countries, audiences, creatives, composerSubmitting, composerAudiencesLoading, composerCreativesLoading, agentActive, onComposerSubmit, onComposerClose]);
+  }, [bundle, action, confirmState, queueGroupId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, agentContext, onRebuild, composerOpen, games, countries, audiences, creatives, composerSubmitting, composerAudiencesLoading, composerCreativesLoading, agentActive, onComposerSubmit, onComposerClose]);
 
   return (
     <div className="flex flex-col h-full border-l bg-background/95">

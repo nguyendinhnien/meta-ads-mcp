@@ -225,6 +225,14 @@ export function ChatShell() {
   const lastAssistantMessage = useMemo(() => {
     return [...messages].reverse().find((m) => m.role === "assistant")?.content;
   }, [messages]);
+
+  const agentContext = useMemo(() => {
+    const last = [...messages].reverse().find((m) => m.role === "assistant");
+    return {
+      tools: last?.toolCalls ?? [],
+      thinkingBlocks: last?.thinkingBlocks ?? [],
+    };
+  }, [messages]);
   const lastUserMessage = useMemo(() => {
     return [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
   }, [messages]);
@@ -307,6 +315,7 @@ export function ChatShell() {
               confirmErrorMessage={lastErrorMeta?.rawMessage}
               queueGroupId={queueGroupId}
               lastAssistantMessage={lastAssistantMessage}
+              agentContext={agentContext}
               composerOpen={composerOpen}
               composerSubmitting={composerSubmitting}
               composerAudiencesLoading={composerAudiencesLoading}
