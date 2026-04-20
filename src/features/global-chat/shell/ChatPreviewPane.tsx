@@ -1,0 +1,206 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import { ChatPreviewEdit } from "../preview/ChatPreviewEdit";
+import { ChatPreviewDuplicate } from "../preview/ChatPreviewDuplicate";
+import { ChatPreviewCreate } from "../preview/ChatPreviewCreate";
+import { ComposerForm, type ComposerSpec } from "../preview/ComposerForm";
+import { PreviewPublishedCard } from "../preview/shared/PreviewPublishedCard";
+import { PreviewActionBar } from "./PreviewActionBar";
+import { PublishConfirmModal } from "./PublishConfirmModal";
+import { EMPTY_WORKSPACE_ASSETS, type WorkspaceAssets } from "../preview/shared/preview-types";
+import { deriveConfirmState } from "./derive-confirm-state";
+import {
+  deriveIntentFields,
+  deriveIntentRowsFromClarifications,
+  mergeIntentRows,
+} from "../preview/shared/derive-intent-fields";
+import { IntentReceipt } from "../preview/shared/IntentReceipt";
+import { PreviewProgressSkeleton } from "../preview/shared/PreviewProgressSkeleton";
+import { useGlobalChat } from "../GlobalChatContext";
+import type { CampaignManagePreviewPayload } from "../global-chat-contract";
+import { AgentContextCard, type AgentContext } from "../preview/shared/AgentContextCard";
+
+interface Props {
+  bundle: CampaignManagePreviewPayload | null;
+  isConfirming: boolean;
+  confirmErrorMessage?: string;
+  queueGroupId?: number;
+  lastAssistantMessage?: string;
+  agentContext?: AgentContext;
+  workspaceAssets?: WorkspaceAssets;
+  composerOpen: boolean;
+  composerSubmitting: boolean;
+  composerAudiencesLoading?: boolean;
+  agentActive?: boolean;
+  games: Array<{ id: string; name: string }>;
+  countries: Array<{ code: string; name: string }>;
+  apps: Array<{ code: string; name: string; platform?: string }>;
+  pages: Array<{ code: string; name: string }>;
+  audiences: Array<{ id: string; name: string }>;
+  onComposerSubmit: (payload: ComposerSpec) => void;
+  onComposerClose: () => void;
+  onConfirm: (previewId: string) => void;
+  onRebuild: () => void;
+  onDiscard: () => void;
+}
+
+
+export function ChatPreviewPane({
+  bundle, isConfirming, confirmErrorMessage, queueGroupId,
+  lastAssistantMessage, agentContext, workspaceAssets = EMPTY_WORKSPACE_ASSETS,
+  composerOpen, composerSubmitting, composerAudiencesLoading, agentActive, games, countries, apps, pages, audiences,
+  onComposerSubmit, onComposerClose, onConfirm, onRebuild, onDiscard,
+}: Props) {
+  const [publishModalOpen, setPublishModalOpen] = useState(false);
+  const { clarificationAnswers } = useGlobalChat();
+  const action = bundle?.executionPlan?.data.action ?? bundle?.artifact_kind;
+  const confirmState = deriveConfirmState(bundle, isConfirming, confirmErrorMessage, queueGroupId);
+
+  const handleCopy = () => {
+    if (!bundle) return;
+    navigator.clipboard.writeText(JSON.stringify(bundle, null, 2));
+    toast.success("Đã copy artifact JSON");
+  };
+
+  const handlePublishConfirm = () => {
+    if (bundle?.previewId) onConfirm(bundle.previewId);
+    setPublishModalOpen(false);
+  };
+
+  const variantNode = useMemo(() => {
+    if (composerOpen && !bundle) {
+      return (
+        <ComposerForm
+          games={games}
+          countries={countries}
+          apps={apps}
+          pages={pages}
+          audiences={audiences}
+          submitting={composerSubmitting}
+          audiencesLoading={composerAudiencesLoading}
+          onSubmit={onComposerSubmit}
+          onCancel={onComposerClose}
+        />
+      );
+    }
+    if (!bundle) {
+      // While the agent is still resolving fields (before the final preview
+      // tool fires), synthesize a receipt from tool-call inputs so the pane
+      // fills progressively instead of stalling on a spinner. When no known
+      // keys have been observed yet but the agent IS active, fall through
+      // to the skeleton — shows the shape of the receipt-to-come plus a
+      // humanized status line for the current tool. Idle (no agent work)
+      // keeps the original onboarding copy.
+      // Two sources feed the receipt: (1) agent tool inputs (spec keys as
+      // they land) and (2) user-confirmed clarification answers. Merge so
+      // clarification wins on label clash — the user's pick is more
+      // authoritative than anything the agent inferred.
+      const toolRows = agentActive ? deriveIntentFields(agentContext?.tools) : [];
+      const clarRows = agentActive
+        ? deriveIntentRowsFromClarifications(clarificationAnswers.values())
+        : [];
+      const intentRows = mergeIntentRows(toolRows, clarRows);
+      if (intentRows.length > 0) {
+        return <IntentReceipt rows={intentRows} agentActive={agentActive} />;
+      }
+      if (agentActive) {
+        // Most recent tool still running wins; else just the most recent
+        // tool fires as the status line. `isRunning` is only set while the
+        // stream is mid-call, so it's a good "what is the agent doing right
+        // now" signal.
+        const tools = agentContext?.tools ?? [];
+        const running = [...tools].reverse().find((t) => t.isRunning);
+        const currentTool = running?.name ?? tools[tools.length - 1]?.name ?? null;
+        return <PreviewProgressSkeleton currentTool={currentTool} />;
+      }
+      return (
+        <div className="flex h-full items-center justify-center">
+          <div className="max-w-sm space-y-3 text-center">
+            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Preview</div>
+            <div className="text-lg font-semibold">📋 Preview sẽ hiện ở đây</div>
+            <p className="text-sm text-muted-foreground">
+              Gửi message đầu tiên để em draft artifact preview.
+            </p>
+          </div>
+        </div>
+      );
+    }
+    // Once the queue accepts the preview, the workspace is done — swap to a
+    // published confirmation card instead of keeping the pre-publish field
+    // list in view. The chat thread continues to carry any follow-up.
+    if (queueGroupId !== undefined) {
+      return (
+        <PreviewPublishedCard
+          bundle={bundle}
+          queueGroupId={queueGroupId}
+          approvalState={bundle.queueResult?.approval_state}
+        />
+      );
+    }
+    // Intent gate removed: landing on a bundle — regardless of
+    // agent_intent.source — shows the full preview receipt directly.
+    // Users explicitly didn't want a second form pass after submitting
+    // the composer (or after the agent finished parsing a chat brief).
+    const sharedProps = {
+      bundle,
+      confirmState,
+      queueGroupId,
+      approvalState: bundle.queueResult?.approval_state,
+      errorMessage: confirmErrorMessage,
+      workspaceAssets,
+      onConfirm: () => setPublishModalOpen(true),
+      onRebuild,
+      onRetry: onRebuild,
+    };
+    if (action === "edit" || bundle.artifact_kind === "edit_preview") return <ChatPreviewEdit {...sharedProps} />;
+    if (action === "copy" || bundle.artifact_kind === "duplicate_preview") return <ChatPreviewDuplicate {...sharedProps} />;
+    return <ChatPreviewCreate {...sharedProps} lastAssistantMessage={lastAssistantMessage} />;
+  }, [bundle, action, confirmState, queueGroupId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, composerOpen, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, agentActive, agentContext, onComposerSubmit, onComposerClose, clarificationAnswers]);
+
+  // Context card is pinned top — independent of artifact state so it keeps
+  // updating while the agent is still in a clarification loop and no bundle
+  // exists yet. Hidden during the composer-form-only state (composer open +
+  // no bundle) because the composer is a form, not an agent interaction.
+  const hasContextContent =
+    Boolean(bundle?.agent_intent) ||
+    (agentContext?.tools?.length ?? 0) > 0 ||
+    (agentContext?.thinkingBlocks?.length ?? 0) > 0;
+  const showContextCard = !(composerOpen && !bundle) && (hasContextContent || Boolean(agentActive));
+
+  return (
+    <div className="flex flex-col h-full border-l bg-background/95">
+      {showContextCard ? (
+        <div className="border-b p-2 shrink-0">
+          <AgentContextCard intent={bundle?.agent_intent} context={agentContext} />
+        </div>
+      ) : null}
+      {/* overflow-auto lets tall content (notably the ComposerForm, whose
+          Build-preview button sits at the very bottom) scroll inside the
+          pane instead of being hidden behind the action bar. */}
+      <div className="flex-1 min-h-0 overflow-auto">{variantNode}</div>
+      {/* Action bar only makes sense once the agent has produced an
+          artifact. Before that (intent receipt / skeleton / composer form)
+          Publish/Rebuild/Copy/Discard are all no-ops, so the whole strip
+          just eats real estate — hide it until a bundle arrives. */}
+      {bundle ? (
+        <div className="border-t p-3 shrink-0">
+          <PreviewActionBar
+            confirmState={confirmState}
+            onCopy={handleCopy}
+            onRebuild={onRebuild}
+            onPublishClick={() => setPublishModalOpen(true)}
+            onDiscard={onDiscard}
+          />
+        </div>
+      ) : null}
+      <PublishConfirmModal
+        bundle={bundle}
+        open={publishModalOpen}
+        onConfirm={handlePublishConfirm}
+        onCancel={() => setPublishModalOpen(false)}
+      />
+    </div>
+  );
+}
