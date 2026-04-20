@@ -1,7 +1,7 @@
 "use client";
 
 import LoadingIndicator from "@/components/custom/loading-indicator";
-import { BarChart3Icon, BotIcon, ChevronRightIcon, HandCoinsIcon, Settings2Icon } from "lucide-react";
+import { BarChart3Icon, BotIcon, ChevronRightIcon, HandCoinsIcon, Settings2Icon, SparklesIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -127,6 +127,19 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
     <SidebarGroup>
       <SidebarGroupLabel>Platform</SidebarGroupLabel>
       <SidebarMenu>
+
+        <SidebarMenuItem>
+          <SidebarMenuButton
+            asChild
+            tooltip="UA Companion"
+            isActive={pathname.startsWith("/chat")}
+          >
+            <Link href={`/chat?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}>
+              <SparklesIcon />
+              <span>UA Companion</span>
+            </Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
 
         {accountType === TABS.FACEBOOK && <Collapsible asChild
           open={openTabs.includes(TABS.FACEBOOK)}

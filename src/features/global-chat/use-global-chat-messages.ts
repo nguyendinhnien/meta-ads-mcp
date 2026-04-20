@@ -1,29 +1,168 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { getListAssetsApi } from "@/lib/api";
 import { getAuthToken } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
+import { resolveErrorMessage } from "@/lib/agent/error-messages";
 import type { ChatMessage, SubAgent } from "./chat-types";
+import type {
+  CampaignManagePreviewEvent,
+  ClarificationRequest,
+  ClarificationResponseValue,
+} from "./global-chat-contract";
+import { useGlobalChat, type ClarificationAnswer } from "./GlobalChatContext";
 import { loadGlobalSessionMessages, saveGlobalSessionMessages } from "./global-chat-sessions";
+import { summaryLabel } from "./preview/shared/widgets/clarification-value";
 
 const MAX_MESSAGES = 20;
+const CONFIRM_PUBLISH_MESSAGE = "Xác nhận publish preview";
+
+// Tool names whose result payloads are complete preview bundles that the BE
+// has NOT yet promoted to SSE `type: preview` events. FE workaround: parse the
+// text content and synthesize preview events. Remove this list (and the
+// decomposePreviewBundle call site) once BE emits proper `preview` events.
+const PREVIEW_EMITTING_TOOLS = new Set<string>([
+  "mcp__campaign__chat_first_edit_campaign",
+  "mcp__campaign__chat_first_create_campaign",
+  "mcp__campaign__chat_first_duplicate_campaign",
+  "mcp__campaign__build_campaign_manage_preview",
+  "mcp__campaign__build_campaign_preview",
+]);
 
 function trimMessages(messages: ChatMessage[]): ChatMessage[] {
   if (messages.length <= MAX_MESSAGES) return messages;
   return messages.slice(messages.length - MAX_MESSAGES);
 }
 
-interface UseGlobalChatMessagesOptions {
-  sessionId: string;
-  onTitleUpdate?: (id: string, title: string) => void;
-  onTimestampUpdate?: (id: string) => void;
+/**
+ * BE workaround: tools like `mcp__campaign__chat_first_edit_campaign` return a
+ * full preview bundle in their tool_result text content but the stream does NOT
+ * re-emit that as individual `type: preview` events. This reader reconstructs
+ * the preview events a proper BE emitter would produce, so the preview pane
+ * renders immediately without waiting for BE to ship the event bridge.
+ */
+function decomposePreviewBundle(resultContent: unknown): CampaignManagePreviewEvent[] {
+  const blocks = Array.isArray(resultContent) ? resultContent : [resultContent];
+  for (const block of blocks) {
+    const text = typeof block === "string" ? block : (block as { text?: string })?.text;
+    if (typeof text !== "string") continue;
+    let parsed: Record<string, unknown>;
+    try { parsed = JSON.parse(text); } catch { continue; }
+    const previewId = typeof parsed.preview_id === "string" ? parsed.preview_id : null;
+    if (!previewId) continue;
+
+    const events: CampaignManagePreviewEvent[] = [];
+    const rs = parsed.risk_summary as Record<string, unknown> | undefined;
+    if (rs && typeof rs === "object") {
+      events.push({ kind: "risk_summary", ...(rs as Omit<CampaignManagePreviewEvent & { kind: "risk_summary" }, "kind">) });
+    }
+    const cd = parsed.campaign_diff as { preview_id?: string; data?: unknown } | undefined;
+    if (cd?.data) {
+      events.push({ kind: "campaign_diff", preview_id: cd.preview_id ?? previewId, data: cd.data } as CampaignManagePreviewEvent);
+    }
+    const ep = parsed.execution_plan as { preview_id?: string; data?: unknown } | undefined;
+    if (ep?.data) {
+      events.push({ kind: "execution_plan", preview_id: ep.preview_id ?? previewId, data: ep.data } as CampaignManagePreviewEvent);
+    }
+    const qr = parsed.queue_result as Record<string, unknown> | undefined;
+    if (qr && typeof qr === "object" && typeof qr.queue_group_id === "number") {
+      events.push({
+        kind: "queue_result",
+        preview_id: (qr.preview_id as string) ?? previewId,
+        queue_group_id: qr.queue_group_id as number,
+        stats: (qr.stats as Record<string, unknown>) ?? {},
+        approval_state: (qr.approval_state as string) ?? "auto",
+        data: qr.data as Record<string, unknown> | undefined,
+      });
+    }
+    // PRD-03 v2.4 metadata — gates the receipt-style preview pane. BE emits
+    // these alongside the legacy fields; without synthesizing the event the
+    // FE falls back to V1 and EditableFieldsGroups/intent/preview_state
+    // never render.
+    const hasV2Meta =
+      parsed.editable_fields !== undefined ||
+      parsed.agent_intent !== undefined ||
+      parsed.artifact_kind !== undefined ||
+      parsed.preview_state !== undefined ||
+      parsed.revision !== undefined ||
+      parsed.parent_preview_id !== undefined;
+    if (hasV2Meta) {
+      type MetaEvent = Extract<CampaignManagePreviewEvent, { kind: "artifact_meta" }>;
+      const meta: MetaEvent = {
+        kind: "artifact_meta",
+        preview_id: previewId,
+        ...(parsed.artifact_kind !== undefined ? { artifact_kind: parsed.artifact_kind as MetaEvent["artifact_kind"] } : {}),
+        ...(parsed.preview_state !== undefined ? { preview_state: parsed.preview_state as MetaEvent["preview_state"] } : {}),
+        ...(typeof parsed.revision === "number" ? { revision: parsed.revision } : {}),
+        ...(parsed.parent_preview_id !== undefined ? { parent_preview_id: parsed.parent_preview_id as string | null } : {}),
+        ...(parsed.agent_intent !== undefined ? { agent_intent: parsed.agent_intent as MetaEvent["agent_intent"] } : {}),
+        ...(parsed.editable_fields !== undefined ? { editable_fields: parsed.editable_fields as MetaEvent["editable_fields"] } : {}),
+      };
+      events.push(meta);
+    }
+    if (events.length > 0) return events;
+  }
+  return [];
 }
 
-export function useGlobalChatMessages({ sessionId, onTitleUpdate, onTimestampUpdate }: UseGlobalChatMessagesOptions) {
+/**
+ * BE's `mcp__campaign__raise_clarification` tool returns the clarification
+ * request shape INSIDE tool_result text content rather than as a top-level
+ * `clarification_request` SSE event. Extract the embedded payload so the
+ * dispatcher can render a widget. Tolerant of the event arriving via either
+ * channel — this helper only fires when the tool-call path is used.
+ *
+ * Inner shape (flat, BE-emitted): `{ type: "clarification_request", request_id, question, widget, options?, ... }`
+ * Outer shape we return to setClarificationRequest: the same fields minus `type`.
+ */
+function extractClarificationFromToolResult(resultContent: unknown): ClarificationRequest | null {
+  const blocks = Array.isArray(resultContent) ? resultContent : [resultContent];
+  for (const block of blocks) {
+    const text = typeof block === "string" ? block : (block as { text?: string })?.text;
+    if (typeof text !== "string") continue;
+    let parsed: Record<string, unknown>;
+    try { parsed = JSON.parse(text); } catch { continue; }
+    if (parsed.type !== "clarification_request") continue;
+    if (typeof parsed.request_id !== "string" || typeof parsed.question !== "string") continue;
+    // Strip the inner `type` tag; the rest maps 1:1 onto ClarificationRequest.
+    const { type: _t, ...rest } = parsed;
+    return rest as unknown as ClarificationRequest;
+  }
+  return null;
+}
+
+interface UseGlobalChatMessagesOptions {
+  sessionId: string;
+  userKey: string;
+  onTitleUpdate?: (id: string, title: string) => void;
+  onTimestampUpdate?: (id: string) => void;
+  onPreview?: (payload: CampaignManagePreviewEvent) => void;
+  // Optional externally-owned BE session id so the composer flow (which
+  // POSTs /sessions + /preview/create) and the chat flow can share one
+  // agent session — without this, agent.chat starts a fresh session and
+  // can't see the composer's artifact. When omitted, the hook manages its
+  // own internal ref as before.
+  externalAgentSessionIdRef?: React.MutableRefObject<string | null>;
+}
+
+export function useGlobalChatMessages({
+  sessionId,
+  userKey,
+  onTitleUpdate,
+  onTimestampUpdate,
+  onPreview,
+  externalAgentSessionIdRef,
+}: UseGlobalChatMessagesOptions) {
   const searchParams = useSearchParams();
   const { keys } = useKeys();
+  const {
+    setActivePreviewId,
+    setClarificationRequest,
+    clarificationRequest,
+    recordClarificationAnswers,
+  } = useGlobalChat();
 
   const adAccountId = searchParams.get("adAccountId") ?? keys.workspace?.manageAdAccounts?.[0]?.id ?? "";
   const workspaceCode = searchParams.get("workspaceCode") ?? keys.workspace?.workspaceCode ?? "";
@@ -43,7 +182,7 @@ export function useGlobalChatMessages({ sessionId, onTitleUpdate, onTimestampUpd
       .catch(() => setRecentAssets([]));
   }, [workspaceCode, adAccountId]);
 
-  const workspaceContext = {
+  const workspaceContext = useMemo(() => ({
     games: (keys.games ?? []).map((g) => ({ id: g.appNameID, name: g.appName })),
     apps: (keys.apps ?? []).map((a) => ({
       code: a.appCode, name: a.name, platform: a.platform,
@@ -56,30 +195,64 @@ export function useGlobalChatMessages({ sessionId, onTitleUpdate, onTimestampUpd
     limits: keys.limits ?? [],
     ad_accounts: (keys.workspace?.manageAdAccounts ?? []).map((a) => ({ id: a.id, name: a.name, type: a.type })),
     assets: recentAssets,
-  };
+  }), [keys.apps, keys.countries, keys.games, keys.limits, keys.pages, keys.workspace?.manageAdAccounts, recentAssets]);
 
-  const [messages, setMessages] = useState<ChatMessage[]>(() => loadGlobalSessionMessages(sessionId));
+  const [messages, setMessages] = useState<ChatMessage[]>(() => loadGlobalSessionMessages(userKey, sessionId));
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
-  const agentSessionRef = useRef<string | null>(null);
+  const internalAgentSessionRef = useRef<string | null>(null);
+  const agentSessionRef = externalAgentSessionIdRef ?? internalAgentSessionRef;
 
-  useEffect(() => {
-    setMessages(loadGlobalSessionMessages(sessionId));
+  // Skip the persist effect on the commit that just switched sessions.
+  // Without this, the persist effect reads the PREVIOUS session's messages
+  // state (setMessages scheduled by the load effect hasn't committed yet)
+  // and writes them under the NEW sessionId's localStorage key, poisoning
+  // the empty draft with the old session's history.
+  const justSwitchedRef = useRef(false);
+
+  // useLayoutEffect (not useEffect) so the messages flip commits before the
+  // browser paints. Otherwise "New Chat" renders one frame with the new
+  // sessionId but the previous session's messages still in state, and
+  // ChatPreviewPane's IntentReceipt picks up the stale tools[] for an
+  // instant flash of the old chat's receipt before resetting.
+  useLayoutEffect(() => {
+    setMessages(loadGlobalSessionMessages(userKey, sessionId));
+    justSwitchedRef.current = true;
     agentSessionRef.current = null;
-  }, [sessionId]);
+  }, [sessionId, userKey]);
 
   useEffect(() => {
-    if (!isStreaming && messages.length > 0) {
-      saveGlobalSessionMessages(sessionId, messages);
+    if (justSwitchedRef.current) {
+      justSwitchedRef.current = false;
+      return;
     }
-  }, [isStreaming, sessionId, messages]);
+    if (!isStreaming && messages.length > 0) {
+      saveGlobalSessionMessages(userKey, sessionId, messages);
+    }
+  }, [isStreaming, sessionId, userKey, messages]);
 
   const clearSession = useCallback(() => {
-    saveGlobalSessionMessages(sessionId, []);
+    saveGlobalSessionMessages(userKey, sessionId, []);
     setMessages([]);
-  }, [sessionId]);
+  }, [sessionId, userKey]);
 
-  const sendMessage = useCallback(async (text: string) => {
+  const sendMessage = useCallback(async (
+    text: string,
+    options?: {
+      lastPreviewId?: string;
+      clarificationResponse?: {
+        request_id: string;
+        value?: ClarificationResponseValue;
+        // Batch mode: one entry per sub-question, ordered like request.questions[].
+        values?: Array<{ question_id: string; value: ClarificationResponseValue }>;
+        // Legacy field kept alongside `value` for the choice case so pre-migration BE
+        // continues to work. Drop once BE consumes `value` exclusively.
+        choice?: string;
+      };
+    },
+  ) => {
+    const lastPreviewId = options?.lastPreviewId;
+    const clarificationResponse = options?.clarificationResponse;
     if (isStreaming) return;
 
     const userMsg: ChatMessage = { role: "user", content: text };
@@ -115,6 +288,8 @@ export function useGlobalChatMessages({ sessionId, onTitleUpdate, onTimestampUpd
           ad_account_id: adAccountId,
           workspace_code: workspaceCode,
           workspace_context: workspaceContext,
+          ...(lastPreviewId ? { last_preview_id: lastPreviewId } : {}),
+          ...(clarificationResponse ? { clarification_response: clarificationResponse } : {}),
           ...(agentSessionRef.current ? { session_id: agentSessionRef.current } : {}),
         }),
         signal: abortRef.current.signal,
@@ -126,6 +301,9 @@ export function useGlobalChatMessages({ sessionId, onTitleUpdate, onTimestampUpd
       const decoder = new TextDecoder();
       if (!reader) throw new Error("No response stream.");
 
+      // Track tool_use id → tool name so we can inspect matching tool_result
+      // content for preview bundles (BE workaround, see decomposePreviewBundle).
+      const toolNameById = new Map<string, string>();
       let buffer = "";
       while (true) {
         const { done, value } = await reader.read();
@@ -141,6 +319,65 @@ export function useGlobalChatMessages({ sessionId, onTitleUpdate, onTimestampUpd
           let event: Record<string, any>;
           try { event = JSON.parse(jsonStr); } catch { continue; }
 
+          if (event.type === "preview" && event.preview?.kind) {
+            const previewEvent = event.preview as CampaignManagePreviewEvent;
+            setActivePreviewId(previewEvent.preview_id);
+            onPreview?.(previewEvent);
+            continue;
+          }
+
+          if (event.type === "clarification_request" && event.request) {
+            setClarificationRequest(event.request as ClarificationRequest);
+            continue;
+          }
+
+          // PRD-06 Phase 1: BE emits `message_added` with role=assistant +
+          // metadata.queue_ref after tool_result of create_campaign_manage_queue.
+          // Merge metadata into the current assistant message slot so the
+          // thread renders the "Xem queue #N" deep link inline.
+          if (event.type === "message_added" && event.role === "assistant") {
+            const meta = event.metadata as ChatMessage["metadata"] | undefined;
+            if (meta?.queue_ref) {
+              setMessages((prev) => {
+                const last = prev[prev.length - 1];
+                if (!last || last.role !== "assistant") return prev;
+                return [
+                  ...prev.slice(0, -1),
+                  { ...last, metadata: { ...(last.metadata ?? {}), queue_ref: meta.queue_ref } },
+                ];
+              });
+            }
+            continue;
+          }
+
+          // Track tool_use name keyed by id so we can inspect tool_result later.
+          if (event.type === "tool_use" && typeof event.id === "string" && typeof event.name === "string") {
+            toolNameById.set(event.id, event.name);
+          }
+
+          // BE workaround: decompose preview bundle returned by known preview tools
+          // into the same sequence of CampaignManagePreviewEvent we would get from
+          // proper SSE `type: preview` events.
+          if (event.type === "tool_result" && typeof event.tool_use_id === "string") {
+            const toolName = toolNameById.get(event.tool_use_id);
+            if (toolName && PREVIEW_EMITTING_TOOLS.has(toolName)) {
+              const synthesized = decomposePreviewBundle(event.content);
+              for (const pe of synthesized) {
+                setActivePreviewId(pe.preview_id);
+                onPreview?.(pe);
+              }
+            }
+            // BE workaround: mcp__campaign__raise_clarification returns the
+            // clarification payload inside tool_result text content instead of
+            // emitting a separate clarification_request SSE event. Intercept
+            // the tool_result and hoist the payload into state so widgets
+            // render. Also compatible with BE later emitting the proper event.
+            if (toolName && toolName.includes("raise_clarification")) {
+              const parsed = extractClarificationFromToolResult(event.content);
+              if (parsed) setClarificationRequest(parsed);
+            }
+          }
+
           setMessages((prev) => {
             const last = prev[prev.length - 1];
             if (!last || last.role !== "assistant") return prev;
@@ -150,6 +387,13 @@ export function useGlobalChatMessages({ sessionId, onTitleUpdate, onTimestampUpd
               case "text":
               case "stream_delta": {
                 const chunk = (event.content ?? "") as string;
+                // BE's final text event carries `finalized: true` — replace the
+                // streaming buffer with the canonical text rather than append,
+                // otherwise the final message duplicates deltas already
+                // accumulated during streaming.
+                if (event.finalized === true) {
+                  return [...rest, { ...last, content: chunk }];
+                }
                 if (chunk.length > 0 && last.content.length > 0 && chunk.startsWith(last.content)) {
                   return [...rest, { ...last, content: chunk }];
                 }
@@ -183,8 +427,19 @@ export function useGlobalChatMessages({ sessionId, onTitleUpdate, onTimestampUpd
                 if (idx !== -1) agents[idx] = { ...agents[idx], status: event.status as SubAgent["status"], summary: event.summary as string | undefined };
                 return [...rest, { ...last, subAgents: agents }];
               }
-              case "error":
-                return [...rest, { ...last, content: (event.message as string) ?? "An error occurred.", isStreaming: false }];
+              case "error": {
+                const code = event.code as string | undefined;
+                const rawMessage = event.message as string | undefined;
+                const resolved = code
+                  ? resolveErrorMessage(code, rawMessage)
+                  : { message: rawMessage ?? "An error occurred.", retryable: false };
+                return [...rest, {
+                  ...last,
+                  content: resolved.message,
+                  errorMeta: { code, hint: resolved.hint, retryable: resolved.retryable, rawMessage },
+                  isStreaming: false,
+                }];
+              }
               case "result": {
                 if (event.session_id) agentSessionRef.current = event.session_id as string;
                 const finalTools = last.toolCalls?.map((t) => (t.isRunning ? { ...t, isRunning: false } : t));
@@ -212,7 +467,76 @@ export function useGlobalChatMessages({ sessionId, onTitleUpdate, onTimestampUpd
       setIsStreaming(false);
       abortRef.current = null;
     }
-  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId]);
+  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, setActivePreviewId, setClarificationRequest]);
 
-  return { messages, isStreaming, sendMessage, clearSession };
+  const sendConfirmMessage = useCallback(
+    (previewId: string) => sendMessage(CONFIRM_PUBLISH_MESSAGE, { lastPreviewId: previewId }),
+    [sendMessage],
+  );
+
+  const sendClarificationResponse = useCallback(
+    (
+      requestId: string,
+      label: string,
+      value: ClarificationResponseValue,
+    ) => {
+      // Capture resolved answers into the context's clarification store so
+      // IntentReceipt can reflect user picks BEFORE the agent's next tool
+      // call surfaces the same fields. See derive-intent-fields.ts and
+      // ChatPreviewPane for how the rows get merged with the tool trail.
+      const req = clarificationRequest;
+      const captured: ClarificationAnswer[] = [];
+      if (value.kind === "batch" && req?.questions?.length) {
+        for (const answer of value.answers) {
+          const sub = req.questions.find((q) => q.question_id === answer.question_id);
+          const subLabel = summaryLabel(answer.value, sub?.options ?? []);
+          captured.push({
+            question_id: answer.question_id,
+            label: subLabel,
+            value: answer.value,
+          });
+        }
+      } else if (value.kind !== "batch" && req) {
+        // Single-question clarifications have no explicit question_id; fall
+        // back to options_source (which already matches our receipt labels)
+        // or widget kind so asset_picker → "creative" / number_suggest →
+        // "budget". Unknown singles still get stored under request_id but
+        // won't map to a receipt row — harmless.
+        const syntheticId =
+          (typeof req.options_source === "string" && req.options_source) ||
+          (req.widget === "asset_picker" ? "creative" : null) ||
+          (req.widget === "number_suggest" ? "budget" : null) ||
+          req.request_id;
+        captured.push({ question_id: syntheticId, label, value });
+      }
+      if (captured.length > 0) recordClarificationAnswers(captured);
+
+      const body = value.kind === "batch"
+        ? {
+            request_id: requestId,
+            values: value.answers,
+          }
+        : {
+            request_id: requestId,
+            value,
+            // Legacy hint for BE that still expects `choice: "<id>"` on single-choice picks.
+            ...(value.kind === "choice" && value.choice_ids.length === 1
+              ? { choice: value.choice_ids[0] }
+              : {}),
+          };
+      return sendMessage(label, { clarificationResponse: body });
+    },
+    [sendMessage, clarificationRequest, recordClarificationAnswers],
+  );
+
+  const appendMessages = useCallback((msgs: ChatMessage[]) => {
+    if (msgs.length === 0) return;
+    setMessages((prev) => [...prev, ...msgs]);
+  }, []);
+
+  const abort = useCallback(() => {
+    abortRef.current?.abort();
+  }, []);
+
+  return { messages, isStreaming, sendMessage, sendConfirmMessage, sendClarificationResponse, clearSession, abort, appendMessages };
 }

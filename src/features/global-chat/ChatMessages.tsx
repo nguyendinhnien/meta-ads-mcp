@@ -1,9 +1,11 @@
 "use client";
 
-import { Loader2Icon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowDownIcon, Loader2Icon } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 import { markdownComponents } from "./chat-markdown";
@@ -11,13 +13,56 @@ import ChatResultFooter from "./ChatResultFooter";
 import ChatSubAgents from "./ChatSubAgents";
 import ChatThinkingBlock from "./ChatThinkingBlock";
 import ChatToolCalls from "./ChatToolCalls";
+import { ErrorCard } from "./preview/shared/ErrorCard";
+import { QueueRefLink } from "./QueueRefLink";
 import type { ChatMessage } from "./chat-types";
 
 interface ChatMessagesProps {
   messages: ChatMessage[];
+  onRetry?: () => void;
 }
 
-export default function ChatMessages({ messages }: ChatMessagesProps) {
+// How close to the bottom (in px) still counts as "at bottom" — hides the
+// jump button and keeps the stream auto-following new tokens.
+const BOTTOM_THRESHOLD = 80;
+
+// Flip either of these to `true` if you need the reasoning / tool-call
+// expandos back in the chat thread. They're hidden by default because the
+// preview pane's Context card + IntentReceipt already surface the same
+// info more usefully — these chat-side chips mostly add noise. Kept as
+// named constants (not deleted) so a future feature flag or dev tool can
+// wire them up without re-plumbing the rendering path.
+const SHOW_THINKING_IN_CHAT = false;
+const SHOW_TOOL_CALLS_IN_CHAT = false;
+
+export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [atBottom, setAtBottom] = useState(true);
+
+  // Resolve the Radix scroll viewport lazily — the wrapper only exposes it via
+  // data-slot, so we grep the DOM once after mount instead of forking
+  // components/ui/scroll-area.tsx.
+  const getViewport = () =>
+    rootRef.current?.querySelector<HTMLDivElement>('[data-slot="scroll-area-viewport"]') ?? null;
+
+  useEffect(() => {
+    const vp = getViewport();
+    if (!vp) return;
+    const onScroll = () => {
+      const distance = vp.scrollHeight - vp.scrollTop - vp.clientHeight;
+      setAtBottom(distance < BOTTOM_THRESHOLD);
+    };
+    onScroll();
+    vp.addEventListener("scroll", onScroll, { passive: true });
+    return () => vp.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const scrollToBottom = (behavior: ScrollBehavior = "smooth") => {
+    const vp = getViewport();
+    if (!vp) return;
+    vp.scrollTo({ top: vp.scrollHeight, behavior });
+  };
+
   if (messages.length === 0) {
     return (
       <div className="flex h-full items-center justify-center p-4">
@@ -27,16 +72,17 @@ export default function ChatMessages({ messages }: ChatMessagesProps) {
   }
 
   return (
-    <ScrollArea className="min-h-0 flex-1 p-3">
+    <div ref={rootRef} className="relative min-h-0 flex-1">
+      <ScrollArea className="h-full p-3">
       <div className="flex flex-col gap-3">
         {messages.map((msg, idx) => (
           <div key={idx}>
             {msg.role === "assistant" && (
               <>
-                {msg.thinkingBlocks && msg.thinkingBlocks.length > 0 && (
+                {SHOW_THINKING_IN_CHAT && msg.thinkingBlocks && msg.thinkingBlocks.length > 0 && (
                   <ChatThinkingBlock blocks={msg.thinkingBlocks} isStreaming={msg.isStreaming} />
                 )}
-                {msg.toolCalls && msg.toolCalls.length > 0 && (
+                {SHOW_TOOL_CALLS_IN_CHAT && msg.toolCalls && msg.toolCalls.length > 0 && (
                   <ChatToolCalls toolCalls={msg.toolCalls} isStreaming={msg.isStreaming} />
                 )}
                 {msg.subAgents && msg.subAgents.length > 0 && <ChatSubAgents subAgents={msg.subAgents} />}
@@ -56,7 +102,9 @@ export default function ChatMessages({ messages }: ChatMessagesProps) {
                     : "bg-card border-border text-foreground border"
                 }`}
               >
-                {msg.content ? (
+                {msg.role === "assistant" && msg.errorMeta ? (
+                  <ErrorCard errorMeta={msg.errorMeta} onRetry={onRetry} />
+                ) : msg.content ? (
                   msg.role === "assistant" ? (
                     <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
                       {msg.content}
@@ -67,12 +115,28 @@ export default function ChatMessages({ messages }: ChatMessagesProps) {
                 ) : (
                   msg.isStreaming && <Loader2Icon className="text-muted-foreground h-3 w-3 animate-spin" />
                 )}
+                {msg.role === "assistant" && msg.metadata?.queue_ref && (
+                  <QueueRefLink queueRef={msg.metadata.queue_ref} />
+                )}
                 {msg.role === "assistant" && msg.resultMeta && <ChatResultFooter meta={msg.resultMeta} />}
               </div>
             </div>
           </div>
         ))}
       </div>
-    </ScrollArea>
+      </ScrollArea>
+      {!atBottom ? (
+        <Button
+          type="button"
+          size="sm"
+          onClick={() => scrollToBottom("smooth")}
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 gap-1 rounded-full px-3 shadow-md"
+          aria-label="Cuộn xuống tin nhắn mới nhất"
+        >
+          <ArrowDownIcon className="h-4 w-4" />
+          Mới nhất
+        </Button>
+      ) : null}
+    </div>
   );
 }
