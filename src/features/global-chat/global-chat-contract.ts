@@ -375,14 +375,6 @@ export function mergeCampaignManagePreview(
 }
 
 /**
- * True once the payload carries PRD-03 v2.4 fields. Used to pick v2
- * render path vs v1 readonly-gate fallback during the rollout window.
- */
-export function isV2Artifact(payload: CampaignManagePreviewPayload | null | undefined): boolean {
-  return payload?.preview_state !== undefined;
-}
-
-/**
  * SSE event (not a preview artifact) emitted when agent pauses for a user decision
  * during preview compile. Consumed by the hook + PreviewClarificationModal; separate
  * channel from the artifact bundle above.

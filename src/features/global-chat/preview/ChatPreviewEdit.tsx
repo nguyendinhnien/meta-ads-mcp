@@ -7,11 +7,8 @@ import type { PreviewConfirmState } from "./shared/PreviewConfirmButton";
 import { ArtifactFrame } from "./shared/ArtifactFrame";
 import { EditableFieldsGroups } from "./shared/EditableFieldsGroups";
 import { usePreviewState } from "./state/use-preview-state";
-import { isV2Artifact } from "../global-chat-contract";
 import type { CampaignManagePreviewPayload } from "../global-chat-contract";
 import type { WorkspaceAssets } from "./shared/preview-types";
-
-const V2_ENABLED = process.env.NEXT_PUBLIC_PREVIEW_V2_ENABLED === "true";
 
 interface Props {
   bundle: CampaignManagePreviewPayload | null;
@@ -28,11 +25,10 @@ interface Props {
 export function ChatPreviewEdit(props: Props) {
   const { bundle } = props;
   if (!bundle) return <div className="p-4 text-sm text-muted-foreground">Waiting…</div>;
-  if (!V2_ENABLED || !isV2Artifact(bundle)) return <V1Fallback {...props} />;
   return <V2Edit {...props} bundle={bundle} />;
 }
 
-function V2Edit({ bundle, confirmState, queueGroupId, approvalState, errorMessage, onConfirm, onRebuild }: Props & { bundle: CampaignManagePreviewPayload }) {
+function V2Edit({ bundle, onRebuild }: Props & { bundle: CampaignManagePreviewPayload }) {
   const previewState = usePreviewState(bundle);
   const changed = bundle.campaignDiff?.data.changed_fields ?? [];
 
@@ -70,15 +66,5 @@ function V2Edit({ bundle, confirmState, queueGroupId, approvalState, errorMessag
 
       </div>
     </ArtifactFrame>
-  );
-}
-
-function V1Fallback({ bundle, confirmState, queueGroupId, approvalState, errorMessage, onConfirm, onRebuild }: Props) {
-  if (!bundle) return null;
-  return (
-    <div className="flex flex-col h-full overflow-auto p-4 space-y-4">
-      <PreviewRiskHeatmap riskSummary={bundle.riskSummary} executionPlan={bundle.executionPlan} />
-      <PreviewAuditFooter previewId={bundle.previewId} ttlSeconds={1800} fingerprint={bundle.executionPlan?.data.audit?.payload_fingerprint} onRebuild={onRebuild} />
-    </div>
   );
 }

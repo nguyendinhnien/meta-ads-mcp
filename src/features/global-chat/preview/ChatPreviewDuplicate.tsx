@@ -7,11 +7,8 @@ import type { PreviewConfirmState } from "./shared/PreviewConfirmButton";
 import { ArtifactFrame } from "./shared/ArtifactFrame";
 import { FieldWidgetRenderer } from "./widgets/FieldWidgetRenderer";
 import { usePreviewState } from "./state/use-preview-state";
-import { isV2Artifact } from "../global-chat-contract";
 import type { CampaignManagePreviewPayload, EditableFieldSpec } from "../global-chat-contract";
 import type { WorkspaceAssets } from "./shared/preview-types";
-
-const V2_ENABLED = process.env.NEXT_PUBLIC_PREVIEW_V2_ENABLED === "true";
 
 interface Props {
   bundle: CampaignManagePreviewPayload | null;
@@ -35,11 +32,10 @@ function tierOf(spec: EditableFieldSpec): "preserved" | "adapted" | "structural"
 export function ChatPreviewDuplicate(props: Props) {
   const { bundle } = props;
   if (!bundle) return <div className="p-4 text-sm text-muted-foreground">Waiting…</div>;
-  if (!V2_ENABLED || !isV2Artifact(bundle)) return <V1Fallback {...props} />;
   return <V2Duplicate {...props} bundle={bundle} />;
 }
 
-function V2Duplicate({ bundle, confirmState, queueGroupId, approvalState, errorMessage, onConfirm, onRebuild }: Props & { bundle: CampaignManagePreviewPayload }) {
+function V2Duplicate({ bundle, onRebuild }: Props & { bundle: CampaignManagePreviewPayload }) {
   const previewState = usePreviewState(bundle);
   const fields = Object.entries(bundle.editable_fields ?? {});
   const groups = {
@@ -139,15 +135,5 @@ function V2Duplicate({ bundle, confirmState, queueGroupId, approvalState, errorM
         />
       </div>
     </ArtifactFrame>
-  );
-}
-
-function V1Fallback({ bundle, confirmState, queueGroupId, approvalState, errorMessage, onConfirm, onRebuild }: Props) {
-  if (!bundle) return null;
-  return (
-    <div className="flex flex-col h-full overflow-auto p-4 space-y-4">
-      <PreviewRiskHeatmap riskSummary={bundle.riskSummary} executionPlan={bundle.executionPlan} />
-      <PreviewAuditFooter previewId={bundle.previewId} ttlSeconds={1800} fingerprint={bundle.executionPlan?.data.audit?.payload_fingerprint} onRebuild={onRebuild} />
-    </div>
   );
 }

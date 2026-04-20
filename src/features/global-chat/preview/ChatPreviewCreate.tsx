@@ -9,11 +9,8 @@ import { ArtifactFrame } from "./shared/ArtifactFrame";
 import { EditableFieldsGroups } from "./shared/EditableFieldsGroups";
 import { deriveCreativeRefs } from "./shared/preview-derivers";
 import { usePreviewState } from "./state/use-preview-state";
-import { isV2Artifact } from "../global-chat-contract";
 import type { CampaignManagePreviewPayload } from "../global-chat-contract";
 import type { WorkspaceAssets } from "./shared/preview-types";
-
-const V2_ENABLED = process.env.NEXT_PUBLIC_PREVIEW_V2_ENABLED === "true";
 
 interface Props {
   bundle: CampaignManagePreviewPayload | null;
@@ -33,13 +30,10 @@ export function ChatPreviewCreate(props: Props) {
   if (!bundle) {
     return <div className="p-4 text-sm text-muted-foreground">Waiting for preview artifacts…</div>;
   }
-  if (!V2_ENABLED || !isV2Artifact(bundle)) {
-    return <V1Fallback {...props} />;
-  }
   return <V2Create {...props} bundle={bundle} />;
 }
 
-function V2Create({ bundle, confirmState, queueGroupId, approvalState, errorMessage, workspaceAssets, onConfirm, onRebuild }: Props & { bundle: CampaignManagePreviewPayload }) {
+function V2Create({ bundle, workspaceAssets, onRebuild }: Props & { bundle: CampaignManagePreviewPayload }) {
   const previewState = usePreviewState(bundle);
   const assetRefs = deriveCreativeRefs(bundle.campaignDiff?.data);
 
@@ -87,19 +81,5 @@ function V2Create({ bundle, confirmState, queueGroupId, approvalState, errorMess
 
       </div>
     </ArtifactFrame>
-  );
-}
-
-function V1Fallback(props: Props) {
-  // Preserve previous v1 rendering path (agent_interpretation + creative preview + confirm).
-  const { bundle, confirmState, queueGroupId, approvalState, errorMessage, workspaceAssets, onConfirm, onRebuild } = props;
-  if (!bundle) return null;
-  const assetRefs = deriveCreativeRefs(bundle.campaignDiff?.data);
-  return (
-    <div className="flex flex-col h-full overflow-auto p-4 space-y-4">
-      <PreviewCreativePreview assetRefs={assetRefs} workspaceAssets={workspaceAssets} blockedReasons={bundle.riskSummary?.blocked_reasons} />
-      <PreviewRiskHeatmap riskSummary={bundle.riskSummary} executionPlan={bundle.executionPlan} />
-      <PreviewAuditFooter previewId={bundle.previewId} ttlSeconds={1800} fingerprint={bundle.executionPlan?.data.audit?.payload_fingerprint} onRebuild={onRebuild} />
-    </div>
   );
 }
