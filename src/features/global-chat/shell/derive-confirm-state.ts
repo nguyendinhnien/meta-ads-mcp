@@ -14,9 +14,10 @@ export function deriveConfirmState(
   if (!bundle) return "validating";
   const reasons = bundle.riskSummary?.blocked_reasons ?? [];
   if (reasons.some((r) => RED_REASONS.has(r))) return "blocked";
-  // Risk summary is the source of truth for "server validated OK". executionPlan
-  // is informational — BE doesn't send it for composer-built previews, so gating
-  // Publish on it keeps the button perpetually disabled after a composer submit.
-  if (!bundle.riskSummary) return "validating";
+  // Missing riskSummary → treat as "ready" (no-news-is-good-news). The
+  // agent + composer flows don't always emit the event, and keeping the
+  // button gated on it leaves the user permanently unable to publish. If
+  // BE later ships a risk_summary with blocked_reasons the RED check
+  // above still kicks in and we go back to "blocked".
   return "ready";
 }

@@ -67,8 +67,11 @@ describe("deriveConfirmState", () => {
     expect(deriveConfirmState(b, false, undefined, undefined)).toBe("ready");
   });
 
-  it("validating when riskSummary is missing", () => {
-    expect(deriveConfirmState(bundle(), false, undefined, undefined)).toBe("validating");
+  it("ready when riskSummary is missing (no-news-is-good-news fallback)", () => {
+    // BE's agent + composer flows don't always emit risk_summary; gating on
+    // its presence left Publish permanently disabled. Treat missing as
+    // ready and only block when an actual RED reason arrives later.
+    expect(deriveConfirmState(bundle(), false, undefined, undefined)).toBe("ready");
   });
 
   it("ready with riskSummary green + executionPlan present (chat-flow)", () => {

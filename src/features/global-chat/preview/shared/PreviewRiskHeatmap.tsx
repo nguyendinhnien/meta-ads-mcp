@@ -16,17 +16,11 @@ interface Props {
 }
 
 export function PreviewRiskHeatmap({ riskSummary, executionPlan }: Props) {
-  if (!riskSummary) {
-    return (
-      <section className="rounded-lg border bg-background/70 p-4 space-y-2">
-        <div className="text-xs text-muted-foreground uppercase tracking-[0.18em]">Risk Assessment</div>
-        <div className="text-sm text-muted-foreground flex items-center gap-2">
-          <span>⚪</span>
-          <span>Risk assessment pending…</span>
-        </div>
-      </section>
-    );
-  }
+  // Agent + composer flows don't always emit risk_summary; rendering a
+  // "pending…" card forever just adds visual noise. Skip the section
+  // entirely in that case — Publish itself still gates on blocked_reasons
+  // via deriveConfirmState when a risk_summary DOES arrive later.
+  if (!riskSummary) return null;
 
   const totals = riskSummary.totals;
   const reasons = riskSummary.blocked_reasons ?? [];
