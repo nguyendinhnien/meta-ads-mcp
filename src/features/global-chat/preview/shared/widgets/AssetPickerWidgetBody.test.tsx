@@ -49,6 +49,6 @@ describe("AssetPickerWidgetBody", () => {
     fireEvent.click(screen.getByRole("button", { name: "stub-pick-one" }));
     const lastCall = onChange.mock.calls[onChange.mock.calls.length - 1];
     expect(lastCall[0]).toEqual({ kind: "asset_picker", asset_codes: ["asset_a"] });
-    expect(lastCall[1]).toBe("Chọn 1 creative");
+    expect(lastCall[1]).toBe("Tôi chọn: Alpha (asset_a)");
   });
 });
