@@ -51,7 +51,7 @@ describe("AssetPickerWidget", () => {
     fireEvent.click(screen.getByRole("button", { name: "stub-pick-two" }));
     fireEvent.click(screen.getByRole("button", { name: /xác nhận/i }));
     expect(onConfirm).toHaveBeenCalledWith(
-      "Chọn 2 creatives",
+      "Tôi chọn: Alpha (asset_a), Beta (asset_b)",
       { kind: "asset_picker", asset_codes: ["asset_a", "asset_b"] },
     );
   });
