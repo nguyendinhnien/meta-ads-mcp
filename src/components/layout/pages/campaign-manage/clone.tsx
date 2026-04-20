@@ -6,7 +6,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Select,
@@ -23,7 +22,6 @@ import {
   UserConfig,
   AssetConfig,
   AppConfig,
-  QueueGroupConfig,
   CountryConfig,
 } from "@/lib/types";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
@@ -95,8 +93,7 @@ export const Clone = ({
     setParams(new URLSearchParams(searchParams));
   }, [searchParams]); */
   const idQueueGroup = parseInt(params.get("id") ?? "0");
-
-  const [queueGroup, setQueueGroup] = useState<QueueGroupConfig | null>(null);
+  const { isLoading: isLoadingQueue, doCreateQueueFacebook, getQueueGroup } = useApiQueue();
 
   useEffect(() => {
     if (idQueueGroup <= 0) return;
@@ -105,10 +102,6 @@ export const Clone = ({
       const responseData = await getQueueGroup({
         idQueueGroup,
       });
-      const queueGroup = responseData?.queueGroup;
-      if (queueGroup) {
-        setQueueGroup(queueGroup);
-      }
 
       const dataConfig = responseData?.dataConfig;
       if (dataConfig && Array.isArray(dataConfig)) {
@@ -118,9 +111,7 @@ export const Clone = ({
       }
     };
     fetchList();
-  }, [idQueueGroup]);
-
-  const { isLoading: isLoadingQueue, doCreateQueueFacebook, getQueueGroup } = useApiQueue();
+  }, [getQueueGroup, idQueueGroup]);
   const [openCopyDialog, setOpenCopyDialog] = useState(false);
   const [openChangeAccountDialog, setOpenChangeAccountDialog] = useState(false);
   const [tempChangeAccountId, setTempChangeAccountId] = useState(campaign.adAccountId);

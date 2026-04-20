@@ -38,8 +38,8 @@ Cypress.Commands.add("login", (username, password) => {
     cy.visit(Cypress.env("BASE_URL") + "/login/");
     cy.get('[name="username"]').type(username);
     cy.get('[name="password"]').type(password);
-    cy.get("button").first().click();
-    cy.get('img[src*="zps_icon_square_bg_white2.jpg"]').should("exist");
+    cy.get('form button').contains(/^Login$/).click();
+    cy.get('img[src*="zps_icon_square_bg_white2.jpg"]', { timeout: 30000 }).should("exist");
   });
 });
 

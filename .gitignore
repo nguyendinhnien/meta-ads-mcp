@@ -52,6 +52,7 @@ Dockerfile
 *.example.ts
 .playwright-mcp
 .gitnexus
+.superpowers
 .claude/settings.local.json
 cypress/*
 pnpm-workspace.yaml

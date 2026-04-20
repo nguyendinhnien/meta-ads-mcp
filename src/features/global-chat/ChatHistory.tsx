@@ -2,7 +2,7 @@
 import { PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { SessionMeta } from "@/features/agent-chat/agent-chat-types";
+import type { SessionMeta } from "./chat-types";
 
 interface ChatHistoryProps {
   sessions: SessionMeta[];

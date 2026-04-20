@@ -8,8 +8,6 @@ import { Toaster } from "sonner";
 import DevToolsWelcome from "@/components/layout/sections/DevToolsWelcome";
 import Script from "next/script";
 import { GlobalChatProvider } from "@/features/global-chat/GlobalChatContext";
-import { GlobalChatToggle } from "@/features/global-chat/GlobalChatToggle";
-import { GlobalChatOverlay } from "@/features/global-chat/GlobalChatOverlay";
 
 import "@fancyapps/ui/dist/fancybox/fancybox.css";
 import "./zps_globals.css";
@@ -99,12 +97,8 @@ export default async function RootLayout({
         {process.env.NEXT_PUBLIC_ENVIRONMENT === "production" && <GoogleAnalytics />}
         <Toaster visibleToasts={3} richColors />
         <GlobalChatProvider>
-          <div className="fixed top-[5px] left-1/2 -translate-x-1/2 z-[9999] pointer-events-auto">
-            <GlobalChatToggle />
-          </div>
           <KeysProvider>
             {children}
-            <GlobalChatOverlay />
           </KeysProvider>
         </GlobalChatProvider>
       </body>
