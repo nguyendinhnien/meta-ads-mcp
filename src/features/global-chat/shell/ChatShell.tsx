@@ -1,0 +1,398 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { toast } from "sonner";
+import type { ComposerSpec } from "../preview/ComposerForm";
+import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { ChatSidebar } from "./ChatSidebar";
+import { ChatThread } from "./ChatThread";
+import { ChatPreviewPane } from "./ChatPreviewPane";
+import { KeyboardHelpModal } from "./KeyboardHelpModal";
+import type { ChatInputHandle } from "./ChatInput";
+import { useGlobalChat } from "../GlobalChatContext";
+import { useGlobalChatSessions, loadGlobalSessionMessages } from "../global-chat-sessions";
+import { useGlobalChatMessages } from "../use-global-chat-messages";
+import {
+  clearStoredPreviewState,
+  loadPreviewState,
+  savePreviewState,
+} from "../preview-persistence";
+import { useKeyboardShortcut } from "../lib/use-keyboard-shortcut";
+import { useKeys } from "@/providers/keys-provider";
+import { mergeCampaignManagePreview, type CampaignManagePreviewEvent } from "../global-chat-contract";
+import { createChatSession } from "../preview/create-session";
+import { artifactOutToPayload, buildComposerCreateBody, buildComposerTurn, submitComposerCreate } from "../preview/composer-submit";
+import { useComposerCatalog } from "../preview/use-composer-catalog";
+import { getAuthToken } from "@/lib/utils";
+
+export function ChatShell() {
+  const { keys } = useKeys();
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [isConfirming, setIsConfirming] = useState(false);
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [composerSubmitting, setComposerSubmitting] = useState(false);
+  const inputRef = useRef<ChatInputHandle | null>(null);
+
+  const {
+    upsertPreviewArtifact, activePreviewId, previewArtifacts,
+    clarificationRequest, setClarificationRequest, clearPreviewState,
+    setActivePreviewId,
+  } = useGlobalChat();
+
+  const searchParams = useSearchParams();
+  const adAccountId = searchParams.get("adAccountId") ?? keys.workspace?.manageAdAccounts?.[0]?.id ?? "";
+  const workspaceCode = searchParams.get("workspaceCode") ?? keys.workspace?.workspaceCode ?? "";
+
+  // Namespace localStorage by the signed-in user so switching accounts in the
+  // same browser doesn't leak the previous user's session list/messages.
+  const userKey = keys.userInfo?.email ?? "";
+
+  const {
+    sessions, activeSessionId, setActiveSessionId,
+    createSession, deleteSession, updateSessionTitle, updateSessionTimestamp,
+  } = useGlobalChatSessions(userKey);
+
+  // Memoized so useGlobalChatMessages' sendMessage useCallback (which lists
+  // onPreview in its deps) doesn't get recreated on every ChatShell render
+  // during streaming.
+  const handlePreviewEvent = useCallback((payload: CampaignManagePreviewEvent) => {
+    const existing = previewArtifacts[payload.preview_id] ?? null;
+    const merged = mergeCampaignManagePreview(existing, payload);
+    upsertPreviewArtifact(payload.preview_id, merged);
+  }, [previewArtifacts, upsertPreviewArtifact]);
+
+  // Shared BE agent session id between composer flow (/sessions +
+  // /preview/create) and chat flow (/agent/chat). Without this the two
+  // paths live in different BE sessions and the agent can't see a
+  // composer-created artifact in follow-up chat.
+  const agentSessionIdRef = useRef<string | null>(null);
+
+  const {
+    messages, isStreaming, sendMessage, sendConfirmMessage,
+    sendClarificationResponse, clearSession, abort, appendMessages,
+  } = useGlobalChatMessages({
+    sessionId: activeSessionId,
+    userKey,
+    onTitleUpdate: updateSessionTitle,
+    onTimestampUpdate: updateSessionTimestamp,
+    onPreview: handlePreviewEvent,
+    externalAgentSessionIdRef: agentSessionIdRef,
+  });
+
+  // Preview state survives F5 per-session. On session switch / mount, hydrate
+  // from localStorage (or reset to empty if none stored). justSwitchedRef
+  // suppresses the save effect on the commit that follows a hydration so we
+  // don't overwrite a session's storage with the previous session's state.
+  const justSwitchedPreviewRef = useRef(true);
+  useEffect(() => {
+    const stored = loadPreviewState(userKey, activeSessionId);
+    clearPreviewState();
+    if (stored) {
+      for (const [id, artifact] of Object.entries(stored.artifacts)) {
+        upsertPreviewArtifact(id, artifact);
+      }
+      setActivePreviewId(stored.activeId);
+    }
+    justSwitchedPreviewRef.current = true;
+  }, [activeSessionId, userKey, clearPreviewState, upsertPreviewArtifact, setActivePreviewId]);
+
+  useEffect(() => {
+    if (justSwitchedPreviewRef.current) {
+      justSwitchedPreviewRef.current = false;
+      return;
+    }
+    savePreviewState(userKey, activeSessionId, {
+      artifacts: previewArtifacts,
+      activeId: activePreviewId,
+    });
+  }, [previewArtifacts, activePreviewId, userKey, activeSessionId]);
+
+  // Reset shared agent session id when the user switches localStorage
+  // session (new chat thread = new BE session). Also clear the chat
+  // input — a quick-action prefill left hanging in the old session
+  // would otherwise bleed into the new one.
+  useEffect(() => {
+    setComposerOpen(false);
+    agentSessionIdRef.current = null;
+    inputRef.current?.prefill("");
+  }, [activeSessionId]);
+
+  // Composer (structured form) and chat (agent brief-parse) are two
+  // mutually exclusive entry paths. Once the user sends the first message
+  // the agent is source of truth — collapse the composer so the preview
+  // pane can render the agent's artifact / clarification thread.
+  useEffect(() => {
+    if (messages.length > 0) setComposerOpen(false);
+  }, [messages.length]);
+
+  const handleCreateComposer = () => {
+    clearPreviewState();
+    setComposerOpen(true);
+  };
+
+  const handleComposerSubmit = async (spec: ComposerSpec) => {
+    if (!workspaceCode || !adAccountId) {
+      toast.error("Composer cần workspace + ad account trong URL query.");
+      return;
+    }
+    setComposerSubmitting(true);
+    try {
+      const accessToken = getAuthToken();
+      if (!agentSessionIdRef.current) {
+        const session = await createChatSession(
+          { workspace_code: workspaceCode, ad_account_id: adAccountId },
+          { accessToken },
+        );
+        agentSessionIdRef.current = session.session_id;
+      }
+      const labels = {
+        gameName: keys.games?.find((g) => g.appNameID === spec.game_id)?.appName,
+        countryName: keys.countries
+          ?.filter((c) => spec.country_codes.includes(c.code))
+          .map((c) => c.name)
+          .join(", "),
+        appName: keys.apps?.find((a) => a.appCode === spec.app_code)?.name,
+        pageName: keys.pages?.find((p) => p.pageCode === spec.page_code)?.name,
+      };
+      const body = buildComposerCreateBody(agentSessionIdRef.current, spec, labels);
+      const raw = await submitComposerCreate(body, { accessToken });
+      const payload = artifactOutToPayload(raw);
+      if (!payload) {
+        toast.error("Preview response không hợp lệ — BE trả sai shape.");
+        return;
+      }
+      upsertPreviewArtifact(payload.previewId, payload);
+      setActivePreviewId(payload.previewId);
+      const turn = buildComposerTurn(spec, labels, payload.previewId);
+      appendMessages([turn.user, turn.assistant]);
+      setComposerOpen(false);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      toast.error(`Composer submit failed: ${message}`);
+    } finally {
+      setComposerSubmitting(false);
+    }
+  };
+
+  // On session switch:
+  //   - If previous session has ZERO messages → it's an abandoned draft,
+  //     delete it (title doesn't matter; "+ New Chat" starts with the
+  //     default "New chat" label but any empty slot is a draft).
+  //   - If previous session still carries the default "New chat" label but
+  //     has messages, backfill the title from the first user message so
+  //     the sidebar doesn't show a row full of indistinguishable "New chat".
+  // Both mutations defer with queueMicrotask so the sidebar re-renders
+  // AFTER the active-session switch commit is flushed, otherwise React
+  // visibly interleaves the removal with the active row swap and the
+  // deleted slot briefly paints the neighbor's content.
+  // Sweep leftover empty "New chat" drafts once, after sessions finish
+  // hydrating from localStorage for the current user. Using a ref-guarded
+  // flag instead of depending only on [userKey] avoids the previous bug
+  // where the effect fired before `sessions` was populated and the sweep
+  // saw an empty list.
+  const sweptForUserRef = useRef<string>("");
+  useEffect(() => {
+    if (!userKey) return;
+    if (sweptForUserRef.current === userKey) return;
+    if (sessions.length === 0) return;
+    sweptForUserRef.current = userKey;
+    for (const s of sessions) {
+      if (s.id === activeSessionId) continue;
+      if (s.title !== "New chat") continue;
+      if (loadGlobalSessionMessages(userKey, s.id).length > 0) continue;
+      queueMicrotask(() => deleteSession(s.id));
+    }
+  }, [userKey, sessions, activeSessionId, deleteSession]);
+
+  const prevActiveRef = useRef(activeSessionId);
+  useEffect(() => {
+    const prev = prevActiveRef.current;
+    prevActiveRef.current = activeSessionId;
+    if (prev === activeSessionId) return;
+    const prevSession = sessions.find((s) => s.id === prev);
+    if (!prevSession) return;
+    const prevMessages = loadGlobalSessionMessages(userKey, prev);
+    if (prevMessages.length === 0) {
+      queueMicrotask(() => deleteSession(prev));
+      return;
+    }
+    if (prevSession.title === "New chat") {
+      const firstUser = prevMessages.find((m) => m.role === "user");
+      if (firstUser?.content) {
+        const firstLine = firstUser.content.split("\n", 1)[0];
+        queueMicrotask(() => updateSessionTitle(prev, firstLine.slice(0, 40)));
+      }
+    }
+  }, [activeSessionId, sessions, userKey, deleteSession, updateSessionTitle]);
+
+  const handleNewChat = () => {
+    // Kill any in-flight stream bound to the old session before we switch —
+    // otherwise the SSE loop keeps mutating messages after the new chat
+    // renders, bleeding old chat's state into the new one.
+    abort();
+    createSession();
+    clearPreviewState();
+    requestAnimationFrame(() => {
+      inputRef.current?.prefill("");
+      inputRef.current?.focus();
+    });
+  };
+
+  const handleDeleteSession = (id: string) => {
+    // If deleting the active session, jump to another session first so the
+    // messages hook doesn't briefly load a ghost sessionId. Fall back to a
+    // fresh session when the deleted one was the only row left.
+    if (id === activeSessionId) {
+      const next = sessions.find((s) => s.id !== id);
+      if (next) setActiveSessionId(next.id);
+      else createSession();
+      clearPreviewState();
+    }
+    clearStoredPreviewState(userKey, id);
+    queueMicrotask(() => deleteSession(id));
+  };
+
+  const handleStop = () => abort();
+
+  const handleConfirm = async (previewId: string) => {
+    setIsConfirming(true);
+    try { await sendConfirmMessage(previewId); }
+    finally { setIsConfirming(false); }
+  };
+
+  // Walk messages once; aggregate every assistant turn's tool calls +
+  // thinking blocks so the preview pane's IntentReceipt keeps the fields it
+  // resolved in earlier turns (game/market/platform picked several
+  // clarifications ago would otherwise disappear the moment the agent
+  // emits a new turn with tool inputs that don't re-carry them).
+  // AgentContextCard dedupes tools by name so the concatenation doesn't
+  // make its chips noisy.
+  const { lastAssistantMessage, agentContext, lastUserMessage } = useMemo(() => {
+    const allTools: NonNullable<typeof messages[number]["toolCalls"]> = [];
+    const allThinking: string[] = [];
+    let lastAssistant: typeof messages[number] | undefined;
+    let lastUser: typeof messages[number] | undefined;
+    for (const m of messages) {
+      if (m.role === "assistant") {
+        if (m.toolCalls?.length) allTools.push(...m.toolCalls);
+        if (m.thinkingBlocks?.length) allThinking.push(...m.thinkingBlocks);
+        lastAssistant = m;
+      } else if (m.role === "user") {
+        lastUser = m;
+      }
+    }
+    return {
+      lastAssistantMessage: lastAssistant?.content,
+      agentContext: { tools: allTools, thinkingBlocks: allThinking },
+      lastUserMessage: lastUser?.content ?? "",
+    };
+  }, [messages]);
+
+  const handleRebuild = () => {
+    if (lastUserMessage) sendMessage(lastUserMessage);
+  };
+
+  const bundle = activePreviewId ? previewArtifacts[activePreviewId] ?? null : null;
+  const queueGroupId = bundle?.queueResult?.queue_group_id;
+  const lastErrorMeta = useMemo(() => {
+    const last = messages[messages.length - 1];
+    return last?.role === "assistant" ? last.errorMeta : undefined;
+  }, [messages]);
+
+  // Filter by workspace.manageGames / manageCountries to match tool-mode
+  // campaign-creator (src/components/layout/pages/campaign-creator/home.tsx
+  // lines 164-181). Fall back to unfiltered lists if workspace hasn't
+  // hydrated yet so the user sees *something* instead of a blank list.
+  const composerGames = useMemo(() => {
+    const allGames = keys.games ?? [];
+    const manage = keys.workspace?.manageGames;
+    const source = Array.isArray(manage)
+      ? allGames.filter((g) => manage.includes(g.appNameID))
+      : allGames;
+    return source.map((g) => ({ id: g.appNameID, name: g.appName }));
+  }, [keys.games, keys.workspace?.manageGames]);
+  const composerCountries = useMemo(() => {
+    const allCountries = keys.countries ?? [];
+    const manage = keys.workspace?.manageCountries;
+    const source = Array.isArray(manage)
+      ? allCountries.filter((c) => manage.includes(c.code))
+      : allCountries;
+    return source.map((c) => ({ code: c.code, name: c.name }));
+  }, [keys.countries, keys.workspace?.manageCountries]);
+  const {
+    audiences: composerAudiences,
+    apps: composerApps,
+    pages: composerPages,
+    audiencesLoading: composerAudiencesLoading,
+  } = useComposerCatalog(workspaceCode, adAccountId);
+
+  useKeyboardShortcut({ key: "k", meta: true }, handleNewChat);
+  useKeyboardShortcut({ key: "/", meta: true }, () => setHelpOpen((v) => !v));
+
+  return (
+    <SidebarProvider>
+      <ChatSidebar
+        sessions={sessions}
+        activeId={activeSessionId}
+        onSelect={setActiveSessionId}
+        onNew={handleNewChat}
+        onDelete={handleDeleteSession}
+      />
+      <SidebarInset className="h-svh overflow-hidden">
+        <ResizablePanelGroup direction="horizontal" className="flex-1 min-h-0">
+          <ResizablePanel defaultSize={60} minSize={40} className="min-h-0">
+            <ChatThread
+              title={sessions.find((s) => s.id === activeSessionId)?.title ?? "New chat"}
+              messages={messages}
+              isStreaming={isStreaming}
+              clarification={clarificationRequest}
+              lastUserMessage={lastUserMessage}
+              onSend={sendMessage}
+              onStop={handleStop}
+              onNewChat={handleNewChat}
+              onClearSession={clearSession}
+              onOpenHelp={() => setHelpOpen(true)}
+              onClarificationSubmit={(rid, label, value) => {
+                setClarificationRequest(null);
+                sendClarificationResponse(rid, label, value);
+              }}
+              onClarificationCancel={() => setClarificationRequest(null)}
+              onRetry={handleRebuild}
+              inputRef={inputRef}
+              onOpenComposer={handleCreateComposer}
+            />
+          </ResizablePanel>
+          <ResizableHandle withHandle />
+          <ResizablePanel defaultSize={40} minSize={25} maxSize={55} className="min-h-0">
+            <ChatPreviewPane
+              bundle={bundle}
+              isConfirming={isConfirming}
+              confirmErrorMessage={lastErrorMeta?.rawMessage}
+              queueGroupId={queueGroupId}
+              lastAssistantMessage={lastAssistantMessage}
+              agentContext={agentContext}
+              composerOpen={composerOpen}
+              composerSubmitting={composerSubmitting}
+              composerAudiencesLoading={composerAudiencesLoading}
+              agentActive={messages.length > 0}
+              games={composerGames}
+              countries={composerCountries}
+              apps={composerApps}
+              pages={composerPages}
+              audiences={composerAudiences}
+              onComposerSubmit={handleComposerSubmit}
+              onComposerClose={() => setComposerOpen(false)}
+              onConfirm={handleConfirm}
+              onRebuild={handleRebuild}
+              onDiscard={clearPreviewState}
+            />
+          </ResizablePanel>
+        </ResizablePanelGroup>
+      </SidebarInset>
+
+      <KeyboardHelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
+    </SidebarProvider>
+  );
+}
