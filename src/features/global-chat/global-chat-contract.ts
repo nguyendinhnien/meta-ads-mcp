@@ -392,12 +392,22 @@ export type ClarificationRequest = {
   }>;
   severity: "critical" | "soft";
 
-  widget?: "choice" | "asset_picker" | "number_suggest" | null;
+  widget?: "choice" | "asset_picker" | "number_suggest" | "memory" | null;
   options_source?: "audiences" | "countries" | "platforms" | "apps" | null;
   multiple?: boolean;
   allow_custom?: boolean;
 
   suggest_value?: number | null;
+
+  // PRD-09 §10 — Cross-session memory clarification gate.
+  // Populated when widget === "memory": agent surfaces an ambiguous field
+  // with a default carried from the PRD-11 ledger; operator must visibly
+  // accept / override / skip (no silent default).
+  app_id?: string;
+  field_label?: string;
+  field_key?: string;
+  default_value?: string | null;
+  default_source_ref?: string | null;
 
   context?: {
     field?: string;
@@ -439,6 +449,7 @@ export type ClarificationResponseValue =
   | { kind: "choice"; choice_ids: string[]; custom?: string }
   | { kind: "asset_picker"; asset_codes: string[] }
   | { kind: "number_suggest"; amount: number }
+  | { kind: "memory"; action: "accept" | "override" | "skip"; final_value: string | null }
   | {
       kind: "batch";
       answers: Array<{ question_id: string; value: ClarificationResponseValue }>;
