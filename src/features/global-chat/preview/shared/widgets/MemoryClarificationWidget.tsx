@@ -11,12 +11,15 @@ import type {
 interface Props {
   request: ClarificationRequest;
   onConfirm: (label: string, value: ClarificationResponseValue) => void;
+  // onCancel accepted for sibling-widget shape parity but never wired:
+  // PRD-09 §10.3 forbids silent default, so the memory clarification gate
+  // has no Skip / abort path — operator must Accept or Override.
   onCancel?: () => void;
 }
 
-type SubmittedSummary = { action: "accept" | "override" | "skip"; final_value: string | null };
+type SubmittedSummary = { action: "accept" | "override"; final_value: string };
 
-export function MemoryClarificationWidget({ request, onConfirm, onCancel }: Props) {
+export function MemoryClarificationWidget({ request, onConfirm }: Props) {
   const fieldLabel = request.field_label ?? request.field_key ?? "trường";
   const defaultValue = request.default_value ?? null;
   const defaultSource = request.default_source_ref ?? null;
@@ -26,24 +29,19 @@ export function MemoryClarificationWidget({ request, onConfirm, onCancel }: Prop
   const [inputValue, setInputValue] = useState("");
   const [submitted, setSubmitted] = useState<SubmittedSummary | null>(null);
 
-  const submit = (action: SubmittedSummary["action"], finalValue: string | null) => {
-    const summary: SubmittedSummary = { action, final_value: finalValue };
-    setSubmitted(summary);
-    const label =
-      action === "skip"
-        ? `${fieldLabel}: bỏ qua`
-        : `${fieldLabel}: ${finalValue ?? ""}`;
-    onConfirm(label, { kind: "memory", action, final_value: finalValue });
+  const submit = (action: SubmittedSummary["action"], finalValue: string) => {
+    setSubmitted({ action, final_value: finalValue });
+    onConfirm(`${fieldLabel}: ${finalValue}`, {
+      kind: "memory",
+      action,
+      final_value: finalValue,
+    });
   };
 
   if (submitted) {
-    const summaryText =
-      submitted.action === "skip"
-        ? `${fieldLabel}: bỏ qua`
-        : `${fieldLabel}: ${submitted.final_value ?? ""}`;
     return (
       <div className="rounded-md border border-border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground">
-        ✓ {summaryText}
+        ✓ {fieldLabel}: {submitted.final_value}
       </div>
     );
   }
@@ -59,17 +57,6 @@ export function MemoryClarificationWidget({ request, onConfirm, onCancel }: Prop
           ) : null}
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {onCancel ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => submit("skip", null)}
-              className="text-xs text-muted-foreground hover:text-foreground"
-            >
-              Bỏ qua
-            </Button>
-          ) : null}
           <Button
             type="button"
             size="sm"
@@ -80,7 +67,7 @@ export function MemoryClarificationWidget({ request, onConfirm, onCancel }: Prop
           </Button>
           <Button
             type="button"
-            onClick={() => submit("accept", defaultValue)}
+            onClick={() => submit("accept", defaultValue!)}
             className="min-w-[120px]"
           >
             Dùng mặc định
@@ -108,17 +95,6 @@ export function MemoryClarificationWidget({ request, onConfirm, onCancel }: Prop
         />
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2">
-        {onCancel ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={() => submit("skip", null)}
-            className="text-xs text-muted-foreground hover:text-foreground"
-          >
-            Bỏ qua
-          </Button>
-        ) : null}
         <Button
           type="button"
           disabled={trimmed.length === 0}

@@ -449,7 +449,7 @@ export type ClarificationResponseValue =
   | { kind: "choice"; choice_ids: string[]; custom?: string }
   | { kind: "asset_picker"; asset_codes: string[] }
   | { kind: "number_suggest"; amount: number }
-  | { kind: "memory"; action: "accept" | "override" | "skip"; final_value: string | null }
+  | { kind: "memory"; action: "accept" | "override"; final_value: string }
   | {
       kind: "batch";
       answers: Array<{ question_id: string; value: ClarificationResponseValue }>;

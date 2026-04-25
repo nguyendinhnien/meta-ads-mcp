@@ -37,8 +37,7 @@ export function summaryLabel(
     case "number_suggest":
       return `$${value.amount}/day`;
     case "memory":
-      if (value.action === "skip") return "Bỏ qua";
-      return value.final_value ?? "(empty)";
+      return value.final_value;
     case "batch":
       return value.answers.map((a) => summaryLabel(a.value, options)).join(" · ");
   }
