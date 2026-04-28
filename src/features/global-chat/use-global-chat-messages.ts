@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { getListAssetsApi } from "@/lib/api";
-import { getAuthToken } from "@/lib/utils";
+import { generateBaseAgentApiUrl, getAuthToken } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { resolveErrorMessage } from "@/lib/agent/error-messages";
 import type { ChatMessage, SubAgent } from "./chat-types";
@@ -278,7 +278,7 @@ export function useGlobalChatMessages({
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (accessToken) headers["Authorization"] = `Bearer ${accessToken}`;
 
-      const res = await fetch(`${process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API}/api/v1/agent/chat`, {
+      const res = await fetch(`${generateBaseAgentApiUrl()}/chat`, {
         method: "POST",
         headers,
         body: JSON.stringify({
