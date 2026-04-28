@@ -1,0 +1,304 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { useApiPrinciple } from "@/lib/hooks/use-api-principle";
+import { useKeys } from "@/providers/keys-provider";
+import { canApprovePrinciple } from "@/lib/hooks/use-principle-approval";
+import type {
+  Principle,
+  PrincipleHistory,
+} from "@/lib/types/principle";
+import { DiffSideBySide } from "./DiffSideBySide";
+import { HistoryTimeline } from "./HistoryTimeline";
+import { SkeletonLoading } from "./SkeletonLoading";
+import { VI_LABELS, approvalStatusLabel, domainLabel } from "./strings";
+
+type PreviousSnapshot = {
+  principle_text: string;
+  domain: Principle["domain"];
+  caveat_inline: string | null;
+};
+
+function extractPrevious(
+  current: Principle,
+  history: PrincipleHistory | null,
+): PreviousSnapshot {
+  // History returns newest-first. The pending edit is current row; the
+  // previous version is versions[1] if present (versions[0] = current row).
+  // Fallback: if only one version exists, no diff target → mirror current
+  // (renders as unchanged on every field).
+  const previous = history?.versions?.[1]?.snapshot;
+  if (previous && typeof previous === "object") {
+    const snap = previous as Record<string, unknown>;
+    return {
+      principle_text: String(snap.principle_text ?? ""),
+      domain: (snap.domain ?? current.domain) as Principle["domain"],
+      caveat_inline:
+        snap.caveat_inline === null || snap.caveat_inline === undefined
+          ? null
+          : String(snap.caveat_inline),
+    };
+  }
+  return {
+    principle_text: current.principle_text,
+    domain: current.domain,
+    caveat_inline: current.caveat_inline,
+  };
+}
+
+export function PrincipleReviewPage({ id }: { id: string }) {
+  const router = useRouter();
+  const { keys } = useKeys();
+  const userInfo = keys?.userInfo;
+  const {
+    isLoading,
+    getPrinciple,
+    getPrincipleHistory,
+    approvePrinciple,
+    rejectPrinciple,
+    requestChangesPrinciple,
+  } = useApiPrinciple();
+
+  const [principle, setPrinciple] = useState<Principle | null>(null);
+  const [history, setHistory] = useState<PrincipleHistory | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [rejectReason, setRejectReason] = useState("");
+  const [changesComment, setChangesComment] = useState("");
+  const [openReject, setOpenReject] = useState(false);
+  const [openChanges, setOpenChanges] = useState(false);
+  const [acting, setActing] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const [p, h] = await Promise.all([
+        getPrinciple(id),
+        getPrincipleHistory(id),
+      ]);
+      if (cancelled) return;
+      if ("error" in p && p.error) {
+        toast.error(p.error || VI_LABELS.toast_error_generic);
+      } else if (p.principle) {
+        setPrinciple(p.principle);
+      }
+      if (!("error" in h) || !h.error) {
+        if (h.history) setHistory(h.history);
+      }
+      setLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  if (!userInfo?.permission || userInfo.permission.admin !== 1) {
+    return (
+      <div className="flex h-full w-full flex-col items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold">403</h1>
+        </div>
+      </div>
+    );
+  }
+
+  if (loading) return <SkeletonLoading />;
+
+  if (!principle) {
+    return (
+      <div className="p-10 text-center">{VI_LABELS.toast_error_generic}</div>
+    );
+  }
+
+  const canApprove = canApprovePrinciple(principle, userInfo.userCode);
+  const previous = extractPrevious(principle, history);
+
+  const handleApprove = async () => {
+    setActing(true);
+    const res = await approvePrinciple(principle.id);
+    setActing(false);
+    if (res?.result !== "success") {
+      toast.error(res?.error || VI_LABELS.toast_error_generic);
+      return;
+    }
+    toast.success(VI_LABELS.toast_approve_success);
+    router.push("/admin/principles");
+  };
+
+  const handleReject = async () => {
+    if (!rejectReason.trim()) return;
+    setActing(true);
+    const res = await rejectPrinciple(principle.id, rejectReason.trim());
+    setActing(false);
+    if (res?.result !== "success") {
+      toast.error(res?.error || VI_LABELS.toast_error_generic);
+      return;
+    }
+    toast.success(VI_LABELS.toast_reject_success);
+    setOpenReject(false);
+    router.push("/admin/principles");
+  };
+
+  const handleRequestChanges = async () => {
+    if (!changesComment.trim()) return;
+    setActing(true);
+    const res = await requestChangesPrinciple(principle.id, changesComment.trim());
+    setActing(false);
+    if (res?.result !== "success") {
+      toast.error(res?.error || VI_LABELS.toast_error_generic);
+      return;
+    }
+    toast.success(VI_LABELS.toast_request_changes_success);
+    setOpenChanges(false);
+    router.push("/admin/principles");
+  };
+
+  return (
+    <div className="mx-4 mb-4 max-w-5xl space-y-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-bold">{VI_LABELS.page_title_review}</h1>
+        <HistoryTimeline history={history} />
+      </div>
+
+      <div className="text-muted-foreground text-sm">
+        {VI_LABELS.field_status}:{" "}
+        <span className="font-medium">
+          {approvalStatusLabel(principle.approval_status)}
+        </span>{" "}
+        · {VI_LABELS.field_domain}:{" "}
+        <span className="font-medium">{domainLabel(principle.domain)}</span>
+      </div>
+
+      <DiffSideBySide
+        oldVersion={previous}
+        newVersion={{
+          principle_text: principle.principle_text,
+          domain: principle.domain,
+          caveat_inline: principle.caveat_inline,
+        }}
+      />
+
+      <div role="toolbar" className="flex justify-end gap-2 pt-2">
+        <Button
+          variant="outline"
+          onClick={() => router.push("/admin/principles")}
+        >
+          {VI_LABELS.btn_cancel}
+        </Button>
+
+        <Dialog open={openChanges} onOpenChange={setOpenChanges}>
+          <DialogTrigger asChild>
+            <Button variant="outline" disabled={!canApprove || acting || isLoading}>
+              {VI_LABELS.btn_request_changes}
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{VI_LABELS.btn_request_changes}</DialogTitle>
+              <DialogDescription>
+                {VI_LABELS.request_changes_label}
+              </DialogDescription>
+            </DialogHeader>
+            <Label htmlFor="changes-comment">
+              {VI_LABELS.request_changes_label}
+            </Label>
+            <Textarea
+              id="changes-comment"
+              value={changesComment}
+              onChange={(e) => setChangesComment(e.target.value)}
+              placeholder={VI_LABELS.request_changes_placeholder}
+              required
+              rows={4}
+            />
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => setOpenChanges(false)}
+              >
+                {VI_LABELS.btn_cancel}
+              </Button>
+              <Button
+                onClick={handleRequestChanges}
+                disabled={!changesComment.trim() || acting}
+              >
+                {VI_LABELS.btn_confirm}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={openReject} onOpenChange={setOpenReject}>
+          <DialogTrigger asChild>
+            <Button
+              variant="destructive"
+              disabled={!canApprove || acting || isLoading}
+            >
+              {VI_LABELS.btn_reject}
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{VI_LABELS.btn_reject}</DialogTitle>
+              <DialogDescription>
+                {VI_LABELS.reject_reason_label}
+              </DialogDescription>
+            </DialogHeader>
+            <Label htmlFor="reject-reason">{VI_LABELS.reject_reason_label}</Label>
+            <Textarea
+              id="reject-reason"
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder={VI_LABELS.reject_reason_placeholder}
+              required
+              rows={4}
+            />
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setOpenReject(false)}>
+                {VI_LABELS.btn_cancel}
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={handleReject}
+                disabled={!rejectReason.trim() || acting}
+              >
+                {VI_LABELS.btn_confirm}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Button
+          onClick={handleApprove}
+          disabled={!canApprove || acting || isLoading}
+          title={!canApprove ? VI_LABELS.same_user_tooltip : undefined}
+          aria-label={VI_LABELS.btn_approve}
+          data-testid="approve-btn"
+        >
+          {VI_LABELS.btn_approve}
+        </Button>
+      </div>
+
+      {!canApprove ? (
+        <p
+          role="note"
+          className="text-muted-foreground text-right text-xs italic"
+        >
+          {VI_LABELS.same_user_tooltip}
+        </p>
+      ) : null}
+    </div>
+  );
+}
