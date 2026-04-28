@@ -7,6 +7,7 @@ import {
   ChevronRightIcon,
   type LucideIcon,
   ChevronLeftCircleIcon,
+  ScaleIcon,
 } from "lucide-react";
 import { useSearchParams, usePathname } from "next/navigation";
 import Link from "next/link";
@@ -37,6 +38,7 @@ export function NavMainAdmin() {
   // get current url path, if contains /fb/apps or /fb/pages then show the sidebar
   const isShowUser = pathname.includes("/admin/users");
   const isShowWorkspace = pathname.includes("/admin/workspaces");
+  const isShowPrinciples = pathname.includes("/admin/principles");
 
   return (
     <SidebarGroup>
@@ -95,6 +97,29 @@ export function NavMainAdmin() {
                   <SidebarMenuSubButton asChild isActive={pathname.startsWith("/admin/users")}>
                     <Link href={`/admin/users`}>
                       <span>List users</span> <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              </SidebarMenuSub>
+            </CollapsibleContent>
+          </SidebarMenuItem>
+        </Collapsible>
+
+        <Collapsible asChild defaultOpen={isShowPrinciples} className="group/collapsible">
+          <SidebarMenuItem>
+            <CollapsibleTrigger asChild>
+              <SidebarMenuButton tooltip="Governance">
+                <ScaleIcon />
+                <span>Governance</span>
+                <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+              </SidebarMenuButton>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <SidebarMenuSub>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton asChild isActive={pathname.startsWith("/admin/principles")}>
+                    <Link href={`/admin/principles`}>
+                      <span>Nguyên tắc</span> <LoadingIndicator />
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
