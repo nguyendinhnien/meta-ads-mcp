@@ -31,8 +31,8 @@ describe("DiffSideBySide", () => {
     );
     const oldCell = screen.getByTestId("diff-old-principle_text");
     const newCell = screen.getByTestId("diff-new-principle_text");
-    expect(oldCell.className).toMatch(/line-through|bg-red-50/);
-    expect(newCell.className).toMatch(/bg-green-50/);
+    expect(oldCell.className).toMatch(/line-through|bg-\[var\(--bg-danger\)\]/);
+    expect(newCell.className).toMatch(/bg-\[var\(--bg-success\)\]/);
   });
 
   it("does not highlight unchanged fields (domain matches)", () => {
@@ -53,8 +53,8 @@ describe("DiffSideBySide", () => {
     const oldDomain = screen.getByTestId("diff-old-domain");
     const newDomain = screen.getByTestId("diff-new-domain");
     // domain unchanged → no diff color classes
-    expect(oldDomain.className).not.toMatch(/bg-red-50/);
-    expect(newDomain.className).not.toMatch(/bg-green-50/);
+    expect(oldDomain.className).not.toMatch(/bg-\[var\(--bg-danger\)\]/);
+    expect(newDomain.className).not.toMatch(/bg-\[var\(--bg-success\)\]/);
   });
 
   it("renders em-dash placeholder for null caveat_inline", () => {

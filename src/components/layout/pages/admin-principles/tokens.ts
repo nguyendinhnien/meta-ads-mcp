@@ -1,27 +1,31 @@
-// PRD-12 §5.5.1 design tokens — F-3 fallback (option b) per BA Stage 0 review.
-// CSS vars from §5.5.1 (--bg-warning, --zps-orange, etc.) NOT defined in this FE repo
-// (verified Stage 1 D1: globals.css uses shadcn semantic tokens only — primary/secondary/
-// destructive/accent/muted/background, no warning/success/zps-orange variants).
-// Mapped to Tailwind semantic palette per CLAUDE.md §3 "Match existing style".
-// BA flagged for Stage 2 review.
+// PRD-12 §5.5.1 design tokens — consumed via canonical CSS vars in globals.css
+// (ported in feat(globals) commit f6fb36e4 from Wireframes-v1.html inline <style>).
+// Names grep 1:1 with the wireframe per the wireframe author's intent.
 
 import type { ApprovalStatusVariant } from "@/lib/hooks/use-principle-approval";
 
 // Approval status badge classes.
-// Pending = yellow (per dispatch §4.1 "yellow Pending"), approved = green,
-// rejected = red, changes_requested = orange, draft = gray.
+// draft = neutral, pending = warning (yellow), approved = success (green),
+// rejected = danger (red), changes_requested = ZPS-orange (warm orange).
+// changes_requested has no §5.4.2 token; ZPS brand orange is the semantic fit
+// (warm "needs attention" without escalating to danger).
 export const APPROVAL_BADGE_CLASS: Record<ApprovalStatusVariant, string> = {
-  draft: "bg-gray-100 text-gray-700 border-gray-300",
-  pending: "bg-yellow-50 text-yellow-800 border-yellow-400",
-  approved: "bg-green-50 text-green-800 border-green-400",
-  rejected: "bg-red-50 text-red-800 border-red-400",
-  changes: "bg-orange-50 text-orange-800 border-orange-400",
+  draft:
+    "bg-[var(--bg-neutral)] text-[var(--fg-neutral)] border-[var(--border-neutral)]",
+  pending:
+    "bg-[var(--bg-warning)] text-[var(--fg-warning)] border-[var(--border-warning)]",
+  approved:
+    "bg-[var(--bg-success)] text-[var(--fg-success)] border-[var(--border-success)]",
+  rejected:
+    "bg-[var(--bg-danger)] text-[var(--fg-danger)] border-[var(--border-danger)]",
+  changes:
+    "bg-[var(--zps-orange-bg)] text-[var(--zps-orange)] border-[var(--zps-orange)]",
 };
 
 // Diff side-by-side highlights.
 export const DIFF_TOKENS = {
-  newText: "bg-green-50",
-  deletedText: "bg-red-50 line-through text-gray-500",
+  newText: "bg-[var(--bg-success)]",
+  deletedText: "bg-[var(--bg-danger)] line-through text-[var(--fg-neutral)]",
   unchanged: "bg-transparent",
 };
 
