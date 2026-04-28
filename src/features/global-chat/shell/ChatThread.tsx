@@ -7,6 +7,7 @@ import ChatMessages from "../ChatMessages";
 import { WelcomeState } from "./WelcomeState";
 import { ClarificationWidget } from "../preview/shared/widgets/ClarificationWidget";
 import { ChatInput, type ChatInputHandle } from "./ChatInput";
+import { AgentApiVersionBadge } from "./AgentApiVersionBadge";
 import type { ChatMessage } from "../chat-types";
 import type { ClarificationRequest } from "../global-chat-contract";
 
@@ -60,6 +61,7 @@ export function ChatThread({
             {title}
           </div>
         </div>
+        <AgentApiVersionBadge />
       </header>
       <div className="flex-1 overflow-hidden flex flex-col min-h-0">
         {isEmpty ? (
