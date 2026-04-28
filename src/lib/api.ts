@@ -3385,3 +3385,129 @@ export async function getLakeAssetsApi(params: {
     throw error;
   }
 }
+
+// PRD-12 — Admin v2 Principles (2-person approval workflow)
+// Endpoints documented at p25003_the_creator_api/docs/bruno-admin-v2/admin-v2/principles/
+
+export async function listPrinciplesApi(params: {
+  domain?: string;
+  q?: string;
+}) {
+  const url = generateBaseApiUrl() + "/admin/v2/principles";
+  try {
+    const response = await axiosInstance.get(url, { params });
+    return response.data;
+  } catch (error) {
+    console_error("listPrinciplesApi error:", error);
+    throw error;
+  }
+}
+
+export async function getPrincipleApi(id: string) {
+  const url = generateBaseApiUrl() + `/admin/v2/principles/${id}`;
+  try {
+    const response = await axiosInstance.get(url);
+    return response.data;
+  } catch (error) {
+    console_error("getPrincipleApi error:", error);
+    throw error;
+  }
+}
+
+export async function createPrincipleApi(payload: {
+  principle_text: string;
+  domain: string;
+  caveat_inline?: string | null;
+}) {
+  const url = generateBaseApiUrl() + "/admin/v2/principles";
+  try {
+    const response = await axiosInstance.post(url, payload, {
+      headers: { "Content-Type": "application/json" },
+    });
+    return response.data;
+  } catch (error) {
+    console_error("createPrincipleApi error:", error);
+    throw error;
+  }
+}
+
+export async function updatePrincipleApi(
+  id: string,
+  payload: {
+    principle_text: string;
+    domain: string;
+    caveat_inline?: string | null;
+  },
+) {
+  const url = generateBaseApiUrl() + `/admin/v2/principles/${id}`;
+  try {
+    const response = await axiosInstance.put(url, payload, {
+      headers: { "Content-Type": "application/json" },
+    });
+    return response.data;
+  } catch (error) {
+    console_error("updatePrincipleApi error:", error);
+    throw error;
+  }
+}
+
+export async function approvePrincipleApi(id: string) {
+  const url = generateBaseApiUrl() + `/admin/v2/principles/${id}/approve`;
+  try {
+    const response = await axiosInstance.post(url, {}, {
+      headers: { "Content-Type": "application/json" },
+    });
+    return response.data;
+  } catch (error) {
+    console_error("approvePrincipleApi error:", error);
+    throw error;
+  }
+}
+
+export async function rejectPrincipleApi(id: string, reason: string) {
+  const url = generateBaseApiUrl() + `/admin/v2/principles/${id}/reject`;
+  try {
+    const response = await axiosInstance.post(url, { reason }, {
+      headers: { "Content-Type": "application/json" },
+    });
+    return response.data;
+  } catch (error) {
+    console_error("rejectPrincipleApi error:", error);
+    throw error;
+  }
+}
+
+export async function requestChangesPrincipleApi(id: string, comment: string) {
+  const url = generateBaseApiUrl() + `/admin/v2/principles/${id}/request-changes`;
+  try {
+    const response = await axiosInstance.post(url, { comment }, {
+      headers: { "Content-Type": "application/json" },
+    });
+    return response.data;
+  } catch (error) {
+    console_error("requestChangesPrincipleApi error:", error);
+    throw error;
+  }
+}
+
+export async function archivePrincipleApi(id: string) {
+  const url = generateBaseApiUrl() + `/admin/v2/principles/${id}`;
+  try {
+    const response = await axiosInstance.delete(url);
+    return response.data;
+  } catch (error) {
+    console_error("archivePrincipleApi error:", error);
+    throw error;
+  }
+}
+
+export async function getPrincipleHistoryApi(id: string) {
+  const url = generateBaseApiUrl() + `/admin/v2/principles/${id}/history`;
+  try {
+    const response = await axiosInstance.get(url);
+    return response.data;
+  } catch (error) {
+    console_error("getPrincipleHistoryApi error:", error);
+    throw error;
+  }
+}
