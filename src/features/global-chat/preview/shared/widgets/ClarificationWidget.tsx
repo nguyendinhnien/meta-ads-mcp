@@ -8,6 +8,7 @@ import type {
 import { AssetPickerWidget } from "./AssetPickerWidget";
 import { BatchClarificationWidget } from "./BatchClarificationWidget";
 import { ChoiceWidget } from "./ChoiceWidget";
+import { MemoryClarificationWidget } from "./MemoryClarificationWidget";
 import { NumberSuggestWidget } from "./NumberSuggestWidget";
 
 interface Props {
@@ -46,6 +47,8 @@ export function ClarificationWidget({ request, onSubmit, onCancel }: Props) {
         <AssetPickerWidget request={request} onConfirm={handleConfirm} onCancel={cancel} />
       ) : widget === "number_suggest" ? (
         <NumberSuggestWidget request={request} onConfirm={handleConfirm} onCancel={cancel} />
+      ) : widget === "memory" ? (
+        <MemoryClarificationWidget request={request} onConfirm={handleConfirm} onCancel={cancel} />
       ) : (
         <ChoiceWidget request={request} onConfirm={handleConfirm} onCancel={cancel} />
       )}
