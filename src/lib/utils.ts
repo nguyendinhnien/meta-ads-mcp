@@ -110,6 +110,15 @@ export const generateBaseApiTrackingUrl = () => {
   return process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API + "/api/v1";
 };
 
+// Agent-SDK API on the report-api host. Version is env-driven so we can
+// soak v2 per environment (.env.np.dev → qc → staging → production) without
+// touching code. Defaults to v1 to preserve existing behavior on envs that
+// haven't opted in.
+export const generateBaseAgentApiUrl = () => {
+  const version = process.env.NEXT_PUBLIC_AGENT_API_VERSION ?? "v1";
+  return `${process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API}/api/${version}/agent`;
+};
+
 export const formatUser = (data: any) => {
   if (!data?.user_code && !data?.userCode) {
     return null;
