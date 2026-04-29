@@ -7,12 +7,14 @@ import { cn } from "@/lib/utils";
 import type { AgentIntent } from "../../global-chat-contract";
 import type { ToolCall } from "../../chat-types";
 import type { PrincipleCitation, MemoryCaseCitation } from "@/lib/types/memory-citation";
+import type { MemoryRecall } from "@/lib/types/memory-recall";
 
 export type AgentContext = {
   tools?: ToolCall[];
   thinkingBlocks?: string[];
   principles?: PrincipleCitation[];
   cases?: MemoryCaseCitation[];
+  memoryRecalls?: MemoryRecall[];
 };
 
 interface Props {
@@ -20,7 +22,7 @@ interface Props {
   context?: AgentContext;
 }
 
-type Section = "assumptions" | "tools" | "thinking" | "principles" | "cases" | null;
+type Section = "assumptions" | "tools" | "thinking" | "principles" | "cases" | "memoryRecalls" | null;
 
 const THINKING_PREVIEW_CHARS = 120;
 
@@ -54,11 +56,16 @@ export function AgentContextCard({ intent, context }: Props) {
   const principles = useMemo(() => uniqueBy(rawPrinciples, (p) => p.principle_id), [rawPrinciples]);
   const rawCases = context?.cases ?? [];
   const cases = useMemo(() => uniqueBy(rawCases, (c) => c.case_id), [rawCases]);
+  const rawMemoryRecalls = context?.memoryRecalls ?? [];
+  const memoryRecalls = useMemo(
+    () => uniqueBy(rawMemoryRecalls, (m) => m.request_id),
+    [rawMemoryRecalls],
+  );
 
   const toggle = (s: Section) => setExpanded((prev) => (prev === s ? null : s));
   const hasAnyChip =
     assumptions.length + tools.length + thinkings.length + ambiguities.length
-      + principles.length + cases.length > 0;
+      + principles.length + cases.length + memoryRecalls.length > 0;
 
   return (
     <div className="rounded-md border bg-muted/30 text-xs">
@@ -113,6 +120,13 @@ export function AgentContextCard({ intent, context }: Props) {
               active={expanded === "cases"}
               onClick={() => toggle("cases")}
               label={`🧠 ${cases.length} case${cases.length === 1 ? "" : "s"}`}
+            />
+          ) : null}
+          {memoryRecalls.length > 0 ? (
+            <Chip
+              active={expanded === "memoryRecalls"}
+              onClick={() => toggle("memoryRecalls")}
+              label={`📝 ${memoryRecalls.length} memory recall${memoryRecalls.length === 1 ? "" : "s"}`}
             />
           ) : null}
           {ambiguities.length > 0 ? (
@@ -188,6 +202,39 @@ export function AgentContextCard({ intent, context }: Props) {
               <span className="min-w-0" title={c.case_summary}>
                 {c.case_summary}
               </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {expanded === "memoryRecalls" ? (
+        <ul className="border-t px-3 py-2 space-y-1.5 text-muted-foreground">
+          {memoryRecalls.map((m) => (
+            <li key={m.request_id} className="text-[11px] leading-tight">
+              <div className="flex items-start gap-1.5">
+                <span className="min-w-0 flex-1 truncate font-medium text-foreground" title={m.field_label}>
+                  {m.field_label}
+                </span>
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    "text-[9px] shrink-0 font-mono uppercase",
+                    m.action === "accept"
+                      ? "border-green-500/40 bg-green-500/10 text-green-700"
+                      : "border-amber-500/40 bg-amber-500/10 text-amber-700",
+                  )}
+                >
+                  {m.action}
+                </Badge>
+                <code className="font-mono text-[10px] text-foreground shrink-0" title={m.final_value}>
+                  {m.final_value}
+                </code>
+              </div>
+              {m.default_source_ref ? (
+                <div className="mt-0.5 text-[9px] text-muted-foreground/70 truncate" title={m.default_source_ref}>
+                  ref: {m.default_source_ref}
+                </div>
+              ) : null}
             </li>
           ))}
         </ul>

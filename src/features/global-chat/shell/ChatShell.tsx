@@ -284,6 +284,7 @@ export function ChatShell() {
     const allThinking: string[] = [];
     const allPrinciples: NonNullable<typeof messages[number]["citedPrinciples"]> = [];
     const allCases: NonNullable<typeof messages[number]["citedCases"]> = [];
+    const allMemoryRecalls: NonNullable<typeof messages[number]["memoryRecalls"]> = [];
     let lastAssistant: typeof messages[number] | undefined;
     let lastUser: typeof messages[number] | undefined;
     for (const m of messages) {
@@ -292,6 +293,7 @@ export function ChatShell() {
         if (m.thinkingBlocks?.length) allThinking.push(...m.thinkingBlocks);
         if (m.citedPrinciples?.length) allPrinciples.push(...m.citedPrinciples);
         if (m.citedCases?.length) allCases.push(...m.citedCases);
+        if (m.memoryRecalls?.length) allMemoryRecalls.push(...m.memoryRecalls);
         lastAssistant = m;
       } else if (m.role === "user") {
         lastUser = m;
@@ -304,6 +306,7 @@ export function ChatShell() {
         thinkingBlocks: allThinking,
         principles: allPrinciples,
         cases: allCases,
+        memoryRecalls: allMemoryRecalls,
       },
       lastUserMessage: lastUser?.content ?? "",
     };

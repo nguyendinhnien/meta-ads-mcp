@@ -15,6 +15,7 @@ import type {
   PrincipleCitation,
   MemoryCaseCitation,
 } from "@/lib/types/memory-citation";
+import type { MemoryRecall } from "@/lib/types/memory-recall";
 import { useReasoningMode, type ReasoningMode } from "./lib/use-reasoning-mode";
 import type {
   CampaignManagePreviewEvent,
@@ -267,6 +268,20 @@ export function useGlobalChatMessages({
   const internalAgentSessionRef = useRef<string | null>(null);
   const agentSessionRef = externalAgentSessionIdRef ?? internalAgentSessionRef;
 
+  // PRD-09 §10 — pending memory clarifications waiting for operator response.
+  // Populated when SSE delivers `clarification_request` with widget=memory
+  // (only under reasoning v2). Drained inside sendClarificationResponse when
+  // the matching `kind=memory` response is sent — we use the stored snapshot
+  // to build the MemoryRecall entry attached to the in-flight assistant turn.
+  const memoryClarificationPendingRef = useRef(
+    new Map<string, {
+      field_label: string;
+      field_key?: string;
+      default_value: string;
+      default_source_ref?: string | null;
+    }>(),
+  );
+
   // Skip the persist effect on the commit that just switched sessions.
   // Without this, the persist effect reads the PREVIOUS session's messages
   // state (setMessages scheduled by the load effect hasn't committed yet)
@@ -395,7 +410,21 @@ export function useGlobalChatMessages({
           }
 
           if (event.type === "clarification_request" && event.request) {
-            setClarificationRequest(event.request as ClarificationRequest);
+            const req = event.request as ClarificationRequest;
+            setClarificationRequest(req);
+            if (
+              reasoningMode === "v2" &&
+              req.widget === "memory" &&
+              typeof req.default_value === "string" &&
+              req.default_value.length > 0
+            ) {
+              memoryClarificationPendingRef.current.set(req.request_id, {
+                field_label: req.field_label ?? req.field_key ?? "trường",
+                field_key: req.field_key,
+                default_value: req.default_value,
+                default_source_ref: req.default_source_ref,
+              });
+            }
             continue;
           }
 
@@ -629,6 +658,34 @@ export function useGlobalChatMessages({
       }
       if (captured.length > 0) recordClarificationAnswers(captured);
 
+      // PRD-09 §10 — drain pending memory clarification + attach a
+      // MemoryRecall entry to the latest assistant message so the
+      // AgentContextCard chip aggregates per-session usage. Only V2 ever
+      // populates the pending map, so V1 is a no-op here by construction.
+      if (value.kind === "memory" && reasoningMode === "v2") {
+        const pending = memoryClarificationPendingRef.current.get(requestId);
+        if (pending) {
+          memoryClarificationPendingRef.current.delete(requestId);
+          const recall: MemoryRecall = {
+            request_id: requestId,
+            field_label: pending.field_label,
+            field_key: pending.field_key,
+            default_value: pending.default_value,
+            final_value: value.final_value,
+            action: value.action,
+            default_source_ref: pending.default_source_ref,
+          };
+          setMessages((prev) => {
+            const last = prev[prev.length - 1];
+            if (!last || last.role !== "assistant") return prev;
+            return [
+              ...prev.slice(0, -1),
+              { ...last, memoryRecalls: [...(last.memoryRecalls ?? []), recall] },
+            ];
+          });
+        }
+      }
+
       const body = value.kind === "batch"
         ? {
             request_id: requestId,
@@ -644,7 +701,7 @@ export function useGlobalChatMessages({
           };
       return sendMessage(label, { clarificationResponse: body });
     },
-    [sendMessage, clarificationRequest, recordClarificationAnswers],
+    [sendMessage, clarificationRequest, recordClarificationAnswers, reasoningMode],
   );
 
   const appendMessages = useCallback((msgs: ChatMessage[]) => {

@@ -1,5 +1,6 @@
 import type { EnforcementDecisionType } from "@/lib/types/decision-event";
 import type { PrincipleCitation, MemoryCaseCitation } from "@/lib/types/memory-citation";
+import type { MemoryRecall } from "@/lib/types/memory-recall";
 
 export type ToolCall = {
   name: string;
@@ -95,6 +96,8 @@ export type ChatMessage = {
   /** Agent V2 memory citations attached to decision_attempt/decision_event events. */
   citedPrinciples?: PrincipleCitation[];
   citedCases?: MemoryCaseCitation[];
+  /** PRD-09 §10 — cross-session memory recalls resolved on this turn. */
+  memoryRecalls?: MemoryRecall[];
 };
 
 export type SessionMeta = {
