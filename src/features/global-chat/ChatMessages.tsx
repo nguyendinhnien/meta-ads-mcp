@@ -17,7 +17,6 @@ import { EnforcementBadge } from "./preview/shared/EnforcementBadge";
 import { ErrorCard } from "./preview/shared/ErrorCard";
 import { QueueRefLink } from "./QueueRefLink";
 import type { ChatMessage } from "./chat-types";
-import { useReasoningMode } from "./lib/use-reasoning-mode";
 
 interface ChatMessagesProps {
   messages: ChatMessage[];
@@ -28,12 +27,18 @@ interface ChatMessagesProps {
 // jump button and keeps the stream auto-following new tokens.
 const BOTTOM_THRESHOLD = 80;
 
+// Flip either of these to `true` if you need the reasoning / tool-call
+// expandos back in the chat thread. They're hidden by default because the
+// preview pane's Context card + IntentReceipt already surface the same
+// info more usefully — these chat-side chips mostly add noise. Kept as
+// named constants (not deleted) so a future feature flag or dev tool can
+// wire them up without re-plumbing the rendering path.
+const SHOW_THINKING_IN_CHAT = false;
+const SHOW_TOOL_CALLS_IN_CHAT = false;
+
 export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
-  // PRD-13 — reasoning toggle (chat header) controls visibility of the
-  // thinking + tool-call expandos. v2 mode shows them; v1 mode hides them.
-  const { enabled: showReasoning } = useReasoningMode();
 
   // Resolve the Radix scroll viewport lazily — the wrapper only exposes it via
   // data-slot, so we grep the DOM once after mount instead of forking
@@ -75,10 +80,10 @@ export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
           <div key={idx}>
             {msg.role === "assistant" && (
               <>
-                {showReasoning && msg.thinkingBlocks && msg.thinkingBlocks.length > 0 && (
+                {SHOW_THINKING_IN_CHAT && msg.thinkingBlocks && msg.thinkingBlocks.length > 0 && (
                   <ChatThinkingBlock blocks={msg.thinkingBlocks} isStreaming={msg.isStreaming} />
                 )}
-                {showReasoning && msg.toolCalls && msg.toolCalls.length > 0 && (
+                {SHOW_TOOL_CALLS_IN_CHAT && msg.toolCalls && msg.toolCalls.length > 0 && (
                   <ChatToolCalls toolCalls={msg.toolCalls} isStreaming={msg.isStreaming} />
                 )}
                 {msg.subAgents && msg.subAgents.length > 0 && <ChatSubAgents subAgents={msg.subAgents} />}
