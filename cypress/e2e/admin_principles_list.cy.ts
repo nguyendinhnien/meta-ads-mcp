@@ -10,16 +10,16 @@ describe("Admin Principles — list smoke", () => {
   });
 
   it("renders list page with Vietnamese title and toolbar", () => {
-    cy.visit(`${Cypress.env("BASE_URL")}/admin/principles`);
+    cy.visit(`${Cypress.env("BASE_URL")}/knowledge/principles`);
     cy.contains("h1", "Nguyên tắc", { timeout: 15000 }).should("be.visible");
     cy.get('input[aria-label="Tìm kiếm nguyên tắc..."]').should("be.visible");
     cy.contains("Tạo nguyên tắc mới").should("be.visible");
   });
 
   it("opens new principle form on button click", () => {
-    cy.visit(`${Cypress.env("BASE_URL")}/admin/principles`);
+    cy.visit(`${Cypress.env("BASE_URL")}/knowledge/principles`);
     cy.contains("Tạo nguyên tắc mới", { timeout: 15000 }).click();
-    cy.url().should("include", "/admin/principles/new");
+    cy.url().should("include", "/knowledge/principles/new");
     cy.contains("h1", "Tạo nguyên tắc mới").should("be.visible");
     cy.contains("button", "Gửi để duyệt").should("be.visible");
   });

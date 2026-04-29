@@ -1,4 +1,4 @@
-import { PrincipleEditorPage } from "@/components/layout/pages/admin-principles/PrincipleEditorPage";
+import { PrincipleEditorPage } from "@/components/layout/pages/knowledge-principles/PrincipleEditorPage";
 
 export default async function Page({
   params,

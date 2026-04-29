@@ -9,7 +9,7 @@ describe("Admin Principles — Lead A submit smoke", () => {
   });
 
   it("creates a draft and submits for approval", () => {
-    cy.visit(`${Cypress.env("BASE_URL")}/admin/principles/new`);
+    cy.visit(`${Cypress.env("BASE_URL")}/knowledge/principles/new`);
     cy.contains("h1", "Tạo nguyên tắc mới", { timeout: 15000 }).should("be.visible");
     cy.get("textarea")
       .first()

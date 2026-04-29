@@ -135,7 +135,7 @@ export function PrincipleReviewPage({ id }: { id: string }) {
       return;
     }
     toast.success(VI_LABELS.toast_approve_success);
-    router.push("/admin/principles");
+    router.push("/knowledge/principles");
   };
 
   const handleReject = async () => {
@@ -149,7 +149,7 @@ export function PrincipleReviewPage({ id }: { id: string }) {
     }
     toast.success(VI_LABELS.toast_reject_success);
     setOpenReject(false);
-    router.push("/admin/principles");
+    router.push("/knowledge/principles");
   };
 
   const handleRequestChanges = async () => {
@@ -163,7 +163,7 @@ export function PrincipleReviewPage({ id }: { id: string }) {
     }
     toast.success(VI_LABELS.toast_request_changes_success);
     setOpenChanges(false);
-    router.push("/admin/principles");
+    router.push("/knowledge/principles");
   };
 
   return (
@@ -194,7 +194,7 @@ export function PrincipleReviewPage({ id }: { id: string }) {
       <div role="toolbar" className="flex justify-end gap-2 pt-2">
         <Button
           variant="outline"
-          onClick={() => router.push("/admin/principles")}
+          onClick={() => router.push("/knowledge/principles")}
         >
           {VI_LABELS.btn_cancel}
         </Button>

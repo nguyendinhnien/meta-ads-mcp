@@ -104,7 +104,7 @@ export function PrincipleEditor({
       return;
     }
     toast.success(VI_LABELS.toast_submit_success);
-    router.push("/admin/principles");
+    router.push("/knowledge/principles");
   };
 
   return (
@@ -205,7 +205,7 @@ export function PrincipleEditor({
           <Button
             type="button"
             variant="outline"
-            onClick={() => router.push("/admin/principles")}
+            onClick={() => router.push("/knowledge/principles")}
           >
             {VI_LABELS.btn_cancel}
           </Button>

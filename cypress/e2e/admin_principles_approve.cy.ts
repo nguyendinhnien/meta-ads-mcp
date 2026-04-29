@@ -10,7 +10,7 @@ describe("Admin Principles — Lead B approve smoke", () => {
   });
 
   it("renders review page and approves when allowed", () => {
-    cy.visit(`${Cypress.env("BASE_URL")}/admin/principles`);
+    cy.visit(`${Cypress.env("BASE_URL")}/knowledge/principles`);
     cy.contains("h1", "Nguyên tắc", { timeout: 15000 }).should("be.visible");
 
     // Click any pending row (yellow tint) — assumes seed pending row exists.

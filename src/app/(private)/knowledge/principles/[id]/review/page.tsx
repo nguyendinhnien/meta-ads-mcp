@@ -1,4 +1,4 @@
-import { PrincipleReviewPage } from "@/components/layout/pages/admin-principles/PrincipleReviewPage";
+import { PrincipleReviewPage } from "@/components/layout/pages/knowledge-principles/PrincipleReviewPage";
 
 export default async function Page({
   params,

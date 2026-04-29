@@ -4,29 +4,18 @@ import Link from "next/link";
 import { PlusIcon, SearchIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { PRINCIPLE_DOMAINS, type PrincipleDomain } from "@/lib/types/principle";
-import { VI_LABELS, domainLabel } from "./strings";
+import { VI_LABELS } from "./strings";
 
 const SEARCH_DEBOUNCE_MS = 300;
-const ALL_DOMAINS = "__all__";
 
-export function PrinciplesHeader({
+export function MetricsHeader({
   search,
-  domain,
+  canCreate,
   onSearchChange,
-  onDomainChange,
 }: {
   search: string;
-  domain: PrincipleDomain | undefined;
+  canCreate: boolean;
   onSearchChange: (next: string) => void;
-  onDomainChange: (next: PrincipleDomain | undefined) => void;
 }) {
   const [localSearch, setLocalSearch] = useState(search);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -57,34 +46,14 @@ export function PrinciplesHeader({
         />
       </div>
 
-      <Select
-        value={domain ?? ALL_DOMAINS}
-        onValueChange={(v) =>
-          onDomainChange(v === ALL_DOMAINS ? undefined : (v as PrincipleDomain))
-        }
-      >
-        <SelectTrigger
-          className="w-48"
-          aria-label={VI_LABELS.filter_domain}
-        >
-          <SelectValue placeholder={VI_LABELS.filter_domain} />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={ALL_DOMAINS}>{VI_LABELS.filter_all}</SelectItem>
-          {PRINCIPLE_DOMAINS.map((d) => (
-            <SelectItem key={d} value={d}>
-              {domainLabel(d)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      <Button asChild>
-        <Link href="/admin/principles/new">
-          <PlusIcon className="mr-1 size-4" />
-          {VI_LABELS.btn_new_principle}
-        </Link>
-      </Button>
+      {canCreate && (
+        <Button asChild>
+          <Link href="/knowledge/metrics/new">
+            <PlusIcon className="mr-1 size-4" />
+            {VI_LABELS.btn_new_metric}
+          </Link>
+        </Button>
+      )}
     </div>
   );
 }
