@@ -10,7 +10,7 @@ describe("Admin Principles — same-user 2-person gate smoke", () => {
   });
 
   it("disables Approve button when current user submitted the pending edit", () => {
-    cy.visit(`${Cypress.env("BASE_URL")}/admin/principles/new`);
+    cy.visit(`${Cypress.env("BASE_URL")}/knowledge/principles/new`);
     cy.contains("h1", "Tạo nguyên tắc mới", { timeout: 15000 }).should("be.visible");
     const text = `SameUser Gate ${Date.now()} — must NOT be self-approvable.`;
     cy.get("textarea").first().type(text);

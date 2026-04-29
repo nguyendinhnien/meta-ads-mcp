@@ -69,7 +69,7 @@ describe("PrincipleEditor (mode=new)", () => {
       caveat_inline: null,
     });
     await waitFor(() => expect(submitMock).toHaveBeenCalledWith("p_new", expect.any(Object)));
-    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/admin/principles"));
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/knowledge/principles"));
   });
 
   it("does NOT submit when principle_text is empty (zod min(1) blocks)", async () => {
