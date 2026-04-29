@@ -6,7 +6,12 @@ import { getListAssetsApi } from "@/lib/api";
 import { generateBaseAgentApiUrl, getAuthToken } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { resolveErrorMessage } from "@/lib/agent/error-messages";
-import type { ChatMessage, SubAgent } from "./chat-types";
+import type { ChatMessage, EnforcementBadgeSlot, SubAgent } from "./chat-types";
+import type {
+  DecisionAttemptEvent,
+  DecisionEventEscalationEvent,
+} from "@/lib/types/decision-event";
+import { useReasoningMode } from "./lib/use-reasoning-mode";
 import type {
   CampaignManagePreviewEvent,
   ClarificationRequest,
@@ -163,6 +168,7 @@ export function useGlobalChatMessages({
     clarificationRequest,
     recordClarificationAnswers,
   } = useGlobalChat();
+  const { mode: reasoningMode } = useReasoningMode();
 
   const adAccountId = searchParams.get("adAccountId") ?? keys.workspace?.manageAdAccounts?.[0]?.id ?? "";
   const workspaceCode = searchParams.get("workspaceCode") ?? keys.workspace?.workspaceCode ?? "";
@@ -278,7 +284,7 @@ export function useGlobalChatMessages({
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (accessToken) headers["Authorization"] = `Bearer ${accessToken}`;
 
-      const res = await fetch(`${generateBaseAgentApiUrl()}/chat`, {
+      const res = await fetch(`${generateBaseAgentApiUrl(reasoningMode)}/chat`, {
         method: "POST",
         headers,
         body: JSON.stringify({
@@ -328,6 +334,44 @@ export function useGlobalChatMessages({
 
           if (event.type === "clarification_request" && event.request) {
             setClarificationRequest(event.request as ClarificationRequest);
+            continue;
+          }
+
+          // PRD-13 — enforcement chip events from Python BE _reasoning_wire.
+          // Block: decision_attempt persisted, decision_event NOT.
+          // Escalate: decision_event persisted with escalation_flag=true.
+          // Both attach a badge slot to the in-flight assistant message; the
+          // chat bubble renders the chip below the content.
+          if (event.type === "decision_attempt" && event.status === "blocked") {
+            const attempt = event as unknown as DecisionAttemptEvent;
+            const slot: EnforcementBadgeSlot = {
+              kind: "block",
+              reason: attempt.reason,
+              decisionType: attempt.decision_type,
+              gateName: attempt.gate_name,
+              attemptId: attempt.attempt_id,
+            };
+            setMessages((prev) => {
+              const last = prev[prev.length - 1];
+              if (!last || last.role !== "assistant") return prev;
+              return [...prev.slice(0, -1), { ...last, enforcementBadge: slot }];
+            });
+            continue;
+          }
+          if (event.type === "decision_event" && event.escalation_flag === true) {
+            const escalation = event as unknown as DecisionEventEscalationEvent;
+            const slot: EnforcementBadgeSlot = {
+              kind: "escalate",
+              reason: escalation.escalation_reason,
+              decisionType: escalation.decision_type,
+              slaHours: escalation.sla_hours,
+              eventId: escalation.event_id,
+            };
+            setMessages((prev) => {
+              const last = prev[prev.length - 1];
+              if (!last || last.role !== "assistant") return prev;
+              return [...prev.slice(0, -1), { ...last, enforcementBadge: slot }];
+            });
             continue;
           }
 
@@ -467,7 +511,7 @@ export function useGlobalChatMessages({
       setIsStreaming(false);
       abortRef.current = null;
     }
-  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, setActivePreviewId, setClarificationRequest]);
+  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, setActivePreviewId, setClarificationRequest, reasoningMode]);
 
   const sendConfirmMessage = useCallback(
     (previewId: string) => sendMessage(CONFIRM_PUBLISH_MESSAGE, { lastPreviewId: previewId }),

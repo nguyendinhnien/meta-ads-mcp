@@ -8,6 +8,7 @@ import { WelcomeState } from "./WelcomeState";
 import { ClarificationWidget } from "../preview/shared/widgets/ClarificationWidget";
 import { ChatInput, type ChatInputHandle } from "./ChatInput";
 import { AgentApiVersionBadge } from "./AgentApiVersionBadge";
+import { ReasoningToggle } from "./ReasoningToggle";
 import type { ChatMessage } from "../chat-types";
 import type { ClarificationRequest } from "../global-chat-contract";
 
@@ -61,6 +62,7 @@ export function ChatThread({
             {title}
           </div>
         </div>
+        <ReasoningToggle />
         <AgentApiVersionBadge />
       </header>
       <div className="flex-1 overflow-hidden flex flex-col min-h-0">
