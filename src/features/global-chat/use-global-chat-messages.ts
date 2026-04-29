@@ -455,6 +455,24 @@ export function useGlobalChatMessages({
             continue;
           }
 
+          // Sprint 6 W1 — BE pings a `presence` event between trace_id and
+          // the first Claude chunk; flag the in-flight assistant message so
+          // ChatMessages can swap the empty bubble for a "đang phân tích"
+          // indicator. Fire-and-forget: ignored once content / thinking /
+          // tool chunks land (the render guard checks them).
+          if (event.type === "presence" && event.status === "thinking") {
+            setMessages((prev) => {
+              const last = prev[prev.length - 1];
+              if (!last || last.role !== "assistant") return prev;
+              if (last.analysisStatus === "thinking") return prev;
+              return [
+                ...prev.slice(0, -1),
+                { ...last, analysisStatus: "thinking" },
+              ];
+            });
+            continue;
+          }
+
           // PRD-13 — enforcement chip events from Python BE _reasoning_wire.
           // Block: decision_attempt persisted, decision_event NOT.
           // Escalate: decision_event persisted with escalation_flag=true.

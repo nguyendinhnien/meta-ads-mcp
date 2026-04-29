@@ -27,13 +27,16 @@ interface ChatMessagesProps {
 // jump button and keeps the stream auto-following new tokens.
 const BOTTOM_THRESHOLD = 80;
 
-// Thinking expandos render INLINE only while streaming so the user sees a
-// "đang nghĩ" reassurance during BE's 500–2000ms wait before the first
-// stream_delta. Once streaming finalizes, the Context card's 💭 thinking
-// chip takes over so the chat thread isn't permanently cluttered.
-// Tool-call expandos stay off — Context card surfaces them too and the
-// inline rendering was net noise.
-const SHOW_THINKING_IN_CHAT = true;
+// Flip either of these to `true` if you need the reasoning / tool-call
+// expandos back in the chat thread. They're hidden by default because the
+// preview pane's Context card + IntentReceipt already surface the same
+// info more usefully — these chat-side chips mostly add noise. The
+// "đang phân tích" reassurance during BE warmup is now handled via the
+// `presence` SSE event + analysisStatus indicator below, so we no longer
+// need to flip thinking on for perceived TTFT either. Kept as named
+// constants (not deleted) so a future feature flag or dev tool can wire
+// them up without re-plumbing the rendering path.
+const SHOW_THINKING_IN_CHAT = false;
 const SHOW_TOOL_CALLS_IN_CHAT = false;
 
 export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
@@ -80,7 +83,7 @@ export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
           <div key={idx}>
             {msg.role === "assistant" && (
               <>
-                {SHOW_THINKING_IN_CHAT && msg.isStreaming && msg.thinkingBlocks && msg.thinkingBlocks.length > 0 && (
+                {SHOW_THINKING_IN_CHAT && msg.thinkingBlocks && msg.thinkingBlocks.length > 0 && (
                   <ChatThinkingBlock blocks={msg.thinkingBlocks} isStreaming={msg.isStreaming} />
                 )}
                 {SHOW_TOOL_CALLS_IN_CHAT && msg.toolCalls && msg.toolCalls.length > 0 && (
@@ -113,6 +116,11 @@ export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
                   ) : (
                     msg.content
                   )
+                ) : msg.isStreaming && msg.analysisStatus === "thinking" && !msg.thinkingBlocks?.length ? (
+                  <span className="inline-flex items-center gap-1.5 text-muted-foreground italic text-xs">
+                    <span className="animate-pulse">🤔</span>
+                    Đang phân tích…
+                  </span>
                 ) : (
                   msg.isStreaming && <Loader2Icon className="text-muted-foreground h-3 w-3 animate-spin" />
                 )}
