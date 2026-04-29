@@ -47,7 +47,6 @@ export function AgentContextCard({ intent, context }: Props) {
   const [expanded, setExpanded] = useState<Section>(null);
   const assumptions = intent?.assumptions ?? [];
   const rawTools = context?.tools ?? [];
-  // Keep the first occurrence so "running" state (if any) surfaces.
   const tools = useMemo(() => uniqueBy(rawTools, (t) => shortToolName(t.name)), [rawTools]);
   const thinkings = context?.thinkingBlocks ?? [];
   const ambiguities = intent?.ambiguities ?? [];

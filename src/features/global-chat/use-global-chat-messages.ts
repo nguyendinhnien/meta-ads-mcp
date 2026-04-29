@@ -15,7 +15,7 @@ import type {
   PrincipleCitation,
   MemoryCaseCitation,
 } from "@/lib/types/memory-citation";
-import { useReasoningMode } from "./lib/use-reasoning-mode";
+import { useReasoningMode, type ReasoningMode } from "./lib/use-reasoning-mode";
 import type {
   CampaignManagePreviewEvent,
   ClarificationRequest,
@@ -176,7 +176,7 @@ function extractComposerRedirectFromToolResult(resultContent: unknown): Composer
 function mergeCitations(
   last: ChatMessage,
   event: { cited_principles?: unknown; cited_cases?: unknown },
-  mode: "v1" | "v2",
+  mode: ReasoningMode,
 ): Partial<Pick<ChatMessage, "citedPrinciples" | "citedCases">> {
   if (mode !== "v2") return {};
   const patch: Partial<Pick<ChatMessage, "citedPrinciples" | "citedCases">> = {};

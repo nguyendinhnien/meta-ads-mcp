@@ -56,3 +56,4 @@ Dockerfile
 .claude/settings.local.json
 cypress/*
 pnpm-workspace.yaml
+local/
