@@ -120,7 +120,7 @@ export function PrincipleEditor({
         {locked ? (
           <div
             role="alert"
-            className="rounded-md border border-yellow-400 bg-yellow-50 p-3 text-sm text-yellow-800"
+            className="rounded-md border border-[var(--border-warning)] bg-[var(--bg-warning)] p-3 text-sm text-[var(--fg-warning)]"
           >
             {VI_LABELS.edit_lock_banner}
           </div>
