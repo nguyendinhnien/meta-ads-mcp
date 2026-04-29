@@ -387,6 +387,45 @@ export function useGlobalChatMessages({
       // Track tool_use id → tool name so we can inspect matching tool_result
       // content for preview bundles (BE workaround, see decomposePreviewBundle).
       const toolNameById = new Map<string, string>();
+
+      // Inspect any incoming clarification (whether delivered as a top-level
+      // SSE clarification_request event OR hoisted out of a tool_result of
+      // mcp__campaign__raise_clarification) and stash a snapshot in the
+      // pending map iff it's a V2 memory recall — sendClarificationResponse
+      // drains it once the user picks accept / override.
+      const trackMemoryClarification = (req: ClarificationRequest) => {
+        console.log("[memory-recall] clarification observed", {
+          request_id: req.request_id,
+          widget: req.widget,
+          default_value: req.default_value,
+          default_source_ref: req.default_source_ref,
+          field_label: req.field_label,
+          reasoningMode,
+          willTrack:
+            reasoningMode === "v2" &&
+            req.widget === "memory" &&
+            typeof req.default_value === "string" &&
+            req.default_value.length > 0,
+        });
+        if (
+          reasoningMode === "v2" &&
+          req.widget === "memory" &&
+          typeof req.default_value === "string" &&
+          req.default_value.length > 0
+        ) {
+          memoryClarificationPendingRef.current.set(req.request_id, {
+            field_label: req.field_label ?? req.field_key ?? "trường",
+            field_key: req.field_key,
+            default_value: req.default_value,
+            default_source_ref: req.default_source_ref,
+          });
+          console.log("[memory-recall] tracked pending", {
+            request_id: req.request_id,
+            pendingSize: memoryClarificationPendingRef.current.size,
+          });
+        }
+      };
+
       let buffer = "";
       while (true) {
         const { done, value } = await reader.read();
@@ -412,19 +451,7 @@ export function useGlobalChatMessages({
           if (event.type === "clarification_request" && event.request) {
             const req = event.request as ClarificationRequest;
             setClarificationRequest(req);
-            if (
-              reasoningMode === "v2" &&
-              req.widget === "memory" &&
-              typeof req.default_value === "string" &&
-              req.default_value.length > 0
-            ) {
-              memoryClarificationPendingRef.current.set(req.request_id, {
-                field_label: req.field_label ?? req.field_key ?? "trường",
-                field_key: req.field_key,
-                default_value: req.default_value,
-                default_source_ref: req.default_source_ref,
-              });
-            }
+            trackMemoryClarification(req);
             continue;
           }
 
@@ -515,7 +542,10 @@ export function useGlobalChatMessages({
             // render. Also compatible with BE later emitting the proper event.
             if (toolName && toolName.includes("raise_clarification")) {
               const parsed = extractClarificationFromToolResult(event.content);
-              if (parsed) setClarificationRequest(parsed);
+              if (parsed) {
+                setClarificationRequest(parsed);
+                trackMemoryClarification(parsed);
+              }
             }
             // BE: mcp__campaign__suggest_composer_redirect returns a CTA card
             // payload (not an SSE event). Same hoist pattern as clarification.
@@ -662,8 +692,19 @@ export function useGlobalChatMessages({
       // MemoryRecall entry to the latest assistant message so the
       // AgentContextCard chip aggregates per-session usage. Only V2 ever
       // populates the pending map, so V1 is a no-op here by construction.
+      console.log("[memory-recall] sendClarificationResponse called", {
+        requestId,
+        valueKind: value.kind,
+        reasoningMode,
+        pendingSize: memoryClarificationPendingRef.current.size,
+      });
       if (value.kind === "memory" && reasoningMode === "v2") {
         const pending = memoryClarificationPendingRef.current.get(requestId);
+        console.log("[memory-recall] memory branch entered", {
+          requestId,
+          pendingFound: !!pending,
+          pending,
+        });
         if (pending) {
           memoryClarificationPendingRef.current.delete(requestId);
           const recall: MemoryRecall = {
@@ -677,7 +718,17 @@ export function useGlobalChatMessages({
           };
           setMessages((prev) => {
             const last = prev[prev.length - 1];
-            if (!last || last.role !== "assistant") return prev;
+            if (!last || last.role !== "assistant") {
+              console.warn("[memory-recall] last message not assistant — skipped attach", {
+                lastRole: last?.role,
+                messagesLen: prev.length,
+              });
+              return prev;
+            }
+            console.log("[memory-recall] attached to assistant message", {
+              recall,
+              prevRecallsCount: last.memoryRecalls?.length ?? 0,
+            });
             return [
               ...prev.slice(0, -1),
               { ...last, memoryRecalls: [...(last.memoryRecalls ?? []), recall] },
