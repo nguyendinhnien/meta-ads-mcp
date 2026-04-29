@@ -31,48 +31,30 @@ function shortToolName(name: string): string {
   return parts[parts.length - 1] || name;
 }
 
+function uniqueBy<T>(arr: T[], key: (item: T) => string): T[] {
+  const seen = new Set<string>();
+  const unique: T[] = [];
+  for (const item of arr) {
+    const k = key(item);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    unique.push(item);
+  }
+  return unique;
+}
+
 export function AgentContextCard({ intent, context }: Props) {
   const [expanded, setExpanded] = useState<Section>(null);
   const assumptions = intent?.assumptions ?? [];
   const rawTools = context?.tools ?? [];
-  // Dedupe tool entries by the bare function name so the card shows each
-  // distinct tool once even when the agent reran it several turns in a row.
   // Keep the first occurrence so "running" state (if any) surfaces.
-  const tools = useMemo(() => {
-    const seen = new Set<string>();
-    const unique: typeof rawTools = [];
-    for (const t of rawTools) {
-      const key = shortToolName(t.name);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      unique.push(t);
-    }
-    return unique;
-  }, [rawTools]);
+  const tools = useMemo(() => uniqueBy(rawTools, (t) => shortToolName(t.name)), [rawTools]);
   const thinkings = context?.thinkingBlocks ?? [];
   const ambiguities = intent?.ambiguities ?? [];
   const rawPrinciples = context?.principles ?? [];
-  const principles = useMemo(() => {
-    const seen = new Set<string>();
-    const unique: PrincipleCitation[] = [];
-    for (const p of rawPrinciples) {
-      if (seen.has(p.principle_id)) continue;
-      seen.add(p.principle_id);
-      unique.push(p);
-    }
-    return unique;
-  }, [rawPrinciples]);
+  const principles = useMemo(() => uniqueBy(rawPrinciples, (p) => p.principle_id), [rawPrinciples]);
   const rawCases = context?.cases ?? [];
-  const cases = useMemo(() => {
-    const seen = new Set<string>();
-    const unique: MemoryCaseCitation[] = [];
-    for (const c of rawCases) {
-      if (seen.has(c.case_id)) continue;
-      seen.add(c.case_id);
-      unique.push(c);
-    }
-    return unique;
-  }, [rawCases]);
+  const cases = useMemo(() => uniqueBy(rawCases, (c) => c.case_id), [rawCases]);
 
   const toggle = (s: Section) => setExpanded((prev) => (prev === s ? null : s));
   const hasAnyChip =
