@@ -137,9 +137,9 @@ export function ChatPreviewPane({
         <div className="flex h-full items-center justify-center">
           <div className="max-w-sm space-y-3 text-center">
             <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Preview</div>
-            <div className="text-lg font-semibold">📋 Preview sẽ hiện ở đây</div>
+            <div className="text-lg font-semibold">📋 Preview campaign sẽ hiện ở đây</div>
             <p className="text-sm text-muted-foreground">
-              Gửi message đầu tiên để em draft artifact preview.
+              Hỏi em tạo, sửa hoặc duplicate campaign — em sẽ dựng preview tại đây.
             </p>
           </div>
         </div>
