@@ -57,4 +57,3 @@ Dockerfile
 cypress/*
 pnpm-workspace.yaml
 local/
-docs/superpowers/
