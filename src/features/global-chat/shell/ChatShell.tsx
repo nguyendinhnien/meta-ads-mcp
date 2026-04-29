@@ -25,6 +25,7 @@ import { mergeCampaignManagePreview, type CampaignManagePreviewEvent } from "../
 import { createChatSession } from "../preview/create-session";
 import { artifactOutToPayload, buildComposerCreateBody, buildComposerTurn, submitComposerCreate } from "../preview/composer-submit";
 import { useComposerCatalog } from "../preview/use-composer-catalog";
+import { mapRedirectPrefillToComposerSpec } from "../preview/composer-redirect-prefill";
 import { getAuthToken } from "@/lib/utils";
 
 export function ChatShell() {
@@ -39,7 +40,9 @@ export function ChatShell() {
     upsertPreviewArtifact, activePreviewId, previewArtifacts,
     clarificationRequest, setClarificationRequest, clearPreviewState,
     setActivePreviewId,
+    composerRedirect, setComposerRedirect,
   } = useGlobalChat();
+  const [composerPrefill, setComposerPrefill] = useState<Partial<ComposerSpec> | null>(null);
 
   const searchParams = useSearchParams();
   const adAccountId = searchParams.get("adAccountId") ?? keys.workspace?.manageAdAccounts?.[0]?.id ?? "";
@@ -115,6 +118,7 @@ export function ChatShell() {
   // would otherwise bleed into the new one.
   useEffect(() => {
     setComposerOpen(false);
+    setComposerPrefill(null);
     agentSessionIdRef.current = null;
     inputRef.current?.prefill("");
   }, [activeSessionId]);
@@ -123,12 +127,17 @@ export function ChatShell() {
   // mutually exclusive entry paths. Once the user sends the first message
   // the agent is source of truth — collapse the composer so the preview
   // pane can render the agent's artifact / clarification thread.
+  // Exception: when composer was opened from a composer_redirect CTA,
+  // composerPrefill is set; the tool_result that emitted the CTA also
+  // appends a message, which would otherwise auto-close the composer the
+  // same frame it opens.
   useEffect(() => {
-    if (messages.length > 0) setComposerOpen(false);
-  }, [messages.length]);
+    if (messages.length > 0 && composerPrefill === null) setComposerOpen(false);
+  }, [messages.length, composerPrefill]);
 
-  const handleCreateComposer = () => {
+  const handleCreateComposer = (prefilled?: Partial<ComposerSpec>) => {
     clearPreviewState();
+    setComposerPrefill(prefilled ?? null);
     setComposerOpen(true);
   };
 
@@ -168,6 +177,7 @@ export function ChatShell() {
       const turn = buildComposerTurn(spec, labels, payload.previewId);
       appendMessages([turn.user, turn.assistant]);
       setComposerOpen(false);
+      setComposerPrefill(null);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       toast.error(`Composer submit failed: ${message}`);
@@ -348,6 +358,7 @@ export function ChatShell() {
               messages={messages}
               isStreaming={isStreaming}
               clarification={clarificationRequest}
+              composerRedirect={composerRedirect}
               lastUserMessage={lastUserMessage}
               onSend={sendMessage}
               onStop={handleStop}
@@ -359,9 +370,13 @@ export function ChatShell() {
                 sendClarificationResponse(rid, label, value);
               }}
               onClarificationCancel={() => setClarificationRequest(null)}
+              onComposerRedirectOpen={(rawPrefilled) => {
+                setComposerRedirect(null);
+                handleCreateComposer(mapRedirectPrefillToComposerSpec(rawPrefilled));
+              }}
               onRetry={handleRebuild}
               inputRef={inputRef}
-              onOpenComposer={handleCreateComposer}
+              onOpenComposer={() => handleCreateComposer()}
             />
           </ResizablePanel>
           <ResizableHandle withHandle />
@@ -382,8 +397,12 @@ export function ChatShell() {
               apps={composerApps}
               pages={composerPages}
               audiences={composerAudiences}
+              composerPrefill={composerPrefill}
               onComposerSubmit={handleComposerSubmit}
-              onComposerClose={() => setComposerOpen(false)}
+              onComposerClose={() => {
+                setComposerOpen(false);
+                setComposerPrefill(null);
+              }}
               onConfirm={handleConfirm}
               onRebuild={handleRebuild}
               onDiscard={clearPreviewState}

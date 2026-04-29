@@ -44,6 +44,9 @@ interface Props {
   composerOpen: boolean;
   composerSubmitting: boolean;
   composerAudiencesLoading?: boolean;
+  // Pre-fills ComposerForm when the user enters via the composer_redirect
+  // CTA. Null for the manual "Create" entry path so the form starts blank.
+  composerPrefill?: Partial<ComposerSpec> | null;
   agentActive?: boolean;
   games: Array<{ id: string; name: string }>;
   countries: Array<{ code: string; name: string }>;
@@ -61,7 +64,7 @@ interface Props {
 export function ChatPreviewPane({
   bundle, isConfirming, confirmErrorMessage, queueGroupId,
   lastAssistantMessage, agentContext, workspaceAssets = EMPTY_WORKSPACE_ASSETS,
-  composerOpen, composerSubmitting, composerAudiencesLoading, agentActive, games, countries, apps, pages, audiences,
+  composerOpen, composerSubmitting, composerAudiencesLoading, composerPrefill, agentActive, games, countries, apps, pages, audiences,
   onComposerSubmit, onComposerClose, onConfirm, onRebuild, onDiscard,
 }: Props) {
   const [publishModalOpen, setPublishModalOpen] = useState(false);
@@ -91,6 +94,7 @@ export function ChatPreviewPane({
           audiences={audiences}
           submitting={composerSubmitting}
           audiencesLoading={composerAudiencesLoading}
+          initialValues={composerPrefill ?? undefined}
           onSubmit={onComposerSubmit}
           onCancel={onComposerClose}
         />
@@ -175,7 +179,7 @@ export function ChatPreviewPane({
     if (action === "edit" || bundle.artifact_kind === "edit_preview") return <ChatPreviewEdit {...sharedProps} />;
     if (action === "copy" || bundle.artifact_kind === "duplicate_preview") return <ChatPreviewDuplicate {...sharedProps} />;
     return <ChatPreviewCreate {...sharedProps} lastAssistantMessage={lastAssistantMessage} />;
-  }, [bundle, action, confirmState, queueGroupId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, composerOpen, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, agentActive, agentContext, onComposerSubmit, onComposerClose, clarificationAnswers]);
+  }, [bundle, action, confirmState, queueGroupId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, composerOpen, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, composerPrefill, agentActive, agentContext, onComposerSubmit, onComposerClose, clarificationAnswers]);
 
   // Context card is pinned top — independent of artifact state so it keeps
   // updating while the agent is still in a clarification loop and no bundle

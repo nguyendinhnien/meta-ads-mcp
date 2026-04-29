@@ -16,6 +16,7 @@ import type {
   CampaignManagePreviewEvent,
   ClarificationRequest,
   ClarificationResponseValue,
+  ComposerRedirect,
 } from "./global-chat-contract";
 import { useGlobalChat, type ClarificationAnswer } from "./GlobalChatContext";
 import { loadGlobalSessionMessages, saveGlobalSessionMessages } from "./global-chat-sessions";
@@ -141,6 +142,32 @@ function extractClarificationFromToolResult(resultContent: unknown): Clarificati
   return null;
 }
 
+/**
+ * BE's `mcp__campaign__suggest_composer_redirect` tool returns a CTA payload
+ * inside tool_result text content. Same envelope pattern as
+ * extractClarificationFromToolResult — JSON-parse the text block, validate
+ * `type === "composer_redirect"`, return the inner `data` field.
+ */
+function extractComposerRedirectFromToolResult(resultContent: unknown): ComposerRedirect | null {
+  const blocks = Array.isArray(resultContent) ? resultContent : [resultContent];
+  for (const block of blocks) {
+    const text = typeof block === "string" ? block : (block as { text?: string })?.text;
+    if (typeof text !== "string") continue;
+    let parsed: Record<string, unknown>;
+    try { parsed = JSON.parse(text); } catch { continue; }
+    if (parsed.type !== "composer_redirect") continue;
+    const data = parsed.data as Record<string, unknown> | undefined;
+    if (!data || typeof data.reason !== "string" || typeof data.intent_summary !== "string") continue;
+    const prefilled = (data.prefilled ?? {}) as ComposerRedirect["prefilled"];
+    return {
+      reason: data.reason,
+      intent_summary: data.intent_summary,
+      prefilled,
+    };
+  }
+  return null;
+}
+
 interface UseGlobalChatMessagesOptions {
   sessionId: string;
   userKey: string;
@@ -170,6 +197,7 @@ export function useGlobalChatMessages({
     setClarificationRequest,
     clarificationRequest,
     recordClarificationAnswers,
+    setComposerRedirect,
   } = useGlobalChat();
   const { mode: reasoningMode } = useReasoningMode();
 
@@ -263,6 +291,10 @@ export function useGlobalChatMessages({
     const lastPreviewId = options?.lastPreviewId;
     const clarificationResponse = options?.clarificationResponse;
     if (isStreaming) return;
+
+    // Stale composer-redirect card from a previous turn auto-dismisses the
+    // moment the user sends a new message — same lifecycle as clarification.
+    setComposerRedirect(null);
 
     const userMsg: ChatMessage = { role: "user", content: text };
     const history = trimMessages([...messages, userMsg]);
@@ -423,6 +455,12 @@ export function useGlobalChatMessages({
               const parsed = extractClarificationFromToolResult(event.content);
               if (parsed) setClarificationRequest(parsed);
             }
+            // BE: mcp__campaign__suggest_composer_redirect returns a CTA card
+            // payload (not an SSE event). Same hoist pattern as clarification.
+            if (toolName === "mcp__campaign__suggest_composer_redirect") {
+              const parsed = extractComposerRedirectFromToolResult(event.content);
+              if (parsed) setComposerRedirect(parsed);
+            }
           }
 
           setMessages((prev) => {
@@ -514,7 +552,7 @@ export function useGlobalChatMessages({
       setIsStreaming(false);
       abortRef.current = null;
     }
-  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, setActivePreviewId, setClarificationRequest, reasoningMode]);
+  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, setActivePreviewId, setClarificationRequest, setComposerRedirect, reasoningMode]);
 
   const sendConfirmMessage = useCallback(
     (previewId: string) => sendMessage(CONFIRM_PUBLISH_MESSAGE, { lastPreviewId: previewId }),
