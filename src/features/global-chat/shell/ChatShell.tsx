@@ -282,12 +282,16 @@ export function ChatShell() {
   const { lastAssistantMessage, agentContext, lastUserMessage } = useMemo(() => {
     const allTools: NonNullable<typeof messages[number]["toolCalls"]> = [];
     const allThinking: string[] = [];
+    const allPrinciples: NonNullable<typeof messages[number]["citedPrinciples"]> = [];
+    const allCases: NonNullable<typeof messages[number]["citedCases"]> = [];
     let lastAssistant: typeof messages[number] | undefined;
     let lastUser: typeof messages[number] | undefined;
     for (const m of messages) {
       if (m.role === "assistant") {
         if (m.toolCalls?.length) allTools.push(...m.toolCalls);
         if (m.thinkingBlocks?.length) allThinking.push(...m.thinkingBlocks);
+        if (m.citedPrinciples?.length) allPrinciples.push(...m.citedPrinciples);
+        if (m.citedCases?.length) allCases.push(...m.citedCases);
         lastAssistant = m;
       } else if (m.role === "user") {
         lastUser = m;
@@ -295,7 +299,12 @@ export function ChatShell() {
     }
     return {
       lastAssistantMessage: lastAssistant?.content,
-      agentContext: { tools: allTools, thinkingBlocks: allThinking },
+      agentContext: {
+        tools: allTools,
+        thinkingBlocks: allThinking,
+        principles: allPrinciples,
+        cases: allCases,
+      },
       lastUserMessage: lastUser?.content ?? "",
     };
   }, [messages]);

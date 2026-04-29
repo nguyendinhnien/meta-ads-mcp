@@ -11,6 +11,10 @@ import type {
   DecisionAttemptEvent,
   DecisionEventEscalationEvent,
 } from "@/lib/types/decision-event";
+import type {
+  PrincipleCitation,
+  MemoryCaseCitation,
+} from "@/lib/types/memory-citation";
 import { useReasoningMode } from "./lib/use-reasoning-mode";
 import type {
   CampaignManagePreviewEvent,
@@ -166,6 +170,19 @@ function extractComposerRedirectFromToolResult(resultContent: unknown): Composer
     };
   }
   return null;
+}
+
+// Drop citation arrays from V1 events — only V2 reasoning loop reads memory.
+// Returns undefined when nothing valid; downstream merger skips undefined.
+function extractCitations<T>(raw: unknown, mode: "v1" | "v2"): T[] | undefined {
+  if (mode !== "v2") return undefined;
+  if (!Array.isArray(raw) || raw.length === 0) return undefined;
+  return raw as T[];
+}
+
+function appendCitations<T>(existing: T[] | undefined, incoming: T[] | undefined): T[] | undefined {
+  if (!incoming) return existing;
+  return existing ? [...existing, ...incoming] : incoming;
 }
 
 interface UseGlobalChatMessagesOptions {
@@ -386,10 +403,26 @@ export function useGlobalChatMessages({
               gateName: attempt.gate_name,
               attemptId: attempt.attempt_id,
             };
+            const citedPrinciples = extractCitations<PrincipleCitation>(
+              event.cited_principles,
+              reasoningMode,
+            );
+            const citedCases = extractCitations<MemoryCaseCitation>(
+              event.cited_cases,
+              reasoningMode,
+            );
             setMessages((prev) => {
               const last = prev[prev.length - 1];
               if (!last || last.role !== "assistant") return prev;
-              return [...prev.slice(0, -1), { ...last, enforcementBadge: slot }];
+              return [
+                ...prev.slice(0, -1),
+                {
+                  ...last,
+                  enforcementBadge: slot,
+                  citedPrinciples: appendCitations(last.citedPrinciples, citedPrinciples),
+                  citedCases: appendCitations(last.citedCases, citedCases),
+                },
+              ];
             });
             continue;
           }
@@ -402,10 +435,26 @@ export function useGlobalChatMessages({
               slaHours: escalation.sla_hours,
               eventId: escalation.event_id,
             };
+            const citedPrinciples = extractCitations<PrincipleCitation>(
+              event.cited_principles,
+              reasoningMode,
+            );
+            const citedCases = extractCitations<MemoryCaseCitation>(
+              event.cited_cases,
+              reasoningMode,
+            );
             setMessages((prev) => {
               const last = prev[prev.length - 1];
               if (!last || last.role !== "assistant") return prev;
-              return [...prev.slice(0, -1), { ...last, enforcementBadge: slot }];
+              return [
+                ...prev.slice(0, -1),
+                {
+                  ...last,
+                  enforcementBadge: slot,
+                  citedPrinciples: appendCitations(last.citedPrinciples, citedPrinciples),
+                  citedCases: appendCitations(last.citedCases, citedCases),
+                },
+              ];
             });
             continue;
           }

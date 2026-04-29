@@ -1,4 +1,5 @@
 import type { EnforcementDecisionType } from "@/lib/types/decision-event";
+import type { PrincipleCitation, MemoryCaseCitation } from "@/lib/types/memory-citation";
 
 export type ToolCall = {
   name: string;
@@ -91,6 +92,9 @@ export type ChatMessage = {
   };
   /** PRD-13 enforcement chip — populated by SSE decision_attempt/decision_event handlers. */
   enforcementBadge?: EnforcementBadgeSlot;
+  /** Agent V2 memory citations attached to decision_attempt/decision_event events. */
+  citedPrinciples?: PrincipleCitation[];
+  citedCases?: MemoryCaseCitation[];
 };
 
 export type SessionMeta = {
