@@ -22,6 +22,17 @@ import { useGlobalChat } from "../GlobalChatContext";
 import type { CampaignManagePreviewPayload } from "../global-chat-contract";
 import { AgentContextCard, type AgentContext } from "../preview/shared/AgentContextCard";
 
+// Wake gate: pane chỉ rời onboarding khi agent thực sự đang xử lý campaign work.
+// MUST mirror PREVIEW_EMITTING_TOOLS in ../use-global-chat-messages.ts — nếu BE
+// thêm tool chat_first_* / build_campaign_* mới, update cả 2 nơi.
+const CAMPAIGN_INTENT_TOOLS = new Set<string>([
+  "mcp__campaign__chat_first_create_campaign",
+  "mcp__campaign__chat_first_edit_campaign",
+  "mcp__campaign__chat_first_duplicate_campaign",
+  "mcp__campaign__build_campaign_manage_preview",
+  "mcp__campaign__build_campaign_preview",
+]);
+
 interface Props {
   bundle: CampaignManagePreviewPayload | null;
   isConfirming: boolean;
@@ -86,6 +97,13 @@ export function ChatPreviewPane({
       );
     }
     if (!bundle) {
+      // Wake gate: pane chỉ rời onboarding khi agent đã/đang gọi tool có ý
+      // định campaign (CAMPAIGN_INTENT_TOOLS). Chat thuần — kể cả lúc agent
+      // streaming hoặc gọi read tools (get_workspace_context, …) — sẽ giữ
+      // onboarding để không phân tâm user.
+      const hasCampaignIntent = (agentContext?.tools ?? []).some(
+        (t) => CAMPAIGN_INTENT_TOOLS.has(t.name),
+      );
       // While the agent is still resolving fields (before the final preview
       // tool fires), synthesize a receipt from tool-call inputs so the pane
       // fills progressively instead of stalling on a spinner. When no known
@@ -97,15 +115,15 @@ export function ChatPreviewPane({
       // they land) and (2) user-confirmed clarification answers. Merge so
       // clarification wins on label clash — the user's pick is more
       // authoritative than anything the agent inferred.
-      const toolRows = agentActive ? deriveIntentFields(agentContext?.tools) : [];
-      const clarRows = agentActive
+      const toolRows = hasCampaignIntent && agentActive ? deriveIntentFields(agentContext?.tools) : [];
+      const clarRows = hasCampaignIntent && agentActive
         ? deriveIntentRowsFromClarifications(clarificationAnswers.values())
         : [];
       const intentRows = mergeIntentRows(toolRows, clarRows);
       if (intentRows.length > 0) {
         return <IntentReceipt rows={intentRows} agentActive={agentActive} />;
       }
-      if (agentActive) {
+      if (hasCampaignIntent && agentActive) {
         // Most recent tool still running wins; else just the most recent
         // tool fires as the status line. `isRunning` is only set while the
         // stream is mid-call, so it's a good "what is the agent doing right

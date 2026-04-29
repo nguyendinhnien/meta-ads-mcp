@@ -28,6 +28,9 @@ const CONFIRM_PUBLISH_MESSAGE = "Xác nhận publish preview";
 // has NOT yet promoted to SSE `type: preview` events. FE workaround: parse the
 // text content and synthesize preview events. Remove this list (and the
 // decomposePreviewBundle call site) once BE emits proper `preview` events.
+//
+// MIRRORED in shell/ChatPreviewPane.tsx as CAMPAIGN_INTENT_TOOLS (wake gate
+// cho intent-driven preview pane). Khi thêm/bớt entry phải update cả 2 nơi.
 const PREVIEW_EMITTING_TOOLS = new Set<string>([
   "mcp__campaign__chat_first_edit_campaign",
   "mcp__campaign__chat_first_create_campaign",
