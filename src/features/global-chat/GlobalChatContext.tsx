@@ -4,6 +4,7 @@ import type {
   CampaignManagePreviewPayload,
   ClarificationRequest,
   ClarificationResponseValue,
+  ComposerRedirect,
 } from "./global-chat-contract";
 
 // One entry per resolved clarification — keyed by question_id inside the
@@ -34,6 +35,12 @@ interface GlobalChatContextValue {
   setClarificationRequest: (req: ClarificationRequest | null) => void;
   clarificationAnswers: Map<string, ClarificationAnswer>;
   recordClarificationAnswers: (entries: ClarificationAnswer[]) => void;
+
+  // Composer-redirect CTA — agent emits when CREATE brief is too vague to
+  // handle inline. Card renders sticky-above-input until user clicks or
+  // sends another message.
+  composerRedirect: ComposerRedirect | null;
+  setComposerRedirect: (req: ComposerRedirect | null) => void;
 }
 
 const GlobalChatContext = createContext<GlobalChatContextValue>({
@@ -49,6 +56,8 @@ const GlobalChatContext = createContext<GlobalChatContextValue>({
   setClarificationRequest: () => {},
   clarificationAnswers: new Map(),
   recordClarificationAnswers: () => {},
+  composerRedirect: null,
+  setComposerRedirect: () => {},
 });
 
 export function GlobalChatProvider({ children }: { children: React.ReactNode }) {
@@ -57,6 +66,7 @@ export function GlobalChatProvider({ children }: { children: React.ReactNode }) 
   const [previewArtifacts, setPreviewArtifacts] = useState<Record<string, CampaignManagePreviewPayload>>({});
   const [clarificationRequest, setClarificationRequest] = useState<ClarificationRequest | null>(null);
   const [clarificationAnswers, setClarificationAnswers] = useState<Map<string, ClarificationAnswer>>(() => new Map());
+  const [composerRedirect, setComposerRedirect] = useState<ComposerRedirect | null>(null);
 
   const upsertPreviewArtifact = useCallback((id: string, payload: CampaignManagePreviewPayload) => {
     setPreviewArtifacts((prev) => ({ ...prev, [id]: payload }));
@@ -67,6 +77,7 @@ export function GlobalChatProvider({ children }: { children: React.ReactNode }) 
     setPreviewArtifacts({});
     setClarificationRequest(null);
     setClarificationAnswers(new Map());
+    setComposerRedirect(null);
   }, []);
 
   const recordClarificationAnswers = useCallback((entries: ClarificationAnswer[]) => {
@@ -97,11 +108,14 @@ export function GlobalChatProvider({ children }: { children: React.ReactNode }) 
     setClarificationRequest,
     clarificationAnswers,
     recordClarificationAnswers,
+    composerRedirect,
+    setComposerRedirect,
   }), [
     isChatOpen, openChat, closeChat,
     activePreviewId, previewArtifacts, upsertPreviewArtifact, clearPreviewState,
     clarificationRequest,
     clarificationAnswers, recordClarificationAnswers,
+    composerRedirect,
   ]);
 
   return (

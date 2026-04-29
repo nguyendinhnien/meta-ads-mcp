@@ -6,10 +6,13 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { AgentIntent } from "../../global-chat-contract";
 import type { ToolCall } from "../../chat-types";
+import type { PrincipleCitation, MemoryCaseCitation } from "@/lib/types/memory-citation";
 
 export type AgentContext = {
   tools?: ToolCall[];
   thinkingBlocks?: string[];
+  principles?: PrincipleCitation[];
+  cases?: MemoryCaseCitation[];
 };
 
 interface Props {
@@ -17,7 +20,7 @@ interface Props {
   context?: AgentContext;
 }
 
-type Section = "assumptions" | "tools" | "thinking" | null;
+type Section = "assumptions" | "tools" | "thinking" | "principles" | "cases" | null;
 
 const THINKING_PREVIEW_CHARS = 120;
 
@@ -28,30 +31,34 @@ function shortToolName(name: string): string {
   return parts[parts.length - 1] || name;
 }
 
+function uniqueBy<T>(arr: T[], key: (item: T) => string): T[] {
+  const seen = new Set<string>();
+  const unique: T[] = [];
+  for (const item of arr) {
+    const k = key(item);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    unique.push(item);
+  }
+  return unique;
+}
+
 export function AgentContextCard({ intent, context }: Props) {
   const [expanded, setExpanded] = useState<Section>(null);
   const assumptions = intent?.assumptions ?? [];
   const rawTools = context?.tools ?? [];
-  // Dedupe tool entries by the bare function name so the card shows each
-  // distinct tool once even when the agent reran it several turns in a row.
-  // Keep the first occurrence so "running" state (if any) surfaces.
-  const tools = useMemo(() => {
-    const seen = new Set<string>();
-    const unique: typeof rawTools = [];
-    for (const t of rawTools) {
-      const key = shortToolName(t.name);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      unique.push(t);
-    }
-    return unique;
-  }, [rawTools]);
+  const tools = useMemo(() => uniqueBy(rawTools, (t) => shortToolName(t.name)), [rawTools]);
   const thinkings = context?.thinkingBlocks ?? [];
   const ambiguities = intent?.ambiguities ?? [];
+  const rawPrinciples = context?.principles ?? [];
+  const principles = useMemo(() => uniqueBy(rawPrinciples, (p) => p.principle_id), [rawPrinciples]);
+  const rawCases = context?.cases ?? [];
+  const cases = useMemo(() => uniqueBy(rawCases, (c) => c.case_id), [rawCases]);
 
   const toggle = (s: Section) => setExpanded((prev) => (prev === s ? null : s));
   const hasAnyChip =
-    assumptions.length + tools.length + thinkings.length + ambiguities.length > 0;
+    assumptions.length + tools.length + thinkings.length + ambiguities.length
+      + principles.length + cases.length > 0;
 
   return (
     <div className="rounded-md border bg-muted/30 text-xs">
@@ -94,6 +101,20 @@ export function AgentContextCard({ intent, context }: Props) {
               label={`💭 ${thinkings.length} thinking`}
             />
           ) : null}
+          {principles.length > 0 ? (
+            <Chip
+              active={expanded === "principles"}
+              onClick={() => toggle("principles")}
+              label={`📜 ${principles.length} principle${principles.length === 1 ? "" : "s"}`}
+            />
+          ) : null}
+          {cases.length > 0 ? (
+            <Chip
+              active={expanded === "cases"}
+              onClick={() => toggle("cases")}
+              label={`🧠 ${cases.length} case${cases.length === 1 ? "" : "s"}`}
+            />
+          ) : null}
           {ambiguities.length > 0 ? (
             <span className="inline-flex items-center gap-1 rounded border border-yellow-500/40 bg-yellow-500/10 px-1.5 py-0.5 text-[10px] text-yellow-800">
               <AlertTriangleIcon className="h-3 w-3" />
@@ -129,6 +150,44 @@ export function AgentContextCard({ intent, context }: Props) {
           {thinkings.map((t, i) => (
             <li key={i} className="text-[11px] leading-tight whitespace-pre-wrap" title={t}>
               {t.length > THINKING_PREVIEW_CHARS ? `${t.slice(0, THINKING_PREVIEW_CHARS)}…` : t}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {expanded === "principles" ? (
+        <ul className="border-t px-3 py-2 space-y-1 text-muted-foreground">
+          {principles.map((p) => (
+            <li key={p.principle_id} className="flex items-start gap-1.5 text-[11px] leading-tight">
+              <code className="font-mono text-[10px] text-foreground shrink-0" title={p.principle_id}>
+                {p.principle_id}
+              </code>
+              <Badge variant="outline" className="text-[9px] shrink-0 font-mono">
+                {p.domain}
+              </Badge>
+              <span className="min-w-0" title={p.principle_text_excerpt}>
+                {p.principle_text_excerpt}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {expanded === "cases" ? (
+        <ul className="border-t px-3 py-2 space-y-1 text-muted-foreground">
+          {cases.map((c) => (
+            <li key={c.case_id} className="flex items-start gap-1.5 text-[11px] leading-tight">
+              <code className="font-mono text-[10px] text-foreground shrink-0" title={c.case_id}>
+                {c.case_id}
+              </code>
+              {typeof c.score === "number" ? (
+                <span className="font-mono text-[9px] text-muted-foreground/70 shrink-0">
+                  {c.score.toFixed(2)}
+                </span>
+              ) : null}
+              <span className="min-w-0" title={c.case_summary}>
+                {c.case_summary}
+              </span>
             </li>
           ))}
         </ul>

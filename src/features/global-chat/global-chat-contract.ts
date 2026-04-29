@@ -454,3 +454,33 @@ export type ClarificationResponseValue =
       kind: "batch";
       answers: Array<{ question_id: string; value: ClarificationResponseValue }>;
     };
+
+/**
+ * Emitted by `mcp__campaign__suggest_composer_redirect` when the agent
+ * detects a CREATE-campaign brief is too vague to handle inline (≥3 of 4
+ * fields game/market/budget/objective missing). FE intercepts the tool_result
+ * and renders a CTA card that opens the in-pane ComposerForm with whatever
+ * fields the agent did parse.
+ *
+ * Field naming follows BE-side payload as-is (snake_case). The
+ * `creative_pack_ids` rename + `objective` drop both happen in
+ * preview/composer-redirect-prefill.ts at the edge.
+ */
+export type ComposerRedirectPrefilled = {
+  app_code?: string;
+  country_codes?: string[];
+  objective?: string;
+  optimization_goal?: string;
+  adset_daily_budgets?: number[];
+  saved_audience_ids?: string[];
+  asset_codes?: string[];
+  campaign_daily_budgets?: number[];
+  page_code?: string;
+  game_id?: string;
+};
+
+export type ComposerRedirect = {
+  reason: string;
+  intent_summary: string;
+  prefilled: ComposerRedirectPrefilled;
+};

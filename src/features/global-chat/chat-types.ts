@@ -1,3 +1,6 @@
+import type { EnforcementDecisionType } from "@/lib/types/decision-event";
+import type { PrincipleCitation, MemoryCaseCitation } from "@/lib/types/memory-citation";
+
 export type ToolCall = {
   name: string;
   input?: Record<string, unknown>;
@@ -42,6 +45,27 @@ export type QueueRef = {
   outcome?: "succeeded" | "failed" | "unknown";
 };
 
+/**
+ * PRD-13 enforcement badge slot — populated when SSE emits decision_attempt
+ * (block) or decision_event (escalate) mid-stream. Rendered as a colored chip
+ * inside the assistant message bubble.
+ */
+export type EnforcementBadgeSlot =
+  | {
+      kind: "block";
+      reason: string;
+      decisionType: EnforcementDecisionType;
+      gateName: string;
+      attemptId: string;
+    }
+  | {
+      kind: "escalate";
+      reason: string;
+      decisionType: EnforcementDecisionType;
+      slaHours: number;
+      eventId: string;
+    };
+
 export type ChatMessage = {
   role: "user" | "assistant";
   content: string;
@@ -66,6 +90,11 @@ export type ChatMessage = {
   metadata?: {
     queue_ref?: QueueRef;
   };
+  /** PRD-13 enforcement chip — populated by SSE decision_attempt/decision_event handlers. */
+  enforcementBadge?: EnforcementBadgeSlot;
+  /** Agent V2 memory citations attached to decision_attempt/decision_event events. */
+  citedPrinciples?: PrincipleCitation[];
+  citedCases?: MemoryCaseCitation[];
 };
 
 export type SessionMeta = {

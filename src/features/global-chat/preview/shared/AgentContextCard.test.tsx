@@ -80,4 +80,75 @@ describe("AgentContextCard", () => {
     );
     expect(screen.getByText(/1 decision pending/i)).toBeInTheDocument();
   });
+
+  it("principles chip shows count + reveals id, domain badge, and excerpt", () => {
+    render(
+      <AgentContextCard
+        intent={makeIntent()}
+        context={{
+          principles: [
+            {
+              principle_id: "P-12",
+              principle_text_excerpt: "Do not scale > 2x within 24h",
+              domain: "budget",
+            },
+          ],
+        }}
+      />,
+    );
+    const chip = screen.getByRole("button", { name: /1 principle/i });
+    fireEvent.click(chip);
+    expect(screen.getByText("P-12")).toBeInTheDocument();
+    expect(screen.getByText("budget")).toBeInTheDocument();
+    expect(screen.getByText(/Do not scale > 2x within 24h/)).toBeInTheDocument();
+  });
+
+  it("cases chip shows count + reveals id, score, and summary", () => {
+    render(
+      <AgentContextCard
+        intent={makeIntent()}
+        context={{
+          cases: [
+            { case_id: "CASE-7", case_summary: "Tonk US whale activation", score: 0.87 },
+          ],
+        }}
+      />,
+    );
+    const chip = screen.getByRole("button", { name: /1 case/i });
+    fireEvent.click(chip);
+    expect(screen.getByText("CASE-7")).toBeInTheDocument();
+    expect(screen.getByText("0.87")).toBeInTheDocument();
+    expect(screen.getByText(/Tonk US whale activation/)).toBeInTheDocument();
+  });
+
+  it("dedupes principles + cases by id when same citation arrives twice", () => {
+    render(
+      <AgentContextCard
+        intent={makeIntent()}
+        context={{
+          principles: [
+            { principle_id: "P-12", principle_text_excerpt: "rule X", domain: "budget" },
+            { principle_id: "P-12", principle_text_excerpt: "rule X", domain: "budget" },
+          ],
+          cases: [
+            { case_id: "CASE-7", case_summary: "alpha" },
+            { case_id: "CASE-7", case_summary: "alpha" },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /1 principle/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /1 case/i })).toBeInTheDocument();
+  });
+
+  it("hides principle / case chips when arrays empty", () => {
+    render(
+      <AgentContextCard
+        intent={makeIntent()}
+        context={{ principles: [], cases: [] }}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /principle/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /case/i })).not.toBeInTheDocument();
+  });
 });
