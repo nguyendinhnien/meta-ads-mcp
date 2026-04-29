@@ -26,3 +26,36 @@ export type DecisionEvent = {
   // Free-form: app context for tooltip text. Optional — badge still renders without it.
   app_code?: string | null;
 };
+
+// PRD-13 — enforcement decision types covered by reasoning_loop_v2 gate logic.
+// Block path emits SCALE|REDUCE|KILL|OPTIMIZE; escalate path DIAGNOSE|OPTIMIZE.
+export const ENFORCEMENT_DECISION_TYPES = [
+  "SCALE",
+  "REDUCE",
+  "KILL",
+  "OPTIMIZE",
+  "DIAGNOSE",
+] as const;
+export type EnforcementDecisionType = (typeof ENFORCEMENT_DECISION_TYPES)[number];
+
+// SSE event emitted by Python BE _reasoning_wire when enforcement.action="block".
+// decision_attempt row persisted, decision_event NOT persisted.
+export type DecisionAttemptEvent = {
+  type: "decision_attempt";
+  status: "blocked";
+  attempt_id: string;
+  decision_type: EnforcementDecisionType;
+  gate_name: string;
+  reason: string;
+};
+
+// SSE event emitted by Python BE _reasoning_wire when enforcement.action="escalate".
+// decision_event row persisted with escalation_flag=true.
+export type DecisionEventEscalationEvent = {
+  type: "decision_event";
+  event_id: string;
+  decision_type: EnforcementDecisionType;
+  escalation_flag: true;
+  escalation_reason: string;
+  sla_hours: number;
+};

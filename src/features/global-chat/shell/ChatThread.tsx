@@ -6,15 +6,19 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import ChatMessages from "../ChatMessages";
 import { WelcomeState } from "./WelcomeState";
 import { ClarificationWidget } from "../preview/shared/widgets/ClarificationWidget";
+import { ComposerRedirectCard } from "../preview/shared/widgets/ComposerRedirectCard";
 import { ChatInput, type ChatInputHandle } from "./ChatInput";
+import { AgentApiVersionBadge } from "./AgentApiVersionBadge";
+import { ReasoningToggle } from "./ReasoningToggle";
 import type { ChatMessage } from "../chat-types";
-import type { ClarificationRequest } from "../global-chat-contract";
+import type { ClarificationRequest, ComposerRedirect } from "../global-chat-contract";
 
 interface Props {
   title: string;
   messages: ChatMessage[];
   isStreaming: boolean;
   clarification: ClarificationRequest | null;
+  composerRedirect: ComposerRedirect | null;
   lastUserMessage: string;
   onSend: (text: string) => void;
   onStop: () => void;
@@ -27,16 +31,17 @@ interface Props {
     value: import("../global-chat-contract").ClarificationResponseValue,
   ) => void;
   onClarificationCancel: () => void;
+  onComposerRedirectOpen: (prefilled: ComposerRedirect["prefilled"]) => void;
   onRetry?: () => void;
   inputRef?: React.Ref<ChatInputHandle>;
   onOpenComposer?: () => void;
 }
 
 export function ChatThread({
-  title, messages, isStreaming, clarification, lastUserMessage,
+  title, messages, isStreaming, clarification, composerRedirect, lastUserMessage,
   onSend, onStop, onNewChat, onClearSession, onOpenHelp,
-  onClarificationSubmit, onClarificationCancel, onRetry, inputRef,
-  onOpenComposer,
+  onClarificationSubmit, onClarificationCancel, onComposerRedirectOpen,
+  onRetry, inputRef, onOpenComposer,
 }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -60,6 +65,8 @@ export function ChatThread({
             {title}
           </div>
         </div>
+        <ReasoningToggle />
+        <AgentApiVersionBadge />
       </header>
       <div className="flex-1 overflow-hidden flex flex-col min-h-0">
         {isEmpty ? (
@@ -81,6 +88,13 @@ export function ChatThread({
             request={clarification}
             onSubmit={onClarificationSubmit}
             onCancel={onClarificationCancel}
+          />
+        </div>
+      ) : composerRedirect ? (
+        <div className="px-3 pt-2">
+          <ComposerRedirectCard
+            data={composerRedirect}
+            onOpen={onComposerRedirectOpen}
           />
         </div>
       ) : null}

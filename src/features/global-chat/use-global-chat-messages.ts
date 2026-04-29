@@ -3,14 +3,24 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { getListAssetsApi } from "@/lib/api";
-import { getAuthToken } from "@/lib/utils";
+import { generateBaseAgentApiUrl, getAuthToken } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { resolveErrorMessage } from "@/lib/agent/error-messages";
-import type { ChatMessage, SubAgent } from "./chat-types";
+import type { ChatMessage, EnforcementBadgeSlot, SubAgent } from "./chat-types";
+import type {
+  DecisionAttemptEvent,
+  DecisionEventEscalationEvent,
+} from "@/lib/types/decision-event";
+import type {
+  PrincipleCitation,
+  MemoryCaseCitation,
+} from "@/lib/types/memory-citation";
+import { useReasoningMode, type ReasoningMode } from "./lib/use-reasoning-mode";
 import type {
   CampaignManagePreviewEvent,
   ClarificationRequest,
   ClarificationResponseValue,
+  ComposerRedirect,
 } from "./global-chat-contract";
 import { useGlobalChat, type ClarificationAnswer } from "./GlobalChatContext";
 import { loadGlobalSessionMessages, saveGlobalSessionMessages } from "./global-chat-sessions";
@@ -23,6 +33,9 @@ const CONFIRM_PUBLISH_MESSAGE = "Xác nhận publish preview";
 // has NOT yet promoted to SSE `type: preview` events. FE workaround: parse the
 // text content and synthesize preview events. Remove this list (and the
 // decomposePreviewBundle call site) once BE emits proper `preview` events.
+//
+// MIRRORED in shell/ChatPreviewPane.tsx as CAMPAIGN_INTENT_TOOLS (wake gate
+// cho intent-driven preview pane). Khi thêm/bớt entry phải update cả 2 nơi.
 const PREVIEW_EMITTING_TOOLS = new Set<string>([
   "mcp__campaign__chat_first_edit_campaign",
   "mcp__campaign__chat_first_create_campaign",
@@ -133,6 +146,55 @@ function extractClarificationFromToolResult(resultContent: unknown): Clarificati
   return null;
 }
 
+/**
+ * BE's `mcp__campaign__suggest_composer_redirect` tool returns a CTA payload
+ * inside tool_result text content. Same envelope pattern as
+ * extractClarificationFromToolResult — JSON-parse the text block, validate
+ * `type === "composer_redirect"`, return the inner `data` field.
+ */
+function extractComposerRedirectFromToolResult(resultContent: unknown): ComposerRedirect | null {
+  const blocks = Array.isArray(resultContent) ? resultContent : [resultContent];
+  for (const block of blocks) {
+    const text = typeof block === "string" ? block : (block as { text?: string })?.text;
+    if (typeof text !== "string") continue;
+    let parsed: Record<string, unknown>;
+    try { parsed = JSON.parse(text); } catch { continue; }
+    if (parsed.type !== "composer_redirect") continue;
+    const data = parsed.data as Record<string, unknown> | undefined;
+    if (!data || typeof data.reason !== "string" || typeof data.intent_summary !== "string") continue;
+    const prefilled = (data.prefilled ?? {}) as ComposerRedirect["prefilled"];
+    return {
+      reason: data.reason,
+      intent_summary: data.intent_summary,
+      prefilled,
+    };
+  }
+  return null;
+}
+
+// V1 SSE never carries citation arrays; drop them defensively if BE regresses.
+function mergeCitations(
+  last: ChatMessage,
+  event: { cited_principles?: unknown; cited_cases?: unknown },
+  mode: ReasoningMode,
+): Partial<Pick<ChatMessage, "citedPrinciples" | "citedCases">> {
+  if (mode !== "v2") return {};
+  const patch: Partial<Pick<ChatMessage, "citedPrinciples" | "citedCases">> = {};
+  if (Array.isArray(event.cited_principles) && event.cited_principles.length > 0) {
+    patch.citedPrinciples = [
+      ...(last.citedPrinciples ?? []),
+      ...(event.cited_principles as PrincipleCitation[]),
+    ];
+  }
+  if (Array.isArray(event.cited_cases) && event.cited_cases.length > 0) {
+    patch.citedCases = [
+      ...(last.citedCases ?? []),
+      ...(event.cited_cases as MemoryCaseCitation[]),
+    ];
+  }
+  return patch;
+}
+
 interface UseGlobalChatMessagesOptions {
   sessionId: string;
   userKey: string;
@@ -162,7 +224,9 @@ export function useGlobalChatMessages({
     setClarificationRequest,
     clarificationRequest,
     recordClarificationAnswers,
+    setComposerRedirect,
   } = useGlobalChat();
+  const { mode: reasoningMode } = useReasoningMode();
 
   const adAccountId = searchParams.get("adAccountId") ?? keys.workspace?.manageAdAccounts?.[0]?.id ?? "";
   const workspaceCode = searchParams.get("workspaceCode") ?? keys.workspace?.workspaceCode ?? "";
@@ -255,6 +319,10 @@ export function useGlobalChatMessages({
     const clarificationResponse = options?.clarificationResponse;
     if (isStreaming) return;
 
+    // Stale composer-redirect card from a previous turn auto-dismisses the
+    // moment the user sends a new message — same lifecycle as clarification.
+    setComposerRedirect(null);
+
     const userMsg: ChatMessage = { role: "user", content: text };
     const history = trimMessages([...messages, userMsg]);
     setMessages(history);
@@ -278,7 +346,7 @@ export function useGlobalChatMessages({
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (accessToken) headers["Authorization"] = `Bearer ${accessToken}`;
 
-      const res = await fetch(`${process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API}/api/v1/agent/chat`, {
+      const res = await fetch(`${generateBaseAgentApiUrl(reasoningMode)}/chat`, {
         method: "POST",
         headers,
         body: JSON.stringify({
@@ -331,6 +399,50 @@ export function useGlobalChatMessages({
             continue;
           }
 
+          // PRD-13 — enforcement chip events from Python BE _reasoning_wire.
+          // Block: decision_attempt persisted, decision_event NOT.
+          // Escalate: decision_event persisted with escalation_flag=true.
+          // Both attach a badge slot to the in-flight assistant message; the
+          // chat bubble renders the chip below the content.
+          if (event.type === "decision_attempt" && event.status === "blocked") {
+            const attempt = event as unknown as DecisionAttemptEvent;
+            const slot: EnforcementBadgeSlot = {
+              kind: "block",
+              reason: attempt.reason,
+              decisionType: attempt.decision_type,
+              gateName: attempt.gate_name,
+              attemptId: attempt.attempt_id,
+            };
+            setMessages((prev) => {
+              const last = prev[prev.length - 1];
+              if (!last || last.role !== "assistant") return prev;
+              return [
+                ...prev.slice(0, -1),
+                { ...last, enforcementBadge: slot, ...mergeCitations(last, event, reasoningMode) },
+              ];
+            });
+            continue;
+          }
+          if (event.type === "decision_event" && event.escalation_flag === true) {
+            const escalation = event as unknown as DecisionEventEscalationEvent;
+            const slot: EnforcementBadgeSlot = {
+              kind: "escalate",
+              reason: escalation.escalation_reason,
+              decisionType: escalation.decision_type,
+              slaHours: escalation.sla_hours,
+              eventId: escalation.event_id,
+            };
+            setMessages((prev) => {
+              const last = prev[prev.length - 1];
+              if (!last || last.role !== "assistant") return prev;
+              return [
+                ...prev.slice(0, -1),
+                { ...last, enforcementBadge: slot, ...mergeCitations(last, event, reasoningMode) },
+              ];
+            });
+            continue;
+          }
+
           // PRD-06 Phase 1: BE emits `message_added` with role=assistant +
           // metadata.queue_ref after tool_result of create_campaign_manage_queue.
           // Merge metadata into the current assistant message slot so the
@@ -375,6 +487,12 @@ export function useGlobalChatMessages({
             if (toolName && toolName.includes("raise_clarification")) {
               const parsed = extractClarificationFromToolResult(event.content);
               if (parsed) setClarificationRequest(parsed);
+            }
+            // BE: mcp__campaign__suggest_composer_redirect returns a CTA card
+            // payload (not an SSE event). Same hoist pattern as clarification.
+            if (toolName === "mcp__campaign__suggest_composer_redirect") {
+              const parsed = extractComposerRedirectFromToolResult(event.content);
+              if (parsed) setComposerRedirect(parsed);
             }
           }
 
@@ -467,7 +585,7 @@ export function useGlobalChatMessages({
       setIsStreaming(false);
       abortRef.current = null;
     }
-  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, setActivePreviewId, setClarificationRequest]);
+  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, setActivePreviewId, setClarificationRequest, setComposerRedirect, reasoningMode]);
 
   const sendConfirmMessage = useCallback(
     (previewId: string) => sendMessage(CONFIRM_PUBLISH_MESSAGE, { lastPreviewId: previewId }),
