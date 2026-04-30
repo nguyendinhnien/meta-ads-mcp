@@ -151,4 +151,73 @@ describe("AgentContextCard", () => {
     expect(screen.queryByRole("button", { name: /principle/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /case/i })).not.toBeInTheDocument();
   });
+
+  it("memory-recall chip shows count + reveals field, action badge, final value", () => {
+    render(
+      <AgentContextCard
+        intent={makeIntent()}
+        context={{
+          memoryRecalls: [
+            {
+              request_id: "req_1",
+              field_label: "Daily budget",
+              field_key: "daily_budget",
+              default_value: "1000",
+              final_value: "1000",
+              action: "accept",
+              default_source_ref: "sess_abc",
+            },
+          ],
+        }}
+      />,
+    );
+    const chip = screen.getByRole("button", { name: /1 memory recall/i });
+    fireEvent.click(chip);
+    expect(screen.getByText("Daily budget")).toBeInTheDocument();
+    expect(screen.getByText("accept")).toBeInTheDocument();
+    expect(screen.getByText("1000")).toBeInTheDocument();
+    expect(screen.getByText(/sess_abc/)).toBeInTheDocument();
+  });
+
+  it("memory-recall expand shows mix of accept + override entries with separate badges", () => {
+    render(
+      <AgentContextCard
+        intent={makeIntent()}
+        context={{
+          memoryRecalls: [
+            {
+              request_id: "req_1",
+              field_label: "Daily budget",
+              default_value: "1000",
+              final_value: "1000",
+              action: "accept",
+            },
+            {
+              request_id: "req_2",
+              field_label: "Optimization goal",
+              default_value: "APP_INSTALLS",
+              final_value: "APP_PURCHASE",
+              action: "override",
+            },
+          ],
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /2 memory recalls/i }));
+    expect(screen.getByText("Daily budget")).toBeInTheDocument();
+    expect(screen.getByText("Optimization goal")).toBeInTheDocument();
+    expect(screen.getByText("accept")).toBeInTheDocument();
+    expect(screen.getByText("override")).toBeInTheDocument();
+    expect(screen.getByText("APP_PURCHASE")).toBeInTheDocument();
+  });
+
+  it("memory-recall chip hidden when array empty", () => {
+    render(
+      <AgentContextCard
+        intent={makeIntent()}
+        context={{ memoryRecalls: [] }}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /memory recall/i })).not.toBeInTheDocument();
+  });
 });
