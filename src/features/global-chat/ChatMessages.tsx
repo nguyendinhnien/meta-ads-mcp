@@ -42,21 +42,23 @@ const SHOW_TOOL_CALLS_IN_CHAT = false;
 // Pool of "đang phân tích" reassurance lines shown inside the empty
 // assistant bubble between the BE `presence` event and the first content /
 // thinking / tool chunk. Mirrors Claude Code's cycling-variants UX so the
-// wait feels alive rather than a static spinner. Mix of generic thinking,
-// UA-flavored, and playful tones — pick once on mount, rotate every 2.5s.
+// wait feels alive rather than a static spinner. Kept intentionally
+// neutral — no claims about specific UA actions (dashboards, audiences,
+// budgets) because we don't actually know what the agent is doing during
+// reasoning warmup; mismatched copy would feel worse than no copy.
 const THINKING_VARIANTS = [
   "💭 Em đang suy nghĩ…",
   "🤔 Em đang phân tích…",
   "🧠 Em đang ngẫm…",
-  "✨ Để em xem nhé…",
-  "💡 Em đang tìm hướng…",
-  "📊 Em đang lật dashboard…",
-  "📈 Em đang đọc số liệu…",
-  "🎯 Em đang ngắm target…",
-  "📚 Em đang ôn brief…",
-  "🔍 Em đang lục dữ liệu…",
-  "🎨 Em đang phác kế hoạch…",
-  "🧩 Em đang ráp mảnh ghép…",
+  "✨ Để em xem…",
+  "Em đang xử lý…",
+  "Em đang tính toán…",
+  "Em đang cân nhắc…",
+  "Em đang tổng hợp…",
+  "Em đang chuẩn bị…",
+  "Đợi em chút nhé…",
+  "Em đang xem qua…",
+  "Một chút thôi nhé…",
 ];
 const THINKING_ROTATE_MS = 2500;
 
