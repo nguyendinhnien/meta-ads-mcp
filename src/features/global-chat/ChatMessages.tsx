@@ -39,6 +39,48 @@ const BOTTOM_THRESHOLD = 80;
 const SHOW_THINKING_IN_CHAT = false;
 const SHOW_TOOL_CALLS_IN_CHAT = false;
 
+// Pool of "đang phân tích" reassurance lines shown inside the empty
+// assistant bubble between the BE `presence` event and the first content /
+// thinking / tool chunk. Mirrors Claude Code's cycling-variants UX so the
+// wait feels alive rather than a static spinner. Mix of generic thinking,
+// UA-flavored, and playful tones — pick once on mount, rotate every 2.5s.
+const THINKING_VARIANTS = [
+  "💭 Em đang suy nghĩ…",
+  "🤔 Em đang phân tích…",
+  "🧠 Em đang ngẫm…",
+  "✨ Để em xem nhé…",
+  "💡 Em đang tìm hướng…",
+  "📊 Em đang lật dashboard…",
+  "📈 Em đang đọc số liệu…",
+  "🎯 Em đang ngắm target…",
+  "📚 Em đang ôn brief…",
+  "🔍 Em đang lục dữ liệu…",
+  "🎨 Em đang phác kế hoạch…",
+  "🧩 Em đang ráp mảnh ghép…",
+];
+const THINKING_ROTATE_MS = 2500;
+
+function ThinkingIndicator() {
+  const [variantIdx, setVariantIdx] = useState(
+    () => Math.floor(Math.random() * THINKING_VARIANTS.length),
+  );
+  useEffect(() => {
+    const id = setInterval(() => {
+      setVariantIdx((prev) => {
+        // Always advance to a different index so the user sees real motion.
+        const offset = 1 + Math.floor(Math.random() * (THINKING_VARIANTS.length - 1));
+        return (prev + offset) % THINKING_VARIANTS.length;
+      });
+    }, THINKING_ROTATE_MS);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <span className="text-muted-foreground italic text-xs animate-pulse">
+      {THINKING_VARIANTS[variantIdx]}
+    </span>
+  );
+}
+
 export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
@@ -117,10 +159,7 @@ export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
                     msg.content
                   )
                 ) : msg.isStreaming && msg.analysisStatus === "thinking" && !msg.thinkingBlocks?.length ? (
-                  <span className="inline-flex items-center gap-1.5 text-muted-foreground italic text-xs">
-                    <span className="animate-pulse">🤔</span>
-                    Đang phân tích…
-                  </span>
+                  <ThinkingIndicator />
                 ) : (
                   msg.isStreaming && <Loader2Icon className="text-muted-foreground h-3 w-3 animate-spin" />
                 )}
