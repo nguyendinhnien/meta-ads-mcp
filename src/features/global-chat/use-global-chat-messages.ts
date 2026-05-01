@@ -101,12 +101,21 @@ function decomposePreviewBundle(resultContent: unknown): CampaignManagePreviewEv
       (Array.isArray(parsed.rows) && typeof parsed.total_count === "number");
     if (looksLikeList) {
       const rows = Array.isArray(parsed.rows) ? parsed.rows : [];
+      const total = typeof parsed.total_count === "number" ? parsed.total_count : rows.length;
+      // Trust BE has_more when present; otherwise compute from offset + rows
+      // vs total. Backward-compatible with pre-pagination BE responses.
+      const filters = parsed.filters_applied as { offset?: unknown } | undefined;
+      const offsetVal = typeof filters?.offset === "number" ? filters.offset : 0;
+      const hasMore = typeof parsed.has_more === "boolean"
+        ? parsed.has_more
+        : offsetVal + rows.length < total;
       events.push({
         kind: "list_preview",
         preview_id: previewId,
         rows,
-        total_count: typeof parsed.total_count === "number" ? parsed.total_count : rows.length,
+        total_count: total,
         truncated: parsed.truncated === true,
+        has_more: hasMore,
         ...(parsed.filters_applied !== undefined
           ? { filters_applied: parsed.filters_applied as Record<string, unknown> }
           : {}),

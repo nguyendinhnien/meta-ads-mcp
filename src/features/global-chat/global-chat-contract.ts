@@ -266,6 +266,10 @@ export type CampaignListFiltersApplied = {
   date_from?: string;
   date_to?: string;
   search?: string;
+  // Pagination cursor + page size echoed back from BE so FE can render
+  // "Page X of Y" + disable Prev when offset===0.
+  offset?: number;
+  limit?: number;
 };
 
 export type FieldPath = string;
@@ -338,6 +342,9 @@ export type CampaignManageListPreviewEvent = {
   rows: CampaignListRow[];
   total_count: number;
   truncated: boolean;
+  // BE-computed pagination cursor: true when offset + rows.length < total_count.
+  // FE uses this directly to disable Next button instead of recomputing.
+  has_more: boolean;
   filters_applied?: CampaignListFiltersApplied;
 };
 
@@ -375,6 +382,7 @@ export type CampaignManagePreviewPayload = {
   list_rows?: CampaignListRow[];
   list_total_count?: number;
   list_truncated?: boolean;
+  list_has_more?: boolean;
   list_filters_applied?: CampaignListFiltersApplied;
 };
 
@@ -426,6 +434,7 @@ export function mergeCampaignManagePreview(
         list_rows: incoming.rows,
         list_total_count: incoming.total_count,
         list_truncated: incoming.truncated,
+        list_has_more: incoming.has_more,
         ...(incoming.filters_applied !== undefined
           ? { list_filters_applied: incoming.filters_applied }
           : {}),
