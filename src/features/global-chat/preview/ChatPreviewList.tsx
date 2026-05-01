@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { ListIcon } from "lucide-react";
 import { ArtifactFrame } from "./shared/ArtifactFrame";
 import { CampaignListRow, type CampaignListRowAction } from "./list/CampaignListRow";
@@ -9,6 +8,8 @@ import type { CampaignManagePreviewPayload } from "../global-chat-contract";
 
 interface Props {
   bundle: CampaignManagePreviewPayload;
+  selectedIds: ReadonlySet<string>;
+  onToggleSelect: (id: string) => void;
   onRowAction: (campaignId: string, action: CampaignListRowAction) => void;
 }
 
@@ -22,14 +23,11 @@ function describeFilters(bundle: CampaignManagePreviewPayload): string {
   return parts.length > 0 ? parts.join(" · ") : "All campaigns";
 }
 
-export function ChatPreviewList({ bundle, onRowAction }: Props) {
+export function ChatPreviewList({ bundle, selectedIds, onToggleSelect, onRowAction }: Props) {
   const previewState = usePreviewState(bundle);
   const rows = bundle.list_rows ?? [];
   const total = bundle.list_total_count ?? rows.length;
   const truncated = bundle.list_truncated === true;
-
-  // Single-select for now — Phase D adds multi-select + ActionBar two-tier.
-  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const filterLabel = describeFilters(bundle);
 
@@ -43,7 +41,7 @@ export function ChatPreviewList({ bundle, onRowAction }: Props) {
       instruction={
         rows.length === 0
           ? "Không có campaign khớp filter — refine query qua chat."
-          : "Click row để chọn, action menu để Edit / Duplicate / Pause."
+          : "Click row để chọn (multi-select OK). Action ở footer hoặc kebab."
       }
     >
       <div className="space-y-3 p-3">
@@ -70,8 +68,8 @@ export function ChatPreviewList({ bundle, onRowAction }: Props) {
               <CampaignListRow
                 key={row.id}
                 row={row}
-                isSelected={selectedId === row.id}
-                onSelect={() => setSelectedId((prev) => (prev === row.id ? null : row.id))}
+                isSelected={selectedIds.has(row.id)}
+                onSelect={() => onToggleSelect(row.id)}
                 onAction={(action) => onRowAction(row.id, action)}
               />
             ))}

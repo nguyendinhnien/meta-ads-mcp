@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ChatPreviewEdit } from "../preview/ChatPreviewEdit";
 import { ChatPreviewDuplicate } from "../preview/ChatPreviewDuplicate";
@@ -10,6 +10,7 @@ import type { CampaignListRowAction } from "../preview/list/CampaignListRow";
 import { ComposerForm, type ComposerSpec } from "../preview/ComposerForm";
 import { PreviewPublishedCard } from "../preview/shared/PreviewPublishedCard";
 import { PreviewActionBar } from "./PreviewActionBar";
+import { PreviewListActionBar } from "./PreviewListActionBar";
 import { PublishConfirmModal } from "./PublishConfirmModal";
 import { EMPTY_WORKSPACE_ASSETS, type WorkspaceAssets } from "../preview/shared/preview-types";
 import { deriveConfirmState } from "./derive-confirm-state";
@@ -74,6 +75,12 @@ export function ChatPreviewPane({
   onComposerSubmit, onComposerClose, onConfirm, onRebuild, onDiscard, onListRowAction,
 }: Props) {
   const [publishModalOpen, setPublishModalOpen] = useState(false);
+  // Selection state for list_preview rows. Reset whenever the active bundle
+  // swaps so a new list (or any non-list artifact) doesn't inherit stale picks.
+  const [selectedListRowIds, setSelectedListRowIds] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    setSelectedListRowIds(new Set());
+  }, [bundle?.previewId]);
   const { clarificationAnswers } = useGlobalChat();
   const action = bundle?.executionPlan?.data.action ?? bundle?.artifact_kind;
   const confirmState = deriveConfirmState(bundle, isConfirming, confirmErrorMessage, queueGroupId);
@@ -174,6 +181,15 @@ export function ChatPreviewPane({
       return (
         <ChatPreviewList
           bundle={bundle}
+          selectedIds={selectedListRowIds}
+          onToggleSelect={(id) =>
+            setSelectedListRowIds((prev) => {
+              const next = new Set(prev);
+              if (next.has(id)) next.delete(id);
+              else next.add(id);
+              return next;
+            })
+          }
           onRowAction={(id, action) => onListRowAction?.(id, action)}
         />
       );
@@ -196,7 +212,7 @@ export function ChatPreviewPane({
     if (action === "edit" || bundle.artifact_kind === "edit_preview") return <ChatPreviewEdit {...sharedProps} />;
     if (action === "copy" || bundle.artifact_kind === "duplicate_preview") return <ChatPreviewDuplicate {...sharedProps} />;
     return <ChatPreviewCreate {...sharedProps} lastAssistantMessage={lastAssistantMessage} />;
-  }, [bundle, action, confirmState, queueGroupId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, composerOpen, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, composerPrefill, agentActive, agentContext, onComposerSubmit, onComposerClose, clarificationAnswers, onListRowAction]);
+  }, [bundle, action, confirmState, queueGroupId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, composerOpen, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, composerPrefill, agentActive, agentContext, onComposerSubmit, onComposerClose, clarificationAnswers, onListRowAction, selectedListRowIds]);
 
   // Context card is pinned top — independent of artifact state so it keeps
   // updating while the agent is still in a clarification loop and no bundle
@@ -221,14 +237,25 @@ export function ChatPreviewPane({
           Build-preview button sits at the very bottom) scroll inside the
           pane instead of being hidden behind the action bar. */}
       <div className="flex-1 min-h-0 overflow-auto">{variantNode}</div>
-      {/* Action bar only makes sense once the agent has produced an
-          artifact. Before that (intent receipt / skeleton / composer form)
-          Publish/Rebuild/Copy/Discard are all no-ops, so the whole strip
-          just eats real estate — hide it until a bundle arrives. List
-          previews also skip the publish ActionBar (nothing to publish);
-          row actions live inside the row dropdown, footer is added by
-          Phase D as a two-tier "Acting on …" surface. */}
-      {bundle && bundle.artifact_kind !== "list_preview" ? (
+      {/* Footer dispatch:
+          - Single-campaign artifacts → existing PreviewActionBar (publish bar).
+          - list_preview WITH selection → PreviewListActionBar two-tier.
+          - list_preview without selection / pre-bundle states → no footer.
+          Hidden during intent receipt / skeleton / composer form because
+          Publish/Rebuild are no-ops there. */}
+      {bundle && bundle.artifact_kind === "list_preview" ? (
+        selectedListRowIds.size > 0 ? (
+          <div className="border-t p-3 shrink-0">
+            <PreviewListActionBar
+              selectedRows={(bundle.list_rows ?? []).filter((r) => selectedListRowIds.has(r.id))}
+              onAction={(actionKind, ids) => {
+                for (const id of ids) onListRowAction?.(id, actionKind);
+              }}
+              onClear={() => setSelectedListRowIds(new Set())}
+            />
+          </div>
+        ) : null
+      ) : bundle ? (
         <div className="border-t p-3 shrink-0">
           <PreviewActionBar
             confirmState={confirmState}
