@@ -17,6 +17,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import type { CampaignListRow as Row } from "../../global-chat-contract";
+import { objectiveLabel } from "./objective-labels";
+import { formatRelativeTime } from "./format-relative-time";
 
 export type CampaignListRowAction = "edit" | "duplicate" | "pause" | "view_fb";
 
@@ -33,8 +35,14 @@ const STATUS_DOT: Record<Row["status"], string> = {
   ARCHIVED: "bg-zinc-400",
 };
 
+// FB UA accounts default to USD billing; when BE leaves currency blank we
+// fall back to "$" rather than rendering a bare number. Wrong if/when an
+// account is configured for VND/IDR — track via BE populating currency
+// properly and we'll honor whatever they send.
 function currencySymbol(currency?: string) {
-  return currency === "USD" ? "$" : currency === "VND" ? "₫" : currency ? `${currency} ` : "";
+  if (currency === "USD" || !currency) return "$";
+  if (currency === "VND") return "₫";
+  return `${currency} `;
 }
 
 // BE convention (mirrors workspace limits with `note:"cents"`): monetary
@@ -52,7 +60,17 @@ function formatCpi(insights: NonNullable<Row["insights"]>) {
 }
 
 export function CampaignListRow({ row, isSelected, onSelect, onAction }: Props) {
-  const cpiLabel = row.insights ? formatCpi(row.insights) : null;
+  // Hide both insights chips when the 7d window has no activity at all —
+  // showing "0 inst · $0.00 CPI" on a stack of brand-new camps is just
+  // noise. As soon as either metric is non-zero, show what we have.
+  const installs = row.insights?.installs;
+  const cpi = row.insights?.cpi;
+  const hasMeaningfulInsights =
+    (typeof installs === "number" && installs > 0) ||
+    (typeof cpi === "number" && cpi > 0);
+  const cpiLabel = hasMeaningfulInsights && row.insights ? formatCpi(row.insights) : null;
+  const objective = objectiveLabel(row.objective);
+  const updatedAtRel = formatRelativeTime(row.updated_at);
   return (
     <div
       role="button"
@@ -64,9 +82,10 @@ export function CampaignListRow({ row, isSelected, onSelect, onAction }: Props) 
           onSelect();
         }
       }}
+      title={row.id}
       className={cn(
         "group flex cursor-pointer gap-3 rounded-md border p-3 transition-colors hover:bg-accent/40",
-        isSelected && "bg-accent/60 ring-1 ring-primary/40",
+        isSelected && "bg-accent/70 ring-2 ring-primary/60",
       )}
     >
       <span
@@ -74,19 +93,17 @@ export function CampaignListRow({ row, isSelected, onSelect, onAction }: Props) 
         title={row.status}
       />
       <div className="min-w-0 flex-1">
-        <div className="line-clamp-2 break-words text-sm font-medium leading-snug">
+        <div className="line-clamp-3 break-words text-sm font-medium leading-snug">
           {row.name}
         </div>
         <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-          {row.objective ? <span>{row.objective}</span> : null}
+          {objective ? <span>{objective}</span> : null}
           {row.daily_budget ? <span>{formatBudget(row.daily_budget)}</span> : null}
-          {row.insights?.installs !== undefined ? (
-            <span>{row.insights.installs} inst</span>
+          {hasMeaningfulInsights && typeof installs === "number" ? (
+            <span>{installs} inst</span>
           ) : null}
           {cpiLabel ? <span>{cpiLabel}</span> : null}
-          <span className="font-mono opacity-60" title={row.id}>
-            {row.id.length > 12 ? `…${row.id.slice(-8)}` : row.id}
-          </span>
+          {updatedAtRel ? <span>{updatedAtRel}</span> : null}
         </div>
       </div>
       <DropdownMenu>
