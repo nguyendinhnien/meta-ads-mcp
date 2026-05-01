@@ -3,6 +3,7 @@
 import { ListIcon } from "lucide-react";
 import { ArtifactFrame } from "./shared/ArtifactFrame";
 import { CampaignListRow, type CampaignListRowAction } from "./list/CampaignListRow";
+import { describeListFilters } from "./list/format-list-filters";
 import { usePreviewState } from "./state/use-preview-state";
 import type { CampaignManagePreviewPayload } from "../global-chat-contract";
 
@@ -13,23 +14,13 @@ interface Props {
   onRowAction: (campaignId: string, action: CampaignListRowAction) => void;
 }
 
-function describeFilters(bundle: CampaignManagePreviewPayload): string {
-  const f = bundle.list_filters_applied;
-  if (!f) return "All campaigns";
-  const parts: string[] = [];
-  if (f.status && f.status !== "all") parts.push(f.status);
-  if (f.search) parts.push(`"${f.search}"`);
-  if (f.date_from && f.date_to) parts.push(`${f.date_from} → ${f.date_to}`);
-  return parts.length > 0 ? parts.join(" · ") : "All campaigns";
-}
-
 export function ChatPreviewList({ bundle, selectedIds, onToggleSelect, onRowAction }: Props) {
   const previewState = usePreviewState(bundle);
   const rows = bundle.list_rows ?? [];
   const total = bundle.list_total_count ?? rows.length;
   const truncated = bundle.list_truncated === true;
 
-  const filterLabel = describeFilters(bundle);
+  const filterLabel = describeListFilters(bundle);
 
   return (
     <ArtifactFrame

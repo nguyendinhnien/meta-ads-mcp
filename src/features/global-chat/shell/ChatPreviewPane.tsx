@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ChatPreviewEdit } from "../preview/ChatPreviewEdit";
 import { ChatPreviewDuplicate } from "../preview/ChatPreviewDuplicate";
 import { ChatPreviewCreate } from "../preview/ChatPreviewCreate";
 import { ChatPreviewList } from "../preview/ChatPreviewList";
 import type { CampaignListRowAction } from "../preview/list/CampaignListRow";
+import { BackToListBanner } from "../preview/list/BackToListBanner";
+import { describeListFilters } from "../preview/list/format-list-filters";
 import { ComposerForm, type ComposerSpec } from "../preview/ComposerForm";
 import { PreviewPublishedCard } from "../preview/shared/PreviewPublishedCard";
 import { PreviewActionBar } from "./PreviewActionBar";
@@ -75,13 +77,44 @@ export function ChatPreviewPane({
   onComposerSubmit, onComposerClose, onConfirm, onRebuild, onDiscard, onListRowAction,
 }: Props) {
   const [publishModalOpen, setPublishModalOpen] = useState(false);
-  // Selection state for list_preview rows. Reset whenever the active bundle
-  // swaps so a new list (or any non-list artifact) doesn't inherit stale picks.
-  const [selectedListRowIds, setSelectedListRowIds] = useState<Set<string>>(() => new Set());
-  useEffect(() => {
-    setSelectedListRowIds(new Set());
-  }, [bundle?.previewId]);
-  const { clarificationAnswers } = useGlobalChat();
+  // Selection state per list_preview id. Stored as Map (vs single Set) so
+  // that going list X → edit_preview → back to list X via BackToListBanner
+  // restores the user's earlier picks instead of resetting them. Map only
+  // ever grows for list bundles seen in this pane mount; clearPreviewState
+  // collapses everything via the bundle.previewId in `previewArtifacts` going
+  // empty (next bundle.previewId hits an absent key, returning empty Set).
+  const [selectionByListId, setSelectionByListId] = useState<Map<string, Set<string>>>(() => new Map());
+  const {
+    clarificationAnswers,
+    activeListId,
+    setActiveListId,
+    setActivePreviewId,
+    previewArtifacts,
+  } = useGlobalChat();
+  const currentListId = bundle?.artifact_kind === "list_preview" ? bundle.previewId : null;
+  const selectedListRowIds = useMemo(() => {
+    if (!currentListId) return new Set<string>();
+    return selectionByListId.get(currentListId) ?? new Set<string>();
+  }, [currentListId, selectionByListId]);
+  const toggleListRowSelection = useCallback((id: string) => {
+    if (!currentListId) return;
+    setSelectionByListId((prev) => {
+      const next = new Map(prev);
+      const current = new Set(next.get(currentListId) ?? []);
+      if (current.has(id)) current.delete(id);
+      else current.add(id);
+      next.set(currentListId, current);
+      return next;
+    });
+  }, [currentListId]);
+  const clearListRowSelection = useCallback(() => {
+    if (!currentListId) return;
+    setSelectionByListId((prev) => {
+      const next = new Map(prev);
+      next.set(currentListId, new Set());
+      return next;
+    });
+  }, [currentListId]);
   const action = bundle?.executionPlan?.data.action ?? bundle?.artifact_kind;
   const confirmState = deriveConfirmState(bundle, isConfirming, confirmErrorMessage, queueGroupId);
 
@@ -95,6 +128,35 @@ export function ChatPreviewPane({
     if (bundle?.previewId) onConfirm(bundle.previewId);
     setPublishModalOpen(false);
   };
+
+  // Wrap row actions to stash the current list id for the BackToListBanner.
+  // Skip view_fb (no agent flow, no artifact swap, so no point coming back
+  // from somewhere). Pause is included even though it doesn't swap to a new
+  // artifact today — harmless because the banner condition is "active
+  // artifact is non-list AND stashed list still exists".
+  const handleRowActionWithStash = useCallback(
+    (id: string, action: CampaignListRowAction) => {
+      if (
+        action !== "view_fb" &&
+        bundle?.artifact_kind === "list_preview" &&
+        bundle.previewId
+      ) {
+        setActiveListId(bundle.previewId);
+      }
+      onListRowAction?.(id, action);
+    },
+    [bundle, setActiveListId, onListRowAction],
+  );
+
+  const stashedList =
+    activeListId && previewArtifacts[activeListId]?.artifact_kind === "list_preview"
+      ? previewArtifacts[activeListId]
+      : null;
+  const showBackBanner =
+    Boolean(stashedList) &&
+    bundle !== null &&
+    bundle.artifact_kind !== "list_preview" &&
+    bundle.previewId !== activeListId;
 
   const variantNode = useMemo(() => {
     if (composerOpen && !bundle) {
@@ -182,15 +244,8 @@ export function ChatPreviewPane({
         <ChatPreviewList
           bundle={bundle}
           selectedIds={selectedListRowIds}
-          onToggleSelect={(id) =>
-            setSelectedListRowIds((prev) => {
-              const next = new Set(prev);
-              if (next.has(id)) next.delete(id);
-              else next.add(id);
-              return next;
-            })
-          }
-          onRowAction={(id, action) => onListRowAction?.(id, action)}
+          onToggleSelect={toggleListRowSelection}
+          onRowAction={handleRowActionWithStash}
         />
       );
     }
@@ -212,7 +267,7 @@ export function ChatPreviewPane({
     if (action === "edit" || bundle.artifact_kind === "edit_preview") return <ChatPreviewEdit {...sharedProps} />;
     if (action === "copy" || bundle.artifact_kind === "duplicate_preview") return <ChatPreviewDuplicate {...sharedProps} />;
     return <ChatPreviewCreate {...sharedProps} lastAssistantMessage={lastAssistantMessage} />;
-  }, [bundle, action, confirmState, queueGroupId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, composerOpen, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, composerPrefill, agentActive, agentContext, onComposerSubmit, onComposerClose, clarificationAnswers, onListRowAction, selectedListRowIds]);
+  }, [bundle, action, confirmState, queueGroupId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, composerOpen, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, composerPrefill, agentActive, agentContext, onComposerSubmit, onComposerClose, clarificationAnswers, selectedListRowIds, toggleListRowSelection, handleRowActionWithStash]);
 
   // Context card is pinned top — independent of artifact state so it keeps
   // updating while the agent is still in a clarification loop and no bundle
@@ -233,6 +288,20 @@ export function ChatPreviewPane({
           <AgentContextCard intent={bundle?.agent_intent} context={agentContext} />
         </div>
       ) : null}
+      {/* Banner appears when the active artifact is non-list AND a list was
+          stashed (user navigated here from a row action). One-click swap
+          back to the list. Sits between context card and scrolling body so
+          it stays visible while the edit/duplicate preview scrolls. */}
+      {showBackBanner && stashedList ? (
+        <BackToListBanner
+          rowCount={stashedList.list_rows?.length ?? 0}
+          filterLabel={describeListFilters(stashedList)}
+          onBack={() => {
+            setActivePreviewId(activeListId);
+            setActiveListId(null);
+          }}
+        />
+      ) : null}
       {/* overflow-auto lets tall content (notably the ComposerForm, whose
           Build-preview button sits at the very bottom) scroll inside the
           pane instead of being hidden behind the action bar. */}
@@ -249,9 +318,9 @@ export function ChatPreviewPane({
             <PreviewListActionBar
               selectedRows={(bundle.list_rows ?? []).filter((r) => selectedListRowIds.has(r.id))}
               onAction={(actionKind, ids) => {
-                for (const id of ids) onListRowAction?.(id, actionKind);
+                for (const id of ids) handleRowActionWithStash(id, actionKind);
               }}
-              onClear={() => setSelectedListRowIds(new Set())}
+              onClear={clearListRowSelection}
             />
           </div>
         ) : null
