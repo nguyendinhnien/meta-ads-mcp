@@ -86,6 +86,7 @@ function ThinkingIndicator() {
 export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
+  const atBottomRef = useRef(true);
 
   // Resolve the Radix scroll viewport lazily — the wrapper only exposes it via
   // data-slot, so we grep the DOM once after mount instead of forking
@@ -98,7 +99,9 @@ export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
     if (!vp) return;
     const onScroll = () => {
       const distance = vp.scrollHeight - vp.scrollTop - vp.clientHeight;
-      setAtBottom(distance < BOTTOM_THRESHOLD);
+      const next = distance < BOTTOM_THRESHOLD;
+      atBottomRef.current = next;
+      setAtBottom(next);
     };
     onScroll();
     vp.addEventListener("scroll", onScroll, { passive: true });
@@ -110,6 +113,19 @@ export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
     if (!vp) return;
     vp.scrollTo({ top: vp.scrollHeight, behavior });
   };
+
+  // Auto-follow the stream: scroll to bottom whenever messages mutate
+  // (new message OR streaming token appended to the last one), but only if
+  // the user is already pinned to the bottom — otherwise we'd yank them
+  // away from earlier content they're reading. Use "auto" (instant) so
+  // tokens don't trigger a smooth-scroll backlog during fast streams.
+  const last = messages[messages.length - 1];
+  const lastContentLen = last?.content?.length ?? 0;
+  const lastThinkingLen = last?.thinkingBlocks?.reduce((n, t) => n + t.length, 0) ?? 0;
+  useEffect(() => {
+    if (!atBottomRef.current) return;
+    scrollToBottom("auto");
+  }, [messages.length, lastContentLen, lastThinkingLen, last?.isStreaming]);
 
   if (messages.length === 0) {
     return (

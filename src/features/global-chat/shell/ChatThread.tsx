@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { SparklesIcon } from "lucide-react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import ChatMessages from "../ChatMessages";
@@ -43,12 +43,6 @@ export function ChatThread({
   onClarificationSubmit, onClarificationCancel, onComposerRedirectOpen,
   onRetry, inputRef, onOpenComposer,
 }: Props) {
-  const bottomRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
-
   const isEmpty = messages.length === 0;
   const innerRef = useRef<ChatInputHandle | null>(null);
 
@@ -76,10 +70,7 @@ export function ChatThread({
             handle?.prefill(template, cursorAt);
           }} />
         ) : (
-          <>
-            <ChatMessages messages={messages} onRetry={onRetry} />
-            <div ref={bottomRef} />
-          </>
+          <ChatMessages messages={messages} onRetry={onRetry} />
         )}
       </div>
       {clarification ? (

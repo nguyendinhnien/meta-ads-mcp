@@ -183,13 +183,15 @@ export function ChatPreviewPane({
 
   // Context card is pinned top — independent of artifact state so it keeps
   // updating while the agent is still in a clarification loop and no bundle
-  // exists yet. Hidden during the composer-form-only state (composer open +
-  // no bundle) because the composer is a form, not an agent interaction.
+  // exists yet. Stays visible when composer is open too: if entry came via
+  // composer_redirect, the agent's prior assumptions / tools / clarifications
+  // are still relevant context for filling the form. The hasContextContent
+  // guard hides the card naturally when there's nothing to show.
   const hasContextContent =
     Boolean(bundle?.agent_intent) ||
     (agentContext?.tools?.length ?? 0) > 0 ||
     (agentContext?.thinkingBlocks?.length ?? 0) > 0;
-  const showContextCard = !(composerOpen && !bundle) && (hasContextContent || Boolean(agentActive));
+  const showContextCard = hasContextContent || Boolean(agentActive);
 
   return (
     <div className="flex flex-col h-full border-l bg-background/95">
