@@ -27,6 +27,7 @@ import { artifactOutToPayload, buildComposerCreateBody, buildComposerTurn, submi
 import { useComposerCatalog } from "../preview/use-composer-catalog";
 import { mapRedirectPrefillToComposerSpec } from "../preview/composer-redirect-prefill";
 import { getAuthToken } from "@/lib/utils";
+import type { CampaignListRowAction } from "../preview/list/CampaignListRow";
 
 export function ChatShell() {
   const { keys } = useKeys();
@@ -316,6 +317,36 @@ export function ChatShell() {
     if (lastUserMessage) sendMessage(lastUserMessage);
   };
 
+  // Dispatched by ChatPreviewList row actions. Edit/Duplicate/Pause go back
+  // through the agent (sendMessage) so the chat thread carries the audit
+  // trail and the agent reuses its existing tool flow. View on FB is a pure
+  // browser hop — no agent work, no chat side-effect.
+  const handleListRowAction = useCallback(
+    (campaignId: string, action: CampaignListRowAction) => {
+      switch (action) {
+        case "edit":
+          sendMessage(`Edit campaign ${campaignId}`);
+          return;
+        case "duplicate":
+          sendMessage(`Duplicate campaign ${campaignId}`);
+          return;
+        case "pause":
+          sendMessage(`Pause campaign ${campaignId}`);
+          return;
+        case "view_fb": {
+          const businessId = process.env.NEXT_PUBLIC_BUSINESS_ID ?? "";
+          const url =
+            `https://adsmanager.facebook.com/adsmanager/manage/campaigns` +
+            `?act=${adAccountId}&business_id=${businessId}&global_scope_id=${businessId}` +
+            `&selected_campaign_ids=${campaignId}`;
+          window.open(url, "_blank", "noopener,noreferrer");
+          return;
+        }
+      }
+    },
+    [sendMessage, adAccountId],
+  );
+
   const bundle = activePreviewId ? previewArtifacts[activePreviewId] ?? null : null;
   const queueGroupId = bundle?.queueResult?.queue_group_id;
   const lastErrorMeta = useMemo(() => {
@@ -418,6 +449,7 @@ export function ChatShell() {
               onConfirm={handleConfirm}
               onRebuild={handleRebuild}
               onDiscard={clearPreviewState}
+              onListRowAction={handleListRowAction}
             />
           </ResizablePanel>
         </ResizablePanelGroup>
