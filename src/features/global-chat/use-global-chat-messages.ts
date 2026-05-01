@@ -41,6 +41,7 @@ const PREVIEW_EMITTING_TOOLS = new Set<string>([
   "mcp__campaign__chat_first_edit_campaign",
   "mcp__campaign__chat_first_create_campaign",
   "mcp__campaign__chat_first_duplicate_campaign",
+  "mcp__campaign__chat_first_list_campaigns",
   "mcp__campaign__build_campaign_manage_preview",
   "mcp__campaign__build_campaign_preview",
 ]);
@@ -90,6 +91,26 @@ function decomposePreviewBundle(resultContent: unknown): CampaignManagePreviewEv
         approval_state: (qr.approval_state as string) ?? "auto",
         data: qr.data as Record<string, unknown> | undefined,
       });
+    }
+    // List preview (chat_first_list_campaigns) — synthesize one list_preview
+    // event carrying the row payload. artifact_meta path below also fires for
+    // the kind/intent fields. Detection is fault-tolerant: trust artifact_kind
+    // when present, else fall back to the rows + total_count shape.
+    const looksLikeList =
+      parsed.artifact_kind === "list_preview" ||
+      (Array.isArray(parsed.rows) && typeof parsed.total_count === "number");
+    if (looksLikeList) {
+      const rows = Array.isArray(parsed.rows) ? parsed.rows : [];
+      events.push({
+        kind: "list_preview",
+        preview_id: previewId,
+        rows,
+        total_count: typeof parsed.total_count === "number" ? parsed.total_count : rows.length,
+        truncated: parsed.truncated === true,
+        ...(parsed.filters_applied !== undefined
+          ? { filters_applied: parsed.filters_applied as Record<string, unknown> }
+          : {}),
+      } as CampaignManagePreviewEvent);
     }
     // PRD-03 v2.4 metadata — gates the receipt-style preview pane. BE emits
     // these alongside the legacy fields; without synthesizing the event the
