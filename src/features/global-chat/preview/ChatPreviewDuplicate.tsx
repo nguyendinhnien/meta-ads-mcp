@@ -3,6 +3,8 @@
 
 import { PreviewRiskHeatmap } from "./shared/PreviewRiskHeatmap";
 import { PreviewAuditFooter } from "./shared/PreviewAuditFooter";
+import { PreviewMinimizedSection } from "./shared/PreviewMinimizedSection";
+import { summarizeRiskBadge } from "./shared/risk-severity";
 import type { PreviewConfirmState } from "./shared/PreviewConfirmButton";
 import { ArtifactFrame } from "./shared/ArtifactFrame";
 import { FieldWidgetRenderer } from "./widgets/FieldWidgetRenderer";
@@ -124,15 +126,25 @@ function V2Duplicate({ bundle, onRebuild }: Props & { bundle: CampaignManagePrev
           </section>
         ) : null}
 
-        <PreviewRiskHeatmap riskSummary={bundle.riskSummary} executionPlan={bundle.executionPlan} />
-        <PreviewAuditFooter
-          previewId={bundle.previewId}
-          ttlSeconds={1800}
-          fingerprint={bundle.executionPlan?.data.audit?.payload_fingerprint}
-          revision={previewState.revision}
-          parentPreviewId={bundle.parent_preview_id ?? null}
-          onRebuild={onRebuild}
-        />
+        {bundle.riskSummary ? (
+          <PreviewMinimizedSection
+            label="Risk & validation"
+            badge={summarizeRiskBadge(bundle.riskSummary)}
+          >
+            <PreviewRiskHeatmap riskSummary={bundle.riskSummary} executionPlan={bundle.executionPlan} />
+          </PreviewMinimizedSection>
+        ) : null}
+
+        <PreviewMinimizedSection label="Audit details">
+          <PreviewAuditFooter
+            previewId={bundle.previewId}
+            ttlSeconds={1800}
+            fingerprint={bundle.executionPlan?.data.audit?.payload_fingerprint}
+            revision={previewState.revision}
+            parentPreviewId={bundle.parent_preview_id ?? null}
+            onRebuild={onRebuild}
+          />
+        </PreviewMinimizedSection>
       </div>
     </ArtifactFrame>
   );

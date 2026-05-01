@@ -3,6 +3,8 @@
 
 import { PreviewRiskHeatmap } from "./shared/PreviewRiskHeatmap";
 import { PreviewAuditFooter } from "./shared/PreviewAuditFooter";
+import { PreviewMinimizedSection } from "./shared/PreviewMinimizedSection";
+import { summarizeRiskBadge } from "./shared/risk-severity";
 import type { PreviewConfirmState } from "./shared/PreviewConfirmButton";
 import { ArtifactFrame } from "./shared/ArtifactFrame";
 import { EditableFieldsGroups } from "./shared/EditableFieldsGroups";
@@ -53,16 +55,25 @@ function V2Edit({ bundle, onRebuild }: Props & { bundle: CampaignManagePreviewPa
           />
         ) : null}
 
-        <PreviewRiskHeatmap riskSummary={bundle.riskSummary} executionPlan={bundle.executionPlan} />
+        {bundle.riskSummary ? (
+          <PreviewMinimizedSection
+            label="Risk & validation"
+            badge={summarizeRiskBadge(bundle.riskSummary)}
+          >
+            <PreviewRiskHeatmap riskSummary={bundle.riskSummary} executionPlan={bundle.executionPlan} />
+          </PreviewMinimizedSection>
+        ) : null}
 
-        <PreviewAuditFooter
-          previewId={bundle.previewId}
-          ttlSeconds={1800}
-          fingerprint={bundle.executionPlan?.data.audit?.payload_fingerprint}
-          revision={previewState.revision}
-          parentPreviewId={bundle.parent_preview_id ?? null}
-          onRebuild={onRebuild}
-        />
+        <PreviewMinimizedSection label="Audit details">
+          <PreviewAuditFooter
+            previewId={bundle.previewId}
+            ttlSeconds={1800}
+            fingerprint={bundle.executionPlan?.data.audit?.payload_fingerprint}
+            revision={previewState.revision}
+            parentPreviewId={bundle.parent_preview_id ?? null}
+            onRebuild={onRebuild}
+          />
+        </PreviewMinimizedSection>
 
       </div>
     </ArtifactFrame>
