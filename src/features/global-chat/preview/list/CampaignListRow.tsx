@@ -37,13 +37,18 @@ function currencySymbol(currency?: string) {
   return currency === "USD" ? "$" : currency === "VND" ? "₫" : currency ? `${currency} ` : "";
 }
 
+// BE convention (mirrors workspace limits with `note:"cents"`): monetary
+// fields are sent in cents. Divide at render so types stay honest about
+// what BE actually carries.
 function formatBudget(b: NonNullable<Row["daily_budget"]>) {
-  return `${currencySymbol(b.currency)}${b.amount}/d`;
+  const value = b.amount / 100;
+  const text = value % 1 === 0 ? value.toFixed(0) : value.toFixed(2);
+  return `${currencySymbol(b.currency)}${text}/d`;
 }
 
 function formatCpi(insights: NonNullable<Row["insights"]>) {
   if (insights.cpi === undefined) return null;
-  return `${currencySymbol(insights.currency)}${insights.cpi.toFixed(2)} CPI`;
+  return `${currencySymbol(insights.currency)}${(insights.cpi / 100).toFixed(2)} CPI`;
 }
 
 export function CampaignListRow({ row, isSelected, onSelect, onAction }: Props) {
