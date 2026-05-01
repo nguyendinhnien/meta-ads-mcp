@@ -27,7 +27,17 @@ interface GlobalChatContextValue {
   activePreviewId: string | null;
   setActivePreviewId: (id: string | null) => void;
   previewArtifacts: Record<string, CampaignManagePreviewPayload>;
-  upsertPreviewArtifact: (id: string, payload: CampaignManagePreviewPayload) => void;
+  // Accepts either a full payload or an updater (prev → next). Updater form
+  // is required for any merger that depends on the previous payload — using
+  // the value form with a stale closure-captured `previewArtifacts` causes
+  // consecutive SSE events for the same preview_id to clobber each other
+  // (e.g. artifact_meta wiping the list_rows that list_preview just wrote).
+  upsertPreviewArtifact: (
+    id: string,
+    payloadOrUpdater:
+      | CampaignManagePreviewPayload
+      | ((prev: CampaignManagePreviewPayload | null) => CampaignManagePreviewPayload),
+  ) => void;
   clearPreviewState: () => void;
   // Stashed list_preview id captured the moment a row action navigates the
   // active artifact away to an edit/duplicate preview. Used by the
@@ -76,9 +86,17 @@ export function GlobalChatProvider({ children }: { children: React.ReactNode }) 
   const [composerRedirect, setComposerRedirect] = useState<ComposerRedirect | null>(null);
   const [activeListId, setActiveListId] = useState<string | null>(null);
 
-  const upsertPreviewArtifact = useCallback((id: string, payload: CampaignManagePreviewPayload) => {
-    setPreviewArtifacts((prev) => ({ ...prev, [id]: payload }));
-  }, []);
+  const upsertPreviewArtifact = useCallback<GlobalChatContextValue["upsertPreviewArtifact"]>(
+    (id, payloadOrUpdater) => {
+      setPreviewArtifacts((prev) => ({
+        ...prev,
+        [id]: typeof payloadOrUpdater === "function"
+          ? payloadOrUpdater(prev[id] ?? null)
+          : payloadOrUpdater,
+      }));
+    },
+    [],
+  );
 
   const clearPreviewState = useCallback(() => {
     setActivePreviewId(null);

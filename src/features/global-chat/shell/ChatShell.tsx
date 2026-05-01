@@ -58,14 +58,18 @@ export function ChatShell() {
     createSession, deleteSession, updateSessionTitle, updateSessionTimestamp,
   } = useGlobalChatSessions(userKey);
 
-  // Memoized so useGlobalChatMessages' sendMessage useCallback (which lists
-  // onPreview in its deps) doesn't get recreated on every ChatShell render
-  // during streaming.
+  // Updater form (not value form): an in-flight SSE stream captures this
+  // callback at sendMessage call time and reuses it for every preview event
+  // in the bundle. With the value form `previewArtifacts[id]` would be the
+  // closure-captured snapshot from when streaming started — so a 2nd event
+  // for the same preview_id (e.g. artifact_meta after list_preview) would
+  // merge against null and wipe what the 1st event just wrote. The updater
+  // closes over `prev` from the React setter, which is always fresh.
   const handlePreviewEvent = useCallback((payload: CampaignManagePreviewEvent) => {
-    const existing = previewArtifacts[payload.preview_id] ?? null;
-    const merged = mergeCampaignManagePreview(existing, payload);
-    upsertPreviewArtifact(payload.preview_id, merged);
-  }, [previewArtifacts, upsertPreviewArtifact]);
+    upsertPreviewArtifact(payload.preview_id, (existing) =>
+      mergeCampaignManagePreview(existing, payload),
+    );
+  }, [upsertPreviewArtifact]);
 
   // Shared BE agent session id between composer flow (/sessions +
   // /preview/create) and chat flow (/agent/chat). Without this the two
