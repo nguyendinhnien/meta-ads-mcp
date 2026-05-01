@@ -321,6 +321,20 @@ export function ChatShell() {
     if (lastUserMessage) sendMessage(lastUserMessage);
   };
 
+  // Pagination Prev/Next buttons in ChatPreviewList send these exact phrases
+  // back through the agent — agent prompt rule 2 in the BE spec parses them,
+  // looks up the most recent list_preview bundle's filters + offset, and
+  // re-calls chat_first_list_campaigns with the new offset. Phrases are
+  // fixed (vs free-form "trang sau") to avoid intent ambiguity from button
+  // clicks; user typing other phrasings still works because the agent prompt
+  // accepts the variants too.
+  const handlePageNav = useCallback(
+    (direction: "next" | "prev") => {
+      sendMessage(direction === "next" ? "Show next page" : "Show previous page");
+    },
+    [sendMessage],
+  );
+
   // Dispatched by ChatPreviewList row actions. Edit/Duplicate/Pause go back
   // through the agent (sendMessage) so the chat thread carries the audit
   // trail and the agent reuses its existing tool flow. View on FB is a pure
@@ -454,6 +468,7 @@ export function ChatShell() {
               onRebuild={handleRebuild}
               onDiscard={clearPreviewState}
               onListRowAction={handleListRowAction}
+              onPageNav={handlePageNav}
             />
           </ResizablePanel>
         </ResizablePanelGroup>

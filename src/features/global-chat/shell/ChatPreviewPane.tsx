@@ -67,6 +67,10 @@ interface Props {
   // Triggered when a row action (Edit / Duplicate / Pause / View on FB) is
   // chosen from inside a list_preview artifact. Only required for list bundles.
   onListRowAction?: (campaignId: string, action: CampaignListRowAction) => void;
+  // Triggered by Prev/Next pagination buttons inside ChatPreviewList. Wired
+  // to sendMessage with phrases the agent prompt knows ("Show next page" /
+  // "Show previous page") so the agent re-calls the list tool with new offset.
+  onPageNav?: (direction: "next" | "prev") => void;
 }
 
 
@@ -74,7 +78,7 @@ export function ChatPreviewPane({
   bundle, isConfirming, confirmErrorMessage, queueGroupId,
   lastAssistantMessage, agentContext, workspaceAssets = EMPTY_WORKSPACE_ASSETS,
   composerOpen, composerSubmitting, composerAudiencesLoading, composerPrefill, agentActive, games, countries, apps, pages, audiences,
-  onComposerSubmit, onComposerClose, onConfirm, onRebuild, onDiscard, onListRowAction,
+  onComposerSubmit, onComposerClose, onConfirm, onRebuild, onDiscard, onListRowAction, onPageNav,
 }: Props) {
   const [publishModalOpen, setPublishModalOpen] = useState(false);
   // Selection state per list_preview id. Stored as Map (vs single Set) so
@@ -246,6 +250,7 @@ export function ChatPreviewPane({
           selectedIds={selectedListRowIds}
           onToggleSelect={toggleListRowSelection}
           onRowAction={handleRowActionWithStash}
+          onPageNav={onPageNav}
         />
       );
     }
@@ -267,7 +272,7 @@ export function ChatPreviewPane({
     if (action === "edit" || bundle.artifact_kind === "edit_preview") return <ChatPreviewEdit {...sharedProps} />;
     if (action === "copy" || bundle.artifact_kind === "duplicate_preview") return <ChatPreviewDuplicate {...sharedProps} />;
     return <ChatPreviewCreate {...sharedProps} lastAssistantMessage={lastAssistantMessage} />;
-  }, [bundle, action, confirmState, queueGroupId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, composerOpen, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, composerPrefill, agentActive, agentContext, onComposerSubmit, onComposerClose, clarificationAnswers, selectedListRowIds, toggleListRowSelection, handleRowActionWithStash]);
+  }, [bundle, action, confirmState, queueGroupId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, composerOpen, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, composerPrefill, agentActive, agentContext, onComposerSubmit, onComposerClose, clarificationAnswers, selectedListRowIds, toggleListRowSelection, handleRowActionWithStash, onPageNav]);
 
   // Context card is pinned top — independent of artifact state so it keeps
   // updating while the agent is still in a clarification loop and no bundle
