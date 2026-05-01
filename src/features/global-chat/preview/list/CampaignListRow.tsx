@@ -33,12 +33,21 @@ const STATUS_DOT: Record<Row["status"], string> = {
   ARCHIVED: "bg-zinc-400",
 };
 
+function currencySymbol(currency?: string) {
+  return currency === "USD" ? "$" : currency === "VND" ? "₫" : currency ? `${currency} ` : "";
+}
+
 function formatBudget(b: NonNullable<Row["daily_budget"]>) {
-  const sym = b.currency === "USD" ? "$" : b.currency === "VND" ? "₫" : `${b.currency} `;
-  return `${sym}${b.amount}/d`;
+  return `${currencySymbol(b.currency)}${b.amount}/d`;
+}
+
+function formatCpi(insights: NonNullable<Row["insights"]>) {
+  if (insights.cpi === undefined) return null;
+  return `${currencySymbol(insights.currency)}${insights.cpi.toFixed(2)} CPI`;
 }
 
 export function CampaignListRow({ row, isSelected, onSelect, onAction }: Props) {
+  const cpiLabel = row.insights ? formatCpi(row.insights) : null;
   return (
     <div
       role="button"
@@ -66,6 +75,10 @@ export function CampaignListRow({ row, isSelected, onSelect, onAction }: Props) 
         <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
           {row.objective ? <span>{row.objective}</span> : null}
           {row.daily_budget ? <span>{formatBudget(row.daily_budget)}</span> : null}
+          {row.insights?.installs !== undefined ? (
+            <span>{row.insights.installs} inst</span>
+          ) : null}
+          {cpiLabel ? <span>{cpiLabel}</span> : null}
           <span className="font-mono opacity-60" title={row.id}>
             {row.id.length > 12 ? `…${row.id.slice(-8)}` : row.id}
           </span>

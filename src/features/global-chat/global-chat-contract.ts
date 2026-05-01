@@ -237,17 +237,25 @@ export type ArtifactKind = "create_preview" | "edit_preview" | "duplicate_previe
 // ~400px preview pane — name truncates two lines, secondary stats fit in one
 // metric row. Server is the source of truth; FE never reshapes / sorts.
 //
-// MVP intentionally excludes insights (installs / CPI / spend). Edit +
-// duplicate are the dominant JTBDs — for those, user already knows which
-// camp by name; metrics don't help disambiguate. They'd also force BE to
-// fetch FB Insights per row, blowing list latency. Add back only when a
-// browse-to-pause-underperformer flow is in scope.
+// `insights` is filled by BE merging get_campaign_performance_list output for
+// the agent-chosen date window. All metric fields optional so partial data
+// (or windows with no spend yet) still parses. FE renders installs + CPI
+// compact; spend / ctr are exposed for future expanded views.
 export type CampaignListRow = {
   id: string;
   name: string;
   status: "ACTIVE" | "PAUSED" | "ARCHIVED";
   objective?: string;
   daily_budget?: { amount: number; currency: string };
+  insights?: {
+    date_from: string;        // "YYYY-MM-DD"
+    date_to: string;
+    spend?: number;
+    installs?: number;
+    ctr?: number;             // percentage 0-100
+    cpi?: number;
+    currency?: string;        // for spend / cpi formatting
+  };
   updated_at?: string;
 };
 
