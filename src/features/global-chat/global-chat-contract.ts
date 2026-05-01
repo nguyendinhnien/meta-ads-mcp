@@ -236,13 +236,18 @@ export type ArtifactKind = "create_preview" | "edit_preview" | "duplicate_previe
 // Compact campaign row carried by `list_preview` artifacts. Sized for the
 // ~400px preview pane — name truncates two lines, secondary stats fit in one
 // metric row. Server is the source of truth; FE never reshapes / sorts.
+//
+// MVP intentionally excludes insights (installs / CPI / spend). Edit +
+// duplicate are the dominant JTBDs — for those, user already knows which
+// camp by name; metrics don't help disambiguate. They'd also force BE to
+// fetch FB Insights per row, blowing list latency. Add back only when a
+// browse-to-pause-underperformer flow is in scope.
 export type CampaignListRow = {
   id: string;
   name: string;
   status: "ACTIVE" | "PAUSED" | "ARCHIVED";
   objective?: string;
   daily_budget?: { amount: number; currency: string };
-  insights_7d?: { installs?: number; cpi?: number };
   updated_at?: string;
 };
 

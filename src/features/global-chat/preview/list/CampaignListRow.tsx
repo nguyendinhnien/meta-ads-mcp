@@ -66,12 +66,6 @@ export function CampaignListRow({ row, isSelected, onSelect, onAction }: Props) 
         <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
           {row.objective ? <span>{row.objective}</span> : null}
           {row.daily_budget ? <span>{formatBudget(row.daily_budget)}</span> : null}
-          {row.insights_7d?.installs !== undefined ? (
-            <span>{row.insights_7d.installs} inst</span>
-          ) : null}
-          {row.insights_7d?.cpi !== undefined ? (
-            <span>${row.insights_7d.cpi.toFixed(2)} CPI</span>
-          ) : null}
           <span className="font-mono opacity-60" title={row.id}>
             {row.id.length > 12 ? `…${row.id.slice(-8)}` : row.id}
           </span>
