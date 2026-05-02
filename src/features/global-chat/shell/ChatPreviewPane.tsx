@@ -216,17 +216,11 @@ export function ChatPreviewPane({
         const currentTool = running?.name ?? tools[tools.length - 1]?.name ?? null;
         return <PreviewProgressSkeleton currentTool={currentTool} />;
       }
-      return (
-        <div className="flex h-full items-center justify-center">
-          <div className="max-w-sm space-y-3 text-center">
-            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Preview</div>
-            <div className="text-lg font-semibold">📋 Preview campaign sẽ hiện ở đây</div>
-            <p className="text-sm text-muted-foreground">
-              Hỏi em tạo, sửa hoặc duplicate campaign — em sẽ dựng preview tại đây.
-            </p>
-          </div>
-        </div>
-      );
+      // Onboarding/idle: keep the pane empty rather than show a placeholder.
+      // The chat thread already has the WelcomeState quick-actions; a second
+      // "preview will appear here" message in the side pane is just chrome
+      // that adds visual noise without telling the user anything new.
+      return null;
     }
     // Once the queue accepts the preview, the workspace is done — swap to a
     // published confirmation card instead of keeping the pre-publish field
