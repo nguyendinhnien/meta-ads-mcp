@@ -18,15 +18,46 @@ import type {
 } from "@/lib/types/principle";
 
 type Envelope<T> = {
+  // Legacy PHP shape: {result, data, error:{description}, errorMessage}
   result?: "success" | "error" | "fail";
   data?: T;
-  error?: { code?: string; description?: string };
+  error?: { code?: string; description?: string } | string;
   errorMessage?: string;
+  // BE v2 PHP shape: {success:bool, error:string, message:string}
+  success?: boolean;
+  message?: string;
 };
 
-function envelopeError<T>(resp: Envelope<T>): string | null {
-  if (resp?.result === "success") return null;
-  return resp?.error?.description ?? resp?.errorMessage ?? "Request failed";
+// Python BE returns bare data (array/object); errors come as HTTP 4xx/5xx with
+// `{detail: ...}` body — those throw via axios and are caught by the catch block.
+// PHP gateways may still wrap responses with the shapes above on success/error.
+function envelopeError<T>(resp: Envelope<T> | unknown): string | null {
+  if (resp == null || Array.isArray(resp) || typeof resp !== "object") return null;
+  const r = resp as Envelope<T>;
+  // PHP v2 shape — `success` boolean is authoritative when present.
+  if (typeof r.success === "boolean") {
+    if (r.success) return null;
+    if (typeof r.error === "string" && r.error) return r.error;
+    if (r.message) return r.message;
+    return "Request failed";
+  }
+  // Legacy PHP shape — `result` field is the marker.
+  if (typeof r.result === "string") {
+    if (r.result === "success") return null;
+    if (r.error && typeof r.error === "object" && r.error.description) {
+      return r.error.description;
+    }
+    return r.errorMessage ?? "Request failed";
+  }
+  // No recognizable envelope marker → bare Python response, treat as success.
+  return null;
+}
+
+function unwrap<T>(resp: unknown): T | undefined {
+  if (resp && typeof resp === "object" && "data" in resp) {
+    return (resp as { data?: T }).data;
+  }
+  return resp as T | undefined;
 }
 
 function normalizeList(payload: unknown): Principle[] {
@@ -38,6 +69,23 @@ function normalizeList(payload: unknown): Principle[] {
   return [];
 }
 
+function extractErrorMessage(e: unknown): string {
+  // FastAPI/Python BE error: `{detail: string | {type, message, ...}}`
+  if (e && typeof e === "object" && "response" in e) {
+    const data = (e as { response?: { data?: unknown } }).response?.data;
+    if (data && typeof data === "object" && "detail" in data) {
+      const detail = (data as { detail?: unknown }).detail;
+      if (typeof detail === "string") return detail;
+      if (detail && typeof detail === "object") {
+        const d = detail as Record<string, unknown>;
+        if (typeof d.message === "string") return d.message;
+        if (typeof d.type === "string") return d.type;
+      }
+    }
+  }
+  return e instanceof Error ? e.message : "Network error";
+}
+
 export const useApiPrinciple = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
@@ -46,16 +94,16 @@ export const useApiPrinciple = () => {
     setIsLoading(true);
     setIsError(false);
     try {
-      const response = (await listPrinciplesApi(filters)) as Envelope<unknown>;
+      const response = await listPrinciplesApi(filters);
       const err = envelopeError(response);
       if (err) {
         setIsError(true);
         return { error: err };
       }
-      return { principles: normalizeList(response.data) };
+      return { principles: normalizeList(unwrap<unknown>(response) ?? response) };
     } catch (e) {
       setIsError(true);
-      return { error: e instanceof Error ? e.message : "Network error" };
+      return { error: extractErrorMessage(e) };
     } finally {
       setIsLoading(false);
     }
@@ -64,12 +112,12 @@ export const useApiPrinciple = () => {
   const getPrinciple = async (id: string) => {
     setIsLoading(true);
     try {
-      const response = (await getPrincipleApi(id)) as Envelope<Principle>;
+      const response = await getPrincipleApi(id);
       const err = envelopeError(response);
       if (err) return { error: err };
-      return { principle: response.data as Principle };
+      return { principle: (unwrap<Principle>(response) ?? response) as Principle };
     } catch (e) {
-      return { error: e instanceof Error ? e.message : "Network error" };
+      return { error: extractErrorMessage(e) };
     } finally {
       setIsLoading(false);
     }
@@ -78,12 +126,12 @@ export const useApiPrinciple = () => {
   const createPrinciple = async (payload: PrincipleEditPayload) => {
     setIsLoading(true);
     try {
-      const response = (await createPrincipleApi(payload)) as Envelope<Principle>;
+      const response = await createPrincipleApi(payload);
       const err = envelopeError(response);
       if (err) return { result: "error", error: err };
-      return { result: "success" as const, principle: response.data as Principle };
+      return { result: "success" as const, principle: (unwrap<Principle>(response) ?? response) as Principle };
     } catch (e) {
-      return { result: "error", error: e instanceof Error ? e.message : "Network error" };
+      return { result: "error", error: extractErrorMessage(e) };
     } finally {
       setIsLoading(false);
     }
@@ -92,12 +140,12 @@ export const useApiPrinciple = () => {
   const submitPrinciple = async (id: string, payload: PrincipleEditPayload) => {
     setIsLoading(true);
     try {
-      const response = (await updatePrincipleApi(id, payload)) as Envelope<Principle>;
+      const response = await updatePrincipleApi(id, payload);
       const err = envelopeError(response);
       if (err) return { result: "error", error: err };
-      return { result: "success" as const, principle: response.data as Principle };
+      return { result: "success" as const, principle: (unwrap<Principle>(response) ?? response) as Principle };
     } catch (e) {
-      return { result: "error", error: e instanceof Error ? e.message : "Network error" };
+      return { result: "error", error: extractErrorMessage(e) };
     } finally {
       setIsLoading(false);
     }
@@ -106,12 +154,12 @@ export const useApiPrinciple = () => {
   const approvePrinciple = async (id: string) => {
     setIsLoading(true);
     try {
-      const response = (await approvePrincipleApi(id)) as Envelope<Principle>;
+      const response = await approvePrincipleApi(id);
       const err = envelopeError(response);
       if (err) return { result: "error", error: err };
-      return { result: "success" as const, principle: response.data as Principle };
+      return { result: "success" as const, principle: (unwrap<Principle>(response) ?? response) as Principle };
     } catch (e) {
-      return { result: "error", error: e instanceof Error ? e.message : "Network error" };
+      return { result: "error", error: extractErrorMessage(e) };
     } finally {
       setIsLoading(false);
     }
@@ -120,12 +168,12 @@ export const useApiPrinciple = () => {
   const rejectPrinciple = async (id: string, reason: string) => {
     setIsLoading(true);
     try {
-      const response = (await rejectPrincipleApi(id, reason)) as Envelope<Principle>;
+      const response = await rejectPrincipleApi(id, reason);
       const err = envelopeError(response);
       if (err) return { result: "error", error: err };
-      return { result: "success" as const, principle: response.data as Principle };
+      return { result: "success" as const, principle: (unwrap<Principle>(response) ?? response) as Principle };
     } catch (e) {
-      return { result: "error", error: e instanceof Error ? e.message : "Network error" };
+      return { result: "error", error: extractErrorMessage(e) };
     } finally {
       setIsLoading(false);
     }
@@ -134,12 +182,12 @@ export const useApiPrinciple = () => {
   const requestChangesPrinciple = async (id: string, comment: string) => {
     setIsLoading(true);
     try {
-      const response = (await requestChangesPrincipleApi(id, comment)) as Envelope<Principle>;
+      const response = await requestChangesPrincipleApi(id, comment);
       const err = envelopeError(response);
       if (err) return { result: "error", error: err };
-      return { result: "success" as const, principle: response.data as Principle };
+      return { result: "success" as const, principle: (unwrap<Principle>(response) ?? response) as Principle };
     } catch (e) {
-      return { result: "error", error: e instanceof Error ? e.message : "Network error" };
+      return { result: "error", error: extractErrorMessage(e) };
     } finally {
       setIsLoading(false);
     }
@@ -148,12 +196,12 @@ export const useApiPrinciple = () => {
   const archivePrinciple = async (id: string) => {
     setIsLoading(true);
     try {
-      const response = (await archivePrincipleApi(id)) as Envelope<unknown>;
+      const response = await archivePrincipleApi(id);
       const err = envelopeError(response);
       if (err) return { result: "error", error: err };
       return { result: "success" as const };
     } catch (e) {
-      return { result: "error", error: e instanceof Error ? e.message : "Network error" };
+      return { result: "error", error: extractErrorMessage(e) };
     } finally {
       setIsLoading(false);
     }
@@ -162,12 +210,12 @@ export const useApiPrinciple = () => {
   const getPrincipleHistory = async (id: string) => {
     setIsLoading(true);
     try {
-      const response = (await getPrincipleHistoryApi(id)) as Envelope<PrincipleHistory>;
+      const response = await getPrincipleHistoryApi(id);
       const err = envelopeError(response);
       if (err) return { error: err };
-      return { history: response.data as PrincipleHistory };
+      return { history: (unwrap<PrincipleHistory>(response) ?? response) as PrincipleHistory };
     } catch (e) {
-      return { error: e instanceof Error ? e.message : "Network error" };
+      return { error: extractErrorMessage(e) };
     } finally {
       setIsLoading(false);
     }

@@ -2,6 +2,9 @@
 import type { NextConfig } from "next";
 
 const isWeb = process.env.NEXT_PUBLIC_IS_WEB === "true";
+// `output:"export"` only applies to production builds. Dev mode uses SSR so
+// dynamic [id] routes work without prebuilt params and `redirects()` is honored.
+const isProductionWebExport = isWeb && process.env.NODE_ENV === "production";
 const build = process.env.NEXT_PUBLIC_BUILD ? `/${process.env.NEXT_PUBLIC_BUILD}` : "";
 
 /* const bundleAnalyzer = withBundleAnalyzer({
@@ -10,7 +13,7 @@ const build = process.env.NEXT_PUBLIC_BUILD ? `/${process.env.NEXT_PUBLIC_BUILD}
 }); */
 
 const nextConfig: NextConfig = {
-  ...(isWeb ? { output: "export" } : {}),
+  ...(isProductionWebExport ? { output: "export" } : {}),
   ...(build != "/" ? { basePath: build } : {}),
   /* experimental: {
     turbo: {

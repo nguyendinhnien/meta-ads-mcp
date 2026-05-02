@@ -73,6 +73,77 @@ describe("useApiPrinciple", () => {
     expect(res.error).toBe("Insufficient role");
   });
 
+  it("getPrinciples surfaces BE v2 shape error string ({success:false,error:string})", async () => {
+    mocked.listPrinciplesApi.mockResolvedValue({
+      success: false,
+      error: "Permission denied",
+      message: "Not found.",
+    });
+    const { result } = renderHook(() => useApiPrinciple());
+    let res: any;
+    await act(async () => {
+      res = await result.current.getPrinciples({});
+    });
+    expect(res.error).toBe("Permission denied");
+  });
+
+  it("getPrinciples handles Python bare-array response (no envelope)", async () => {
+    mocked.listPrinciplesApi.mockResolvedValue([
+      { id: "p_py", principle_text: "from python", domain: "general" },
+    ]);
+    const { result } = renderHook(() => useApiPrinciple());
+    let res: any;
+    await act(async () => {
+      res = await result.current.getPrinciples({});
+    });
+    expect(res.principles).toHaveLength(1);
+    expect(res.principles[0].id).toBe("p_py");
+  });
+
+  it("createPrinciple handles Python bare-object response", async () => {
+    mocked.createPrincipleApi.mockResolvedValue({
+      id: "p_python_new",
+      principle_text: "Hello from Python",
+      domain: "general",
+      approval_status: "draft",
+    });
+    const { result } = renderHook(() => useApiPrinciple());
+    let res: any;
+    await act(async () => {
+      res = await result.current.createPrinciple({
+        principle_text: "Hello from Python",
+        domain: "general",
+      });
+    });
+    expect(res.result).toBe("success");
+    expect(res.principle.id).toBe("p_python_new");
+  });
+
+  it("createPrinciple surfaces FastAPI {detail:{message}} on axios 4xx", async () => {
+    mocked.createPrincipleApi.mockRejectedValue({
+      response: {
+        status: 403,
+        data: {
+          detail: {
+            type: "WORKSPACE_ROLE_DENIED",
+            message: "Bạn không có quyền tạo nguyên tắc.",
+            required_any_of: ["admin", "approverL1", "approverL2"],
+          },
+        },
+      },
+    });
+    const { result } = renderHook(() => useApiPrinciple());
+    let res: any;
+    await act(async () => {
+      res = await result.current.createPrinciple({
+        principle_text: "x",
+        domain: "general",
+      });
+    });
+    expect(res.result).toBe("error");
+    expect(res.error).toBe("Bạn không có quyền tạo nguyên tắc.");
+  });
+
   it("createPrinciple posts and returns the principle on success", async () => {
     mocked.createPrincipleApi.mockResolvedValue({
       result: "success",
