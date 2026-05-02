@@ -20,6 +20,9 @@ export const VI_LABELS = {
     "Chỉ chữ thường + số + underscore, bắt đầu bằng chữ. Tối đa 64 ký tự.",
   field_appName_help_edit:
     "Tên định danh không thể đổi. Để đổi tên: lưu trữ + tạo mới.",
+  field_appName_help_no_scope:
+    "Không có game trong scope của bạn — liên hệ admin workspace để được gán quyền.",
+  field_appName_placeholder: "Chọn game...",
   field_genre: "Thể loại",
   field_genre_placeholder: "VD: hyper_casual, midcore, puzzle...",
   field_target_markets: "Thị trường mục tiêu",

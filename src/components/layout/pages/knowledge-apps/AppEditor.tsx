@@ -1,4 +1,5 @@
 "use client";
+import { useMemo } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -23,6 +24,7 @@ import {
 } from "@/components/ui/select";
 import { TagInput } from "@/components/ui/tag-input";
 import { useApiAppV2 } from "@/lib/hooks/use-api-app-v2";
+import { useKeys } from "@/providers/keys-provider";
 import {
   APP_NAME_MAX,
   APP_NAME_RE,
@@ -78,6 +80,25 @@ export function AppEditor({
 }) {
   const router = useRouter();
   const { isLoading, createApp, updateApp, archiveApp } = useApiAppV2();
+  const { keys } = useKeys();
+
+  // Game-level natural keys (slug, e.g. `tonk_us`) the current user can register
+  // an app under. Admin sees the full workspace pool; others see the intersection
+  // of workspace.manageGames and userInfo.manageGames — same admin-override
+  // pattern as machine-automation/home.tsx:305-322.
+  const scopedGames = useMemo(() => {
+    const games = keys?.games ?? [];
+    const workspaceGames = keys?.workspace?.manageGames;
+    const userGames = keys?.userInfo?.permission?.admin
+      ? workspaceGames
+      : keys?.userInfo?.manageGames;
+    if (!Array.isArray(games) || !Array.isArray(workspaceGames) || !Array.isArray(userGames)) {
+      return [];
+    }
+    return games.filter(
+      (g) => workspaceGames.includes(g.appNameID) && userGames.includes(g.appNameID),
+    );
+  }, [keys?.games, keys?.workspace?.manageGames, keys?.userInfo?.manageGames, keys?.userInfo?.permission?.admin]);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -172,25 +193,52 @@ export function AppEditor({
           <FormField
             control={form.control}
             name="appName"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{VI_LABELS.field_appName}</FormLabel>
-                <FormControl>
-                  <Input
-                    {...field}
-                    disabled={isEdit || !isAdmin}
-                    placeholder="my_app_name"
-                    aria-describedby="appName-help"
-                  />
-                </FormControl>
-                <FormDescription id="appName-help">
-                  {isEdit
-                    ? VI_LABELS.field_appName_help_edit
-                    : VI_LABELS.field_appName_help_create}
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
+            render={({ field }) => {
+              const noScope = !isEdit && scopedGames.length === 0;
+              return (
+                <FormItem>
+                  <FormLabel>{VI_LABELS.field_appName}</FormLabel>
+                  {isEdit ? (
+                    // Slug is immutable post-create per BE; show the saved value
+                    // verbatim even if it's no longer in the user's current scope.
+                    <FormControl>
+                      <Input
+                        {...field}
+                        disabled
+                        aria-describedby="appName-help"
+                      />
+                    </FormControl>
+                  ) : (
+                    <Select
+                      value={field.value || undefined}
+                      onValueChange={field.onChange}
+                      disabled={!isAdmin || noScope}
+                    >
+                      <FormControl>
+                        <SelectTrigger aria-describedby="appName-help">
+                          <SelectValue placeholder={VI_LABELS.field_appName_placeholder} />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {scopedGames.map((g) => (
+                          <SelectItem key={g.appNameID} value={g.appName}>
+                            {g.appName}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                  <FormDescription id="appName-help">
+                    {isEdit
+                      ? VI_LABELS.field_appName_help_edit
+                      : noScope
+                        ? VI_LABELS.field_appName_help_no_scope
+                        : VI_LABELS.field_appName_help_create}
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              );
+            }}
           />
 
           <FormField

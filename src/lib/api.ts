@@ -3516,7 +3516,7 @@ export async function getPrincipleHistoryApi(id: string) {
 // BE: src/api/routes/admin_v2/apps.py — 5 endpoints, write gated admin role.
 
 export async function listAppsV2Api() {
-  const url = generateBaseApiUrl() + "/admin/v2/apps";
+  const url = generateBaseApiTrackingUrl() + "/admin/v2/apps";
   try {
     const response = await axiosInstance.get(url);
     return response.data;
@@ -3527,7 +3527,7 @@ export async function listAppsV2Api() {
 }
 
 export async function getAppV2Api(id: string) {
-  const url = generateBaseApiUrl() + `/admin/v2/apps/${id}`;
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/apps/${id}`;
   try {
     const response = await axiosInstance.get(url);
     return response.data;
@@ -3544,7 +3544,7 @@ export async function createAppV2Api(payload: {
   current_ltv_d30?: number | null;
   ltv_currency: string;
 }) {
-  const url = generateBaseApiUrl() + "/admin/v2/apps";
+  const url = generateBaseApiTrackingUrl() + "/admin/v2/apps";
   try {
     const response = await axiosInstance.post(url, payload, {
       headers: { "Content-Type": "application/json" },
@@ -3565,7 +3565,7 @@ export async function updateAppV2Api(
     ltv_currency: string;
   },
 ) {
-  const url = generateBaseApiUrl() + `/admin/v2/apps/${id}`;
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/apps/${id}`;
   try {
     const response = await axiosInstance.put(url, payload, {
       headers: { "Content-Type": "application/json" },
@@ -3578,7 +3578,7 @@ export async function updateAppV2Api(
 }
 
 export async function archiveAppV2Api(id: string) {
-  const url = generateBaseApiUrl() + `/admin/v2/apps/${id}`;
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/apps/${id}`;
   try {
     const response = await axiosInstance.delete(url);
     return response.data;
@@ -3589,7 +3589,7 @@ export async function archiveAppV2Api(id: string) {
 }
 
 export async function getAppV2HistoryApi(id: string) {
-  const url = generateBaseApiUrl() + `/admin/v2/apps/${id}/history`;
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/apps/${id}/history`;
   try {
     const response = await axiosInstance.get(url);
     return response.data;
@@ -3603,7 +3603,7 @@ export async function getAppV2HistoryApi(id: string) {
 // BE: src/api/routes/admin_v2/metrics.py — 5 endpoints, write gated admin role.
 
 export async function listMetricsApi() {
-  const url = generateBaseApiUrl() + "/admin/v2/metrics";
+  const url = generateBaseApiTrackingUrl() + "/admin/v2/metrics";
   try {
     const response = await axiosInstance.get(url);
     return response.data;
@@ -3614,7 +3614,7 @@ export async function listMetricsApi() {
 }
 
 export async function getMetricApi(id: string) {
-  const url = generateBaseApiUrl() + `/admin/v2/metrics/${id}`;
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/metrics/${id}`;
   try {
     const response = await axiosInstance.get(url);
     return response.data;
@@ -3632,7 +3632,7 @@ export async function createMetricApi(payload: {
   unit: string;
   mcp_binding?: string | null;
 }) {
-  const url = generateBaseApiUrl() + "/admin/v2/metrics";
+  const url = generateBaseApiTrackingUrl() + "/admin/v2/metrics";
   try {
     const response = await axiosInstance.post(url, payload, {
       headers: { "Content-Type": "application/json" },
@@ -3654,7 +3654,7 @@ export async function updateMetricApi(
     mcp_binding?: string | null;
   },
 ) {
-  const url = generateBaseApiUrl() + `/admin/v2/metrics/${id}`;
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/metrics/${id}`;
   try {
     const response = await axiosInstance.put(url, payload, {
       headers: { "Content-Type": "application/json" },
@@ -3667,7 +3667,7 @@ export async function updateMetricApi(
 }
 
 export async function deleteMetricApi(id: string) {
-  const url = generateBaseApiUrl() + `/admin/v2/metrics/${id}`;
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/metrics/${id}`;
   try {
     const response = await axiosInstance.delete(url);
     return { result: "success", status: response.status };
@@ -3678,7 +3678,7 @@ export async function deleteMetricApi(id: string) {
 }
 
 export async function getMetricHistoryApi(id: string) {
-  const url = generateBaseApiUrl() + `/admin/v2/metrics/${id}/history`;
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/metrics/${id}/history`;
   try {
     const response = await axiosInstance.get(url);
     return response.data;
