@@ -27,8 +27,23 @@ interface GlobalChatContextValue {
   activePreviewId: string | null;
   setActivePreviewId: (id: string | null) => void;
   previewArtifacts: Record<string, CampaignManagePreviewPayload>;
-  upsertPreviewArtifact: (id: string, payload: CampaignManagePreviewPayload) => void;
+  // Accepts either a full payload or an updater (prev → next). Updater form
+  // is required for any merger that depends on the previous payload — using
+  // the value form with a stale closure-captured `previewArtifacts` causes
+  // consecutive SSE events for the same preview_id to clobber each other
+  // (e.g. artifact_meta wiping the list_rows that list_preview just wrote).
+  upsertPreviewArtifact: (
+    id: string,
+    payloadOrUpdater:
+      | CampaignManagePreviewPayload
+      | ((prev: CampaignManagePreviewPayload | null) => CampaignManagePreviewPayload),
+  ) => void;
   clearPreviewState: () => void;
+  // Stashed list_preview id captured the moment a row action navigates the
+  // active artifact away to an edit/duplicate preview. Used by the
+  // BackToListBanner so the user can swap back without re-asking the agent.
+  activeListId: string | null;
+  setActiveListId: (id: string | null) => void;
 
   // Clarification state
   clarificationRequest: ClarificationRequest | null;
@@ -52,6 +67,8 @@ const GlobalChatContext = createContext<GlobalChatContextValue>({
   previewArtifacts: {},
   upsertPreviewArtifact: () => {},
   clearPreviewState: () => {},
+  activeListId: null,
+  setActiveListId: () => {},
   clarificationRequest: null,
   setClarificationRequest: () => {},
   clarificationAnswers: new Map(),
@@ -67,10 +84,19 @@ export function GlobalChatProvider({ children }: { children: React.ReactNode }) 
   const [clarificationRequest, setClarificationRequest] = useState<ClarificationRequest | null>(null);
   const [clarificationAnswers, setClarificationAnswers] = useState<Map<string, ClarificationAnswer>>(() => new Map());
   const [composerRedirect, setComposerRedirect] = useState<ComposerRedirect | null>(null);
+  const [activeListId, setActiveListId] = useState<string | null>(null);
 
-  const upsertPreviewArtifact = useCallback((id: string, payload: CampaignManagePreviewPayload) => {
-    setPreviewArtifacts((prev) => ({ ...prev, [id]: payload }));
-  }, []);
+  const upsertPreviewArtifact = useCallback<GlobalChatContextValue["upsertPreviewArtifact"]>(
+    (id, payloadOrUpdater) => {
+      setPreviewArtifacts((prev) => ({
+        ...prev,
+        [id]: typeof payloadOrUpdater === "function"
+          ? payloadOrUpdater(prev[id] ?? null)
+          : payloadOrUpdater,
+      }));
+    },
+    [],
+  );
 
   const clearPreviewState = useCallback(() => {
     setActivePreviewId(null);
@@ -78,6 +104,7 @@ export function GlobalChatProvider({ children }: { children: React.ReactNode }) 
     setClarificationRequest(null);
     setClarificationAnswers(new Map());
     setComposerRedirect(null);
+    setActiveListId(null);
   }, []);
 
   const recordClarificationAnswers = useCallback((entries: ClarificationAnswer[]) => {
@@ -104,6 +131,8 @@ export function GlobalChatProvider({ children }: { children: React.ReactNode }) 
     previewArtifacts,
     upsertPreviewArtifact,
     clearPreviewState,
+    activeListId,
+    setActiveListId,
     clarificationRequest,
     setClarificationRequest,
     clarificationAnswers,
@@ -113,6 +142,7 @@ export function GlobalChatProvider({ children }: { children: React.ReactNode }) 
   }), [
     isChatOpen, openChat, closeChat,
     activePreviewId, previewArtifacts, upsertPreviewArtifact, clearPreviewState,
+    activeListId,
     clarificationRequest,
     clarificationAnswers, recordClarificationAnswers,
     composerRedirect,

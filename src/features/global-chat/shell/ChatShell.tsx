@@ -27,6 +27,7 @@ import { artifactOutToPayload, buildComposerCreateBody, buildComposerTurn, submi
 import { useComposerCatalog } from "../preview/use-composer-catalog";
 import { mapRedirectPrefillToComposerSpec } from "../preview/composer-redirect-prefill";
 import { getAuthToken } from "@/lib/utils";
+import type { CampaignListRowAction } from "../preview/list/CampaignListRow";
 
 export function ChatShell() {
   const { keys } = useKeys();
@@ -57,14 +58,18 @@ export function ChatShell() {
     createSession, deleteSession, updateSessionTitle, updateSessionTimestamp,
   } = useGlobalChatSessions(userKey);
 
-  // Memoized so useGlobalChatMessages' sendMessage useCallback (which lists
-  // onPreview in its deps) doesn't get recreated on every ChatShell render
-  // during streaming.
+  // Updater form (not value form): an in-flight SSE stream captures this
+  // callback at sendMessage call time and reuses it for every preview event
+  // in the bundle. With the value form `previewArtifacts[id]` would be the
+  // closure-captured snapshot from when streaming started — so a 2nd event
+  // for the same preview_id (e.g. artifact_meta after list_preview) would
+  // merge against null and wipe what the 1st event just wrote. The updater
+  // closes over `prev` from the React setter, which is always fresh.
   const handlePreviewEvent = useCallback((payload: CampaignManagePreviewEvent) => {
-    const existing = previewArtifacts[payload.preview_id] ?? null;
-    const merged = mergeCampaignManagePreview(existing, payload);
-    upsertPreviewArtifact(payload.preview_id, merged);
-  }, [previewArtifacts, upsertPreviewArtifact]);
+    upsertPreviewArtifact(payload.preview_id, (existing) =>
+      mergeCampaignManagePreview(existing, payload),
+    );
+  }, [upsertPreviewArtifact]);
 
   // Shared BE agent session id between composer flow (/sessions +
   // /preview/create) and chat flow (/agent/chat). Without this the two
@@ -316,6 +321,50 @@ export function ChatShell() {
     if (lastUserMessage) sendMessage(lastUserMessage);
   };
 
+  // Pagination Prev/Next buttons in ChatPreviewList send these exact phrases
+  // back through the agent — agent prompt rule 2 in the BE spec parses them,
+  // looks up the most recent list_preview bundle's filters + offset, and
+  // re-calls chat_first_list_campaigns with the new offset. Phrases are
+  // fixed (vs free-form "trang sau") to avoid intent ambiguity from button
+  // clicks; user typing other phrasings still works because the agent prompt
+  // accepts the variants too.
+  const handlePageNav = useCallback(
+    (direction: "next" | "prev") => {
+      sendMessage(direction === "next" ? "Show next page" : "Show previous page");
+    },
+    [sendMessage],
+  );
+
+  // Dispatched by ChatPreviewList row actions. Edit/Duplicate/Pause go back
+  // through the agent (sendMessage) so the chat thread carries the audit
+  // trail and the agent reuses its existing tool flow. View on FB is a pure
+  // browser hop — no agent work, no chat side-effect.
+  const handleListRowAction = useCallback(
+    (campaignId: string, action: CampaignListRowAction) => {
+      switch (action) {
+        case "edit":
+          sendMessage(`Edit campaign ${campaignId}`);
+          return;
+        case "duplicate":
+          sendMessage(`Duplicate campaign ${campaignId}`);
+          return;
+        case "pause":
+          sendMessage(`Pause campaign ${campaignId}`);
+          return;
+        case "view_fb": {
+          const businessId = process.env.NEXT_PUBLIC_BUSINESS_ID ?? "";
+          const url =
+            `https://adsmanager.facebook.com/adsmanager/manage/campaigns` +
+            `?act=${adAccountId}&business_id=${businessId}&global_scope_id=${businessId}` +
+            `&selected_campaign_ids=${campaignId}`;
+          window.open(url, "_blank", "noopener,noreferrer");
+          return;
+        }
+      }
+    },
+    [sendMessage, adAccountId],
+  );
+
   const bundle = activePreviewId ? previewArtifacts[activePreviewId] ?? null : null;
   const queueGroupId = bundle?.queueResult?.queue_group_id;
   const lastErrorMeta = useMemo(() => {
@@ -418,6 +467,8 @@ export function ChatShell() {
               onConfirm={handleConfirm}
               onRebuild={handleRebuild}
               onDiscard={clearPreviewState}
+              onListRowAction={handleListRowAction}
+              onPageNav={handlePageNav}
             />
           </ResizablePanel>
         </ResizablePanelGroup>

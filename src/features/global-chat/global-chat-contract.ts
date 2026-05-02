@@ -231,7 +231,54 @@ export type CampaignManageReasoningBundleEvent = {
 
 export type PreviewState = "proposed" | "editing" | "validated" | "locked";
 
-export type ArtifactKind = "create_preview" | "edit_preview" | "duplicate_preview";
+export type ArtifactKind = "create_preview" | "edit_preview" | "duplicate_preview" | "list_preview";
+
+// Compact campaign row carried by `list_preview` artifacts. Sized for the
+// ~400px preview pane — name truncates two lines, secondary stats fit in one
+// metric row. Server is the source of truth; FE never reshapes / sorts.
+//
+// `insights` is filled by BE merging get_campaign_performance_list output for
+// the agent-chosen date window. All metric fields optional so partial data
+// (or windows with no spend yet) still parses. FE renders installs + CPI
+// compact; spend / ctr are exposed for future expanded views.
+export type CampaignListRow = {
+  id: string;
+  name: string;
+  status: "ACTIVE" | "PAUSED" | "ARCHIVED";
+  objective?: string;
+  daily_budget?: {
+    amount: number;
+    currency: string;
+    // BE annotation per Sprint-6 W2: "campaign" = CBO (budget owned at the
+    // campaign level), "adset_sum" = ABO (campaign-level null, this number
+    // is the sum across child adsets). Older BE responses may omit source —
+    // FE treats undefined as "render amount, no badge".
+    source?: "campaign" | "adset_sum";
+  };
+  insights?: {
+    date_from: string;        // "YYYY-MM-DD"
+    date_to: string;
+    spend?: number;
+    installs?: number;
+    ctr?: number;             // percentage 0-100
+    cpi?: number;
+    currency?: string;        // for spend / cpi formatting
+  };
+  updated_at?: string;
+};
+
+export type CampaignListFiltersApplied = {
+  workspace_code?: string;
+  ad_account_id?: string;
+  status?: "active" | "paused" | "archived" | "all";
+  date_from?: string;
+  date_to?: string;
+  search?: string;
+  // Pagination cursor + page size echoed back from BE so FE can render
+  // "Page X of Y" + disable Prev when offset===0.
+  offset?: number;
+  limit?: number;
+};
 
 export type FieldPath = string;
 
@@ -294,6 +341,21 @@ export type CampaignManageArtifactMetaEvent = {
   editable_fields?: Record<FieldPath, EditableFieldSpec>;
 };
 
+// SSE event for `chat_first_list_campaigns` tool result. Pairs with
+// artifact_meta event (artifact_kind = "list_preview") — this carries the
+// row data, that one carries agent_intent / preview_state / revision.
+export type CampaignManageListPreviewEvent = {
+  kind: "list_preview";
+  preview_id: string;
+  rows: CampaignListRow[];
+  total_count: number;
+  truncated: boolean;
+  // BE-computed pagination cursor: true when offset + rows.length < total_count.
+  // FE uses this directly to disable Next button instead of recomputing.
+  has_more: boolean;
+  filters_applied?: CampaignListFiltersApplied;
+};
+
 export type CampaignManagePreviewEvent =
   | CampaignManageRiskSummaryEvent
   | CampaignManageCampaignDiffEvent
@@ -301,7 +363,8 @@ export type CampaignManagePreviewEvent =
   | CampaignManageQueueResultEvent
   | CampaignManageAgentInterpretationEvent
   | CampaignManageReasoningBundleEvent
-  | CampaignManageArtifactMetaEvent;
+  | CampaignManageArtifactMetaEvent
+  | CampaignManageListPreviewEvent;
 
 export type CampaignManagePreviewPayload = {
   type: "campaign_manage";
@@ -320,6 +383,15 @@ export type CampaignManagePreviewPayload = {
   parent_preview_id?: string | null;
   agent_intent?: AgentIntent;
   editable_fields?: Record<FieldPath, EditableFieldSpec>;
+  // List-artifact fields — populated when artifact_kind === "list_preview".
+  // Single struct keeps the storage map uniform; ChatPreviewPane dispatches
+  // to ChatPreviewList based on artifact_kind so single-campaign components
+  // never observe these. Always optional so manage-preview parsers ignore.
+  list_rows?: CampaignListRow[];
+  list_total_count?: number;
+  list_truncated?: boolean;
+  list_has_more?: boolean;
+  list_filters_applied?: CampaignListFiltersApplied;
 };
 
 export type LegacyPreviewPayload = {
@@ -363,6 +435,17 @@ export function mergeCampaignManagePreview(
         ...(incoming.parent_preview_id !== undefined ? { parent_preview_id: incoming.parent_preview_id } : {}),
         ...(incoming.agent_intent !== undefined ? { agent_intent: incoming.agent_intent } : {}),
         ...(incoming.editable_fields !== undefined ? { editable_fields: incoming.editable_fields } : {}),
+      };
+    case "list_preview":
+      return {
+        ...base,
+        list_rows: incoming.rows,
+        list_total_count: incoming.total_count,
+        list_truncated: incoming.truncated,
+        list_has_more: incoming.has_more,
+        ...(incoming.filters_applied !== undefined
+          ? { list_filters_applied: incoming.filters_applied }
+          : {}),
       };
     default: {
       // TS exhaustiveness check: will error if a new kind is added to the union

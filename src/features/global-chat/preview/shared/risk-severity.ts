@@ -1,3 +1,5 @@
+import type { CampaignManageRiskSummaryEvent } from "@/features/global-chat/global-chat-contract";
+
 export const RED_REASONS = new Set([
   "objective_change",
   "validation_failed",
@@ -29,3 +31,17 @@ export const SEVERITY_EMOJI: Record<Severity, string> = {
   green: "🟢",
   gray: "⚪",
 };
+
+// Compact label used as the badge on the collapsed Risk section trigger so
+// users can tell whether expanding is worth their time without opening it.
+// "manual_confirm_required" is the everyday "you need to click Publish" gate
+// — not actually a risk — so we treat it as pass.
+export function summarizeRiskBadge(rs: CampaignManageRiskSummaryEvent | null | undefined): string | undefined {
+  if (!rs) return undefined;
+  const reasons = rs.blocked_reasons ?? [];
+  const realBlocks = reasons.filter((r) => r !== "manual_confirm_required");
+  if (realBlocks.length === 0) return "pass";
+  const reds = realBlocks.filter((r) => severityFor(r) === "red").length;
+  if (reds > 0) return `${reds} blocker${reds === 1 ? "" : "s"}`;
+  return `${realBlocks.length} flagged`;
+}
