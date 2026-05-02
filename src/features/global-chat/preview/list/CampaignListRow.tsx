@@ -45,11 +45,14 @@ function currencySymbol(currency?: string) {
   return `${currency} `;
 }
 
-// BE convention (mirrors workspace limits with `note:"cents"`): monetary
-// fields are sent in cents. Divide at render so types stay honest about
-// what BE actually carries.
+// Unit inconsistency from BE Sprint-6 W2 (`source` field on daily_budget):
+//   - source = "adset_sum" (ABO): BE ALREADY converts cents → unit before
+//     emitting (see commit e968ae0 — "BE đã chuyển từ total_daily_budget
+//     cents → unit"). Don't divide again or ABO $10 renders as $0.10.
+//   - source = "campaign" (CBO) or undefined: still raw cents per the
+//     workspace-limits convention. Divide by 100.
 function formatBudget(b: NonNullable<Row["daily_budget"]>) {
-  const value = b.amount / 100;
+  const value = b.source === "adset_sum" ? b.amount : b.amount / 100;
   const text = value % 1 === 0 ? value.toFixed(0) : value.toFixed(2);
   return `${currencySymbol(b.currency)}${text}/d`;
 }
