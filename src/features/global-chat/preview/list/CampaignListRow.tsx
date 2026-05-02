@@ -54,9 +54,12 @@ function formatBudget(b: NonNullable<Row["daily_budget"]>) {
   return `${currencySymbol(b.currency)}${text}/d`;
 }
 
+// BE Sprint-6 W2 commit e2b05f7: insights.cpi + insights.spend converted
+// to units server-side. FE renders directly. Symmetric with daily_budget
+// (e968ae0) — all monetary fields uniform units.
 function formatCpi(insights: NonNullable<Row["insights"]>) {
   if (insights.cpi === undefined) return null;
-  return `${currencySymbol(insights.currency)}${(insights.cpi / 100).toFixed(2)} CPI`;
+  return `${currencySymbol(insights.currency)}${insights.cpi.toFixed(2)} CPI`;
 }
 
 export function CampaignListRow({ row, isSelected, onSelect, onAction }: Props) {
