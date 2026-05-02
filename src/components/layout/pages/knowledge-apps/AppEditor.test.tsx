@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 
 const pushMock = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -26,13 +26,36 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
+const keysMock: { keys: Record<string, unknown> } = { keys: {} };
+vi.mock("@/providers/keys-provider", () => ({
+  useKeys: () => keysMock,
+}));
+
 import { AppEditor } from "./AppEditor";
+
+const scopedKeys = (
+  manageGames: string[] = ["g1", "g2"],
+  userManageGames: string[] = ["g1", "g2"],
+  isAdmin = false,
+) => ({
+  games: [
+    { appNameID: "g1", appName: "tonk_us", files: [], introduction: "" },
+    { appNameID: "g2", appName: "cacheta_br", files: [], introduction: "" },
+    { appNameID: "g3", appName: "mahjong_jp", files: [], introduction: "" },
+  ],
+  workspace: { manageGames },
+  userInfo: {
+    permission: { admin: isAdmin ? 1 : 0 },
+    manageGames: userManageGames,
+  },
+});
 
 beforeEach(() => {
   pushMock.mockReset();
   createMock.mockReset();
   updateMock.mockReset();
   archiveMock.mockReset();
+  keysMock.keys = scopedKeys();
 });
 
 describe("AppEditor (mode=create)", () => {
@@ -43,17 +66,56 @@ describe("AppEditor (mode=create)", () => {
     expect(screen.getByRole("button", { name: "Tạo app" })).toBeInTheDocument();
   });
 
-  it("rejects non-snake_case appName via zod regex", async () => {
+  it("populates appName dropdown with scoped game slugs only (intersection of workspace + user manageGames)", () => {
+    keysMock.keys = scopedKeys(["g1", "g2", "g3"], ["g1", "g2"], false);
     render(<AppEditor mode="create" isAdmin={true} />);
-    const inputs = screen.getAllByRole("textbox");
-    fireEvent.change(inputs[0], { target: { value: "Subway Surfers" } });
+    fireEvent.click(screen.getByRole("combobox", { name: "Tên app" }));
+    const listbox = screen.getByRole("listbox");
+    expect(within(listbox).getByText("tonk_us")).toBeInTheDocument();
+    expect(within(listbox).getByText("cacheta_br")).toBeInTheDocument();
+    expect(within(listbox).queryByText("mahjong_jp")).not.toBeInTheDocument();
+  });
+
+  it("admin sees the full workspace pool regardless of personal manageGames", () => {
+    keysMock.keys = scopedKeys(["g1", "g2", "g3"], [], true);
+    render(<AppEditor mode="create" isAdmin={true} />);
+    fireEvent.click(screen.getByRole("combobox", { name: "Tên app" }));
+    const listbox = screen.getByRole("listbox");
+    expect(within(listbox).getByText("tonk_us")).toBeInTheDocument();
+    expect(within(listbox).getByText("cacheta_br")).toBeInTheDocument();
+    expect(within(listbox).getByText("mahjong_jp")).toBeInTheDocument();
+  });
+
+  it("disables appName trigger and shows no-scope helper when user has no scoped games", () => {
+    keysMock.keys = scopedKeys(["g1"], ["g999"], false);
+    render(<AppEditor mode="create" isAdmin={true} />);
+    expect(screen.getByRole("combobox", { name: "Tên app" })).toBeDisabled();
+    expect(
+      screen.getByText(/Không có game trong scope của bạn/i),
+    ).toBeInTheDocument();
+  });
+
+  it("submits the chosen game.appName slug as the form value", async () => {
+    createMock.mockResolvedValue({ result: "success" });
+    render(<AppEditor mode="create" isAdmin={true} />);
+    fireEvent.click(screen.getByRole("combobox", { name: "Tên app" }));
+    fireEvent.click(screen.getByRole("option", { name: "tonk_us" }));
+
+    // Add a target market so zod min(1) passes
+    const marketInput = screen.getByPlaceholderText(/VD: US, TH, VN/i);
+    fireEvent.change(marketInput, { target: { value: "US" } });
+    fireEvent.keyDown(marketInput, { key: "Enter" });
+
     fireEvent.click(screen.getByRole("button", { name: "Tạo app" }));
+
     await waitFor(() => {
-      expect(
-        screen.getByText(/Chỉ chữ thường \+ số \+ underscore/i),
-      ).toBeInTheDocument();
+      expect(createMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          appName: "tonk_us",
+          target_markets: ["US"],
+        }),
+      );
     });
-    expect(createMock).not.toHaveBeenCalled();
   });
 
   it("hides submit + archive buttons for non-admin", () => {
@@ -83,6 +145,7 @@ describe("AppEditor (mode=edit)", () => {
     render(<AppEditor mode="edit" initial={sampleApp} isAdmin={true} />);
     const inputs = screen.getAllByRole("textbox");
     expect(inputs[0]).toBeDisabled();
+    expect(inputs[0]).toHaveValue("subway_surfers");
     expect(
       screen.getByText(/Tên định danh không thể đổi/i),
     ).toBeInTheDocument();
