@@ -98,7 +98,19 @@ export function CampaignListRow({ row, isSelected, onSelect, onAction }: Props) 
         </div>
         <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
           {objective ? <span>{objective}</span> : null}
-          {row.daily_budget ? <span>{formatBudget(row.daily_budget)}</span> : null}
+          {row.daily_budget ? (
+            <span className="inline-flex items-center gap-1">
+              <span>{formatBudget(row.daily_budget)}</span>
+              {row.daily_budget.source === "adset_sum" ? (
+                <span
+                  className="rounded-sm border border-muted-foreground/30 bg-muted/40 px-1 text-[9px] font-medium uppercase tracking-wide"
+                  title="Budget summed from adsets (ABO — campaign-level budget not set)"
+                >
+                  ABO
+                </span>
+              ) : null}
+            </span>
+          ) : null}
           {hasMeaningfulInsights && typeof installs === "number" ? (
             <span>{installs} inst</span>
           ) : null}

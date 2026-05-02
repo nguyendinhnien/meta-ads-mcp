@@ -246,7 +246,15 @@ export type CampaignListRow = {
   name: string;
   status: "ACTIVE" | "PAUSED" | "ARCHIVED";
   objective?: string;
-  daily_budget?: { amount: number; currency: string };
+  daily_budget?: {
+    amount: number;
+    currency: string;
+    // BE annotation per Sprint-6 W2: "campaign" = CBO (budget owned at the
+    // campaign level), "adset_sum" = ABO (campaign-level null, this number
+    // is the sum across child adsets). Older BE responses may omit source —
+    // FE treats undefined as "render amount, no badge".
+    source?: "campaign" | "adset_sum";
+  };
   insights?: {
     date_from: string;        // "YYYY-MM-DD"
     date_to: string;
