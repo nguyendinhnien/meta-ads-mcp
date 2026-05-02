@@ -3393,7 +3393,7 @@ export async function listPrinciplesApi(params: {
   domain?: string;
   q?: string;
 }) {
-  const url = generateBaseApiUrl() + "/admin/v2/principles";
+  const url = generateBaseApiTrackingUrl() + "/admin/v2/principles";
   try {
     const response = await axiosInstance.get(url, { params });
     return response.data;
@@ -3404,7 +3404,7 @@ export async function listPrinciplesApi(params: {
 }
 
 export async function getPrincipleApi(id: string) {
-  const url = generateBaseApiUrl() + `/admin/v2/principles/${id}`;
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/principles/${id}`;
   try {
     const response = await axiosInstance.get(url);
     return response.data;
@@ -3419,7 +3419,7 @@ export async function createPrincipleApi(payload: {
   domain: string;
   caveat_inline?: string | null;
 }) {
-  const url = generateBaseApiUrl() + "/admin/v2/principles";
+  const url = generateBaseApiTrackingUrl() + "/admin/v2/principles";
   try {
     const response = await axiosInstance.post(url, payload, {
       headers: { "Content-Type": "application/json" },
@@ -3439,7 +3439,7 @@ export async function updatePrincipleApi(
     caveat_inline?: string | null;
   },
 ) {
-  const url = generateBaseApiUrl() + `/admin/v2/principles/${id}`;
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/principles/${id}`;
   try {
     const response = await axiosInstance.put(url, payload, {
       headers: { "Content-Type": "application/json" },
@@ -3452,7 +3452,7 @@ export async function updatePrincipleApi(
 }
 
 export async function approvePrincipleApi(id: string) {
-  const url = generateBaseApiUrl() + `/admin/v2/principles/${id}/approve`;
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/principles/${id}/approve`;
   try {
     const response = await axiosInstance.post(url, {}, {
       headers: { "Content-Type": "application/json" },
@@ -3465,7 +3465,7 @@ export async function approvePrincipleApi(id: string) {
 }
 
 export async function rejectPrincipleApi(id: string, reason: string) {
-  const url = generateBaseApiUrl() + `/admin/v2/principles/${id}/reject`;
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/principles/${id}/reject`;
   try {
     const response = await axiosInstance.post(url, { reason }, {
       headers: { "Content-Type": "application/json" },
@@ -3478,7 +3478,7 @@ export async function rejectPrincipleApi(id: string, reason: string) {
 }
 
 export async function requestChangesPrincipleApi(id: string, comment: string) {
-  const url = generateBaseApiUrl() + `/admin/v2/principles/${id}/request-changes`;
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/principles/${id}/request-changes`;
   try {
     const response = await axiosInstance.post(url, { comment }, {
       headers: { "Content-Type": "application/json" },
@@ -3491,7 +3491,7 @@ export async function requestChangesPrincipleApi(id: string, comment: string) {
 }
 
 export async function archivePrincipleApi(id: string) {
-  const url = generateBaseApiUrl() + `/admin/v2/principles/${id}`;
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/principles/${id}`;
   try {
     const response = await axiosInstance.delete(url);
     return response.data;
@@ -3502,7 +3502,7 @@ export async function archivePrincipleApi(id: string) {
 }
 
 export async function getPrincipleHistoryApi(id: string) {
-  const url = generateBaseApiUrl() + `/admin/v2/principles/${id}/history`;
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/principles/${id}/history`;
   try {
     const response = await axiosInstance.get(url);
     return response.data;
