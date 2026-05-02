@@ -20,12 +20,24 @@ function formatLtv(value: number | null, currency: string): string {
   }
 }
 
-export function buildAppColumns(): EntityColumn<App>[] {
+export function buildAppColumns(scopedAppNames?: Set<string>): EntityColumn<App>[] {
   return [
     {
       header: VI_LABELS.field_appName,
       className: "font-medium",
-      render: (app) => app.appName,
+      render: (app) => {
+        const isMine = scopedAppNames?.has(app.appName) ?? false;
+        return (
+          <div className="flex items-center gap-2">
+            <span>{app.appName}</span>
+            {isMine ? (
+              <Badge variant="secondary" className="text-xs">
+                {VI_LABELS.badge_my_scope}
+              </Badge>
+            ) : null}
+          </div>
+        );
+      },
     },
     {
       header: VI_LABELS.field_genre,
@@ -68,14 +80,16 @@ export function buildAppColumns(): EntityColumn<App>[] {
 export function AppListRow({
   app,
   onClick,
+  scopedAppNames,
 }: {
   app: App;
   onClick: () => void;
+  scopedAppNames?: Set<string>;
 }) {
   return (
     <EntityListRow
       item={app}
-      columns={buildAppColumns()}
+      columns={buildAppColumns(scopedAppNames)}
       onClick={onClick}
       testId={`app-row-${app.id}`}
       ariaLabel={`App: ${app.appName}`}

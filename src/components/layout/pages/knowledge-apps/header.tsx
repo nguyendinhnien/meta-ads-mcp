@@ -15,19 +15,24 @@ import { VI_LABELS } from "./strings";
 
 const SEARCH_DEBOUNCE_MS = 300;
 type ActiveFilter = "all" | "true" | "false";
+type ScopeFilter = "all" | "mine";
 
 export function AppsHeader({
   search,
   active,
+  scope,
   canCreate,
   onSearchChange,
   onActiveChange,
+  onScopeChange,
 }: {
   search: string;
   active: ActiveFilter;
+  scope: ScopeFilter;
   canCreate: boolean;
   onSearchChange: (next: string) => void;
   onActiveChange: (next: ActiveFilter) => void;
+  onScopeChange: (next: ScopeFilter) => void;
 }) {
   const [localSearch, setLocalSearch] = useState(search);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -66,6 +71,16 @@ export function AppsHeader({
           <SelectItem value="all">{VI_LABELS.filter_active_all}</SelectItem>
           <SelectItem value="true">{VI_LABELS.filter_active_true}</SelectItem>
           <SelectItem value="false">{VI_LABELS.filter_active_false}</SelectItem>
+        </SelectContent>
+      </Select>
+
+      <Select value={scope} onValueChange={(v) => onScopeChange(v as ScopeFilter)}>
+        <SelectTrigger className="w-44" aria-label={VI_LABELS.filter_scope}>
+          <SelectValue placeholder={VI_LABELS.filter_scope} />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">{VI_LABELS.filter_scope_all}</SelectItem>
+          <SelectItem value="mine">{VI_LABELS.filter_scope_mine}</SelectItem>
         </SelectContent>
       </Select>
 
