@@ -38,6 +38,23 @@ const nextConfig: NextConfig = {
     ],
   },
   // eslint: { ignoreDuringBuilds: true },
+  // PRD-12 Option (ε): legacy /admin/principles paths moved to /knowledge/principles.
+  // 301 permanent so bookmarks + external links migrate cleanly.
+  // Note: `redirects()` is ignored under `output: "export"`; SSR mode honors them.
+  async redirects() {
+    return [
+      {
+        source: "/admin/principles",
+        destination: "/knowledge/principles",
+        permanent: true,
+      },
+      {
+        source: "/admin/principles/:path*",
+        destination: "/knowledge/principles/:path*",
+        permanent: true,
+      },
+    ];
+  },
 };
 
 // export default bundleAnalyzer(nextConfig);

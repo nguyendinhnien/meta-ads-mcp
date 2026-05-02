@@ -13,6 +13,7 @@ import ChatResultFooter from "./ChatResultFooter";
 import ChatSubAgents from "./ChatSubAgents";
 import ChatThinkingBlock from "./ChatThinkingBlock";
 import ChatToolCalls from "./ChatToolCalls";
+import { EnforcementBadge } from "./preview/shared/EnforcementBadge";
 import { ErrorCard } from "./preview/shared/ErrorCard";
 import { QueueRefLink } from "./QueueRefLink";
 import type { ChatMessage } from "./chat-types";
@@ -29,15 +30,63 @@ const BOTTOM_THRESHOLD = 80;
 // Flip either of these to `true` if you need the reasoning / tool-call
 // expandos back in the chat thread. They're hidden by default because the
 // preview pane's Context card + IntentReceipt already surface the same
-// info more usefully — these chat-side chips mostly add noise. Kept as
-// named constants (not deleted) so a future feature flag or dev tool can
-// wire them up without re-plumbing the rendering path.
+// info more usefully — these chat-side chips mostly add noise. The
+// "đang phân tích" reassurance during BE warmup is now handled via the
+// `presence` SSE event + analysisStatus indicator below, so we no longer
+// need to flip thinking on for perceived TTFT either. Kept as named
+// constants (not deleted) so a future feature flag or dev tool can wire
+// them up without re-plumbing the rendering path.
 const SHOW_THINKING_IN_CHAT = false;
 const SHOW_TOOL_CALLS_IN_CHAT = false;
+
+// Pool of "đang phân tích" reassurance lines shown inside the empty
+// assistant bubble between the BE `presence` event and the first content /
+// thinking / tool chunk. Mirrors Claude Code's cycling-variants UX so the
+// wait feels alive rather than a static spinner. Kept intentionally
+// neutral — no claims about specific UA actions (dashboards, audiences,
+// budgets) because we don't actually know what the agent is doing during
+// reasoning warmup; mismatched copy would feel worse than no copy.
+const THINKING_VARIANTS = [
+  "💭 Em đang suy nghĩ…",
+  "🤔 Em đang phân tích…",
+  "🧠 Em đang ngẫm…",
+  "✨ Để em xem…",
+  "Em đang xử lý…",
+  "Em đang tính toán…",
+  "Em đang cân nhắc…",
+  "Em đang tổng hợp…",
+  "Em đang chuẩn bị…",
+  "Đợi em chút nhé…",
+  "Em đang xem qua…",
+  "Một chút thôi nhé…",
+];
+const THINKING_ROTATE_MS = 2500;
+
+function ThinkingIndicator() {
+  const [variantIdx, setVariantIdx] = useState(
+    () => Math.floor(Math.random() * THINKING_VARIANTS.length),
+  );
+  useEffect(() => {
+    const id = setInterval(() => {
+      setVariantIdx((prev) => {
+        // Always advance to a different index so the user sees real motion.
+        const offset = 1 + Math.floor(Math.random() * (THINKING_VARIANTS.length - 1));
+        return (prev + offset) % THINKING_VARIANTS.length;
+      });
+    }, THINKING_ROTATE_MS);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <span className="text-muted-foreground italic text-xs animate-pulse">
+      {THINKING_VARIANTS[variantIdx]}
+    </span>
+  );
+}
 
 export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
+  const atBottomRef = useRef(true);
 
   // Resolve the Radix scroll viewport lazily — the wrapper only exposes it via
   // data-slot, so we grep the DOM once after mount instead of forking
@@ -50,7 +99,9 @@ export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
     if (!vp) return;
     const onScroll = () => {
       const distance = vp.scrollHeight - vp.scrollTop - vp.clientHeight;
-      setAtBottom(distance < BOTTOM_THRESHOLD);
+      const next = distance < BOTTOM_THRESHOLD;
+      atBottomRef.current = next;
+      setAtBottom(next);
     };
     onScroll();
     vp.addEventListener("scroll", onScroll, { passive: true });
@@ -62,6 +113,19 @@ export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
     if (!vp) return;
     vp.scrollTo({ top: vp.scrollHeight, behavior });
   };
+
+  // Auto-follow the stream: scroll to bottom whenever messages mutate
+  // (new message OR streaming token appended to the last one), but only if
+  // the user is already pinned to the bottom — otherwise we'd yank them
+  // away from earlier content they're reading. Use "auto" (instant) so
+  // tokens don't trigger a smooth-scroll backlog during fast streams.
+  const last = messages[messages.length - 1];
+  const lastContentLen = last?.content?.length ?? 0;
+  const lastThinkingLen = last?.thinkingBlocks?.reduce((n, t) => n + t.length, 0) ?? 0;
+  useEffect(() => {
+    if (!atBottomRef.current) return;
+    scrollToBottom("auto");
+  }, [messages.length, lastContentLen, lastThinkingLen, last?.isStreaming]);
 
   if (messages.length === 0) {
     return (
@@ -112,8 +176,13 @@ export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
                   ) : (
                     msg.content
                   )
+                ) : msg.isStreaming && msg.analysisStatus === "thinking" && !msg.thinkingBlocks?.length ? (
+                  <ThinkingIndicator />
                 ) : (
                   msg.isStreaming && <Loader2Icon className="text-muted-foreground h-3 w-3 animate-spin" />
+                )}
+                {msg.role === "assistant" && msg.enforcementBadge && (
+                  <EnforcementBadge badge={msg.enforcementBadge} />
                 )}
                 {msg.role === "assistant" && msg.metadata?.queue_ref && (
                   <QueueRefLink queueRef={msg.metadata.queue_ref} />

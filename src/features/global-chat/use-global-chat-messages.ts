@@ -3,14 +3,25 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { getListAssetsApi } from "@/lib/api";
-import { getAuthToken } from "@/lib/utils";
+import { generateBaseAgentApiUrl, getAuthToken } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { resolveErrorMessage } from "@/lib/agent/error-messages";
-import type { ChatMessage, SubAgent } from "./chat-types";
+import type { ChatMessage, EnforcementBadgeSlot, SubAgent } from "./chat-types";
+import type {
+  DecisionAttemptEvent,
+  DecisionEventEscalationEvent,
+} from "@/lib/types/decision-event";
+import type {
+  PrincipleCitation,
+  MemoryCaseCitation,
+} from "@/lib/types/memory-citation";
+import type { MemoryRecall } from "@/lib/types/memory-recall";
+import { useReasoningMode, type ReasoningMode } from "./lib/use-reasoning-mode";
 import type {
   CampaignManagePreviewEvent,
   ClarificationRequest,
   ClarificationResponseValue,
+  ComposerRedirect,
 } from "./global-chat-contract";
 import { useGlobalChat, type ClarificationAnswer } from "./GlobalChatContext";
 import { loadGlobalSessionMessages, saveGlobalSessionMessages } from "./global-chat-sessions";
@@ -23,10 +34,14 @@ const CONFIRM_PUBLISH_MESSAGE = "Xác nhận publish preview";
 // has NOT yet promoted to SSE `type: preview` events. FE workaround: parse the
 // text content and synthesize preview events. Remove this list (and the
 // decomposePreviewBundle call site) once BE emits proper `preview` events.
+//
+// MIRRORED in shell/ChatPreviewPane.tsx as CAMPAIGN_INTENT_TOOLS (wake gate
+// cho intent-driven preview pane). Khi thêm/bớt entry phải update cả 2 nơi.
 const PREVIEW_EMITTING_TOOLS = new Set<string>([
   "mcp__campaign__chat_first_edit_campaign",
   "mcp__campaign__chat_first_create_campaign",
   "mcp__campaign__chat_first_duplicate_campaign",
+  "mcp__campaign__chat_first_list_campaigns",
   "mcp__campaign__build_campaign_manage_preview",
   "mcp__campaign__build_campaign_preview",
 ]);
@@ -76,6 +91,35 @@ function decomposePreviewBundle(resultContent: unknown): CampaignManagePreviewEv
         approval_state: (qr.approval_state as string) ?? "auto",
         data: qr.data as Record<string, unknown> | undefined,
       });
+    }
+    // List preview (chat_first_list_campaigns) — synthesize one list_preview
+    // event carrying the row payload. artifact_meta path below also fires for
+    // the kind/intent fields. Detection is fault-tolerant: trust artifact_kind
+    // when present, else fall back to the rows + total_count shape.
+    const looksLikeList =
+      parsed.artifact_kind === "list_preview" ||
+      (Array.isArray(parsed.rows) && typeof parsed.total_count === "number");
+    if (looksLikeList) {
+      const rows = Array.isArray(parsed.rows) ? parsed.rows : [];
+      const total = typeof parsed.total_count === "number" ? parsed.total_count : rows.length;
+      // Trust BE has_more when present; otherwise compute from offset + rows
+      // vs total. Backward-compatible with pre-pagination BE responses.
+      const filters = parsed.filters_applied as { offset?: unknown } | undefined;
+      const offsetVal = typeof filters?.offset === "number" ? filters.offset : 0;
+      const hasMore = typeof parsed.has_more === "boolean"
+        ? parsed.has_more
+        : offsetVal + rows.length < total;
+      events.push({
+        kind: "list_preview",
+        preview_id: previewId,
+        rows,
+        total_count: total,
+        truncated: parsed.truncated === true,
+        has_more: hasMore,
+        ...(parsed.filters_applied !== undefined
+          ? { filters_applied: parsed.filters_applied as Record<string, unknown> }
+          : {}),
+      } as CampaignManagePreviewEvent);
     }
     // PRD-03 v2.4 metadata — gates the receipt-style preview pane. BE emits
     // these alongside the legacy fields; without synthesizing the event the
@@ -133,6 +177,55 @@ function extractClarificationFromToolResult(resultContent: unknown): Clarificati
   return null;
 }
 
+/**
+ * BE's `mcp__campaign__suggest_composer_redirect` tool returns a CTA payload
+ * inside tool_result text content. Same envelope pattern as
+ * extractClarificationFromToolResult — JSON-parse the text block, validate
+ * `type === "composer_redirect"`, return the inner `data` field.
+ */
+function extractComposerRedirectFromToolResult(resultContent: unknown): ComposerRedirect | null {
+  const blocks = Array.isArray(resultContent) ? resultContent : [resultContent];
+  for (const block of blocks) {
+    const text = typeof block === "string" ? block : (block as { text?: string })?.text;
+    if (typeof text !== "string") continue;
+    let parsed: Record<string, unknown>;
+    try { parsed = JSON.parse(text); } catch { continue; }
+    if (parsed.type !== "composer_redirect") continue;
+    const data = parsed.data as Record<string, unknown> | undefined;
+    if (!data || typeof data.reason !== "string" || typeof data.intent_summary !== "string") continue;
+    const prefilled = (data.prefilled ?? {}) as ComposerRedirect["prefilled"];
+    return {
+      reason: data.reason,
+      intent_summary: data.intent_summary,
+      prefilled,
+    };
+  }
+  return null;
+}
+
+// V1 SSE never carries citation arrays; drop them defensively if BE regresses.
+function mergeCitations(
+  last: ChatMessage,
+  event: { cited_principles?: unknown; cited_cases?: unknown },
+  mode: ReasoningMode,
+): Partial<Pick<ChatMessage, "citedPrinciples" | "citedCases">> {
+  if (mode !== "v2") return {};
+  const patch: Partial<Pick<ChatMessage, "citedPrinciples" | "citedCases">> = {};
+  if (Array.isArray(event.cited_principles) && event.cited_principles.length > 0) {
+    patch.citedPrinciples = [
+      ...(last.citedPrinciples ?? []),
+      ...(event.cited_principles as PrincipleCitation[]),
+    ];
+  }
+  if (Array.isArray(event.cited_cases) && event.cited_cases.length > 0) {
+    patch.citedCases = [
+      ...(last.citedCases ?? []),
+      ...(event.cited_cases as MemoryCaseCitation[]),
+    ];
+  }
+  return patch;
+}
+
 interface UseGlobalChatMessagesOptions {
   sessionId: string;
   userKey: string;
@@ -162,7 +255,9 @@ export function useGlobalChatMessages({
     setClarificationRequest,
     clarificationRequest,
     recordClarificationAnswers,
+    setComposerRedirect,
   } = useGlobalChat();
+  const { mode: reasoningMode } = useReasoningMode();
 
   const adAccountId = searchParams.get("adAccountId") ?? keys.workspace?.manageAdAccounts?.[0]?.id ?? "";
   const workspaceCode = searchParams.get("workspaceCode") ?? keys.workspace?.workspaceCode ?? "";
@@ -202,6 +297,20 @@ export function useGlobalChatMessages({
   const abortRef = useRef<AbortController | null>(null);
   const internalAgentSessionRef = useRef<string | null>(null);
   const agentSessionRef = externalAgentSessionIdRef ?? internalAgentSessionRef;
+
+  // PRD-09 §10 — pending memory clarifications waiting for operator response.
+  // Populated when SSE delivers `clarification_request` with widget=memory
+  // (only under reasoning v2). Drained inside sendClarificationResponse when
+  // the matching `kind=memory` response is sent — we use the stored snapshot
+  // to build the MemoryRecall entry attached to the in-flight assistant turn.
+  const memoryClarificationPendingRef = useRef(
+    new Map<string, {
+      field_label: string;
+      field_key?: string;
+      default_value: string;
+      default_source_ref?: string | null;
+    }>(),
+  );
 
   // Skip the persist effect on the commit that just switched sessions.
   // Without this, the persist effect reads the PREVIOUS session's messages
@@ -255,6 +364,10 @@ export function useGlobalChatMessages({
     const clarificationResponse = options?.clarificationResponse;
     if (isStreaming) return;
 
+    // Stale composer-redirect card from a previous turn auto-dismisses the
+    // moment the user sends a new message — same lifecycle as clarification.
+    setComposerRedirect(null);
+
     const userMsg: ChatMessage = { role: "user", content: text };
     const history = trimMessages([...messages, userMsg]);
     setMessages(history);
@@ -278,7 +391,7 @@ export function useGlobalChatMessages({
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (accessToken) headers["Authorization"] = `Bearer ${accessToken}`;
 
-      const res = await fetch(`${process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API}/api/v1/agent/chat`, {
+      const res = await fetch(`${generateBaseAgentApiUrl(reasoningMode)}/chat`, {
         method: "POST",
         headers,
         body: JSON.stringify({
@@ -304,6 +417,45 @@ export function useGlobalChatMessages({
       // Track tool_use id → tool name so we can inspect matching tool_result
       // content for preview bundles (BE workaround, see decomposePreviewBundle).
       const toolNameById = new Map<string, string>();
+
+      // Inspect any incoming clarification (whether delivered as a top-level
+      // SSE clarification_request event OR hoisted out of a tool_result of
+      // mcp__campaign__raise_clarification) and stash a snapshot in the
+      // pending map iff it's a V2 memory recall — sendClarificationResponse
+      // drains it once the user picks accept / override.
+      const trackMemoryClarification = (req: ClarificationRequest) => {
+        console.log("[memory-recall] clarification observed", {
+          request_id: req.request_id,
+          widget: req.widget,
+          default_value: req.default_value,
+          default_source_ref: req.default_source_ref,
+          field_label: req.field_label,
+          reasoningMode,
+          willTrack:
+            reasoningMode === "v2" &&
+            req.widget === "memory" &&
+            typeof req.default_value === "string" &&
+            req.default_value.length > 0,
+        });
+        if (
+          reasoningMode === "v2" &&
+          req.widget === "memory" &&
+          typeof req.default_value === "string" &&
+          req.default_value.length > 0
+        ) {
+          memoryClarificationPendingRef.current.set(req.request_id, {
+            field_label: req.field_label ?? req.field_key ?? "trường",
+            field_key: req.field_key,
+            default_value: req.default_value,
+            default_source_ref: req.default_source_ref,
+          });
+          console.log("[memory-recall] tracked pending", {
+            request_id: req.request_id,
+            pendingSize: memoryClarificationPendingRef.current.size,
+          });
+        }
+      };
+
       let buffer = "";
       while (true) {
         const { done, value } = await reader.read();
@@ -327,7 +479,71 @@ export function useGlobalChatMessages({
           }
 
           if (event.type === "clarification_request" && event.request) {
-            setClarificationRequest(event.request as ClarificationRequest);
+            const req = event.request as ClarificationRequest;
+            setClarificationRequest(req);
+            trackMemoryClarification(req);
+            continue;
+          }
+
+          // Sprint 6 W1 — BE pings a `presence` event between trace_id and
+          // the first Claude chunk; flag the in-flight assistant message so
+          // ChatMessages can swap the empty bubble for a "đang phân tích"
+          // indicator. Fire-and-forget: ignored once content / thinking /
+          // tool chunks land (the render guard checks them).
+          if (event.type === "presence" && event.status === "thinking") {
+            setMessages((prev) => {
+              const last = prev[prev.length - 1];
+              if (!last || last.role !== "assistant") return prev;
+              if (last.analysisStatus === "thinking") return prev;
+              return [
+                ...prev.slice(0, -1),
+                { ...last, analysisStatus: "thinking" },
+              ];
+            });
+            continue;
+          }
+
+          // PRD-13 — enforcement chip events from Python BE _reasoning_wire.
+          // Block: decision_attempt persisted, decision_event NOT.
+          // Escalate: decision_event persisted with escalation_flag=true.
+          // Both attach a badge slot to the in-flight assistant message; the
+          // chat bubble renders the chip below the content.
+          if (event.type === "decision_attempt" && event.status === "blocked") {
+            const attempt = event as unknown as DecisionAttemptEvent;
+            const slot: EnforcementBadgeSlot = {
+              kind: "block",
+              reason: attempt.reason,
+              decisionType: attempt.decision_type,
+              gateName: attempt.gate_name,
+              attemptId: attempt.attempt_id,
+            };
+            setMessages((prev) => {
+              const last = prev[prev.length - 1];
+              if (!last || last.role !== "assistant") return prev;
+              return [
+                ...prev.slice(0, -1),
+                { ...last, enforcementBadge: slot, ...mergeCitations(last, event, reasoningMode) },
+              ];
+            });
+            continue;
+          }
+          if (event.type === "decision_event" && event.escalation_flag === true) {
+            const escalation = event as unknown as DecisionEventEscalationEvent;
+            const slot: EnforcementBadgeSlot = {
+              kind: "escalate",
+              reason: escalation.escalation_reason,
+              decisionType: escalation.decision_type,
+              slaHours: escalation.sla_hours,
+              eventId: escalation.event_id,
+            };
+            setMessages((prev) => {
+              const last = prev[prev.length - 1];
+              if (!last || last.role !== "assistant") return prev;
+              return [
+                ...prev.slice(0, -1),
+                { ...last, enforcementBadge: slot, ...mergeCitations(last, event, reasoningMode) },
+              ];
+            });
             continue;
           }
 
@@ -374,7 +590,16 @@ export function useGlobalChatMessages({
             // render. Also compatible with BE later emitting the proper event.
             if (toolName && toolName.includes("raise_clarification")) {
               const parsed = extractClarificationFromToolResult(event.content);
-              if (parsed) setClarificationRequest(parsed);
+              if (parsed) {
+                setClarificationRequest(parsed);
+                trackMemoryClarification(parsed);
+              }
+            }
+            // BE: mcp__campaign__suggest_composer_redirect returns a CTA card
+            // payload (not an SSE event). Same hoist pattern as clarification.
+            if (toolName === "mcp__campaign__suggest_composer_redirect") {
+              const parsed = extractComposerRedirectFromToolResult(event.content);
+              if (parsed) setComposerRedirect(parsed);
             }
           }
 
@@ -467,7 +692,7 @@ export function useGlobalChatMessages({
       setIsStreaming(false);
       abortRef.current = null;
     }
-  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, setActivePreviewId, setClarificationRequest]);
+  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, setActivePreviewId, setClarificationRequest, setComposerRedirect, reasoningMode]);
 
   const sendConfirmMessage = useCallback(
     (previewId: string) => sendMessage(CONFIRM_PUBLISH_MESSAGE, { lastPreviewId: previewId }),
@@ -511,6 +736,55 @@ export function useGlobalChatMessages({
       }
       if (captured.length > 0) recordClarificationAnswers(captured);
 
+      // PRD-09 §10 — drain pending memory clarification + attach a
+      // MemoryRecall entry to the latest assistant message so the
+      // AgentContextCard chip aggregates per-session usage. Only V2 ever
+      // populates the pending map, so V1 is a no-op here by construction.
+      console.log("[memory-recall] sendClarificationResponse called", {
+        requestId,
+        valueKind: value.kind,
+        reasoningMode,
+        pendingSize: memoryClarificationPendingRef.current.size,
+      });
+      if (value.kind === "memory" && reasoningMode === "v2") {
+        const pending = memoryClarificationPendingRef.current.get(requestId);
+        console.log("[memory-recall] memory branch entered", {
+          requestId,
+          pendingFound: !!pending,
+          pending,
+        });
+        if (pending) {
+          memoryClarificationPendingRef.current.delete(requestId);
+          const recall: MemoryRecall = {
+            request_id: requestId,
+            field_label: pending.field_label,
+            field_key: pending.field_key,
+            default_value: pending.default_value,
+            final_value: value.final_value,
+            action: value.action,
+            default_source_ref: pending.default_source_ref,
+          };
+          setMessages((prev) => {
+            const last = prev[prev.length - 1];
+            if (!last || last.role !== "assistant") {
+              console.warn("[memory-recall] last message not assistant — skipped attach", {
+                lastRole: last?.role,
+                messagesLen: prev.length,
+              });
+              return prev;
+            }
+            console.log("[memory-recall] attached to assistant message", {
+              recall,
+              prevRecallsCount: last.memoryRecalls?.length ?? 0,
+            });
+            return [
+              ...prev.slice(0, -1),
+              { ...last, memoryRecalls: [...(last.memoryRecalls ?? []), recall] },
+            ];
+          });
+        }
+      }
+
       const body = value.kind === "batch"
         ? {
             request_id: requestId,
@@ -526,7 +800,7 @@ export function useGlobalChatMessages({
           };
       return sendMessage(label, { clarificationResponse: body });
     },
-    [sendMessage, clarificationRequest, recordClarificationAnswers],
+    [sendMessage, clarificationRequest, recordClarificationAnswers, reasoningMode],
   );
 
   const appendMessages = useCallback((msgs: ChatMessage[]) => {
