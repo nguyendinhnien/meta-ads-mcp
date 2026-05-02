@@ -79,7 +79,7 @@ export function AppsList({
                 key={app.id}
                 app={app}
                 scopedAppNames={scopedAppNames}
-                onClick={() => router.push(`/knowledge/apps/${app.id}/edit`)}
+                onClick={() => router.push(`/knowledge/apps/edit?id=${app.id}`)}
               />
             ))}
           </TableBody>

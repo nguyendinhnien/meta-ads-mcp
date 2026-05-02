@@ -29,9 +29,9 @@ export function PrinciplesList({
 
   const handleRowClick = (p: Principle) => {
     if (canApprovePrinciple(p, currentUserCode)) {
-      router.push(`/knowledge/principles/${p.id}/review`);
+      router.push(`/knowledge/principles/review?id=${p.id}`);
     } else {
-      router.push(`/knowledge/principles/${p.id}/edit`);
+      router.push(`/knowledge/principles/edit?id=${p.id}`);
     }
   };
 
