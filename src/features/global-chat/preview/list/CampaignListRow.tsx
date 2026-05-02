@@ -45,15 +45,12 @@ function currencySymbol(currency?: string) {
   return `${currency} `;
 }
 
-// Unit inconsistency from BE Sprint-6 W2 (`source` field on daily_budget):
-//   - source = "adset_sum" (ABO): BE ALREADY converts cents → unit before
-//     emitting (see commit e968ae0 — "BE đã chuyển từ total_daily_budget
-//     cents → unit"). Don't divide again or ABO $10 renders as $0.10.
-//   - source = "campaign" (CBO) or undefined: still raw cents per the
-//     workspace-limits convention. Divide by 100.
+// BE Sprint-6 W2 (commit e968ae0) confirmed daily_budget.amount is in
+// units for BOTH paths — CBO passes through PHP-normalized units, ABO
+// converts the raw cents sum to units server-side. FE renders directly,
+// no math. `source` only drives the ABO badge, not the unit conversion.
 function formatBudget(b: NonNullable<Row["daily_budget"]>) {
-  const value = b.source === "adset_sum" ? b.amount : b.amount / 100;
-  const text = value % 1 === 0 ? value.toFixed(0) : value.toFixed(2);
+  const text = b.amount % 1 === 0 ? b.amount.toFixed(0) : b.amount.toFixed(2);
   return `${currencySymbol(b.currency)}${text}/d`;
 }
 
