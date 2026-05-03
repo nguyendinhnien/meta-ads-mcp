@@ -5,7 +5,7 @@ import {
   ChevronLeftCircleIcon,
   ChevronRightIcon,
 } from "lucide-react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import LoadingIndicator from "@/components/custom/loading-indicator";
 import { Badge } from "@/components/ui/badge";
@@ -30,7 +30,11 @@ import {
 
 export function NavMainKnowledge() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const isInKnowledge = pathname.startsWith("/knowledge");
+  const workspaceCode = searchParams?.get("workspaceCode") ?? "";
+  const adAccountId = searchParams?.get("adAccountId") ?? "";
+  const chatHref = `/chat?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`;
 
   const counts = useKnowledgeCounts();
   const showPrinciplesPending =
@@ -43,10 +47,10 @@ export function NavMainKnowledge() {
     <SidebarGroup>
       <SidebarMenu>
         <SidebarMenuItem>
-          <SidebarMenuButton tooltip="Back to Workspace" asChild>
-            <Link href={`/`}>
+          <SidebarMenuButton tooltip="Back to UA Companion" asChild>
+            <Link href={chatHref}>
               <ChevronLeftCircleIcon />
-              <span>Back to workspace</span>
+              <span>Back to UA Companion</span>
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>

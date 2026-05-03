@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/sidebar";
 import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
 import { useKeys } from "@/providers/keys-provider";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronsUpDownIcon } from "lucide-react";
 import { WorkspaceConfig } from "@/lib/types";
 import { useRouter } from "next/navigation";
@@ -31,6 +31,7 @@ const TeamSwitcher = () => {
   const [activeWorkspace, setActiveWorkspace] = React.useState<WorkspaceConfig | null>(null);
   const [listWorkspace, setListWorkspace] = useState<WorkspaceConfig[]>([]);
   const params = useSearchParams();
+  const pathname = usePathname();
   /* const [params, setParams] = useState(new URLSearchParams(searchParams));
   // Sync state with URL on external changes (e.g., browser back button)
   useEffect(() => {
@@ -116,7 +117,17 @@ const TeamSwitcher = () => {
       workspace,
     }));
 
-    const url = `/?workspaceCode=${workspaceCode}`;
+    // Stay on the current page (e.g. /chat, /knowledge, /admin) when switching
+    // workspaces — only legacy tool contexts (/fb, /gg, /) hard-redirect home
+    // because their adAccountId becomes invalid and they can't auto-recover.
+    const inLegacyToolContext =
+      !pathname ||
+      pathname === "/" ||
+      pathname.startsWith("/fb/") ||
+      pathname.startsWith("/gg/");
+    const url = inLegacyToolContext
+      ? `/?workspaceCode=${workspaceCode}`
+      : `${pathname}?workspaceCode=${workspaceCode}`;
     document.location.href = url;
     // router.push(url);
   };

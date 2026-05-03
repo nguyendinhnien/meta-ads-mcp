@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeftIcon, PlusIcon, SearchIcon, Trash2Icon } from "lucide-react";
+import { ArrowLeftIcon, BookOpenIcon, PlusIcon, SearchIcon, Trash2Icon } from "lucide-react";
 
 import {
   Sidebar,
@@ -100,6 +100,14 @@ export function ChatSidebar({ sessions, activeId, onSelect, onNew, onDelete }: P
               <Link href={toolsHref}>
                 <ArrowLeftIcon className="h-4 w-4" />
                 <span>Back to Tools</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild tooltip="Knowledge Management">
+              <Link href="/knowledge/principles">
+                <BookOpenIcon className="h-4 w-4" />
+                <span>Knowledge Management</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
