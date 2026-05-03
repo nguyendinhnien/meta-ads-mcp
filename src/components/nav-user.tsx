@@ -2,7 +2,6 @@
 
 import {
   BadgeCheckIcon,
-  BookOpenIcon,
   ChevronsUpDownIcon,
   LogOutIcon,
   SettingsIcon,
@@ -135,14 +134,6 @@ const NavUser = memo(() => {
                   className="flex flex-nowrap items-center gap-2"
                 >
                   <SettingsIcon /> <span>Profile & Configuration</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Link
-                  href={`/knowledge/principles`}
-                  className="flex flex-nowrap items-center gap-2"
-                >
-                  <BookOpenIcon /> <span>Knowledge Management</span>
                 </Link>
               </DropdownMenuItem>
               {userInfo.permission?.admin == 1 && (
