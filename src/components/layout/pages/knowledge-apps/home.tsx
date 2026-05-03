@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useApiAppV2 } from "@/lib/hooks/use-api-app-v2";
 import { useKeys } from "@/providers/keys-provider";
 import type { App } from "@/lib/types/app";
+import { computeScopedAppNames } from "@/lib/utils/scoped-app-names";
 import { AppsHeader } from "./header";
 import { AppsList } from "./list";
 import { VI_LABELS } from "./strings";
@@ -31,30 +32,18 @@ function MainComponent() {
   const [active, setActive] = useState<ActiveFilter>("all");
   const [scope, setScope] = useState<ScopeFilter>("all");
 
-  // Game-level slugs the user can act on. Same admin-override pattern as
-  // AppEditor + machine-automation: admin sees the workspace pool, others see
-  // the workspace ∩ user intersection. Used for the "Bạn quản lý" badge,
-  // sort-priority, and the optional "Chỉ scope của tôi" filter.
-  const scopedAppNames = useMemo(() => {
-    const games = keys?.games ?? [];
-    const ws = keys?.workspace?.manageGames;
-    const ug = keys?.userInfo?.permission?.admin
-      ? ws
-      : keys?.userInfo?.manageGames;
-    if (!Array.isArray(games) || !Array.isArray(ws) || !Array.isArray(ug)) {
-      return new Set<string>();
-    }
-    return new Set(
-      games
-        .filter((g) => ws.includes(g.appNameID) && ug.includes(g.appNameID))
-        .map((g) => g.appName),
-    );
-  }, [
-    keys?.games,
-    keys?.workspace?.manageGames,
-    keys?.userInfo?.manageGames,
-    keys?.userInfo?.permission?.admin,
-  ]);
+  // Game-level slugs the user can act on. Used for the "Bạn quản lý" badge,
+  // sort-priority, and the optional "Chỉ scope của tôi" filter. Logic shared
+  // with the sidebar count badges via computeScopedAppNames.
+  const scopedAppNames = useMemo(
+    () => computeScopedAppNames(keys),
+    [
+      keys?.games,
+      keys?.workspace?.manageGames,
+      keys?.userInfo?.manageGames,
+      keys?.userInfo?.permission?.admin,
+    ],
+  );
 
   useEffect(() => {
     if (!userInfo) return;
