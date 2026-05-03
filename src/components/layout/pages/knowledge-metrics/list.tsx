@@ -73,7 +73,7 @@ export function MetricsList({
               <MetricListRow
                 key={m.id}
                 metric={m}
-                onClick={() => router.push(`/knowledge/metrics/${m.id}/edit`)}
+                onClick={() => router.push(`/knowledge/metrics/edit?id=${m.id}`)}
               />
             ))}
           </TableBody>

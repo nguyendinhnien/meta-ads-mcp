@@ -8,6 +8,9 @@ import {
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import LoadingIndicator from "@/components/custom/loading-indicator";
+import { Badge } from "@/components/ui/badge";
+import { useKnowledgeCounts } from "@/lib/hooks/use-knowledge-counts";
+import { VI_LABELS } from "@/components/layout/pages/knowledge-sidebar/strings";
 
 import {
   SidebarGroup,
@@ -28,6 +31,13 @@ import {
 export function NavMainKnowledge() {
   const pathname = usePathname();
   const isInKnowledge = pathname.startsWith("/knowledge");
+
+  const counts = useKnowledgeCounts();
+  const showPrinciplesPending =
+    counts.isApprover && counts.principlesPending > 0;
+  const showAppsScoped =
+    counts.scopedAppNamesSize > 0 &&
+    counts.scopedAppNamesSize < counts.appsActive;
 
   return (
     <SidebarGroup>
@@ -65,7 +75,21 @@ export function NavMainKnowledge() {
                     isActive={pathname.startsWith("/knowledge/principles")}
                   >
                     <Link href={`/knowledge/principles`}>
-                      <span>Nguyên tắc</span> <LoadingIndicator />
+                      <span>Nguyên tắc</span>
+                      {counts.principlesActive > 0 && (
+                        <Badge
+                          variant="secondary"
+                          className="ml-auto text-xs"
+                        >
+                          {counts.principlesActive}
+                        </Badge>
+                      )}
+                      {showPrinciplesPending && (
+                        <Badge variant="secondary" className="text-xs">
+                          {counts.principlesPending} {VI_LABELS.badge_pending}
+                        </Badge>
+                      )}
+                      <LoadingIndicator />
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
@@ -75,7 +99,21 @@ export function NavMainKnowledge() {
                     isActive={pathname.startsWith("/knowledge/apps")}
                   >
                     <Link href={`/knowledge/apps`}>
-                      <span>Apps</span> <LoadingIndicator />
+                      <span>Apps</span>
+                      {counts.appsActive > 0 && (
+                        <Badge
+                          variant="secondary"
+                          className="ml-auto text-xs"
+                        >
+                          {counts.appsActive}
+                        </Badge>
+                      )}
+                      {showAppsScoped && (
+                        <Badge variant="secondary" className="text-xs">
+                          {counts.scopedAppNamesSize} {VI_LABELS.badge_my_apps}
+                        </Badge>
+                      )}
+                      <LoadingIndicator />
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
@@ -85,7 +123,16 @@ export function NavMainKnowledge() {
                     isActive={pathname.startsWith("/knowledge/metrics")}
                   >
                     <Link href={`/knowledge/metrics`}>
-                      <span>Metrics</span> <LoadingIndicator />
+                      <span>Metrics</span>
+                      {counts.metricsTotal > 0 && (
+                        <Badge
+                          variant="secondary"
+                          className="ml-auto text-xs"
+                        >
+                          {counts.metricsTotal}
+                        </Badge>
+                      )}
+                      <LoadingIndicator />
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>

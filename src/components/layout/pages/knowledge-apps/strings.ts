@@ -12,6 +12,10 @@ export const VI_LABELS = {
   filter_active_all: "Tất cả",
   filter_active_true: "Đang dùng",
   filter_active_false: "Đã lưu trữ",
+  filter_scope: "Phạm vi",
+  filter_scope_all: "Tất cả",
+  filter_scope_mine: "Chỉ scope của tôi",
+  badge_my_scope: "Bạn quản lý",
   empty_state_no_data: "Chưa có app nào.",
   empty_state_no_match: "Không có app khớp bộ lọc.",
 

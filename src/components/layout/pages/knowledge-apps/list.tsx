@@ -14,11 +14,13 @@ import { VI_LABELS } from "./strings";
 
 export function AppsList({
   apps,
+  scopedAppNames,
   isLoading,
   isError,
   hasFilter,
 }: {
   apps: App[];
+  scopedAppNames?: Set<string>;
   isLoading: boolean;
   isError: boolean;
   hasFilter: boolean;
@@ -76,7 +78,8 @@ export function AppsList({
               <AppListRow
                 key={app.id}
                 app={app}
-                onClick={() => router.push(`/knowledge/apps/${app.id}/edit`)}
+                scopedAppNames={scopedAppNames}
+                onClick={() => router.push(`/knowledge/apps/edit?id=${app.id}`)}
               />
             ))}
           </TableBody>
