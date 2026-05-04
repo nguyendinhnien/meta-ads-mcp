@@ -366,7 +366,11 @@ export function ChatShell() {
   );
 
   const bundle = activePreviewId ? previewArtifacts[activePreviewId] ?? null : null;
-  const queueGroupId = bundle?.queueResult?.queue_group_id;
+  // BE emits queue_group_id: 0 when queue creation fails. Treat it as
+  // undefined so the published-card gate / confirm-state derivation don't
+  // mistake the failure for a successful publish.
+  const rawQueueGroupId = bundle?.queueResult?.queue_group_id;
+  const queueGroupId = rawQueueGroupId && rawQueueGroupId > 0 ? rawQueueGroupId : undefined;
   const lastErrorMeta = useMemo(() => {
     const last = messages[messages.length - 1];
     return last?.role === "assistant" ? last.errorMeta : undefined;
