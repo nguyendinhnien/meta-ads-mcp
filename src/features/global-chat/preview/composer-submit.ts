@@ -18,6 +18,10 @@ export type ComposerIntent = {
 export type ComposerLabels = {
   gameName?: string;
   countryName?: string;
+  // Resolved audience display names in the same order as
+  // spec.saved_audience_ids. Falls back to raw IDs when omitted.
+  audienceNames?: string[];
+  // Legacy single-audience label, used when audienceNames isn't provided.
   audienceName?: string;
   creativeName?: string;
   appName?: string;
@@ -221,24 +225,59 @@ export function buildComposerTurn(
   const countryLabel = labels.countryName ?? spec.country_codes.join(", ");
   const appLabel = labels.appName ?? spec.app_code;
   const pageLabel = labels.pageName ?? spec.page_code;
-  const audienceLabel = labels.audienceName ?? spec.saved_audience_ids.join(", ");
-  const creativeLabel = labels.creativeName ?? spec.creative_pack_ids.join(", ");
-  const budgetLabel = spec.adset_daily_budgets.map((b) => `$${b}`).join(", ");
+  const audienceLabels =
+    labels.audienceNames ??
+    (labels.audienceName ? [labels.audienceName] : spec.saved_audience_ids);
+  const creativeLabels = spec.creative_pack_ids;
 
-  const firstLine = `Composer · CREATE · ${gameLabel} · ${countryLabel} · ${budgetLabel}/day`;
-  const bullets = [
-    `- Game: ${gameLabel} (${spec.game_id})`,
-    `- Market: ${countryLabel}`,
-    `- App: ${appLabel}`,
-    `- Page: ${pageLabel}`,
-    `- Objective: ${spec.objective}`,
-    `- Optimization: ${spec.optimization_goal}`,
-    `- Adset budgets: ${budgetLabel}/day`,
-    `- Audiences: ${audienceLabel}`,
-    `- Creatives: ${creativeLabel}`,
-    `- Status: ${spec.status}`,
-  ];
-  const userContent = [firstLine, ...bullets].join("\n");
+  // Cartesian fanout count + total daily spend (BE pairs adset_daily_budgets ×
+  // saved_audience_ids row-major, so each adset spends budget[bi] regardless
+  // of audience). Total = sum(budgets) × P.
+  const M = spec.adset_daily_budgets.length;
+  const P = spec.saved_audience_ids.length;
+  const adsetCount = M * P;
+  const budgetSum = spec.adset_daily_budgets.reduce((s, b) => s + b, 0);
+  const totalDailyBudget = budgetSum * P;
+
+  const budgetLine =
+    M === 1
+      ? `$${spec.adset_daily_budgets[0]}/day per adset`
+      : `${spec.adset_daily_budgets.map((b) => `$${b}`).join(" · ")} · $${totalDailyBudget}/day total`;
+
+  const adsetWord = adsetCount === 1 ? "adset" : "adsets";
+  const headline = "Composer · CREATE";
+  const subheadline = `${gameLabel} · ${countryLabel} · ${adsetCount} ${adsetWord} · $${totalDailyBudget}/day total`;
+
+  const audienceLines =
+    audienceLabels.length === 1
+      ? [`• Audience: ${audienceLabels[0]}`]
+      : ["• Audiences:", ...audienceLabels.map((name) => `   – ${name}`)];
+
+  const creativeLines =
+    creativeLabels.length === 1
+      ? [`• ${creativeLabels[0]}`]
+      : creativeLabels.map((c) => `• ${c}`);
+
+  const userContent = [
+    headline,
+    subheadline,
+    "",
+    "CAMPAIGN",
+    `• Game: ${gameLabel} (${spec.game_id})`,
+    `• Market: ${countryLabel}`,
+    `• App: ${appLabel}`,
+    `• Page: ${pageLabel}`,
+    `• Objective: ${spec.objective}`,
+    `• Optimization: ${spec.optimization_goal}`,
+    `• Status: ${spec.status}`,
+    "",
+    `ADSETS (${adsetCount})`,
+    `• Daily budget: ${budgetLine}`,
+    ...audienceLines,
+    "",
+    `CREATIVES (${creativeLabels.length})`,
+    ...creativeLines,
+  ].join("\n");
 
   const user: ChatMessage = {
     role: "user",

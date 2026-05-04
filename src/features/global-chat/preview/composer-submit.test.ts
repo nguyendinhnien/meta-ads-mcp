@@ -154,24 +154,32 @@ describe("buildComposerTurn", () => {
     expect(turn.assistant.isStreaming).toBe(false);
   });
 
-  it("user bubble first line is the title summary and bullet lines cover all spec fields", () => {
+  it("user bubble carries headline + subheadline + sectioned bullets", () => {
     const turn = buildComposerTurn(spec, {
       gameName: "Hay Day",
       countryName: "United States",
     }, "art_abc123");
-    const lines = turn.user.content.split("\n");
-    expect(lines[0]).toBe("Composer · CREATE · Hay Day · United States · $100/day");
-    const joined = lines.join("\n");
-    expect(joined).toContain("- Game: Hay Day (103)");
-    expect(joined).toContain("- Market: United States");
-    expect(joined).toContain("- App: app_xyz");
-    expect(joined).toContain("- Page: page_abc");
-    expect(joined).toContain("- Objective: OUTCOME_APP_PROMOTION");
-    expect(joined).toContain("- Optimization: APP_INSTALLS");
-    expect(joined).toContain("- Adset budgets: $100/day");
-    expect(joined).toContain("- Audiences: aud_1");
-    expect(joined).toContain("- Creatives: pack_winter_2026");
-    expect(joined).toContain("- Status: ACTIVE");
+    const content = turn.user.content;
+    const lines = content.split("\n");
+    expect(lines[0]).toBe("Composer · CREATE");
+    // Subheadline summarises adset count + total daily spend.
+    expect(lines[1]).toBe("Hay Day · United States · 1 adset · $100/day total");
+    // Section headers exist on their own lines.
+    expect(content).toContain("\nCAMPAIGN\n");
+    expect(content).toContain("\nADSETS (1)\n");
+    expect(content).toContain("\nCREATIVES (1)\n");
+    // Field bullets use a "•" prefix.
+    expect(content).toContain("• Game: Hay Day (103)");
+    expect(content).toContain("• Market: United States");
+    expect(content).toContain("• App: app_xyz");
+    expect(content).toContain("• Page: page_abc");
+    expect(content).toContain("• Objective: OUTCOME_APP_PROMOTION");
+    expect(content).toContain("• Optimization: APP_INSTALLS");
+    expect(content).toContain("• Status: ACTIVE");
+    // Single audience is inlined under "• Audience:".
+    expect(content).toContain("• Audience: aud_1");
+    // Single creative is its own bullet under CREATIVES.
+    expect(content).toContain("• pack_winter_2026");
   });
 
   it("assistant bubble contains the artifact id and a follow-up invitation", () => {
@@ -180,11 +188,33 @@ describe("buildComposerTurn", () => {
     expect(turn.assistant.content).toMatch(/chỉnh gì|hỏi thêm/);
   });
 
-  it("joins multi-value arrays with comma in bullets", () => {
-    const multi: typeof spec = { ...spec, country_codes: ["US", "UK"], adset_daily_budgets: [50, 100] };
-    const turn = buildComposerTurn(multi, {}, "art_m");
-    expect(turn.user.content).toContain("- Market: US, UK");
-    expect(turn.user.content).toContain("- Adset budgets: $50, $100/day");
+  it("multi-audience renders as an indented sub-list under '• Audiences:'", () => {
+    const multi: typeof spec = { ...spec, saved_audience_ids: ["aud_1", "aud_2", "aud_3"] };
+    const turn = buildComposerTurn(
+      multi,
+      { audienceNames: ["AudA", "AudB", "AudC"] },
+      "art_m",
+    );
+    expect(turn.user.content).toContain("• Audiences:");
+    expect(turn.user.content).toContain("   – AudA");
+    expect(turn.user.content).toContain("   – AudB");
+    expect(turn.user.content).toContain("   – AudC");
+    // Subheadline reflects cartesian fanout (M=1 × P=3 = 3 adsets).
+    expect(turn.user.content).toContain("3 adsets");
+  });
+
+  it("matrix mode subheadline + ADSETS header reflect M × P fanout and total spend", () => {
+    const matrix: typeof spec = {
+      ...spec,
+      adset_daily_budgets: [50, 100],
+      saved_audience_ids: ["a", "b", "c"],
+    };
+    const turn = buildComposerTurn(matrix, {}, "art_mtx");
+    // M=2, P=3 → 6 adsets; total = (50+100) * 3 = $450.
+    expect(turn.user.content).toContain("6 adsets");
+    expect(turn.user.content).toContain("$450/day total");
+    expect(turn.user.content).toContain("ADSETS (6)");
+    expect(turn.user.content).toContain("• Daily budget: $50 · $100 · $450/day total");
   });
 });
 

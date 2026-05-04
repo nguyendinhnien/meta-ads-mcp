@@ -377,8 +377,8 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
     const adIndices = childAds ? Array.from(childAds.keys()).sort((a, b) => a - b) : [];
     const totalAds = adIndices.length;
     return (
-      <div className="mt-3 space-y-2 rounded-md border border-dashed border-border/60 bg-background/40 p-2">
-        <div className="flex items-center gap-2 px-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+      <div className="mt-2 space-y-1 rounded border border-dashed border-border/60 bg-background/40 p-1.5">
+        <div className="flex items-center gap-2 px-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
           <span className="inline-block h-1 w-1 rounded-full bg-indigo-400" />
           <span>Ads · {totalAds}</span>
         </div>
@@ -386,9 +386,9 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
           const rows = childAds!.get(adIdx) ?? [];
           const adLabel = totalAds > 1 ? `#${adIdx + 1}` : null;
           return (
-            <div key={`ad-${adIdx}`} className="space-y-1 rounded bg-muted/30 p-2">
+            <div key={`ad-${adIdx}`} className="space-y-0.5 rounded bg-muted/30 px-1.5 py-1">
               {adLabel ? (
-                <div className="-mb-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-indigo-700/80">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-indigo-700/80">
                   Ad {adLabel}
                 </div>
               ) : null}
@@ -445,21 +445,21 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
               return (
                 <div
                   key={`${sectionKey}-${idx}`}
-                  className="relative overflow-hidden rounded-md border border-border/70 bg-card pl-3"
+                  className="relative overflow-hidden rounded-md border border-border/70 bg-card"
                 >
                   <span
                     className={cn("absolute inset-y-0 left-0 w-0.5", accentClass)}
                     aria-hidden
                   />
-                  <div className="space-y-2 p-2 pl-1">
+                  <div className="space-y-1 px-2 py-1.5 pl-2.5">
                     {itemLabel ? (
-                      <div className="flex items-center gap-2">
-                        <span className="rounded-sm bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-foreground/80">
+                      <div className="-mx-0.5 -mt-0.5 mb-0.5 flex items-center gap-2">
+                        <span className="rounded-sm bg-muted px-1.5 py-px text-[10px] font-semibold uppercase tracking-[0.12em] text-foreground/80">
                           {itemLabel}
                         </span>
                       </div>
                     ) : null}
-                    <dl className="space-y-1 text-xs">{rows.map(renderRow)}</dl>
+                    <dl className="space-y-0.5 text-xs">{rows.map(renderRow)}</dl>
                     {childRenderer ? childRenderer(idx) : null}
                   </div>
                 </div>

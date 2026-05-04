@@ -169,6 +169,9 @@ export function ChatShell() {
           .join(", "),
         appName: keys.apps?.find((a) => a.appCode === spec.app_code)?.name,
         pageName: keys.pages?.find((p) => p.pageCode === spec.page_code)?.name,
+        audienceNames: spec.saved_audience_ids.map(
+          (id) => composerAudiences.find((a) => a.id === id)?.name ?? id,
+        ),
       };
       const body = buildComposerCreateBody(agentSessionIdRef.current, spec, labels);
       const raw = await submitComposerCreate(body, { accessToken });
