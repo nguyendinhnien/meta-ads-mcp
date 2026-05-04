@@ -6,6 +6,30 @@ import { cn } from "@/lib/utils";
 import type { EditableFieldSpec, FieldPath } from "../../global-chat-contract";
 import { entityIndex, entityOfPath, formatCurrency, humanizeFieldPath, isCurrencyPath } from "./field-labels";
 
+// Field tokens that benefit from a colored status dot rather than plain text.
+// "Active" / "Paused" come from formatRawValue's boolean branch; raw "ACTIVE"
+// / "PAUSED" come from BE locked_display_current strings.
+const STATUS_TOKENS: Record<string, "active" | "paused"> = {
+  Active: "active",
+  Paused: "paused",
+  ACTIVE: "active",
+  PAUSED: "paused",
+};
+
+const EMPTY_DASH = "—";
+
+function StatusDot({ kind }: { kind: "active" | "paused" }) {
+  return (
+    <span
+      className={cn(
+        "inline-block h-1.5 w-1.5 rounded-full",
+        kind === "active" ? "bg-emerald-500" : "bg-zinc-400",
+      )}
+      aria-hidden
+    />
+  );
+}
+
 type GroupKey = "campaigns" | "adsets" | "ads" | "other";
 type Row = [FieldPath, EditableFieldSpec];
 type GroupBucket = { main: Map<number, Row[]>; auto: Row[] };
@@ -248,17 +272,29 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
     const creativeRefMatch = path.match(CREATIVE_REF_RE);
     const meta = creativeRefMatch ? adCreativeMeta.get(creativeRefMatch[1]) : undefined;
     const showThumb = Boolean(creativeRefMatch && meta && meta.thumbUrl);
+    const statusKind = STATUS_TOKENS[displayValue];
+    const isEmpty = displayValue === EMPTY_DASH;
+    const isCurrency = isCurrencyPath(path);
     return (
-      <div key={path} className="flex items-baseline gap-3" title={path}>
-        <dt className="w-32 shrink-0 text-muted-foreground">
+      <div
+        key={path}
+        className="grid grid-cols-[7.5rem_1fr] items-baseline gap-3"
+        title={path}
+      >
+        <dt className="truncate text-muted-foreground">
           {humanizeFieldPath(path)}
         </dt>
-        <dd className={cn(
-          "flex-1 min-w-0 flex items-center gap-2",
-          locked ? "text-muted-foreground" : "font-medium",
-        )}>
+        <dd
+          className={cn(
+            "flex min-w-0 items-center gap-2",
+            locked && !isEmpty && "text-muted-foreground",
+            !locked && !isEmpty && "font-medium",
+            isEmpty && "text-muted-foreground/50",
+            isCurrency && "tabular-nums",
+          )}
+        >
           {showThumb && meta && creativeRefMatch ? (
-            <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded bg-muted">
+            <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-md bg-muted ring-1 ring-border/60">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={meta.thumbUrl}
@@ -268,13 +304,14 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
               {meta.mediaType === "video" ? (
                 <span
                   data-testid={`video-play-overlay-${creativeRefMatch[2]}`}
-                  className="absolute inset-0 flex items-center justify-center bg-black/30 text-white"
+                  className="absolute inset-0 flex items-center justify-center bg-black/40 text-white"
                 >
                   <PlayIcon className="h-3 w-3" />
                 </span>
               ) : null}
             </span>
           ) : null}
+          {statusKind ? <StatusDot kind={statusKind} /> : null}
           <span className="min-w-0 truncate">
             {isChanged && suggestedDiff ? (
               <span>
@@ -289,7 +326,7 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
           {locked ? (
             <LockIcon
               data-testid="lock-icon"
-              className="ml-1 inline-block h-3 w-3 align-baseline text-muted-foreground"
+              className="ml-1 inline-block h-3 w-3 align-baseline text-muted-foreground/70"
             />
           ) : null}
         </dd>
@@ -330,8 +367,9 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
     );
   }
 
-  // Inline ads block under each adset card — the indent + left border mark
-  // hierarchy without shouting at the eye.
+  // Inline ads block under each adset card. Mirrors the parent adset card
+  // pattern but in a quieter palette so the eye reads "child" without a hard
+  // visual cut. The accent stripe shifts from emerald (adset) to indigo (ad).
   function renderAdsBlock(parentAdsetIdx: number): ReactNode {
     const childAds = adsByParent.get(parentAdsetIdx);
     const childAdsAuto = adsAutoByParent.get(parentAdsetIdx) ?? [];
@@ -339,27 +377,25 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
     const adIndices = childAds ? Array.from(childAds.keys()).sort((a, b) => a - b) : [];
     const totalAds = adIndices.length;
     return (
-      <div className="ml-1 mt-2 border-l-2 border-border/50 pl-3">
-        <div className="mb-1 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+      <div className="mt-3 space-y-2 rounded-md border border-dashed border-border/60 bg-background/40 p-2">
+        <div className="flex items-center gap-2 px-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          <span className="inline-block h-1 w-1 rounded-full bg-indigo-400" />
           <span>Ads · {totalAds}</span>
-          <div className="flex-1 border-t border-border/40" />
         </div>
-        <div className="space-y-2">
-          {adIndices.map((adIdx) => {
-            const rows = childAds!.get(adIdx) ?? [];
-            const adLabel = totalAds > 1 ? `#${adIdx + 1}` : null;
-            return (
-              <div key={`ad-${adIdx}`} className="space-y-1">
-                {adLabel ? (
-                  <div className="text-[11px] font-medium text-muted-foreground">{adLabel}</div>
-                ) : null}
-                <dl className="space-y-0.5 text-xs">
-                  {rows.map(renderRow)}
-                </dl>
-              </div>
-            );
-          })}
-        </div>
+        {adIndices.map((adIdx) => {
+          const rows = childAds!.get(adIdx) ?? [];
+          const adLabel = totalAds > 1 ? `#${adIdx + 1}` : null;
+          return (
+            <div key={`ad-${adIdx}`} className="space-y-1 rounded bg-muted/30 p-2">
+              {adLabel ? (
+                <div className="-mb-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-indigo-700/80">
+                  Ad {adLabel}
+                </div>
+              ) : null}
+              <dl className="space-y-0.5 text-xs">{rows.map(renderRow)}</dl>
+            </div>
+          );
+        })}
         {renderAutoReveal(`ads-parent-${parentAdsetIdx}`, childAdsAuto)}
       </div>
     );
@@ -372,29 +408,69 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
     revealKey: string;
     showCount: boolean;
     childRenderer?: (idx: number) => ReactNode;
+    // "card": wrap each item in a bordered card with a left accent stripe
+    // and a chip-style #N label. Used for adsets + orphan ads where users
+    // visually parse a list of siblings. "plain" stays compact for the
+    // single-campaign and miscellaneous "other" sections.
+    itemStyle?: "plain" | "card";
+    accentClass?: string;
   }): ReactNode {
-    const { sectionKey, label, bucket, revealKey, showCount, childRenderer } = args;
+    const {
+      sectionKey,
+      label,
+      bucket,
+      revealKey,
+      showCount,
+      childRenderer,
+      itemStyle = "plain",
+      accentClass = "bg-emerald-500",
+    } = args;
     const indices = Array.from(bucket.main.keys()).sort((a, b) => a - b);
     if (indices.length === 0 && bucket.auto.length === 0) return null;
     const headerLabel = showCount ? `${label} · ${indices.length}` : label;
     return (
       <section key={sectionKey}>
-        <div className="mb-1.5 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+        <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          {showCount && itemStyle === "card" ? (
+            <span className={cn("inline-block h-1 w-1 rounded-full", accentClass)} />
+          ) : null}
           <span>{headerLabel}</span>
           <div className="flex-1 border-t border-border/60" />
         </div>
-        <div className="space-y-3">
+        <div className={itemStyle === "card" ? "space-y-2" : "space-y-3"}>
           {indices.map((idx) => {
             const rows = bucket.main.get(idx) ?? [];
             const itemLabel = indices.length > 1 ? `#${idx + 1}` : null;
+            if (itemStyle === "card") {
+              return (
+                <div
+                  key={`${sectionKey}-${idx}`}
+                  className="relative overflow-hidden rounded-md border border-border/70 bg-card pl-3"
+                >
+                  <span
+                    className={cn("absolute inset-y-0 left-0 w-0.5", accentClass)}
+                    aria-hidden
+                  />
+                  <div className="space-y-2 p-2 pl-1">
+                    {itemLabel ? (
+                      <div className="flex items-center gap-2">
+                        <span className="rounded-sm bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-foreground/80">
+                          {itemLabel}
+                        </span>
+                      </div>
+                    ) : null}
+                    <dl className="space-y-1 text-xs">{rows.map(renderRow)}</dl>
+                    {childRenderer ? childRenderer(idx) : null}
+                  </div>
+                </div>
+              );
+            }
             return (
               <div key={`${sectionKey}-${idx}`} className="space-y-1">
                 {itemLabel ? (
                   <div className="text-[11px] font-medium text-muted-foreground">{itemLabel}</div>
                 ) : null}
-                <dl className="space-y-0.5 text-xs">
-                  {rows.map(renderRow)}
-                </dl>
+                <dl className="space-y-1 text-xs">{rows.map(renderRow)}</dl>
                 {childRenderer ? childRenderer(idx) : null}
               </div>
             );
@@ -423,6 +499,8 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
         revealKey: "group-adsets",
         showCount: true,
         childRenderer: renderAdsBlock,
+        itemStyle: "card",
+        accentClass: "bg-emerald-500",
       })}
       {renderBucket({
         sectionKey: "ads-orphan",
@@ -430,6 +508,8 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
         bucket: orphanBucket,
         revealKey: "ads-orphan",
         showCount: true,
+        itemStyle: "card",
+        accentClass: "bg-indigo-500",
       })}
       {renderBucket({
         sectionKey: "other",
