@@ -411,4 +411,97 @@ describe("EditableFieldsGroups", () => {
     );
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
+
+  it("nested-shape ads with shared ad index 0 across 3 adsets each render under their own parent", () => {
+    // Reproduces the "tạo camp 3 adset, mỗi adset 1 ad" shape: BE emits each
+    // ad as `adsets[N].ads[0].…`, so all three ads share local index 0 but
+    // belong to distinct parent adsets.
+    render(
+      <EditableFieldsGroups
+        fields={{
+          "adsets[0].daily_budget": field({ edit_widget: "number", agent_suggested_value: 5000 }),
+          "adsets[1].daily_budget": field({ edit_widget: "number", agent_suggested_value: 5000 }),
+          "adsets[2].daily_budget": field({ edit_widget: "number", agent_suggested_value: 5000 }),
+          "adsets[0].ads[0].creative_ref": field({ edit_widget: "text", agent_suggested_value: "creative_a" }),
+          "adsets[1].ads[0].creative_ref": field({ edit_widget: "text", agent_suggested_value: "creative_b" }),
+          "adsets[2].ads[0].creative_ref": field({ edit_widget: "text", agent_suggested_value: "creative_c" }),
+        }}
+        fieldErrors={{}}
+        onEdit={noop}
+        onReset={noop}
+        onLockedClick={noop}
+      />,
+    );
+    // Each ad's creative_ref must render — none should be lost to bucket collision.
+    expect(screen.getByText("creative_a")).toBeInTheDocument();
+    expect(screen.getByText("creative_b")).toBeInTheDocument();
+    expect(screen.getByText("creative_c")).toBeInTheDocument();
+    // Three adsets ⇒ three nested "Ads · 1" sub-headers (one per parent).
+    expect(screen.getAllByText(/Ads\s*·\s*1/).length).toBe(3);
+    // No standalone Ads section at the top level — orphan section should be empty.
+    expect(screen.queryByText(/Ads\s*·\s*0/)).not.toBeInTheDocument();
+  });
+
+  it("campaign-scoped ads (campaigns[X].ads[M]) map 1:1 to adsets[M] and render nested", () => {
+    // BE shape observed for "tạo 3 adset, mỗi adset 1 ad" — ads live at the
+    // campaign envelope (no `adsets[N]` segment), with ad index M expected
+    // to land under `adsets[M]`.
+    render(
+      <EditableFieldsGroups
+        fields={{
+          "campaigns[0].adsets[0].daily_budget": field({ edit_widget: "number", agent_suggested_value: 5000 }),
+          "campaigns[0].adsets[1].daily_budget": field({ edit_widget: "number", agent_suggested_value: 5000 }),
+          "campaigns[0].adsets[2].daily_budget": field({ edit_widget: "number", agent_suggested_value: 5000 }),
+          "campaigns[0].ads[0].creative_ref": field({ edit_widget: "text", agent_suggested_value: "creative_a" }),
+          "campaigns[0].ads[1].creative_ref": field({ edit_widget: "text", agent_suggested_value: "creative_b" }),
+          "campaigns[0].ads[2].creative_ref": field({ edit_widget: "text", agent_suggested_value: "creative_c" }),
+        }}
+        fieldErrors={{}}
+        onEdit={noop}
+        onReset={noop}
+        onLockedClick={noop}
+      />,
+    );
+    // All three creatives must land under the adsets section, not in a
+    // standalone Ads · 3 fallback.
+    expect(screen.getByText("creative_a")).toBeInTheDocument();
+    expect(screen.getByText("creative_b")).toBeInTheDocument();
+    expect(screen.getByText("creative_c")).toBeInTheDocument();
+    expect(screen.getAllByText(/Ads\s*·\s*1/).length).toBe(3);
+    // Standalone Ads · 3 section must NOT render — that was the regression.
+    expect(screen.queryByText(/Ads\s*·\s*3/)).not.toBeInTheDocument();
+  });
+
+  it("nested-shape ads with shared index render distinct thumbnails per parent adset", () => {
+    render(
+      <EditableFieldsGroups
+        fields={{
+          "adsets[0].daily_budget": field({ edit_widget: "number", agent_suggested_value: 5000 }),
+          "adsets[1].daily_budget": field({ edit_widget: "number", agent_suggested_value: 5000 }),
+          "adsets[0].ads[0].creative_ref": field({ edit_widget: "text", agent_suggested_value: "asset_a" }),
+          "adsets[0].ads[0].creative_thumb_url": field({
+            edit_widget: "locked_display",
+            lock_reason: "structural_field",
+            locked_display_current: "https://cdn/a.jpg",
+            agent_suggested_value: null,
+          }),
+          "adsets[1].ads[0].creative_ref": field({ edit_widget: "text", agent_suggested_value: "asset_b" }),
+          "adsets[1].ads[0].creative_thumb_url": field({
+            edit_widget: "locked_display",
+            lock_reason: "structural_field",
+            locked_display_current: "https://cdn/b.jpg",
+            agent_suggested_value: null,
+          }),
+        }}
+        fieldErrors={{}}
+        onEdit={noop}
+        onReset={noop}
+        onLockedClick={noop}
+      />,
+    );
+    const thumbA = screen.getByRole("img", { name: /creative asset_a/i });
+    const thumbB = screen.getByRole("img", { name: /creative asset_b/i });
+    expect(thumbA).toHaveAttribute("src", "https://cdn/a.jpg");
+    expect(thumbB).toHaveAttribute("src", "https://cdn/b.jpg");
+  });
 });
