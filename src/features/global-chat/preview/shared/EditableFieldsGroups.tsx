@@ -7,6 +7,8 @@ import type { EditableFieldSpec, FieldPath } from "../../global-chat-contract";
 import { entityIndex, entityOfPath, formatCurrency, humanizeFieldPath, isCurrencyPath } from "./field-labels";
 
 type GroupKey = "campaigns" | "adsets" | "ads" | "other";
+type Row = [FieldPath, EditableFieldSpec];
+type GroupBucket = { main: Map<number, Row[]>; auto: Row[] };
 
 interface Props {
   fields: Record<FieldPath, EditableFieldSpec>;
@@ -27,13 +29,24 @@ const GROUP_LABELS: Record<GroupKey, string> = {
   other: "Other",
 };
 
+const ADSET_NESTED_AD_RE = /adsets\[(\d+)\]\.ads\[\d+\]/;
+const ANY_ADS_INDEX_RE = /(?:^|\.)ads\[(\d+)\]/;
+const CREATIVE_THUMB_RE = /^((?:.+\.)?ads\[\d+\])\.creative_thumb_url$/;
+const CREATIVE_MEDIA_TYPE_RE = /^((?:.+\.)?ads\[\d+\])\.creative_media_type$/;
+const CREATIVE_REF_RE = /^((?:.+\.)?ads\[(\d+)\])\.creative_ref$/;
+const ADSET_DAILY_BUDGET_RE = /^(?:campaigns\[(\d+)\]\.)?adsets\[\d+\]\.daily_budget$/;
+const CAMPAIGN_DAILY_BUDGET_RE = /^campaigns\[(\d+)\]\.daily_budget$/;
+
+function resolveValue(spec: EditableFieldSpec): unknown {
+  return spec.locked_display_current ?? spec.current_value ?? spec.agent_suggested_value;
+}
+
 function formatRawValue(path: FieldPath, value: unknown): string {
   if (value === null || value === undefined) return "—";
   if (typeof value === "boolean") return value ? "Active" : "Paused";
   if (typeof value === "number") {
     return isCurrencyPath(path) ? formatCurrency(value) : value.toLocaleString();
   }
-  // String numbers (e.g. BE sometimes sends "5000") for currency paths:
   if (isCurrencyPath(path) && typeof value === "string") {
     const n = Number(value);
     if (Number.isFinite(n)) return formatCurrency(n);
@@ -42,104 +55,64 @@ function formatRawValue(path: FieldPath, value: unknown): string {
 }
 
 function formatValue(path: FieldPath, spec: EditableFieldSpec): string {
-  const value =
-    spec.locked_display_current ??
-    spec.current_value ??
-    spec.agent_suggested_value;
-  return formatRawValue(path, value);
+  return formatRawValue(path, resolveValue(spec));
 }
 
 function isLocked(spec: EditableFieldSpec): boolean {
   return spec.edit_widget === "locked_display" || Boolean(spec.lock_reason);
 }
 
-// Empty non-locked rows are pure noise — BE emits the field in the schema
-// but the actual value lives at a different tier (e.g. campaign has no
-// daily_budget because budget is set per-adset). Hide so the receipt
-// only shows fields that carry information. Locked rows still render
-// with `—` + lock icon because "locked and empty" is still useful signal.
 function hasDisplayableValue(spec: EditableFieldSpec): boolean {
-  const resolved =
-    spec.locked_display_current ??
-    spec.current_value ??
-    spec.agent_suggested_value;
-  return resolved !== null && resolved !== undefined;
+  const v = resolveValue(spec);
+  return v !== null && v !== undefined;
 }
 
 type AdCreativeMeta = { thumbUrl: string; mediaType: "image" | "video" };
 
-// BE pairs creative_thumb_url + creative_media_type with each ads[N].creative_ref
-// as locked_display fields. Fold them out of the normal row iteration and expose
-// a per-ad-path lookup so the creative_ref row can render an inline thumb
-// without showing the thumb/media-type fields as separate labeled rows.
-//
-// Keying must use the FULL path up to and including `ads[N]` (not just the
-// numeric index): nested artifacts can have `adsets[0].ads[0]` and
-// `adsets[1].ads[0]` simultaneously, both sharing index 0 but pointing at
-// different creatives. Keying by index alone would collide and lose all but
-// the last meta entry.
-function pairAdCreativeMeta(
-  entries: [FieldPath, EditableFieldSpec][],
-): { filtered: [FieldPath, EditableFieldSpec][]; metaByPrefix: Map<string, AdCreativeMeta> } {
-  // Capture path prefix up to and including the deepest `ads[N]`. Works for
-  // flat `ads[0].creative_thumb_url` (prefix `ads[0]`) and nested forms.
-  const thumbRe = /^((?:.+\.)?ads\[\d+\])\.creative_thumb_url$/;
-  const typeRe = /^((?:.+\.)?ads\[\d+\])\.creative_media_type$/;
-  const metaByPrefix = new Map<string, AdCreativeMeta>();
-  const filtered: [FieldPath, EditableFieldSpec][] = [];
+// Keys by full ad-path prefix (not numeric index): nested artifacts can have
+// `adsets[0].ads[0]` and `adsets[1].ads[0]` simultaneously — index alone
+// would collide and lose all but the last meta entry.
+function pairAdCreativeMeta(rows: Row[]): {
+  entries: Row[];
+  adCreativeMeta: Map<string, AdCreativeMeta>;
+} {
+  const adCreativeMeta = new Map<string, AdCreativeMeta>();
+  const entries: Row[] = [];
 
-  // BE may carry the URL on locked_display_current, current_value, or
-  // agent_suggested_value depending on artifact shape — try all three.
-  const pickString = (spec: EditableFieldSpec): string => {
-    const raw =
-      spec.locked_display_current ??
-      spec.current_value ??
-      spec.agent_suggested_value;
-    return typeof raw === "string" ? raw : "";
-  };
-
-  for (const [path, spec] of entries) {
-    const tm = path.match(thumbRe);
+  for (const [path, spec] of rows) {
+    const tm = path.match(CREATIVE_THUMB_RE);
     if (tm) {
       const key = tm[1];
-      const current = metaByPrefix.get(key) ?? { thumbUrl: "", mediaType: "image" as const };
-      metaByPrefix.set(key, { ...current, thumbUrl: pickString(spec) });
+      const current = adCreativeMeta.get(key) ?? { thumbUrl: "", mediaType: "image" as const };
+      const raw = resolveValue(spec);
+      adCreativeMeta.set(key, { ...current, thumbUrl: typeof raw === "string" ? raw : "" });
       continue;
     }
-    const mm = path.match(typeRe);
+    const mm = path.match(CREATIVE_MEDIA_TYPE_RE);
     if (mm) {
       const key = mm[1];
-      const current = metaByPrefix.get(key) ?? { thumbUrl: "", mediaType: "image" as const };
-      const raw = pickString(spec);
-      const mediaType: "image" | "video" = raw === "video" ? "video" : "image";
-      metaByPrefix.set(key, { ...current, mediaType });
+      const current = adCreativeMeta.get(key) ?? { thumbUrl: "", mediaType: "image" as const };
+      const raw = resolveValue(spec);
+      adCreativeMeta.set(key, { ...current, mediaType: raw === "video" ? "video" : "image" });
       continue;
     }
-    filtered.push([path, spec]);
+    entries.push([path, spec]);
   }
-  return { filtered, metaByPrefix };
+  return { entries, adCreativeMeta };
 }
 
-// Map an ad path to its parent adset index.
-//
 // 1. Nested under an adset (`…adsets[N].ads[M]…`) → parent is N.
-// 2. Campaign-scoped or fully flat (`campaigns[X].ads[M]…` or `ads[M]…`) —
-//    no adset reference in the path. Fall back to a 1:1 index match against
-//    the known adsets, or to the sole adset when only one exists. BE emits
-//    this shape for "N adset × 1 ad each" requests where each `ads[M]` is
-//    expected to land under `adsets[M]`.
-// Returns null when no plausible parent exists — those ads render in a
-// fallback "Ads (unassigned)" section so they aren't silently dropped.
+// 2. Otherwise (flat `ads[M]` or campaign-scoped `campaigns[X].ads[M]`):
+//    1:1 index match against known adsets, or the sole adset when only one
+//    exists. Returns null when no plausible parent is found, sending the ad
+//    to the "Ads (unassigned)" fallback.
 function parentAdsetOfAd(path: string, knownAdsetIndices: Set<number>): number | null {
-  const nested = path.match(/adsets\[(\d+)\]\.ads\[\d+\]/);
+  const nested = path.match(ADSET_NESTED_AD_RE);
   if (nested) {
     const n = Number(nested[1]);
     return knownAdsetIndices.has(n) ? n : null;
   }
-  // Match `ads[N]` whether at the start of the path or after any `.`-prefixed
-  // segment (e.g. `campaigns[0].ads[0]`). The earlier nested check already
-  // consumed `adsets[N].ads[M]` shapes, so we only see ads-without-adset here.
-  const flat = path.match(/(?:^|\.)ads\[(\d+)\]/);
+  const flat = path.match(ANY_ADS_INDEX_RE);
   if (flat) {
     const adIdx = Number(flat[1]);
     if (knownAdsetIndices.has(adIdx)) return adIdx;
@@ -151,32 +124,23 @@ function parentAdsetOfAd(path: string, knownAdsetIndices: Set<number>): number |
 }
 
 export function EditableFieldsGroups({ fields, changedPaths }: Props) {
-  // String-keyed reveal state covers both group-level reveals
-  // (`group-campaigns`, `group-adsets`, `group-other`) and per-adset ad
-  // reveals (`ads-parent-${idx}`) plus orphan ads (`ads-orphan`).
+  // Reveal-key namespaces: `group-${GroupKey}`, `ads-parent-${idx}`, `ads-orphan`.
   const [revealOpen, setRevealOpen] = useState<Record<string, boolean>>({});
   const toggleReveal = (key: string) =>
     setRevealOpen((prev) => ({ ...prev, [key]: !prev[key] }));
 
-  const rawEntries = useMemo(
-    () => Object.entries(fields) as [FieldPath, EditableFieldSpec][],
+  const { entries, adCreativeMeta } = useMemo(
+    () => pairAdCreativeMeta(Object.entries(fields) as Row[]),
     [fields],
   );
-  const { entries, adCreativeMeta } = useMemo(() => {
-    const { filtered, metaByPrefix } = pairAdCreativeMeta(rawEntries);
-    return { entries: filtered, adCreativeMeta: metaByPrefix };
-  }, [rawEntries]);
   const changed = useMemo(() => new Set(changedPaths ?? []), [changedPaths]);
 
-  // Campaign-level daily_budget is usually empty because the budget is set
-  // per-adset. Precompute the per-campaign sum so the Campaign row can
-  // show a derived total ($X) instead of "—". Flat-shape adsets
-  // (`adsets[M].daily_budget`) roll into campaign index 0 since BE emits
-  // one campaign at a time in that envelope.
+  // Campaign-level daily_budget is usually empty because budget lives on adsets;
+  // surface a derived total so the campaign row reads as $X instead of "—".
   const campaignBudgetSums = useMemo(() => {
     const sums = new Map<number, number>();
     for (const [path, spec] of entries) {
-      const m = path.match(/^(?:campaigns\[(\d+)\]\.)?adsets\[\d+\]\.daily_budget$/);
+      const m = path.match(ADSET_DAILY_BUDGET_RE);
       if (!m) continue;
       const campIdx = m[1] !== undefined ? Number(m[1]) : 0;
       const raw =
@@ -190,16 +154,13 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
   }, [entries]);
 
   function derivedCampaignBudget(path: FieldPath): number | null {
-    const m = path.match(/^campaigns\[(\d+)\]\.daily_budget$/);
+    const m = path.match(CAMPAIGN_DAILY_BUDGET_RE);
     if (!m) return null;
     return campaignBudgetSums.get(Number(m[1])) ?? null;
   }
 
-  const buckets = useMemo(() => {
-    const acc: Record<GroupKey, {
-      main: Map<number, [FieldPath, EditableFieldSpec][]>;
-      auto: [FieldPath, EditableFieldSpec][];
-    }> = {
+  const buckets = useMemo<Record<GroupKey, GroupBucket>>(() => {
+    const acc: Record<GroupKey, GroupBucket> = {
       campaigns: { main: new Map(), auto: [] },
       adsets: { main: new Map(), auto: [] },
       ads: { main: new Map(), auto: [] },
@@ -211,8 +172,8 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
         acc[g].auto.push([path, spec]);
         continue;
       }
-      // Drop empty rows from the receipt unless the field is locked or we
-      // can derive a value (e.g. campaign daily_budget rolled up from adsets).
+      // Drop empty rows from the receipt unless locked or a derived value
+      // can fill in (e.g. campaign daily_budget rolled up from adsets).
       if (
         !isLocked(spec) &&
         !hasDisplayableValue(spec) &&
@@ -228,53 +189,50 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
     return acc;
   }, [entries, campaignBudgetSums]);
 
-  // Partition the ads bucket by their parent adset. Ads whose path nests
-  // under a known adset (or whose flat index 1:1-matches an adset, or
-  // when only one adset exists) are folded under that adset's card so the
-  // hierarchy reads naturally. Ads we can't map fall through to an
-  // "Ads (unassigned)" section so the data isn't silently dropped.
+  // entityIndex returns the deepest segment, so nested paths like
+  // `adsets[0].ads[0]` and `adsets[1].ads[0]` collapse into bucket key 0
+  // even though they belong to different adsets — partition each row by its
+  // own path here, not a sample, so ads land under the correct parent.
   const { adsByParent, orphanAds, adsAutoByParent, orphanAdsAuto } = useMemo(() => {
     const adsetIndices = new Set(buckets.adsets.main.keys());
-    const byParent = new Map<number, Map<number, [FieldPath, EditableFieldSpec][]>>();
-    const orphans = new Map<number, [FieldPath, EditableFieldSpec][]>();
-    const autoByParent = new Map<number, [FieldPath, EditableFieldSpec][]>();
-    const orphansAuto: [FieldPath, EditableFieldSpec][] = [];
+    const byParent = new Map<number, Map<number, Row[]>>();
+    const orphans = new Map<number, Row[]>();
+    const autoByParent = new Map<number, Row[]>();
+    const orphansAuto: Row[] = [];
 
-    // BE may emit nested paths like `adsets[0].ads[0]`, `adsets[1].ads[0]`,
-    // `adsets[2].ads[0]` — entityIndex returns the deepest segment, so all
-    // three rows collapse into bucket key 0 even though they belong to
-    // different parent adsets. Re-partition each row by its own path
-    // instead of trusting a sample, so ads land under the correct parent.
+    const placeRow = (parent: number | null, adIdx: number, row: Row) => {
+      if (parent !== null) {
+        if (!byParent.has(parent)) byParent.set(parent, new Map());
+        const subMap = byParent.get(parent)!;
+        const list = subMap.get(adIdx) ?? [];
+        list.push(row);
+        subMap.set(adIdx, list);
+      } else {
+        const list = orphans.get(adIdx) ?? [];
+        list.push(row);
+        orphans.set(adIdx, list);
+      }
+    };
+
     for (const [adIdx, rows] of buckets.ads.main) {
       for (const row of rows) {
-        const parent = parentAdsetOfAd(row[0], adsetIndices);
-        if (parent !== null) {
-          if (!byParent.has(parent)) byParent.set(parent, new Map());
-          const subMap = byParent.get(parent)!;
-          const list = subMap.get(adIdx) ?? [];
-          list.push(row);
-          subMap.set(adIdx, list);
-        } else {
-          const list = orphans.get(adIdx) ?? [];
-          list.push(row);
-          orphans.set(adIdx, list);
-        }
+        placeRow(parentAdsetOfAd(row[0], adsetIndices), adIdx, row);
       }
     }
-    for (const [path, spec] of buckets.ads.auto) {
-      const parent = parentAdsetOfAd(path, adsetIndices);
+    for (const row of buckets.ads.auto) {
+      const parent = parentAdsetOfAd(row[0], adsetIndices);
       if (parent !== null) {
         const list = autoByParent.get(parent) ?? [];
-        list.push([path, spec]);
+        list.push(row);
         autoByParent.set(parent, list);
       } else {
-        orphansAuto.push([path, spec]);
+        orphansAuto.push(row);
       }
     }
     return { adsByParent: byParent, orphanAds: orphans, adsAutoByParent: autoByParent, orphanAdsAuto: orphansAuto };
   }, [buckets]);
 
-  function renderRow([path, spec]: [FieldPath, EditableFieldSpec]): ReactNode {
+  function renderRow([path, spec]: Row): ReactNode {
     const locked = isLocked(spec);
     const isChanged = changed.has(path);
     const derived = derivedCampaignBudget(path);
@@ -285,19 +243,13 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
     const suggestedDiff = isChanged
       ? formatRawValue(path, spec.agent_suggested_value)
       : null;
-    // Match against the full ad path prefix so nested artifacts with shared
-    // ad indices (`adsets[0].ads[0]` vs `adsets[1].ads[0]`) get distinct
-    // meta lookups. Group 1 = prefix used as meta key; group 2 = local ad
-    // index preserved for stable testid emission.
-    const creativeRefMatch = path.match(/^((?:.+\.)?ads\[(\d+)\])\.creative_ref$/);
+    // Group 1 = full prefix (meta key, distinguishes shared ad indices across
+    // adsets); group 2 = local ad index (kept stable for testid).
+    const creativeRefMatch = path.match(CREATIVE_REF_RE);
     const meta = creativeRefMatch ? adCreativeMeta.get(creativeRefMatch[1]) : undefined;
     const showThumb = Boolean(creativeRefMatch && meta && meta.thumbUrl);
     return (
-      <div
-        key={path}
-        className="flex items-baseline gap-3"
-        title={path}
-      >
+      <div key={path} className="flex items-baseline gap-3" title={path}>
         <dt className="w-32 shrink-0 text-muted-foreground">
           {humanizeFieldPath(path)}
         </dt>
@@ -305,7 +257,7 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
           "flex-1 min-w-0 flex items-center gap-2",
           locked ? "text-muted-foreground" : "font-medium",
         )}>
-          {showThumb && meta ? (
+          {showThumb && meta && creativeRefMatch ? (
             <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded bg-muted">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -315,7 +267,7 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
               />
               {meta.mediaType === "video" ? (
                 <span
-                  data-testid={`video-play-overlay-${creativeRefMatch![2]}`}
+                  data-testid={`video-play-overlay-${creativeRefMatch[2]}`}
                   className="absolute inset-0 flex items-center justify-center bg-black/30 text-white"
                 >
                   <PlayIcon className="h-3 w-3" />
@@ -345,10 +297,7 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
     );
   }
 
-  function renderAutoReveal(
-    revealKey: string,
-    autoRows: [FieldPath, EditableFieldSpec][],
-  ): ReactNode {
+  function renderAutoReveal(revealKey: string, autoRows: Row[]): ReactNode {
     if (autoRows.length === 0) return null;
     const open = Boolean(revealOpen[revealKey]);
     return (
@@ -381,8 +330,7 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
     );
   }
 
-  // Inline ads block rendered under each adset card so the parent → child
-  // relationship is visually obvious. Indented with a left border to mark
+  // Inline ads block under each adset card — the indent + left border mark
   // hierarchy without shouting at the eye.
   function renderAdsBlock(parentAdsetIdx: number): ReactNode {
     const childAds = adsByParent.get(parentAdsetIdx);
@@ -417,81 +365,79 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
     );
   }
 
-  // Render order: Campaign → Adsets (ads nested inline) → Ads (orphan
-  // fallback) → Other. The standalone Ads section only renders when there
-  // are ads we couldn't map to an adset — typically when the artifact
-  // contains ads but no adset rows at all.
-  function renderGroup(g: GroupKey): ReactNode {
-    const bucket = buckets[g];
+  function renderBucket(args: {
+    sectionKey: string;
+    label: string;
+    bucket: GroupBucket;
+    revealKey: string;
+    showCount: boolean;
+    childRenderer?: (idx: number) => ReactNode;
+  }): ReactNode {
+    const { sectionKey, label, bucket, revealKey, showCount, childRenderer } = args;
     const indices = Array.from(bucket.main.keys()).sort((a, b) => a - b);
-    const mainCount = Array.from(bucket.main.values()).reduce((sum, v) => sum + v.length, 0);
-    const total = mainCount + bucket.auto.length;
-    if (total === 0) return null;
-    const countLabel = g === "campaigns"
-      ? GROUP_LABELS[g]
-      : `${GROUP_LABELS[g]} · ${indices.length}`;
+    if (indices.length === 0 && bucket.auto.length === 0) return null;
+    const headerLabel = showCount ? `${label} · ${indices.length}` : label;
     return (
-      <section key={g}>
+      <section key={sectionKey}>
         <div className="mb-1.5 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          <span>{countLabel}</span>
+          <span>{headerLabel}</span>
           <div className="flex-1 border-t border-border/60" />
         </div>
         <div className="space-y-3">
           {indices.map((idx) => {
             const rows = bucket.main.get(idx) ?? [];
-            const label = indices.length > 1 ? `#${idx + 1}` : null;
+            const itemLabel = indices.length > 1 ? `#${idx + 1}` : null;
             return (
-              <div key={`${g}-${idx}`} className="space-y-1">
-                {label ? (
-                  <div className="text-[11px] font-medium text-muted-foreground">{label}</div>
+              <div key={`${sectionKey}-${idx}`} className="space-y-1">
+                {itemLabel ? (
+                  <div className="text-[11px] font-medium text-muted-foreground">{itemLabel}</div>
                 ) : null}
                 <dl className="space-y-0.5 text-xs">
                   {rows.map(renderRow)}
                 </dl>
-                {g === "adsets" ? renderAdsBlock(idx) : null}
+                {childRenderer ? childRenderer(idx) : null}
               </div>
             );
           })}
-          {renderAutoReveal(`group-${g}`, bucket.auto)}
+          {renderAutoReveal(revealKey, bucket.auto)}
         </div>
       </section>
     );
   }
 
-  const orphanIndices = Array.from(orphanAds.keys()).sort((a, b) => a - b);
-  const orphanMainCount = Array.from(orphanAds.values()).reduce((sum, v) => sum + v.length, 0);
-  const hasOrphan = orphanMainCount + orphanAdsAuto.length > 0;
+  const orphanBucket: GroupBucket = { main: orphanAds, auto: orphanAdsAuto };
 
   return (
     <div className="space-y-4">
-      {renderGroup("campaigns")}
-      {renderGroup("adsets")}
-      {hasOrphan ? (
-        <section>
-          <div className="mb-1.5 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            <span>Ads · {orphanIndices.length}</span>
-            <div className="flex-1 border-t border-border/60" />
-          </div>
-          <div className="space-y-3">
-            {orphanIndices.map((adIdx) => {
-              const rows = orphanAds.get(adIdx) ?? [];
-              const label = orphanIndices.length > 1 ? `#${adIdx + 1}` : null;
-              return (
-                <div key={`orphan-${adIdx}`} className="space-y-1">
-                  {label ? (
-                    <div className="text-[11px] font-medium text-muted-foreground">{label}</div>
-                  ) : null}
-                  <dl className="space-y-0.5 text-xs">
-                    {rows.map(renderRow)}
-                  </dl>
-                </div>
-              );
-            })}
-            {renderAutoReveal("ads-orphan", orphanAdsAuto)}
-          </div>
-        </section>
-      ) : null}
-      {renderGroup("other")}
+      {renderBucket({
+        sectionKey: "campaigns",
+        label: GROUP_LABELS.campaigns,
+        bucket: buckets.campaigns,
+        revealKey: "group-campaigns",
+        showCount: false,
+      })}
+      {renderBucket({
+        sectionKey: "adsets",
+        label: GROUP_LABELS.adsets,
+        bucket: buckets.adsets,
+        revealKey: "group-adsets",
+        showCount: true,
+        childRenderer: renderAdsBlock,
+      })}
+      {renderBucket({
+        sectionKey: "ads-orphan",
+        label: GROUP_LABELS.ads,
+        bucket: orphanBucket,
+        revealKey: "ads-orphan",
+        showCount: true,
+      })}
+      {renderBucket({
+        sectionKey: "other",
+        label: GROUP_LABELS.other,
+        bucket: buckets.other,
+        revealKey: "group-other",
+        showCount: true,
+      })}
     </div>
   );
 }
