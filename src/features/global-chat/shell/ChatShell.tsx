@@ -447,6 +447,8 @@ export function ChatShell() {
               isConfirming={isConfirming}
               confirmErrorMessage={lastErrorMeta?.rawMessage}
               queueGroupId={queueGroupId}
+              workspaceCode={workspaceCode}
+              adAccountId={adAccountId}
               lastAssistantMessage={lastAssistantMessage}
               agentContext={agentContext}
               composerOpen={composerOpen}
