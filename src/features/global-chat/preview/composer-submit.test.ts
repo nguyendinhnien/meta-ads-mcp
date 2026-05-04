@@ -158,6 +158,8 @@ describe("buildComposerTurn", () => {
     const turn = buildComposerTurn(spec, {
       gameName: "Hay Day",
       countryName: "United States",
+      appName: "Hay Day iOS",
+      pageName: "Hay Day Official",
     }, "art_abc123");
     const content = turn.user.content;
     const lines = content.split("\n");
@@ -168,18 +170,27 @@ describe("buildComposerTurn", () => {
     expect(content).toContain("\nCAMPAIGN\n");
     expect(content).toContain("\nADSETS (1)\n");
     expect(content).toContain("\nCREATIVES (1)\n");
-    // Field bullets use a "•" prefix.
+    // Field bullets use a "•" prefix and pair name + raw id when both exist.
     expect(content).toContain("• Game: Hay Day (103)");
-    expect(content).toContain("• Market: United States");
-    expect(content).toContain("• App: app_xyz");
-    expect(content).toContain("• Page: page_abc");
+    expect(content).toContain("• Market: United States (US)");
+    expect(content).toContain("• App: Hay Day iOS (app_xyz)");
+    expect(content).toContain("• Page: Hay Day Official (page_abc)");
     expect(content).toContain("• Objective: OUTCOME_APP_PROMOTION");
     expect(content).toContain("• Optimization: APP_INSTALLS");
     expect(content).toContain("• Status: ACTIVE");
-    // Single audience is inlined under "• Audience:".
+    // Single audience inlined; raw id shown when no display name resolved.
     expect(content).toContain("• Audience: aud_1");
     // Single creative is its own bullet under CREATIVES.
     expect(content).toContain("• pack_winter_2026");
+  });
+
+  it("App / Page bullets fall back to bare code when no display name resolved", () => {
+    const turn = buildComposerTurn(spec, {}, "art_no_labels");
+    const content = turn.user.content;
+    expect(content).toContain("• App: app_xyz");
+    expect(content).toContain("• Page: page_abc");
+    // No "(app_xyz)" duplication when label === code.
+    expect(content).not.toContain("app_xyz (app_xyz)");
   });
 
   it("assistant bubble contains the artifact id and a follow-up invitation", () => {
@@ -188,7 +199,7 @@ describe("buildComposerTurn", () => {
     expect(turn.assistant.content).toMatch(/chỉnh gì|hỏi thêm/);
   });
 
-  it("multi-audience renders as an indented sub-list under '• Audiences:'", () => {
+  it("multi-audience renders as an indented sub-list with name + id pairs", () => {
     const multi: typeof spec = { ...spec, saved_audience_ids: ["aud_1", "aud_2", "aud_3"] };
     const turn = buildComposerTurn(
       multi,
@@ -196,9 +207,9 @@ describe("buildComposerTurn", () => {
       "art_m",
     );
     expect(turn.user.content).toContain("• Audiences:");
-    expect(turn.user.content).toContain("   – AudA");
-    expect(turn.user.content).toContain("   – AudB");
-    expect(turn.user.content).toContain("   – AudC");
+    expect(turn.user.content).toContain("   – AudA (aud_1)");
+    expect(turn.user.content).toContain("   – AudB (aud_2)");
+    expect(turn.user.content).toContain("   – AudC (aud_3)");
     // Subheadline reflects cartesian fanout (M=1 × P=3 = 3 adsets).
     expect(turn.user.content).toContain("3 adsets");
   });

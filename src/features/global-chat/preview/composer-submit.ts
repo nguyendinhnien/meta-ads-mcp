@@ -225,9 +225,17 @@ export function buildComposerTurn(
   const countryLabel = labels.countryName ?? spec.country_codes.join(", ");
   const appLabel = labels.appName ?? spec.app_code;
   const pageLabel = labels.pageName ?? spec.page_code;
-  const audienceLabels =
+  // Recap pairs each display name with its raw code/id (when both available)
+  // so an agent re-parsing the message — or a user copy-pasting it into a
+  // fresh chat — can reconstruct the spec without a catalog lookup. Falls
+  // back to the raw value if the resolved label is missing.
+  const audienceNameByIndex =
     labels.audienceNames ??
-    (labels.audienceName ? [labels.audienceName] : spec.saved_audience_ids);
+    (labels.audienceName ? [labels.audienceName] : []);
+  const audienceLabels = spec.saved_audience_ids.map((id, i) => {
+    const name = audienceNameByIndex[i];
+    return name && name !== id ? `${name} (${id})` : id;
+  });
   const creativeLabels = spec.creative_pack_ids;
 
   // Cartesian fanout count + total daily spend (BE pairs adset_daily_budgets ×
@@ -264,9 +272,9 @@ export function buildComposerTurn(
     "",
     "CAMPAIGN",
     `• Game: ${gameLabel} (${spec.game_id})`,
-    `• Market: ${countryLabel}`,
-    `• App: ${appLabel}`,
-    `• Page: ${pageLabel}`,
+    `• Market: ${countryLabel} (${spec.country_codes.join(", ")})`,
+    `• App: ${appLabel}${appLabel !== spec.app_code ? ` (${spec.app_code})` : ""}`,
+    `• Page: ${pageLabel}${pageLabel !== spec.page_code ? ` (${spec.page_code})` : ""}`,
     `• Objective: ${spec.objective}`,
     `• Optimization: ${spec.optimization_goal}`,
     `• Status: ${spec.status}`,
