@@ -35,152 +35,124 @@ const sampleApps = [
 ];
 const samplePages = [{ code: "page_abc", name: "Hay Day Official" }];
 
-describe("ComposerForm", () => {
-  it("renders all required fields", () => {
-    render(
-      <ComposerForm
-        games={sampleGames}
-        countries={sampleCountries}
-        apps={sampleApps}
-        pages={samplePages}
-        audiences={sampleAudiences}
-        onSubmit={vi.fn()}
-        onCancel={vi.fn()}
-      />,
-    );
+function renderComposer(overrides: Partial<Parameters<typeof ComposerForm>[0]> = {}) {
+  return render(
+    <ComposerForm
+      games={sampleGames}
+      countries={sampleCountries}
+      apps={sampleApps}
+      pages={samplePages}
+      audiences={sampleAudiences}
+      onSubmit={vi.fn()}
+      onCancel={vi.fn()}
+      {...overrides}
+    />,
+  );
+}
+
+const clickNext = () => fireEvent.click(screen.getByRole("button", { name: /^Tiếp/i }));
+
+describe("ComposerForm — stepper flow", () => {
+  it("step 1 renders campaign basics fields", () => {
+    renderComposer();
     expect(screen.getByLabelText(/game/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/market/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/app \*/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/page \*/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/optimization goal/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/daily budget/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/saved audience/i)).toBeInTheDocument();
-    expect(screen.getByText(/creatives/i)).toBeInTheDocument();
     expect(screen.getByRole("switch")).toBeInTheDocument();
+    expect(screen.getByText(/Bước 1 \/ 4/)).toBeInTheDocument();
   });
 
-  it("Build preview is disabled when required fields empty", () => {
-    render(
-      <ComposerForm
-        games={sampleGames}
-        countries={sampleCountries}
-        apps={sampleApps}
-        pages={samplePages}
-        audiences={sampleAudiences}
-        onSubmit={vi.fn()}
-        onCancel={vi.fn()}
-      />,
-    );
-    expect(screen.getByRole("button", { name: /build preview/i })).toBeDisabled();
-  });
+  it("step 1 Tiếp is gated until app + page are picked", () => {
+    renderComposer();
+    clickNext();
+    // Validation error renders, still on step 1.
+    expect(screen.getByText(/App và Page là bắt buộc/i)).toBeInTheDocument();
+    expect(screen.getByText(/Bước 1 \/ 4/)).toBeInTheDocument();
 
-  it("Build preview stays disabled until at least one creative is picked", () => {
-    render(
-      <ComposerForm
-        games={sampleGames}
-        countries={sampleCountries}
-        apps={sampleApps}
-        pages={samplePages}
-        audiences={sampleAudiences}
-        onSubmit={vi.fn()}
-        onCancel={vi.fn()}
-      />,
-    );
-    fireEvent.change(screen.getByLabelText(/game/i), { target: { value: "103" } });
-    fireEvent.change(screen.getByLabelText(/market/i), { target: { value: "US" } });
     fireEvent.change(screen.getByLabelText(/app \*/i), { target: { value: "app_xyz" } });
     fireEvent.change(screen.getByLabelText(/page \*/i), { target: { value: "page_abc" } });
-    fireEvent.change(screen.getByLabelText(/saved audience/i), { target: { value: "aud_1" } });
-    fireEvent.change(screen.getByLabelText(/daily budget/i), { target: { value: "100" } });
-    expect(screen.getByRole("button", { name: /build preview/i })).toBeDisabled();
+    clickNext();
+    expect(screen.getByText(/Bước 2 \/ 4/)).toBeInTheDocument();
   });
 
-  it("submit fires onSubmit with creative_pack_ids from picked assetCodes", () => {
+  it("walks through all 4 steps and submits with asset_codes_per_adset shape", () => {
     const onSubmit = vi.fn();
-    render(
-      <ComposerForm
-        games={sampleGames}
-        countries={sampleCountries}
-        apps={sampleApps}
-        pages={samplePages}
-        audiences={sampleAudiences}
-        onSubmit={onSubmit}
-        onCancel={vi.fn()}
-      />,
-    );
+    renderComposer({ onSubmit });
+
+    // Step 1
     fireEvent.change(screen.getByLabelText(/game/i), { target: { value: "103" } });
     fireEvent.change(screen.getByLabelText(/market/i), { target: { value: "US" } });
     fireEvent.change(screen.getByLabelText(/app \*/i), { target: { value: "app_xyz" } });
     fireEvent.change(screen.getByLabelText(/page \*/i), { target: { value: "page_abc" } });
+    clickNext();
+
+    // Step 2
     fireEvent.change(screen.getByLabelText(/saved audience/i), { target: { value: "aud_1" } });
-    fireEvent.change(screen.getByLabelText(/daily budget/i), { target: { value: "100" } });
+    clickNext();
+
+    // Step 3
     fireEvent.click(screen.getByRole("button", { name: /mock-pick-alpha/i }));
-    const btn = screen.getByRole("button", { name: /build preview/i });
-    expect(btn).not.toBeDisabled();
-    fireEvent.click(btn);
+    clickNext();
+
+    // Step 4 (Review)
+    expect(screen.getByText(/Bước 4 \/ 4/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /build preview/i }));
+
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
       game_id: "103",
       country_codes: ["US"],
       objective: "OUTCOME_APP_PROMOTION",
-      adset_daily_budgets: [100],
+      adset_daily_budgets: [50],
       saved_audience_ids: ["aud_1"],
       creative_pack_ids: ["asset_alpha"],
+      asset_codes_per_adset: [["asset_alpha"]],
       status: "ACTIVE",
       app_code: "app_xyz",
       page_code: "page_abc",
     }));
   });
 
-  it("Cancel button calls onCancel", () => {
+  it("step 3 Tiếp is gated until at least one creative is picked", () => {
+    renderComposer();
+    fireEvent.change(screen.getByLabelText(/app \*/i), { target: { value: "app_xyz" } });
+    fireEvent.change(screen.getByLabelText(/page \*/i), { target: { value: "page_abc" } });
+    clickNext();
+    fireEvent.change(screen.getByLabelText(/saved audience/i), { target: { value: "aud_1" } });
+    clickNext();
+
+    // Step 3 with no creative — Tiếp blocks.
+    clickNext();
+    expect(screen.getByText(/ít nhất 1 creative/i)).toBeInTheDocument();
+    expect(screen.getByText(/Bước 3 \/ 4/)).toBeInTheDocument();
+  });
+
+  it("Cancel calls onCancel", () => {
     const onCancel = vi.fn();
-    render(
-      <ComposerForm
-        games={sampleGames}
-        countries={sampleCountries}
-        apps={sampleApps}
-        pages={samplePages}
-        audiences={sampleAudiences}
-        onSubmit={vi.fn()}
-        onCancel={onCancel}
-      />,
-    );
+    renderComposer({ onCancel });
     fireEvent.click(screen.getByRole("button", { name: /cancel/i }));
     expect(onCancel).toHaveBeenCalledOnce();
   });
 
-  it("submit disabled while submitting", () => {
-    render(
-      <ComposerForm
-        games={sampleGames}
-        countries={sampleCountries}
-        apps={sampleApps}
-        pages={samplePages}
-        audiences={sampleAudiences}
-        submitting
-        onSubmit={vi.fn()}
-        onCancel={vi.fn()}
-      />,
-    );
-    expect(screen.getByRole("button", { name: /building/i })).toBeDisabled();
+  it("submitting flag disables stepper navigation", () => {
+    renderComposer({ submitting: true });
+    expect(screen.getByRole("button", { name: /^Tiếp/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /cancel/i })).toBeDisabled();
   });
 
-  it("Build preview stays disabled until app_code + page_code filled", () => {
-    render(
-      <ComposerForm
-        games={sampleGames}
-        countries={sampleCountries}
-        apps={sampleApps}
-        pages={samplePages}
-        audiences={sampleAudiences}
-        onSubmit={vi.fn()}
-        onCancel={vi.fn()}
-      />,
-    );
-    fireEvent.change(screen.getByLabelText(/game/i), { target: { value: "103" } });
-    fireEvent.change(screen.getByLabelText(/market/i), { target: { value: "US" } });
-    fireEvent.change(screen.getByLabelText(/saved audience/i), { target: { value: "aud_1" } });
-    fireEvent.change(screen.getByLabelText(/daily budget/i), { target: { value: "100" } });
-    fireEvent.click(screen.getByRole("button", { name: /mock-pick-alpha/i }));
-    expect(screen.getByRole("button", { name: /build preview/i })).toBeDisabled();
+  it("initialValues seed step 1 fields via prefill action", () => {
+    renderComposer({
+      initialValues: {
+        game_id: "103",
+        country_codes: ["US"],
+        app_code: "app_xyz",
+        page_code: "page_abc",
+      },
+    });
+    expect((screen.getByLabelText(/game/i) as HTMLSelectElement).value).toBe("103");
+    expect((screen.getByLabelText(/market/i) as HTMLSelectElement).value).toBe("US");
+    expect((screen.getByLabelText(/app \*/i) as HTMLSelectElement).value).toBe("app_xyz");
+    expect((screen.getByLabelText(/page \*/i) as HTMLSelectElement).value).toBe("page_abc");
   });
 });
