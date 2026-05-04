@@ -9,6 +9,12 @@ interface Props {
   bundle: CampaignManagePreviewPayload;
   queueGroupId: number;
   approvalState?: string;
+  // Needed to build the approval-workflow URL: the list page filters by
+  // workspaceCode + adAccountId + a date range, then InfoModal opens for
+  // the matching idQueueGroup row. Both should always be present in chat
+  // shell scope; the link button hides if either is missing.
+  workspaceCode?: string;
+  adAccountId?: string;
 }
 
 const APPROVAL_LABEL: Record<string, string> = {
@@ -18,13 +24,32 @@ const APPROVAL_LABEL: Record<string, string> = {
   pending: "Pending approval",
 };
 
+// 90-day window matches header.tsx defaultFromDate so the queue lands inside
+// the list's required from/to filter on first render.
+function buildQueueUrl(workspaceCode: string, adAccountId: string, queueGroupId: number) {
+  const today = new Date();
+  const fromDate = new Date(today);
+  fromDate.setDate(today.getDate() - 90);
+  const fmt = (d: Date) => d.toISOString().slice(0, 10);
+  const params = new URLSearchParams({
+    workspaceCode,
+    adAccountId,
+    from: fmt(fromDate),
+    to: fmt(today),
+    idQueueGroup: String(queueGroupId),
+  });
+  return `/fb/approval-workflow/?${params.toString()}`;
+}
+
 // Shown after the preview has been published to the queue — replaces the
 // workspace field list with a confirmation summary. A2 scope: one-way,
 // cannot un-publish from here; the user moves on via chat or New chat.
-export function PreviewPublishedCard({ bundle, queueGroupId, approvalState }: Props) {
+export function PreviewPublishedCard({ bundle, queueGroupId, approvalState, workspaceCode, adAccountId }: Props) {
   const totals = bundle.riskSummary?.totals ?? { campaigns: 0, adsets: 0, ads: 0 };
   const approval = approvalState ? APPROVAL_LABEL[approvalState] ?? approvalState : "Queued";
-  const queueUrl = `/fb/queues/${queueGroupId}?highlight=true&source=chat`;
+  const queueUrl = workspaceCode && adAccountId
+    ? buildQueueUrl(workspaceCode, adAccountId, queueGroupId)
+    : null;
 
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
@@ -63,12 +88,14 @@ export function PreviewPublishedCard({ bundle, queueGroupId, approvalState }: Pr
         </dl>
       </div>
 
-      <Button asChild variant="outline" size="sm" className="gap-1">
-        <a href={queueUrl} target="_blank" rel="noopener noreferrer">
-          <ExternalLinkIcon className="h-3.5 w-3.5" />
-          Xem queue #{queueGroupId}
-        </a>
-      </Button>
+      {queueUrl && (
+        <Button asChild variant="outline" size="sm" className="gap-1">
+          <a href={queueUrl} target="_blank" rel="noopener noreferrer">
+            <ExternalLinkIcon className="h-3.5 w-3.5" />
+            Xem queue #{queueGroupId}
+          </a>
+        </Button>
+      )}
 
       <p className="max-w-xs text-[11px] text-muted-foreground">
         Muốn tạo campaign khác? Nhắn em trong chat hoặc click <code className="font-mono text-[10px]">+ New Chat</code>.

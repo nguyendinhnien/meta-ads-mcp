@@ -44,6 +44,10 @@ interface Props {
   isConfirming: boolean;
   confirmErrorMessage?: string;
   queueGroupId?: number;
+  // Forwarded to PreviewPublishedCard so the "Xem queue" CTA can build an
+  // approval-workflow URL (page filters by workspace + ad account).
+  workspaceCode?: string;
+  adAccountId?: string;
   lastAssistantMessage?: string;
   agentContext?: AgentContext;
   workspaceAssets?: WorkspaceAssets;
@@ -75,7 +79,7 @@ interface Props {
 
 
 export function ChatPreviewPane({
-  bundle, isConfirming, confirmErrorMessage, queueGroupId,
+  bundle, isConfirming, confirmErrorMessage, queueGroupId, workspaceCode, adAccountId,
   lastAssistantMessage, agentContext, workspaceAssets = EMPTY_WORKSPACE_ASSETS,
   composerOpen, composerSubmitting, composerAudiencesLoading, composerPrefill, agentActive, games, countries, apps, pages, audiences,
   onComposerSubmit, onComposerClose, onConfirm, onRebuild, onDiscard, onListRowAction, onPageNav,
@@ -231,6 +235,8 @@ export function ChatPreviewPane({
           bundle={bundle}
           queueGroupId={queueGroupId}
           approvalState={bundle.queueResult?.approval_state}
+          workspaceCode={workspaceCode}
+          adAccountId={adAccountId}
         />
       );
     }
@@ -266,7 +272,7 @@ export function ChatPreviewPane({
     if (action === "edit" || bundle.artifact_kind === "edit_preview") return <ChatPreviewEdit {...sharedProps} />;
     if (action === "copy" || bundle.artifact_kind === "duplicate_preview") return <ChatPreviewDuplicate {...sharedProps} />;
     return <ChatPreviewCreate {...sharedProps} lastAssistantMessage={lastAssistantMessage} />;
-  }, [bundle, action, confirmState, queueGroupId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, composerOpen, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, composerPrefill, agentActive, agentContext, onComposerSubmit, onComposerClose, clarificationAnswers, selectedListRowIds, toggleListRowSelection, handleRowActionWithStash, onPageNav]);
+  }, [bundle, action, confirmState, queueGroupId, workspaceCode, adAccountId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, composerOpen, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, composerPrefill, agentActive, agentContext, onComposerSubmit, onComposerClose, clarificationAnswers, selectedListRowIds, toggleListRowSelection, handleRowActionWithStash, onPageNav]);
 
   // Context card is pinned top — independent of artifact state so it keeps
   // updating while the agent is still in a clarification loop and no bundle
