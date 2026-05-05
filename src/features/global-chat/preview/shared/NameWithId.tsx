@@ -13,6 +13,12 @@ interface Props {
 // in muted mono parens after. Falls back gracefully when only one is given.
 // Centralizes the visual grammar so audience rows, ad rows, campaign name
 // override, and recap message all surface ids the same way.
+//
+// Layout note: long mono ids (e.g. "asset_jaih552k147m8vwoxjxegkd71") have
+// no natural break points. We therefore render name + id as inline children
+// of a block-level box; in `truncate` mode the box ellipsises the whole
+// pair as one line, otherwise the id wraps via break-all so narrow columns
+// don't push the rest of the row sideways.
 export function NameWithId({ name, id, truncate, className }: Props) {
   const trimmedName = (name ?? "").trim();
   const trimmedId = (id ?? "").trim();
@@ -21,12 +27,22 @@ export function NameWithId({ name, id, truncate, className }: Props) {
   const showId = trimmedId !== "" && !sameAsId;
   if (!showName && !showId) return null;
   return (
-    <span className={cn("inline-flex min-w-0 items-baseline gap-1.5", className)}>
-      {showName ? (
-        <span className={cn(truncate && "min-w-0 truncate")}>{trimmedName}</span>
-      ) : null}
+    <span
+      className={cn(
+        "block min-w-0",
+        truncate ? "truncate" : "break-words",
+        className,
+      )}
+    >
+      {showName ? trimmedName : null}
+      {showName && showId ? " " : null}
       {showId ? (
-        <span className="font-mono text-[10px] text-muted-foreground/70">
+        <span
+          className={cn(
+            "font-mono text-[10px] text-muted-foreground/70",
+            !truncate && "break-all",
+          )}
+        >
           {showName ? `(${trimmedId})` : trimmedId}
         </span>
       ) : null}
