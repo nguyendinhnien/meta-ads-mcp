@@ -265,6 +265,7 @@ export function ChatPreviewPane({
       approvalState: bundle.queueResult?.approval_state,
       errorMessage: confirmErrorMessage,
       workspaceAssets,
+      audiences,
       onConfirm: () => setPublishModalOpen(true),
       onRebuild,
       onRetry: onRebuild,

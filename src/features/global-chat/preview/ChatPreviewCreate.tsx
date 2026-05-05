@@ -21,6 +21,9 @@ interface Props {
   approvalState?: string;
   errorMessage?: string;
   workspaceAssets: WorkspaceAssets;
+  // Workspace audience catalog — passed through so EditableFieldsGroups can
+  // resolve `saved_audience_id` ids into human-readable names in the preview.
+  audiences?: Array<{ id: string; name: string }>;
   lastAssistantMessage?: string;
   onConfirm: () => void;
   onRetry?: () => void;
@@ -35,7 +38,7 @@ export function ChatPreviewCreate(props: Props) {
   return <V2Create {...props} bundle={bundle} />;
 }
 
-function V2Create({ bundle, workspaceAssets, onRebuild }: Props & { bundle: CampaignManagePreviewPayload }) {
+function V2Create({ bundle, workspaceAssets, audiences, onRebuild }: Props & { bundle: CampaignManagePreviewPayload }) {
   const previewState = usePreviewState(bundle);
   const assetRefs = deriveCreativeRefs(bundle.campaignDiff?.data);
 
@@ -51,13 +54,13 @@ function V2Create({ bundle, workspaceAssets, onRebuild }: Props & { bundle: Camp
       revision={previewState.revision}
       previewId={bundle.previewId}
       parentPreviewId={bundle.parent_preview_id ?? null}
-      instruction="Review nhanh giúp em. OK thì Publish, muốn chỉnh gì nhắn qua chat."
     >
       <div className="p-3 space-y-3">
         {bundle.editable_fields ? (
           <EditableFieldsGroups
             fields={bundle.editable_fields}
             fieldErrors={previewState.fieldErrors}
+            audiences={audiences}
             onEdit={previewState.editField}
             onReset={previewState.resetField}
             onLockedClick={() => {/* A3 wires StructuralChangeDialog */}}

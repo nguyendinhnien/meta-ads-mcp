@@ -97,6 +97,10 @@ interface Props {
   fields: Record<FieldPath, EditableFieldSpec>;
   fieldErrors: Record<FieldPath, string | undefined>;
   changedPaths?: string[];
+  // Workspace audience catalog. When supplied, `saved_audience_id` rows
+  // resolve the id into the user-facing audience name; the raw id stays
+  // visible in mono so round-trip parsing still works.
+  audiences?: Array<{ id: string; name: string }>;
   // Callbacks retained for API stability; A2 render is read-only so they
   // are not invoked. A3 reintroduces editable widgets that will call
   // these for local edits + validate round-trip.
@@ -206,7 +210,14 @@ function parentAdsetOfAd(path: string, knownAdsetIndices: Set<number>): number |
   return null;
 }
 
-export function EditableFieldsGroups({ fields, changedPaths }: Props) {
+const SAVED_AUDIENCE_ID_RE = /\.saved_audience_id$/;
+
+export function EditableFieldsGroups({ fields, changedPaths, audiences }: Props) {
+  const audienceById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const a of audiences ?? []) map.set(a.id, a.name);
+    return map;
+  }, [audiences]);
   // Reveal-key namespaces: `group-${GroupKey}`, `ads-parent-${idx}`, `ads-orphan`.
   const [revealOpen, setRevealOpen] = useState<Record<string, boolean>>({});
   const [previewAssetCode, setPreviewAssetCode] = useState<string | null>(null);
@@ -320,10 +331,17 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
     const locked = isLocked(spec);
     const isChanged = changed.has(path);
     const derived = derivedCampaignBudget(path);
-    const displayValue =
+    const rawDisplay =
       !hasDisplayableValue(spec) && derived !== null
         ? formatCurrency(derived)
         : formatValue(path, spec);
+    // Resolve saved_audience_id ids → names when the workspace catalog has
+    // them. Raw id stays available below in mono so round-trip parsing
+    // survives. We only swap the display when a name is actually known.
+    const isAudiencePath = SAVED_AUDIENCE_ID_RE.test(path);
+    const audienceName = isAudiencePath ? audienceById.get(rawDisplay) : undefined;
+    const displayValue = audienceName ?? rawDisplay;
+    const audienceIdMono = isAudiencePath && audienceName ? rawDisplay : null;
     const suggestedDiff = isChanged
       ? formatRawValue(path, spec.agent_suggested_value)
       : null;
@@ -338,7 +356,7 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
     return (
       <div
         key={path}
-        className="grid grid-cols-[7.5rem_1fr] items-baseline gap-3"
+        className="grid grid-cols-[6.5rem_1fr] items-baseline gap-2"
         title={path}
       >
         <dt className="truncate text-muted-foreground">
@@ -382,6 +400,11 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
             ) : (
               displayValue
             )}
+            {audienceIdMono ? (
+              <span className="ml-1.5 font-mono text-[10px] text-muted-foreground/70">
+                ({audienceIdMono})
+              </span>
+            ) : null}
           </span>
           {locked ? (
             <LockIcon
@@ -496,9 +519,12 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
     childRenderer?: (idx: number) => ReactNode;
     // "card": wrap each item in a bordered card with a left accent stripe
     // and a chip-style #N label. Used for adsets + orphan ads where users
-    // visually parse a list of siblings. "plain" stays compact for the
-    // single-campaign and miscellaneous "other" sections.
-    itemStyle?: "plain" | "card";
+    // visually parse a list of siblings.
+    // "strip": collapse rows into an inline · -separated chip cluster. Used
+    // for the single-campaign group where 3 short tokens read better as a
+    // header strip than as a stacked dl.
+    // "plain" stays compact for miscellaneous "other" sections.
+    itemStyle?: "plain" | "card" | "strip";
     accentClass?: string;
     // When provided, hoist these per-item fields into a header strip and
     // suppress them from individual item dl rows. Only meaningful for the
@@ -558,6 +584,36 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
                   return !m || !hoistedSuffixes.has(m[1]);
                 });
             const itemLabel = indices.length > 1 ? `#${idx + 1}` : null;
+            if (itemStyle === "strip") {
+              return (
+                <div
+                  key={`${sectionKey}-${idx}`}
+                  className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded border border-border/60 bg-muted/40 px-2 py-1 text-[11px]"
+                >
+                  {rows.map(([path, spec], i) => {
+                    const display = formatValue(path, spec);
+                    if (display === EMPTY_DASH) return null;
+                    const statusKind = STATUS_TOKENS[display];
+                    const fieldLocked = isLocked(spec);
+                    return (
+                      <span key={path} className="flex items-center gap-1" title={path}>
+                        {i > 0 ? <span className="text-border">·</span> : null}
+                        {statusKind ? <StatusDot kind={statusKind} /> : null}
+                        <span className={cn(isCurrencyPath(path) && "tabular-nums font-medium")}>
+                          {display}
+                        </span>
+                        {fieldLocked ? (
+                          <LockIcon
+                            data-testid="lock-icon"
+                            className="h-2.5 w-2.5 text-muted-foreground/60"
+                          />
+                        ) : null}
+                      </span>
+                    );
+                  })}
+                </div>
+              );
+            }
             if (itemStyle === "card") {
               return (
                 <div
@@ -585,11 +641,11 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
               );
             }
             return (
-              <div key={`${sectionKey}-${idx}`} className="space-y-1">
+              <div key={`${sectionKey}-${idx}`} className="space-y-0.5">
                 {itemLabel ? (
                   <div className="text-[11px] font-medium text-muted-foreground">{itemLabel}</div>
                 ) : null}
-                <dl className="space-y-1 text-xs">{rows.map(renderRow)}</dl>
+                <dl className="space-y-0.5 text-xs">{rows.map(renderRow)}</dl>
                 {childRenderer ? childRenderer(idx) : null}
               </div>
             );
