@@ -4,7 +4,10 @@ import { useMemo, useState, type ReactNode } from "react";
 import { LockIcon, PlayIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { EditableFieldSpec, FieldPath } from "../../global-chat-contract";
+import { AdSummaryRow } from "./AdSummaryRow";
+import { AssetPreviewModal } from "./AssetPreviewModal";
 import { entityIndex, entityOfPath, formatCurrency, humanizeFieldPath, isCurrencyPath } from "./field-labels";
+import { useAssetDetail } from "./use-asset-detail";
 
 // Field tokens that benefit from a colored status dot rather than plain text.
 // "Active" / "Paused" come from formatRawValue's boolean branch; raw "ACTIVE"
@@ -33,6 +36,62 @@ function StatusDot({ kind }: { kind: "active" | "paused" }) {
 type GroupKey = "campaigns" | "adsets" | "ads" | "other";
 type Row = [FieldPath, EditableFieldSpec];
 type GroupBucket = { main: Map<number, Row[]>; auto: Row[] };
+
+export type UniformField = {
+  // Relative suffix (eg "status", "daily_budget") — stable identifier across
+  // adset indices. Use to drop the field from per-adset render.
+  suffix: string;
+  // Human-readable label for the chip ("Status", "Daily budget").
+  label: string;
+  // Pre-formatted display value, identical across all adsets (that's the
+  // hoisting condition).
+  display: string;
+  // One sample row from any adset — use its spec for icon/lock decisions.
+  sampleRow: Row;
+};
+
+// Suffixes never hoisted, even when uniform: audience is THE differentiator
+// in vary_audience mode and adset names auto-generate to differ.
+const NEVER_HOIST = new Set(["saved_audience_id", "name"]);
+
+const ADSET_PATH_RE = /adsets\[\d+\]\.(.+)$/;
+
+// Find adset fields whose display value is identical across every adset and
+// promote them into a "all share" header strip. Returns [] for single-adset
+// previews — there's nothing to deduplicate.
+export function extractCommonAdsetFields(adsetBucket: GroupBucket): UniformField[] {
+  const indices = Array.from(adsetBucket.main.keys());
+  if (indices.length < 2) return [];
+
+  const bySuffix = new Map<string, Row[]>();
+  for (const idx of indices) {
+    const rows = adsetBucket.main.get(idx) ?? [];
+    for (const row of rows) {
+      const m = row[0].match(ADSET_PATH_RE);
+      if (!m) continue;
+      const suffix = m[1];
+      if (NEVER_HOIST.has(suffix)) continue;
+      if (!bySuffix.has(suffix)) bySuffix.set(suffix, []);
+      bySuffix.get(suffix)!.push(row);
+    }
+  }
+
+  const out: UniformField[] = [];
+  for (const [suffix, entries] of bySuffix) {
+    if (entries.length !== indices.length) continue;
+    const first = formatValue(entries[0][0], entries[0][1]);
+    const allSame = entries.every(([p, s]) => formatValue(p, s) === first);
+    if (!allSame) continue;
+    if (first === EMPTY_DASH) continue;
+    out.push({
+      suffix,
+      label: humanizeFieldPath(entries[0][0]),
+      display: first,
+      sampleRow: entries[0],
+    });
+  }
+  return out;
+}
 
 interface Props {
   fields: Record<FieldPath, EditableFieldSpec>;
@@ -150,6 +209,7 @@ function parentAdsetOfAd(path: string, knownAdsetIndices: Set<number>): number |
 export function EditableFieldsGroups({ fields, changedPaths }: Props) {
   // Reveal-key namespaces: `group-${GroupKey}`, `ads-parent-${idx}`, `ads-orphan`.
   const [revealOpen, setRevealOpen] = useState<Record<string, boolean>>({});
+  const [previewAssetCode, setPreviewAssetCode] = useState<string | null>(null);
   const toggleReveal = (key: string) =>
     setRevealOpen((prev) => ({ ...prev, [key]: !prev[key] }));
 
@@ -367,9 +427,9 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
     );
   }
 
-  // Inline ads block under each adset card. Mirrors the parent adset card
-  // pattern but in a quieter palette so the eye reads "child" without a hard
-  // visual cut. The accent stripe shifts from emerald (adset) to indigo (ad).
+  // Inline ads block under each adset card. Each ad collapses into a single
+  // clickable row (thumb · creative name · status · chevron). Click opens the
+  // shared `AssetPreviewModal` lifted to the top-level component scope.
   function renderAdsBlock(parentAdsetIdx: number): ReactNode {
     const childAds = adsByParent.get(parentAdsetIdx);
     const childAdsAuto = adsAutoByParent.get(parentAdsetIdx) ?? [];
@@ -385,15 +445,41 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
         {adIndices.map((adIdx) => {
           const rows = childAds!.get(adIdx) ?? [];
           const adLabel = totalAds > 1 ? `#${adIdx + 1}` : null;
+          // Walk the rows to find creative_ref (asset code source) + status
+          // and the thumbnail meta entry already paired by pairAdCreativeMeta.
+          let assetCode: string | null = null;
+          let statusKind: "active" | "paused" | null = null;
+          let thumbPrefix: string | null = null;
+          for (const [path, spec] of rows) {
+            const refMatch = path.match(CREATIVE_REF_RE);
+            if (refMatch) {
+              const v = resolveValue(spec);
+              if (typeof v === "string" && v.length > 0) {
+                assetCode = v;
+                thumbPrefix = refMatch[1];
+              }
+              continue;
+            }
+            if (/\.status$/.test(path)) {
+              const display = formatValue(path, spec);
+              const tok = STATUS_TOKENS[display];
+              if (tok) statusKind = tok;
+            }
+          }
+          const meta = thumbPrefix ? adCreativeMeta.get(thumbPrefix) : undefined;
+          const thumbUrl = meta?.thumbUrl ?? null;
+          const mediaType = meta?.mediaType;
           return (
-            <div key={`ad-${adIdx}`} className="space-y-0.5 rounded bg-muted/30 px-1.5 py-1">
-              {adLabel ? (
-                <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-indigo-700/80">
-                  Ad {adLabel}
-                </div>
-              ) : null}
-              <dl className="space-y-0.5 text-xs">{rows.map(renderRow)}</dl>
-            </div>
+            <AdSummaryRow
+              key={`ad-${adIdx}`}
+              adLabel={adLabel}
+              assetCode={assetCode}
+              thumbUrl={thumbUrl}
+              mediaType={mediaType}
+              statusKind={statusKind}
+              onOpen={(code) => setPreviewAssetCode(code)}
+              testIdAnchor={String(adIdx)}
+            />
           );
         })}
         {renderAutoReveal(`ads-parent-${parentAdsetIdx}`, childAdsAuto)}
@@ -414,6 +500,10 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
     // single-campaign and miscellaneous "other" sections.
     itemStyle?: "plain" | "card";
     accentClass?: string;
+    // When provided, hoist these per-item fields into a header strip and
+    // suppress them from individual item dl rows. Only meaningful for the
+    // "card" style sections (adsets) where siblings often share values.
+    hoistedFields?: UniformField[];
   }): ReactNode {
     const {
       sectionKey,
@@ -424,10 +514,12 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
       childRenderer,
       itemStyle = "plain",
       accentClass = "bg-emerald-500",
+      hoistedFields = [],
     } = args;
     const indices = Array.from(bucket.main.keys()).sort((a, b) => a - b);
     if (indices.length === 0 && bucket.auto.length === 0) return null;
     const headerLabel = showCount ? `${label} · ${indices.length}` : label;
+    const hoistedSuffixes = new Set(hoistedFields.map((f) => f.suffix));
     return (
       <section key={sectionKey}>
         <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -437,9 +529,34 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
           <span>{headerLabel}</span>
           <div className="flex-1 border-t border-border/60" />
         </div>
+        {hoistedFields.length > 0 ? (
+          <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded border border-border/60 bg-muted/40 px-2 py-1 text-[11px] text-muted-foreground">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70">
+              all share
+            </span>
+            {hoistedFields.map((field, i) => {
+              const statusKind = STATUS_TOKENS[field.display];
+              return (
+                <span key={field.suffix} className="flex items-center gap-1">
+                  {i > 0 ? <span className="text-border">·</span> : null}
+                  {statusKind ? <StatusDot kind={statusKind} /> : null}
+                  <span className={cn(isCurrencyPath(field.sampleRow[0]) && "tabular-nums")}>
+                    {field.display}
+                  </span>
+                </span>
+              );
+            })}
+          </div>
+        ) : null}
         <div className={itemStyle === "card" ? "space-y-2" : "space-y-3"}>
           {indices.map((idx) => {
-            const rows = bucket.main.get(idx) ?? [];
+            const allRows = bucket.main.get(idx) ?? [];
+            const rows = hoistedSuffixes.size === 0
+              ? allRows
+              : allRows.filter(([path]) => {
+                  const m = path.match(ADSET_PATH_RE);
+                  return !m || !hoistedSuffixes.has(m[1]);
+                });
             const itemLabel = indices.length > 1 ? `#${idx + 1}` : null;
             if (itemStyle === "card") {
               return (
@@ -459,7 +576,9 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
                         </span>
                       </div>
                     ) : null}
-                    <dl className="space-y-0.5 text-xs">{rows.map(renderRow)}</dl>
+                    {rows.length > 0 ? (
+                      <dl className="space-y-0.5 text-xs">{rows.map(renderRow)}</dl>
+                    ) : null}
                     {childRenderer ? childRenderer(idx) : null}
                   </div>
                 </div>
@@ -482,6 +601,32 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
   }
 
   const orphanBucket: GroupBucket = { main: orphanAds, auto: orphanAdsAuto };
+  const adsetCommonFields = useMemo(
+    () => extractCommonAdsetFields(buckets.adsets),
+    [buckets.adsets],
+  );
+
+  // Map asset_code → list of 1-based adset numbers that reference it. Drives
+  // the "Used in adsets #1 #2 #3" footer in AssetPreviewModal.
+  const assetCodeToAdsets = useMemo(() => {
+    const map = new Map<string, number[]>();
+    const addRef = (code: string, parentIdx: number) => {
+      const display = parentIdx + 1;
+      if (!map.has(code)) map.set(code, []);
+      const list = map.get(code)!;
+      if (!list.includes(display)) list.push(display);
+    };
+    for (const [parentIdx, slotMap] of adsByParent) {
+      for (const rows of slotMap.values()) {
+        for (const [path, spec] of rows) {
+          if (!CREATIVE_REF_RE.test(path)) continue;
+          const v = resolveValue(spec);
+          if (typeof v === "string" && v.length > 0) addRef(v, parentIdx);
+        }
+      }
+    }
+    return map;
+  }, [adsByParent]);
 
   return (
     <div className="space-y-4">
@@ -501,6 +646,7 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
         childRenderer: renderAdsBlock,
         itemStyle: "card",
         accentClass: "bg-emerald-500",
+        hoistedFields: adsetCommonFields,
       })}
       {renderBucket({
         sectionKey: "ads-orphan",
@@ -518,6 +664,39 @@ export function EditableFieldsGroups({ fields, changedPaths }: Props) {
         revealKey: "group-other",
         showCount: true,
       })}
+      <AssetPreviewModalShell
+        previewAssetCode={previewAssetCode}
+        onClose={() => setPreviewAssetCode(null)}
+        usedInAdsets={previewAssetCode ? assetCodeToAdsets.get(previewAssetCode) ?? [] : []}
+      />
     </div>
+  );
+}
+
+// Hook lives inside its own component so `useAssetDetail` only fires while
+// the modal has a code to load — opening + closing toggles fetch lifecycle
+// cleanly without leaking into EditableFieldsGroups' main render.
+function AssetPreviewModalShell({
+  previewAssetCode,
+  onClose,
+  usedInAdsets,
+}: {
+  previewAssetCode: string | null;
+  onClose: () => void;
+  usedInAdsets: number[];
+}) {
+  const detail = useAssetDetail(previewAssetCode);
+  return (
+    <AssetPreviewModal
+      asset={detail.asset}
+      fallbackCode={previewAssetCode}
+      loading={detail.loading}
+      error={detail.error}
+      usedInAdsets={usedInAdsets}
+      open={previewAssetCode !== null}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    />
   );
 }

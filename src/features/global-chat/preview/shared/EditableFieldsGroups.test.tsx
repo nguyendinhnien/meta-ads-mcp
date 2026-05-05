@@ -1,7 +1,21 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
-import { EditableFieldsGroups } from "./EditableFieldsGroups";
-import type { EditableFieldSpec } from "../../global-chat-contract";
+import { EditableFieldsGroups, extractCommonAdsetFields } from "./EditableFieldsGroups";
+import type { EditableFieldSpec, FieldPath } from "../../global-chat-contract";
+
+// Stub the hook so tests don't issue real network calls. Returns the asset
+// code as both name + thumb so existing assertions on `creative_a` / etc.
+// land synchronously without an awaited resolve.
+vi.mock("./use-asset-detail", () => ({
+  useAssetDetail: (assetCode: string | null | undefined) =>
+    assetCode
+      ? {
+          asset: { assetCode, assetName: assetCode, assetType: "image", thumbPathFull: "", videoThumbnailPathFull: "", filePathFull: "" },
+          loading: false,
+          error: null,
+        }
+      : { asset: null, loading: false, error: null },
+}));
 
 function field(partial: Partial<EditableFieldSpec> = {}): EditableFieldSpec {
   return {
@@ -432,10 +446,12 @@ describe("EditableFieldsGroups", () => {
         onLockedClick={noop}
       />,
     );
-    // Each ad's creative_ref must render — none should be lost to bucket collision.
-    expect(screen.getByText("creative_a")).toBeInTheDocument();
-    expect(screen.getByText("creative_b")).toBeInTheDocument();
-    expect(screen.getByText("creative_c")).toBeInTheDocument();
+    // Each ad's creative_ref must render — none should be lost to bucket
+    // collision. AdSummaryRow surfaces the code as both the resolved name
+    // (mocked) and the mono sub-line, so each value appears at least twice.
+    expect(screen.getAllByText("creative_a").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("creative_b").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("creative_c").length).toBeGreaterThan(0);
     // Three adsets ⇒ three nested "Ads · 1" sub-headers (one per parent).
     expect(screen.getAllByText(/Ads\s*·\s*1/).length).toBe(3);
     // No standalone Ads section at the top level — orphan section should be empty.
@@ -464,12 +480,84 @@ describe("EditableFieldsGroups", () => {
     );
     // All three creatives must land under the adsets section, not in a
     // standalone Ads · 3 fallback.
-    expect(screen.getByText("creative_a")).toBeInTheDocument();
-    expect(screen.getByText("creative_b")).toBeInTheDocument();
-    expect(screen.getByText("creative_c")).toBeInTheDocument();
+    expect(screen.getAllByText("creative_a").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("creative_b").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("creative_c").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Ads\s*·\s*1/).length).toBe(3);
     // Standalone Ads · 3 section must NOT render — that was the regression.
     expect(screen.queryByText(/Ads\s*·\s*3/)).not.toBeInTheDocument();
+  });
+
+  it("hoists uniform adset fields into 'all share' strip and drops them from per-adset rows", () => {
+    render(
+      <EditableFieldsGroups
+        fields={{
+          "adsets[0].daily_budget": field({ edit_widget: "number", agent_suggested_value: 5000 }),
+          "adsets[0].status": field({ edit_widget: "toggle", agent_suggested_value: true }),
+          "adsets[0].optimization_goal": field({ agent_suggested_value: "APP_INSTALLS" }),
+          "adsets[0].saved_audience_id": field({ agent_suggested_value: "aud_a" }),
+          "adsets[1].daily_budget": field({ edit_widget: "number", agent_suggested_value: 5000 }),
+          "adsets[1].status": field({ edit_widget: "toggle", agent_suggested_value: true }),
+          "adsets[1].optimization_goal": field({ agent_suggested_value: "APP_INSTALLS" }),
+          "adsets[1].saved_audience_id": field({ agent_suggested_value: "aud_b" }),
+          "adsets[2].daily_budget": field({ edit_widget: "number", agent_suggested_value: 5000 }),
+          "adsets[2].status": field({ edit_widget: "toggle", agent_suggested_value: true }),
+          "adsets[2].optimization_goal": field({ agent_suggested_value: "APP_INSTALLS" }),
+          "adsets[2].saved_audience_id": field({ agent_suggested_value: "aud_c" }),
+        }}
+        fieldErrors={{}}
+        onEdit={noop}
+        onReset={noop}
+        onLockedClick={noop}
+      />,
+    );
+    // Header strip renders "all share" + the three uniform display values once.
+    expect(screen.getByText(/all share/i)).toBeInTheDocument();
+    expect(screen.getAllByText("Active")).toHaveLength(1);
+    expect(screen.getAllByText("$50")).toHaveLength(1);
+    expect(screen.getAllByText("APP_INSTALLS")).toHaveLength(1);
+    // Per-adset rows still render the differentiator (audience).
+    expect(screen.getByText("aud_a")).toBeInTheDocument();
+    expect(screen.getByText("aud_b")).toBeInTheDocument();
+    expect(screen.getByText("aud_c")).toBeInTheDocument();
+  });
+
+  it("does NOT render hoist strip when adsets have differing budgets (vary_budget mode)", () => {
+    render(
+      <EditableFieldsGroups
+        fields={{
+          "adsets[0].daily_budget": field({ edit_widget: "number", agent_suggested_value: 5000 }),
+          "adsets[0].status": field({ edit_widget: "toggle", agent_suggested_value: true }),
+          "adsets[1].daily_budget": field({ edit_widget: "number", agent_suggested_value: 10000 }),
+          "adsets[1].status": field({ edit_widget: "toggle", agent_suggested_value: true }),
+        }}
+        fieldErrors={{}}
+        onEdit={noop}
+        onReset={noop}
+        onLockedClick={noop}
+      />,
+    );
+    // Status is uniform → hoist strip renders.
+    expect(screen.getByText(/all share/i)).toBeInTheDocument();
+    // Budget differs → still rendered per adset.
+    expect(screen.getByText("$50")).toBeInTheDocument();
+    expect(screen.getByText("$100")).toBeInTheDocument();
+  });
+
+  it("single-adset preview never renders hoist strip", () => {
+    render(
+      <EditableFieldsGroups
+        fields={{
+          "adsets[0].daily_budget": field({ edit_widget: "number", agent_suggested_value: 5000 }),
+          "adsets[0].status": field({ edit_widget: "toggle", agent_suggested_value: true }),
+        }}
+        fieldErrors={{}}
+        onEdit={noop}
+        onReset={noop}
+        onLockedClick={noop}
+      />,
+    );
+    expect(screen.queryByText(/all share/i)).not.toBeInTheDocument();
   });
 
   it("nested-shape ads with shared index render distinct thumbnails per parent adset", () => {
@@ -503,5 +591,108 @@ describe("EditableFieldsGroups", () => {
     const thumbB = screen.getByRole("img", { name: /creative asset_b/i });
     expect(thumbA).toHaveAttribute("src", "https://cdn/a.jpg");
     expect(thumbB).toHaveAttribute("src", "https://cdn/b.jpg");
+  });
+});
+
+describe("extractCommonAdsetFields", () => {
+  function makeBucket(rowsByIndex: Record<number, Array<[FieldPath, EditableFieldSpec]>>) {
+    const main = new Map<number, Array<[FieldPath, EditableFieldSpec]>>();
+    for (const [k, v] of Object.entries(rowsByIndex)) {
+      main.set(Number(k), v);
+    }
+    return { main, auto: [] as Array<[FieldPath, EditableFieldSpec]> };
+  }
+
+  it("returns [] when only one adset is present", () => {
+    const b = makeBucket({
+      0: [["adsets[0].status", field({ edit_widget: "toggle", agent_suggested_value: true })]],
+    });
+    expect(extractCommonAdsetFields(b)).toEqual([]);
+  });
+
+  it("hoists Status when ACTIVE across all 3 adsets", () => {
+    const status = field({ edit_widget: "toggle", agent_suggested_value: true });
+    const b = makeBucket({
+      0: [["adsets[0].status", status]],
+      1: [["adsets[1].status", status]],
+      2: [["adsets[2].status", status]],
+    });
+    const out = extractCommonAdsetFields(b);
+    expect(out).toHaveLength(1);
+    expect(out[0].suffix).toBe("status");
+    expect(out[0].label).toBe("Status");
+    expect(out[0].display).toBe("Active");
+  });
+
+  it("does NOT hoist when displays differ across adsets", () => {
+    const b = makeBucket({
+      0: [["adsets[0].daily_budget", field({ edit_widget: "number", agent_suggested_value: 50 })]],
+      1: [["adsets[1].daily_budget", field({ edit_widget: "number", agent_suggested_value: 100 })]],
+      2: [["adsets[2].daily_budget", field({ edit_widget: "number", agent_suggested_value: 200 })]],
+    });
+    expect(extractCommonAdsetFields(b)).toEqual([]);
+  });
+
+  it("never hoists saved_audience_id even when uniform", () => {
+    const aud = field({
+      edit_widget: "locked_display",
+      lock_reason: "structural_field",
+      agent_suggested_value: "23850639857340704",
+    });
+    const b = makeBucket({
+      0: [["adsets[0].saved_audience_id", aud]],
+      1: [["adsets[1].saved_audience_id", aud]],
+    });
+    expect(extractCommonAdsetFields(b)).toEqual([]);
+  });
+
+  it("does NOT hoist a field that's missing on some adset", () => {
+    const b = makeBucket({
+      0: [["adsets[0].optimization_goal", field({ agent_suggested_value: "APP_INSTALLS" })]],
+      1: [["adsets[1].optimization_goal", field({ agent_suggested_value: "APP_INSTALLS" })]],
+      2: [], // adset[2] missing the field
+    });
+    expect(extractCommonAdsetFields(b)).toEqual([]);
+  });
+
+  it("hoists multiple uniform fields together (vary_audience canonical case)", () => {
+    const status = field({ edit_widget: "toggle", agent_suggested_value: true });
+    const goal = field({ agent_suggested_value: "APP_INSTALLS" });
+    const budget = field({ edit_widget: "number", agent_suggested_value: 50 });
+    const b = makeBucket({
+      0: [
+        ["adsets[0].status", status],
+        ["adsets[0].optimization_goal", goal],
+        ["adsets[0].daily_budget", budget],
+        ["adsets[0].saved_audience_id", field({ agent_suggested_value: "aud_a" })],
+      ],
+      1: [
+        ["adsets[1].status", status],
+        ["adsets[1].optimization_goal", goal],
+        ["adsets[1].daily_budget", budget],
+        ["adsets[1].saved_audience_id", field({ agent_suggested_value: "aud_b" })],
+      ],
+      2: [
+        ["adsets[2].status", status],
+        ["adsets[2].optimization_goal", goal],
+        ["adsets[2].daily_budget", budget],
+        ["adsets[2].saved_audience_id", field({ agent_suggested_value: "aud_c" })],
+      ],
+    });
+    const suffixes = extractCommonAdsetFields(b).map((f) => f.suffix).sort();
+    expect(suffixes).toEqual(["daily_budget", "optimization_goal", "status"]);
+  });
+
+  it("skips empty '—' uniform values (locked field with no value)", () => {
+    const empty = field({
+      edit_widget: "locked_display",
+      lock_reason: "structural_field",
+      agent_suggested_value: null,
+    });
+    const b = makeBucket({
+      0: [["adsets[0].some_locked_field", empty]],
+      1: [["adsets[1].some_locked_field", empty]],
+    });
+    expect(extractCommonAdsetFields(b)).toEqual([]);
   });
 });
