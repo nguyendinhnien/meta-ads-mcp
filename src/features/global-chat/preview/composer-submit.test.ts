@@ -212,6 +212,8 @@ describe("buildComposerTurn", () => {
     expect(turn.user.content).toContain("   – AudC (aud_3)");
     // Subheadline reflects cartesian fanout (M=1 × P=3 = 3 adsets).
     expect(turn.user.content).toContain("3 adsets");
+    // Mode line is the first ADSETS bullet for any non-trivial fanout.
+    expect(turn.user.content).toContain("• Mode: vary audience (1 budget × 3 audience)");
   });
 
   it("matrix mode subheadline + ADSETS header reflect M × P fanout and total spend", () => {
@@ -225,7 +227,45 @@ describe("buildComposerTurn", () => {
     expect(turn.user.content).toContain("6 adsets");
     expect(turn.user.content).toContain("$450/day total");
     expect(turn.user.content).toContain("ADSETS (6)");
+    expect(turn.user.content).toContain("• Mode: matrix (2 budget × 3 audience)");
     expect(turn.user.content).toContain("• Daily budget: $50 · $100 · $450/day total");
+  });
+
+  it("vary_budget mode shows mode line and skips Mode for trivial 1×1", () => {
+    const vb: typeof spec = {
+      ...spec,
+      adset_daily_budgets: [50, 100, 200],
+      saved_audience_ids: ["aud_only"],
+    };
+    const turn = buildComposerTurn(vb, {}, "art_vb");
+    expect(turn.user.content).toContain("• Mode: vary budget (3 budget × 1 audience)");
+
+    const single: typeof spec = {
+      ...spec,
+      adset_daily_budgets: [50],
+      saved_audience_ids: ["aud_only"],
+    };
+    const turn2 = buildComposerTurn(single, {}, "art_single");
+    expect(turn2.user.content).not.toContain("• Mode:");
+  });
+
+  it("CREATIVES header annotates 'shared across all adsets' when slots are uniform", () => {
+    const shared: typeof spec = {
+      ...spec,
+      saved_audience_ids: ["aud_a", "aud_b", "aud_c"],
+      asset_codes_per_adset: [["x"], ["x"], ["x"]],
+    };
+    const turn = buildComposerTurn(shared, {}, "art_shared");
+    expect(turn.user.content).toContain("CREATIVES (1 · shared across all adsets)");
+
+    const perSlot: typeof spec = {
+      ...spec,
+      saved_audience_ids: ["aud_a", "aud_b", "aud_c"],
+      creative_pack_ids: ["x", "y", "z"],
+      asset_codes_per_adset: [["x"], ["y"], ["z"]],
+    };
+    const turn2 = buildComposerTurn(perSlot, {}, "art_per");
+    expect(turn2.user.content).toContain("CREATIVES (3 · per-adset)");
   });
 });
 

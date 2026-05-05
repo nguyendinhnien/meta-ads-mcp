@@ -216,6 +216,31 @@ export type ComposerTurn = {
  * on Welcome state and gives the agent an in-history record for any
  * follow-up turn.
  */
+type AxisMode = "single" | "vary_audience" | "vary_budget" | "matrix";
+
+function deriveAxisMode(M: number, P: number): AxisMode {
+  if (M <= 1 && P <= 1) return "single";
+  if (M === 1) return "vary_audience";
+  if (P === 1) return "vary_budget";
+  return "matrix";
+}
+
+function axisModeLabel(mode: AxisMode): string {
+  switch (mode) {
+    case "vary_audience": return "vary audience";
+    case "vary_budget": return "vary budget";
+    case "matrix": return "matrix";
+    case "single": return "single";
+  }
+}
+
+function allSlotsIdentical(slots: string[][]): boolean {
+  if (slots.length <= 1) return true;
+  const fingerprint = (codes: string[]) => codes.slice().sort().join("|");
+  const first = fingerprint(slots[0]);
+  return slots.every((s) => fingerprint(s) === first);
+}
+
 export function buildComposerTurn(
   spec: ComposerSpec,
   labels: ComposerLabels,
@@ -246,6 +271,7 @@ export function buildComposerTurn(
   const adsetCount = M * P;
   const budgetSum = spec.adset_daily_budgets.reduce((s, b) => s + b, 0);
   const totalDailyBudget = budgetSum * P;
+  const axisMode = deriveAxisMode(M, P);
 
   const budgetLine =
     M === 1
@@ -261,6 +287,22 @@ export function buildComposerTurn(
       ? [`• Audience: ${audienceLabels[0]}`]
       : ["• Audiences:", ...audienceLabels.map((name) => `   – ${name}`)];
 
+  // Adset section opens with the mode breakdown when there's a real fanout
+  // (M*P > 1). For the trivial 1×1 case the mode line is redundant — skip it.
+  const adsetBullets = [
+    ...(axisMode !== "single" ? [`• Mode: ${axisModeLabel(axisMode)} (${M} budget × ${P} audience)`] : []),
+    `• Daily budget: ${budgetLine}`,
+    ...audienceLines,
+  ];
+
+  // CREATIVES header annotates whether the same codes apply to every slot
+  // ("shared") or each slot has its own pick. Detected from spec rather than
+  // from a UI flag so the recap stays accurate even if BE rewrote slots.
+  const slots = spec.asset_codes_per_adset ?? [];
+  const creativeMode =
+    slots.length > 1 && allSlotsIdentical(slots) ? " · shared across all adsets"
+    : slots.length > 1 ? " · per-adset"
+    : "";
   const creativeLines =
     creativeLabels.length === 1
       ? [`• ${creativeLabels[0]}`]
@@ -280,10 +322,9 @@ export function buildComposerTurn(
     `• Status: ${spec.status}`,
     "",
     `ADSETS (${adsetCount})`,
-    `• Daily budget: ${budgetLine}`,
-    ...audienceLines,
+    ...adsetBullets,
     "",
-    `CREATIVES (${creativeLabels.length})`,
+    `CREATIVES (${creativeLabels.length}${creativeMode})`,
     ...creativeLines,
   ].join("\n");
 
