@@ -24,6 +24,9 @@ interface Props {
   // Workspace audience catalog — passed through so EditableFieldsGroups can
   // resolve `saved_audience_id` ids into human-readable names in the preview.
   audiences?: Array<{ id: string; name: string }>;
+  // Inline-edit affordances inside the receipt push instructions back to
+  // the chat thread instead of mutating local state.
+  onSendChatMessage?: (text: string) => void;
   lastAssistantMessage?: string;
   onConfirm: () => void;
   onRetry?: () => void;
@@ -38,7 +41,7 @@ export function ChatPreviewCreate(props: Props) {
   return <V2Create {...props} bundle={bundle} />;
 }
 
-function V2Create({ bundle, workspaceAssets, audiences, onRebuild }: Props & { bundle: CampaignManagePreviewPayload }) {
+function V2Create({ bundle, workspaceAssets, audiences, onSendChatMessage, onRebuild }: Props & { bundle: CampaignManagePreviewPayload }) {
   const previewState = usePreviewState(bundle);
   const assetRefs = deriveCreativeRefs(bundle.campaignDiff?.data);
 
@@ -61,6 +64,7 @@ function V2Create({ bundle, workspaceAssets, audiences, onRebuild }: Props & { b
             fields={bundle.editable_fields}
             fieldErrors={previewState.fieldErrors}
             audiences={audiences}
+            onSendChatMessage={onSendChatMessage}
             onEdit={previewState.editField}
             onReset={previewState.resetField}
             onLockedClick={() => {/* A3 wires StructuralChangeDialog */}}

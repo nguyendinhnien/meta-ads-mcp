@@ -478,6 +478,7 @@ export function ChatShell() {
               onDiscard={clearPreviewState}
               onListRowAction={handleListRowAction}
               onPageNav={handlePageNav}
+              onSendChatMessage={sendMessage}
             />
           </ResizablePanel>
         </ResizablePanelGroup>

@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import type { EditableFieldSpec, FieldPath } from "../../global-chat-contract";
 import { AdSummaryRow } from "./AdSummaryRow";
 import { AssetPreviewModal } from "./AssetPreviewModal";
+import { EditableAutoNameRow } from "./EditableAutoNameRow";
 import { entityIndex, entityOfPath, formatCurrency, humanizeFieldPath, isCurrencyPath } from "./field-labels";
 import { useAssetDetail } from "./use-asset-detail";
 
@@ -101,6 +102,9 @@ interface Props {
   // resolve the id into the user-facing audience name; the raw id stays
   // visible in mono so round-trip parsing still works.
   audiences?: Array<{ id: string; name: string }>;
+  // Inline-edit affordances (e.g. campaign name pencil) push instructions
+  // back to the chat thread instead of mutating local state directly.
+  onSendChatMessage?: (text: string) => void;
   // Callbacks retained for API stability; A2 render is read-only so they
   // are not invoked. A3 reintroduces editable widgets that will call
   // these for local edits + validate round-trip.
@@ -212,7 +216,9 @@ function parentAdsetOfAd(path: string, knownAdsetIndices: Set<number>): number |
 
 const SAVED_AUDIENCE_ID_RE = /\.saved_audience_id$/;
 
-export function EditableFieldsGroups({ fields, changedPaths, audiences }: Props) {
+const CAMPAIGN_NAME_RE = /^campaigns\[\d+\]\.name$/;
+
+export function EditableFieldsGroups({ fields, changedPaths, audiences, onSendChatMessage }: Props) {
   const audienceById = useMemo(() => {
     const map = new Map<string, string>();
     for (const a of audiences ?? []) map.set(a.id, a.name);
@@ -432,18 +438,31 @@ export function EditableFieldsGroups({ fields, changedPaths, audiences }: Props)
             : `▸ ${autoRows.length} auto-generated field${autoRows.length === 1 ? "" : "s"} (reveal)`}
         </button>
         {open ? (
-          <dl className="mt-1 space-y-0.5 rounded bg-muted/30 p-2 text-xs">
-            {autoRows.map(([path, spec]) => (
-              <div key={path} className="flex items-baseline gap-3" title={path}>
-                <dt className="w-32 shrink-0 text-muted-foreground">
-                  {humanizeFieldPath(path)}
-                </dt>
-                <dd className="flex-1 min-w-0 truncate text-muted-foreground">
-                  {formatValue(path, spec)}
-                  <LockIcon data-testid="lock-icon" className="ml-1 inline-block h-3 w-3 align-baseline" />
-                </dd>
-              </div>
-            ))}
+          <dl className="mt-1 space-y-1 rounded bg-muted/30 p-2 text-xs">
+            {autoRows.map(([path, spec]) => {
+              if (CAMPAIGN_NAME_RE.test(path)) {
+                return (
+                  <EditableAutoNameRow
+                    key={path}
+                    path={path}
+                    spec={spec}
+                    display={formatValue(path, spec)}
+                    onSendChatMessage={onSendChatMessage}
+                  />
+                );
+              }
+              return (
+                <div key={path} className="flex items-baseline gap-3" title={path}>
+                  <dt className="w-32 shrink-0 text-muted-foreground">
+                    {humanizeFieldPath(path)}
+                  </dt>
+                  <dd className="flex-1 min-w-0 truncate text-muted-foreground">
+                    {formatValue(path, spec)}
+                    <LockIcon data-testid="lock-icon" className="ml-1 inline-block h-3 w-3 align-baseline" />
+                  </dd>
+                </div>
+              );
+            })}
           </dl>
         ) : null}
       </div>
