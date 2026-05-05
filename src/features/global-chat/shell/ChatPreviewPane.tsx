@@ -84,6 +84,10 @@ interface Props {
   // to sendMessage with phrases the agent prompt knows ("Show next page" /
   // "Show previous page") so the agent re-calls the list tool with new offset.
   onPageNav?: (direction: "next" | "prev") => void;
+  // Generic chat message dispatcher used by inline-edit affordances inside
+  // the preview pane (e.g. EditableAutoNameRow's "Save" → push a Vietnamese
+  // instruction asking the agent to rename the campaign).
+  onSendChatMessage?: (text: string) => void;
 }
 
 
@@ -91,7 +95,7 @@ export function ChatPreviewPane({
   bundle, isConfirming, confirmErrorMessage, queueGroupId, workspaceCode, adAccountId,
   lastAssistantMessage, agentContext, workspaceAssets = EMPTY_WORKSPACE_ASSETS,
   composerOpen, composerSubmitting, composerAudiencesLoading, composerPrefill, editComposerSeed, editComposerError, agentActive, games, countries, apps, pages, audiences,
-  onComposerSubmit, onEditComposerSubmit, onComposerClose, onConfirm, onRebuild, onDiscard, onListRowAction, onPageNav,
+  onComposerSubmit, onEditComposerSubmit, onComposerClose, onConfirm, onRebuild, onDiscard, onListRowAction, onPageNav, onSendChatMessage,
 }: Props) {
   const [publishModalOpen, setPublishModalOpen] = useState(false);
   // Selection state per list_preview id. Stored as Map (vs single Set) so
@@ -287,6 +291,8 @@ export function ChatPreviewPane({
       approvalState: bundle.queueResult?.approval_state,
       errorMessage: confirmErrorMessage,
       workspaceAssets,
+      audiences,
+      onSendChatMessage,
       onConfirm: () => setPublishModalOpen(true),
       onRebuild,
       onRetry: onRebuild,

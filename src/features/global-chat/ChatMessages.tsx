@@ -162,7 +162,7 @@ export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
               <div
                 className={`max-w-[84%] rounded-lg px-3 py-2 text-sm leading-relaxed ${
                   msg.role === "user"
-                    ? "bg-primary text-primary-foreground"
+                    ? "bg-primary text-primary-foreground whitespace-pre-line"
                     : "bg-card border-border text-foreground border"
                 }`}
               >

@@ -9,7 +9,7 @@ const STORAGE_KEY = "globalChat.reasoningMode";
 // so we dispatch this custom event after writing localStorage to keep every
 // hook instance in the current tab (toggle, badge, chat fetch) in sync.
 const CHANGE_EVENT = "globalChat.reasoningMode:change";
-const DEFAULT_MODE: ReasoningMode = "v1";
+const DEFAULT_MODE: ReasoningMode = "v2";
 
 function readStored(): ReasoningMode {
   if (typeof window === "undefined") return DEFAULT_MODE;
@@ -19,7 +19,7 @@ function readStored(): ReasoningMode {
 
 /**
  * Selects which agent-api version `/chat` is hit (v1 legacy vs v2 reasoning
- * loop). Default v1. Persists per-browser via localStorage; cross-tab sync
+ * loop). Default v2. Persists per-browser via localStorage; cross-tab sync
  * via the `storage` event so toggling in one tab updates the other
  * immediately.
  *

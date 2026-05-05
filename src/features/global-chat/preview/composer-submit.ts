@@ -22,6 +22,10 @@ export type ComposerIntent = {
 export type ComposerLabels = {
   gameName?: string;
   countryName?: string;
+  // Resolved audience display names in the same order as
+  // spec.saved_audience_ids. Falls back to raw IDs when omitted.
+  audienceNames?: string[];
+  // Legacy single-audience label, used when audienceNames isn't provided.
   audienceName?: string;
   creativeName?: string;
   appName?: string;
@@ -256,6 +260,31 @@ export type ComposerTurn = {
  * on Welcome state and gives the agent an in-history record for any
  * follow-up turn.
  */
+type AxisMode = "single" | "vary_audience" | "vary_budget" | "matrix";
+
+function deriveAxisMode(M: number, P: number): AxisMode {
+  if (M <= 1 && P <= 1) return "single";
+  if (M === 1) return "vary_audience";
+  if (P === 1) return "vary_budget";
+  return "matrix";
+}
+
+function axisModeLabel(mode: AxisMode): string {
+  switch (mode) {
+    case "vary_audience": return "vary audience";
+    case "vary_budget": return "vary budget";
+    case "matrix": return "matrix";
+    case "single": return "single";
+  }
+}
+
+function allSlotsIdentical(slots: string[][]): boolean {
+  if (slots.length <= 1) return true;
+  const fingerprint = (codes: string[]) => codes.slice().sort().join("|");
+  const first = fingerprint(slots[0]);
+  return slots.every((s) => fingerprint(s) === first);
+}
+
 export function buildComposerTurn(
   spec: ComposerSpec,
   labels: ComposerLabels,
@@ -265,24 +294,83 @@ export function buildComposerTurn(
   const countryLabel = labels.countryName ?? spec.country_codes.join(", ");
   const appLabel = labels.appName ?? spec.app_code;
   const pageLabel = labels.pageName ?? spec.page_code;
-  const audienceLabel = labels.audienceName ?? spec.saved_audience_ids.join(", ");
-  const creativeLabel = labels.creativeName ?? spec.creative_pack_ids.join(", ");
-  const budgetLabel = spec.adset_daily_budgets.map((b) => `$${b}`).join(", ");
+  // Recap pairs each display name with its raw code/id (when both available)
+  // so an agent re-parsing the message — or a user copy-pasting it into a
+  // fresh chat — can reconstruct the spec without a catalog lookup. Falls
+  // back to the raw value if the resolved label is missing.
+  const audienceNameByIndex =
+    labels.audienceNames ??
+    (labels.audienceName ? [labels.audienceName] : []);
+  const audienceLabels = spec.saved_audience_ids.map((id, i) => {
+    const name = audienceNameByIndex[i];
+    return name && name !== id ? `${name} (${id})` : id;
+  });
+  const creativeLabels = spec.creative_pack_ids;
 
-  const firstLine = `Composer · CREATE · ${gameLabel} · ${countryLabel} · ${budgetLabel}/day`;
-  const bullets = [
-    `- Game: ${gameLabel} (${spec.game_id})`,
-    `- Market: ${countryLabel}`,
-    `- App: ${appLabel}`,
-    `- Page: ${pageLabel}`,
-    `- Objective: ${spec.objective}`,
-    `- Optimization: ${spec.optimization_goal}`,
-    `- Adset budgets: ${budgetLabel}/day`,
-    `- Audiences: ${audienceLabel}`,
-    `- Creatives: ${creativeLabel}`,
-    `- Status: ${spec.status}`,
+  // Cartesian fanout count + total daily spend (BE pairs adset_daily_budgets ×
+  // saved_audience_ids row-major, so each adset spends budget[bi] regardless
+  // of audience). Total = sum(budgets) × P.
+  const M = spec.adset_daily_budgets.length;
+  const P = spec.saved_audience_ids.length;
+  const adsetCount = M * P;
+  const budgetSum = spec.adset_daily_budgets.reduce((s, b) => s + b, 0);
+  const totalDailyBudget = budgetSum * P;
+  const axisMode = deriveAxisMode(M, P);
+
+  const budgetLine =
+    M === 1
+      ? `$${spec.adset_daily_budgets[0]}/day per adset`
+      : `${spec.adset_daily_budgets.map((b) => `$${b}`).join(" · ")} · $${totalDailyBudget}/day total`;
+
+  const adsetWord = adsetCount === 1 ? "adset" : "adsets";
+  const headline = "Composer · CREATE";
+  const subheadline = `${gameLabel} · ${countryLabel} · ${adsetCount} ${adsetWord} · $${totalDailyBudget}/day total`;
+
+  const audienceLines =
+    audienceLabels.length === 1
+      ? [`• Audience: ${audienceLabels[0]}`]
+      : ["• Audiences:", ...audienceLabels.map((name) => `   – ${name}`)];
+
+  // Adset section opens with the mode breakdown when there's a real fanout
+  // (M*P > 1). For the trivial 1×1 case the mode line is redundant — skip it.
+  const adsetBullets = [
+    ...(axisMode !== "single" ? [`• Mode: ${axisModeLabel(axisMode)} (${M} budget × ${P} audience)`] : []),
+    `• Daily budget: ${budgetLine}`,
+    ...audienceLines,
   ];
-  const userContent = [firstLine, ...bullets].join("\n");
+
+  // CREATIVES header annotates whether the same codes apply to every slot
+  // ("shared") or each slot has its own pick. Detected from spec rather than
+  // from a UI flag so the recap stays accurate even if BE rewrote slots.
+  const slots = spec.asset_codes_per_adset ?? [];
+  const creativeMode =
+    slots.length > 1 && allSlotsIdentical(slots) ? " · shared across all adsets"
+    : slots.length > 1 ? " · per-adset"
+    : "";
+  const creativeLines =
+    creativeLabels.length === 1
+      ? [`• ${creativeLabels[0]}`]
+      : creativeLabels.map((c) => `• ${c}`);
+
+  const userContent = [
+    headline,
+    subheadline,
+    "",
+    "CAMPAIGN",
+    `• Game: ${gameLabel} (${spec.game_id})`,
+    `• Market: ${countryLabel} (${spec.country_codes.join(", ")})`,
+    `• App: ${appLabel}${appLabel !== spec.app_code ? ` (${spec.app_code})` : ""}`,
+    `• Page: ${pageLabel}${pageLabel !== spec.page_code ? ` (${spec.page_code})` : ""}`,
+    `• Objective: ${spec.objective}`,
+    `• Optimization: ${spec.optimization_goal}`,
+    `• Status: ${spec.status}`,
+    "",
+    `ADSETS (${adsetCount})`,
+    ...adsetBullets,
+    "",
+    `CREATIVES (${creativeLabels.length}${creativeMode})`,
+    ...creativeLines,
+  ].join("\n");
 
   const user: ChatMessage = {
     role: "user",
