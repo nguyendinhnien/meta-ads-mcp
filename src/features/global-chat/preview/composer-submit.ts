@@ -3,8 +3,12 @@ import type { ChatMessage } from "../chat-types";
 import type {
   AgentIntent,
   ArtifactKind,
+  CampaignManageAdFields,
+  CampaignManageAdsetFields,
+  CampaignManageCampaignPatch,
   CampaignManagePreviewPayload,
   CampaignManageRiskSummaryEvent,
+  ComposerRedirectCampaignRef,
   EditableFieldSpec,
   FieldPath,
   PreviewState,
@@ -89,6 +93,46 @@ export async function submitComposerCreate(
   if (!res.ok) {
     const detail = await res.text().catch(() => "");
     throw new Error(`Composer submit failed (${res.status}): ${formatErrorDetail(detail) || res.statusText}`);
+  }
+  return res.json();
+}
+
+// EDIT path — separate endpoint, separate request shape (diff payload). The
+// version split is intentional: composer_redirect EDIT mode is V2-only, while
+// CREATE submit still rides the V1 endpoint until that path is deprecated.
+export type ComposerEditRequest = {
+  session_id: string;
+  intent: ComposerIntent;
+  campaign_ref: ComposerRedirectCampaignRef;
+  patch?: CampaignManageCampaignPatch;
+  adset_patches?: Array<{
+    source_adset_id: string;
+    action: "update" | "remove";
+    fields?: CampaignManageAdsetFields;
+  }>;
+  ad_patches?: Array<{
+    source_ad_id: string;
+    action: "update" | "remove";
+    fields?: CampaignManageAdFields;
+  }>;
+};
+
+export async function submitComposerEdit(
+  body: ComposerEditRequest,
+  options: ComposerSubmitOptions = {},
+): Promise<unknown> {
+  const base = options.baseUrl ?? process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API ?? "";
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (options.accessToken) headers["Authorization"] = `Bearer ${options.accessToken}`;
+  const res = await fetch(`${base}/api/v2/preview/edit`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(body),
+    signal: options.signal,
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new Error(`Composer edit failed (${res.status}): ${formatErrorDetail(detail) || res.statusText}`);
   }
   return res.json();
 }

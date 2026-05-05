@@ -3,8 +3,10 @@ import {
   deriveComposerIntent,
   buildComposerCreateBody,
   submitComposerCreate,
+  submitComposerEdit,
   artifactOutToPayload,
 } from "./composer-submit";
+import type { ComposerEditRequest } from "./composer-submit";
 import type { ComposerSpec } from "./ComposerForm";
 import type { ChatMessage } from "../chat-types";
 import { buildComposerTurn } from "./composer-submit";
@@ -134,6 +136,79 @@ describe("submitComposerCreate", () => {
     const body = buildComposerCreateBody("sess_abc", spec);
     await expect(submitComposerCreate(body, { baseUrl: "http://api.test" })).rejects.toThrow(
       /422.*Permission denied/,
+    );
+  });
+});
+
+describe("submitComposerEdit", () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const editBody: ComposerEditRequest = {
+    session_id: "sess_abc",
+    intent: { summary: "Edit campaign cacheta_br BR", assumptions: [] },
+    campaign_ref: { campaign_code: "campaign_aaa", campaign_platform_id: "120241307586790705" },
+    patch: { daily_budget: 75 },
+    adset_patches: [
+      { source_adset_id: "adset_1", action: "update", fields: { status: "PAUSED" } },
+    ],
+  };
+
+  it("POSTs to /api/v2/preview/edit with bearer token + body", async () => {
+    const fakeResponse = { artifact_id: "art_e1", artifact_kind: "edit_preview", preview_state: "proposed" };
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => fakeResponse });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    const result = await submitComposerEdit(editBody, { accessToken: "jwt-x", baseUrl: "http://api.test" });
+    expect(result).toEqual(fakeResponse);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://api.test/api/v2/preview/edit",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({
+          "Content-Type": "application/json",
+          Authorization: "Bearer jwt-x",
+        }),
+      }),
+    );
+    const call = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(JSON.parse(call.body as string)).toEqual(editBody);
+  });
+
+  it("throws on 404 session_not_found", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 404,
+      statusText: "Not Found",
+      text: async () => JSON.stringify({ detail: "session_not_found" }),
+    }) as unknown as typeof fetch;
+    await expect(submitComposerEdit(editBody, { baseUrl: "http://api.test" })).rejects.toThrow(
+      /404.*session_not_found/,
+    );
+  });
+
+  it("throws on 403 campaign_not_in_ad_account", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 403,
+      statusText: "Forbidden",
+      text: async () => JSON.stringify({ detail: "campaign_not_in_ad_account" }),
+    }) as unknown as typeof fetch;
+    await expect(submitComposerEdit(editBody, { baseUrl: "http://api.test" })).rejects.toThrow(
+      /403.*campaign_not_in_ad_account/,
+    );
+  });
+
+  it("throws on 422 missing scope", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 422,
+      statusText: "Unprocessable Entity",
+      text: async () => "at least one of patch / adset_patches / ad_patches required",
+    }) as unknown as typeof fetch;
+    await expect(submitComposerEdit(editBody, { baseUrl: "http://api.test" })).rejects.toThrow(
+      /422.*at least one/,
     );
   });
 });
