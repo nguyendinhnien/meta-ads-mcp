@@ -183,7 +183,7 @@ function extractClarificationFromToolResult(resultContent: unknown): Clarificati
  * extractClarificationFromToolResult — JSON-parse the text block, validate
  * `type === "composer_redirect"`, return the inner `data` field.
  */
-function extractComposerRedirectFromToolResult(resultContent: unknown): ComposerRedirect | null {
+export function extractComposerRedirectFromToolResult(resultContent: unknown): ComposerRedirect | null {
   const blocks = Array.isArray(resultContent) ? resultContent : [resultContent];
   for (const block of blocks) {
     const text = typeof block === "string" ? block : (block as { text?: string })?.text;
@@ -194,9 +194,27 @@ function extractComposerRedirectFromToolResult(resultContent: unknown): Composer
     const data = parsed.data as Record<string, unknown> | undefined;
     if (!data || typeof data.reason !== "string" || typeof data.intent_summary !== "string") continue;
     const prefilled = (data.prefilled ?? {}) as ComposerRedirect["prefilled"];
+    const mode = data.mode === "EDIT" ? "EDIT" : "CREATE";
+    // EDIT requires a populated campaign_ref + current_state. If either is
+    // missing the event is malformed; skip rather than render a broken form.
+    if (mode === "EDIT") {
+      const ref = data.campaign_ref as { campaign_code?: unknown; campaign_platform_id?: unknown } | undefined;
+      if (!ref || typeof ref.campaign_code !== "string" || typeof ref.campaign_platform_id !== "string") {
+        continue;
+      }
+      if (!prefilled.current_state) continue;
+      return {
+        reason: data.reason,
+        intent_summary: data.intent_summary,
+        mode,
+        campaign_ref: { campaign_code: ref.campaign_code, campaign_platform_id: ref.campaign_platform_id },
+        prefilled,
+      };
+    }
     return {
       reason: data.reason,
       intent_summary: data.intent_summary,
+      mode,
       prefilled,
     };
   }
