@@ -24,6 +24,8 @@ import {
   type EditComposerSeed,
   type EditComposerState,
 } from "./edit-composer-state";
+import { AudienceCombobox } from "./shared/AudienceCombobox";
+import { EditAdCreativeRow } from "./shared/EditAdCreativeRow";
 import type { CampaignManageStatus } from "../global-chat-contract";
 import type { ComposerEditRequest } from "./composer-submit";
 
@@ -36,8 +38,6 @@ interface Props {
   onSubmit: (body: Omit<ComposerEditRequest, "session_id" | "intent">) => void;
   onCancel: () => void;
 }
-
-const NO_AUDIENCE_VALUE = "__none__";
 
 export function EditComposerForm({
   seed,
@@ -315,27 +315,13 @@ function AdsetCard({ index, adset, state, audiences, audiencesLoading, onChange 
           oldValue={resolveAudienceLabel(adset.saved_audience_id ?? null, audiences)}
           compact
         >
-          <Select
-            value={cur.saved_audience_id ?? NO_AUDIENCE_VALUE}
-            onValueChange={(v) =>
-              onChange("saved_audience_id", v === NO_AUDIENCE_VALUE ? null : v)
-            }
-            disabled={audiencesLoading}
-          >
-            <SelectTrigger className="h-8 text-xs" aria-label={`Adset ${index} audience`}>
-              <SelectValue placeholder={audiencesLoading ? "Loading…" : "(no audience)"} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NO_AUDIENCE_VALUE} className="text-xs italic text-muted-foreground">
-                (no audience)
-              </SelectItem>
-              {audiences.map((a) => (
-                <SelectItem key={a.id} value={a.id} className="text-xs">
-                  {a.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <AudienceCombobox
+            value={cur.saved_audience_id ?? null}
+            onChange={(v) => onChange("saved_audience_id", v)}
+            audiences={audiences}
+            loading={audiencesLoading}
+            ariaLabel={`Adset ${index} audience`}
+          />
         </FieldRow>
       </div>
     </div>
@@ -358,31 +344,31 @@ function AdCard({ label, ad, state, onChange }: AdCardProps) {
 
   return (
     <div className="space-y-1.5 rounded border bg-card/40 p-2">
-      <div className="flex items-baseline gap-2">
+      <div className="flex items-center gap-2">
         <span className="text-[10px] font-semibold text-indigo-700">{label}</span>
         <span className="min-w-0 flex-1 truncate text-xs font-medium">{ad.name}</span>
+        <div className="w-28 shrink-0">
+          <StatusSelect value={cur.status} onChange={(v) => onChange("status", v)} />
+        </div>
         {rowChanged ? (
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-label="changed" />
         ) : null}
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        <FieldRow label="Status" changed={statusChanged} oldValue={ad.status} compact>
-          <StatusSelect value={cur.status} onChange={(v) => onChange("status", v)} />
-        </FieldRow>
-        <FieldRow
-          label="Creative"
+      {statusChanged ? (
+        <p className="text-[10px] italic text-muted-foreground/70">
+          was: <span className="font-mono not-italic text-muted-foreground/60 line-through">{ad.status}</span>
+        </p>
+      ) : null}
+      <div className="space-y-0.5">
+        <div className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+          Creative {creativeChanged ? <span className="ml-1 text-emerald-700">●</span> : null}
+        </div>
+        <EditAdCreativeRow
+          value={cur.creative_ref}
+          originalCode={ad.creative_ref?.code ?? null}
           changed={creativeChanged}
-          oldValue={ad.creative_ref?.code ?? "(none)"}
-          compact
-        >
-          <Input
-            value={cur.creative_ref}
-            onChange={(e) => onChange("creative_ref", e.target.value)}
-            className="h-8 font-mono text-xs"
-            placeholder="asset_xxx"
-            aria-label={`Ad ${label} creative ref`}
-          />
-        </FieldRow>
+          onChange={(code) => onChange("creative_ref", code)}
+        />
       </div>
     </div>
   );
