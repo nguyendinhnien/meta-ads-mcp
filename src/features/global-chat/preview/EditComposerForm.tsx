@@ -218,21 +218,33 @@ function CampaignSection({ state, onChange }: CampaignSectionProps) {
         <FieldRow label="Status" changed={statusChanged} oldValue={state.original.campaign.status}>
           <StatusSelect value={state.campaign.status} onChange={(v) => onChange("status", v)} />
         </FieldRow>
-        <FieldRow
-          label="Daily $"
-          changed={budgetChanged}
-          oldValue={`$${state.original.campaign.daily_budget}`}
-        >
-          <Input
-            type="number"
-            min={0}
-            step={1}
-            value={state.campaign.daily_budget}
-            onChange={(e) => onChange("daily_budget", Number(e.target.value))}
-            className="text-xs"
-            aria-label="Campaign daily budget"
-          />
-        </FieldRow>
+        {state.original.campaign.budget_mode === "ABO" ? (
+          <div className="space-y-0.5">
+            <div className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              Daily $
+            </div>
+            <div className="rounded border border-dashed bg-muted/30 px-2 py-1.5 text-xs text-muted-foreground">
+              <span className="font-mono text-foreground">${state.original.campaign.daily_budget}</span>
+              <span className="ml-2 italic">ABO — edit per adset bên dưới</span>
+            </div>
+          </div>
+        ) : (
+          <FieldRow
+            label="Daily $"
+            changed={budgetChanged}
+            oldValue={`$${state.original.campaign.daily_budget}`}
+          >
+            <Input
+              type="number"
+              min={0}
+              step={1}
+              value={state.campaign.daily_budget}
+              onChange={(e) => onChange("daily_budget", Number(e.target.value))}
+              className="text-xs"
+              aria-label="Campaign daily budget"
+            />
+          </FieldRow>
+        )}
       </div>
     </section>
   );

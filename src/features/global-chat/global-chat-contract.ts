@@ -582,6 +582,11 @@ export type ComposerCurrentState = {
     status: CampaignManageStatus;
     daily_budget: number;
     objective?: string | null;
+    // FE-derived from BE's snapshot: ABO when daily_budget=0 and budget
+    // lives on adsets, CBO when campaign-level daily_budget is the
+    // source-of-truth. Drives whether the campaign-level budget input is
+    // editable in the EDIT form (ABO must edit per-adset).
+    budget_mode?: "ABO" | "CBO";
   };
   adsets: Array<{
     id: string;

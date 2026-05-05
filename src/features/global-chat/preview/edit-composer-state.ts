@@ -56,9 +56,10 @@ function normalizeCurrentState(raw: unknown): ComposerCurrentState | null {
   if (!raw || typeof raw !== "object") return null;
   const obj = raw as Record<string, unknown>;
 
-  // Spec shape: nested `campaign` object. Even in this branch BE may surface
-  // budget under `total_daily_budget` (ABO mode) — prefer the non-zero one
-  // so the form doesn't display $0 for a campaign that does have budget.
+  // Spec shape: nested `campaign` object. ABO campaigns return
+  // daily_budget=0 + total_daily_budget>0 (budget lives on adsets); CBO
+  // campaigns return daily_budget>0. Surface whichever is non-zero so the
+  // form has a number to display either way.
   if (obj.campaign && typeof obj.campaign === "object") {
     const c = obj.campaign as Record<string, unknown>;
     const cName = typeof c.name === "string"
@@ -68,13 +69,15 @@ function normalizeCurrentState(raw: unknown): ComposerCurrentState | null {
         : "";
     const cStatus = (c.status === "PAUSED" ? "PAUSED" : "ACTIVE") as CampaignManageStatus;
     const cObjective = typeof c.objective === "string" ? c.objective : null;
-    const cDaily =
-      (typeof c.daily_budget === "number" && c.daily_budget) ||
-      (typeof c.total_daily_budget === "number" ? c.total_daily_budget : 0);
+    const cDailyRaw = typeof c.daily_budget === "number" ? c.daily_budget : 0;
+    const cTotalRaw = typeof c.total_daily_budget === "number" ? c.total_daily_budget : 0;
+    // ABO when campaign-level budget is 0 but children sum to non-zero.
+    const cMode: "ABO" | "CBO" = cDailyRaw === 0 && cTotalRaw > 0 ? "ABO" : "CBO";
+    const cDailyCents = cDailyRaw || cTotalRaw;
     const adsetsArr = Array.isArray(obj.adsets) ? (obj.adsets as Array<Record<string, unknown>>) : [];
     const adsArr = Array.isArray(obj.ads) ? (obj.ads as Array<Record<string, unknown>>) : [];
     return {
-      campaign: { name: cName, status: cStatus, daily_budget: cDaily, objective: cObjective },
+      campaign: { name: cName, status: cStatus, daily_budget: cDailyCents, objective: cObjective, budget_mode: cMode },
       adsets: adsetsArr.map((a) => ({
         id: String(a.id ?? a.adset_id ?? ""),
         name: String(a.name ?? a.adset_name ?? ""),
@@ -104,9 +107,10 @@ function normalizeCurrentState(raw: unknown): ComposerCurrentState | null {
   const name = typeof obj.campaign_name === "string" ? obj.campaign_name : "";
   const status = (obj.status === "PAUSED" ? "PAUSED" : "ACTIVE") as CampaignManageStatus;
   const objective = typeof obj.objective === "string" ? obj.objective : null;
-  const dailyBudget =
-    (typeof obj.daily_budget === "number" && obj.daily_budget) ||
-    (typeof obj.total_daily_budget === "number" ? obj.total_daily_budget : 0);
+  const dailyRaw = typeof obj.daily_budget === "number" ? obj.daily_budget : 0;
+  const totalRaw = typeof obj.total_daily_budget === "number" ? obj.total_daily_budget : 0;
+  const budgetMode: "ABO" | "CBO" = dailyRaw === 0 && totalRaw > 0 ? "ABO" : "CBO";
+  const dailyBudget = dailyRaw || totalRaw;
 
   const rawAdsets = Array.isArray(obj.adsets) ? (obj.adsets as Array<Record<string, unknown>>) : [];
   const adsets: ComposerCurrentState["adsets"] = rawAdsets.map((a) => ({
@@ -135,7 +139,7 @@ function normalizeCurrentState(raw: unknown): ComposerCurrentState | null {
   }));
 
   return {
-    campaign: { name, status, daily_budget: dailyBudget, objective },
+    campaign: { name, status, daily_budget: dailyBudget, objective, budget_mode: budgetMode },
     adsets,
     ads,
   };
