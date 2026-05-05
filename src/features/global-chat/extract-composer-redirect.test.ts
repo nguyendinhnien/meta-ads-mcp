@@ -31,11 +31,7 @@ describe("extractComposerRedirectFromToolResult", () => {
         campaign_ref: { campaign_code: "campaign_aaa", campaign_platform_id: "1202" },
         prefilled: {
           current_state: {
-            campaign_id: "1202",
-            campaign_name: "n",
-            status: "ACTIVE",
-            total_daily_budget: 5000,
-            objective: "OUTCOME_APP_PROMOTION",
+            campaign: { name: "n", status: "ACTIVE", daily_budget: 50, objective: "OUTCOME_APP_PROMOTION" },
             adsets: [],
             ads: [],
           },
@@ -44,7 +40,7 @@ describe("extractComposerRedirectFromToolResult", () => {
     );
     expect(out?.mode).toBe("EDIT");
     expect(out?.campaign_ref?.campaign_platform_id).toBe("1202");
-    expect(out?.prefilled.current_state?.campaign_name).toBe("n");
+    expect(out?.prefilled.current_state?.campaign.name).toBe("n");
   });
 
   it("rejects EDIT payload missing campaign_ref", () => {
@@ -60,18 +56,21 @@ describe("extractComposerRedirectFromToolResult", () => {
   });
 
   it("sniffs EDIT mode + extracts campaign_ref from current_state when BE omits explicit fields", () => {
+    // Defensive parser path: BE Sprint 6 W2 occasionally emits the redirect
+    // without a top-level `mode`/`campaign_ref`, embedding them inside the
+    // legacy flat `current_state` shape instead. Parser sniffs and returns
+    // a normalized EDIT redirect.
     const out = extractComposerRedirectFromToolResult(
       wrapText({
         reason: "edit",
         intent_summary: "Edit campaign",
-        // No top-level mode + no top-level campaign_ref — BE Sprint 6 W2 shape.
         prefilled: {
           current_state: {
             campaign_code: "campaign_aaa",
             campaign_platform_id: "1202",
             campaign_name: "n",
             status: "ACTIVE",
-            total_daily_budget: 5000,
+            total_daily_budget: 50,
             adsets: [],
           },
         },

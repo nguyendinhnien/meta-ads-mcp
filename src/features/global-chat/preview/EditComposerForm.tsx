@@ -49,9 +49,9 @@ export function EditComposerForm({
   onCancel,
 }: Props) {
   const [state, setState] = useState<EditComposerState>(seed.state);
-  const adsetIds = seed.state.original.adsets.map((a) => a.adset_id);
-  const ads = seed.state.original.ads ?? [];
-  const adIds = ads.map((a) => a.ad_id);
+  const adsetIds = seed.state.original.adsets.map((a) => a.id);
+  const ads = seed.state.original.ads;
+  const adIds = ads.map((a) => a.id);
   const adsByAdset = groupAdsByAdset(ads);
   const totalChanges = changeCount(state);
   const submitDisabled = totalChanges === 0 || Boolean(submitting);
@@ -114,13 +114,13 @@ export function EditComposerForm({
           <div className="space-y-2">
             {seed.state.original.adsets.map((adset, idx) => (
               <AdsetCard
-                key={adset.adset_id}
+                key={adset.id}
                 index={idx + 1}
                 adset={adset}
                 state={state}
                 audiences={audiences}
                 audiencesLoading={audiencesLoading}
-                onChange={(field, value) => updateAdset(adset.adset_id, field, value)}
+                onChange={(field, value) => updateAdset(adset.id, field, value)}
               />
             ))}
           </div>
@@ -135,14 +135,14 @@ export function EditComposerForm({
             />
             <div className="space-y-2">
               {seed.state.original.adsets.flatMap((adset, adsetIdx) => {
-                const adsForAdset = adsByAdset.get(adset.adset_id) ?? [];
+                const adsForAdset = adsByAdset.get(adset.id) ?? [];
                 return adsForAdset.map((ad, adIdx) => (
                   <AdCard
-                    key={ad.ad_id}
+                    key={ad.id}
                     label={`#${adsetIdx + 1}.${adIdx + 1}`}
                     ad={ad}
                     state={state}
-                    onChange={(field, value) => updateAd(ad.ad_id, field, value)}
+                    onChange={(field, value) => updateAd(ad.id, field, value)}
                   />
                 ));
               })}
@@ -207,7 +207,7 @@ function CampaignSection({ state, onChange }: CampaignSectionProps) {
         )}
       </div>
       <div className="space-y-2 rounded border bg-card/40 p-2">
-        <FieldRow label="Name" changed={nameChanged} oldValue={state.original.campaign_name ?? ""}>
+        <FieldRow label="Name" changed={nameChanged} oldValue={state.original.campaign.name}>
           <Input
             value={state.campaign.name}
             onChange={(e) => onChange("name", e.target.value)}
@@ -215,13 +215,13 @@ function CampaignSection({ state, onChange }: CampaignSectionProps) {
             aria-label="Campaign name"
           />
         </FieldRow>
-        <FieldRow label="Status" changed={statusChanged} oldValue={state.original.status}>
+        <FieldRow label="Status" changed={statusChanged} oldValue={state.original.campaign.status}>
           <StatusSelect value={state.campaign.status} onChange={(v) => onChange("status", v)} />
         </FieldRow>
         <FieldRow
           label="Daily $"
           changed={budgetChanged}
-          oldValue={`$${(state.original.daily_budget ?? state.original.total_daily_budget ?? 0) / 100}`}
+          oldValue={`$${state.original.campaign.daily_budget}`}
         >
           <Input
             type="number"
@@ -251,20 +251,19 @@ interface AdsetCardProps {
 }
 
 function AdsetCard({ index, adset, state, audiences, audiencesLoading, onChange }: AdsetCardProps) {
-  const cur = state.adsets[adset.adset_id];
+  const cur = state.adsets[adset.id];
   if (!cur) return null;
-  const statusChanged = isAdsetFieldChanged(state, adset.adset_id, "status");
-  const budgetChanged = isAdsetFieldChanged(state, adset.adset_id, "daily_budget");
-  const goalChanged = isAdsetFieldChanged(state, adset.adset_id, "optimization_goal");
-  const audChanged = isAdsetFieldChanged(state, adset.adset_id, "saved_audience_id");
+  const statusChanged = isAdsetFieldChanged(state, adset.id, "status");
+  const budgetChanged = isAdsetFieldChanged(state, adset.id, "daily_budget");
+  const goalChanged = isAdsetFieldChanged(state, adset.id, "optimization_goal");
+  const audChanged = isAdsetFieldChanged(state, adset.id, "saved_audience_id");
   const rowChanged = statusChanged || budgetChanged || goalChanged || audChanged;
-  const origBudgetDollars = adset.daily_budget / 100;
 
   return (
     <div className="space-y-1.5 rounded border bg-card/40 p-2">
       <div className="flex items-baseline gap-2">
         <span className="text-[10px] font-semibold text-emerald-700">#{index}</span>
-        <span className="min-w-0 flex-1 truncate text-xs font-medium">{adset.adset_name}</span>
+        <span className="min-w-0 flex-1 truncate text-xs font-medium">{adset.name}</span>
         {rowChanged ? (
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-label="changed" />
         ) : null}
@@ -273,7 +272,7 @@ function AdsetCard({ index, adset, state, audiences, audiencesLoading, onChange 
         <FieldRow label="Status" changed={statusChanged} oldValue={adset.status} compact>
           <StatusSelect value={cur.status} onChange={(v) => onChange("status", v)} />
         </FieldRow>
-        <FieldRow label="Daily $" changed={budgetChanged} oldValue={`$${origBudgetDollars}`} compact>
+        <FieldRow label="Daily $" changed={budgetChanged} oldValue={`$${adset.daily_budget}`} compact>
           <Input
             type="number"
             min={0}
@@ -339,17 +338,17 @@ interface AdCardProps {
 }
 
 function AdCard({ label, ad, state, onChange }: AdCardProps) {
-  const cur = state.ads[ad.ad_id];
+  const cur = state.ads[ad.id];
   if (!cur) return null;
-  const statusChanged = isAdFieldChanged(state, ad.ad_id, "status");
-  const creativeChanged = isAdFieldChanged(state, ad.ad_id, "creative_ref");
+  const statusChanged = isAdFieldChanged(state, ad.id, "status");
+  const creativeChanged = isAdFieldChanged(state, ad.id, "creative_ref");
   const rowChanged = statusChanged || creativeChanged;
 
   return (
     <div className="space-y-1.5 rounded border bg-card/40 p-2">
       <div className="flex items-baseline gap-2">
         <span className="text-[10px] font-semibold text-indigo-700">{label}</span>
-        <span className="min-w-0 flex-1 truncate text-xs font-medium">{ad.ad_name}</span>
+        <span className="min-w-0 flex-1 truncate text-xs font-medium">{ad.name}</span>
         {rowChanged ? (
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-label="changed" />
         ) : null}
@@ -445,13 +444,13 @@ function resolveAudienceLabel(
 function countAdsetChanges(state: EditComposerState): number {
   return state.original.adsets.filter((a) =>
     (["status", "daily_budget", "optimization_goal", "saved_audience_id"] as const).some(
-      (f) => isAdsetFieldChanged(state, a.adset_id, f),
+      (f) => isAdsetFieldChanged(state, a.id, f),
     ),
   ).length;
 }
 
 function countAdChanges(state: EditComposerState): number {
-  return (state.original.ads ?? []).filter((a) =>
-    (["status", "creative_ref"] as const).some((f) => isAdFieldChanged(state, a.ad_id, f)),
+  return state.original.ads.filter((a) =>
+    (["status", "creative_ref"] as const).some((f) => isAdFieldChanged(state, a.id, f)),
   ).length;
 }

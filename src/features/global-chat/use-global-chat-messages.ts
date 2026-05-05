@@ -194,30 +194,38 @@ export function extractComposerRedirectFromToolResult(resultContent: unknown): C
     const data = parsed.data as Record<string, unknown> | undefined;
     if (!data || typeof data.reason !== "string" || typeof data.intent_summary !== "string") continue;
     const prefilled = (data.prefilled ?? {}) as ComposerRedirect["prefilled"];
-    // BE Sprint 6 W2 ships EDIT redirects without an explicit `mode` field —
-    // agent emits the redirect with `current_state` populated and FE infers
-    // mode by structure. Prefer the explicit field when BE starts sending it,
-    // otherwise sniff: presence of current_state.campaign_platform_id implies
-    // EDIT, anything else is CREATE.
-    const cs = prefilled.current_state as
-      | { campaign_code?: unknown; campaign_platform_id?: unknown }
-      | undefined;
-    const explicitMode = data.mode === "EDIT" ? "EDIT" : data.mode === "CREATE" ? "CREATE" : null;
-    const sniffedMode =
-      cs && typeof cs.campaign_platform_id === "string" && typeof cs.campaign_code === "string"
-        ? "EDIT"
-        : "CREATE";
-    const mode = explicitMode ?? sniffedMode;
+    // BE Sprint 6 W2 emits redirects with inconsistent mode/campaign_ref
+    // shapes — sometimes the `mode` field is missing, sometimes it's set to
+    // "CREATE" even when the agent attached a full campaign snapshot. Trust
+    // the structural signal: if `prefilled.current_state` carries campaign
+    // data, the user is editing an existing campaign regardless of what
+    // `data.mode` says. Same logic for campaign_ref — accept top-level OR
+    // fall back to fields nested inside current_state.
+    const cs = (prefilled.current_state ?? null) as Record<string, unknown> | null;
+    const csCampaign =
+      cs && typeof cs.campaign === "object" && cs.campaign !== null
+        ? (cs.campaign as Record<string, unknown>)
+        : null;
+    const hasCampaignSnapshot =
+      !!csCampaign ||
+      (!!cs &&
+        (typeof cs.campaign_name === "string" ||
+          typeof cs.campaign_id === "string" ||
+          typeof cs.campaign_platform_id === "string"));
+    const explicitMode = data.mode === "EDIT" || data.mode === "CREATE" ? data.mode : null;
+    const mode: "CREATE" | "EDIT" = hasCampaignSnapshot ? "EDIT" : explicitMode ?? "CREATE";
 
     if (mode === "EDIT") {
-      // Pull campaign_ref from top-level `data` when BE provides it; fall back
-      // to fields BE actually nests inside `current_state` today.
       const topRef = data.campaign_ref as { campaign_code?: unknown; campaign_platform_id?: unknown } | undefined;
-      const code = (typeof topRef?.campaign_code === "string" && topRef.campaign_code)
-        || (cs && typeof cs.campaign_code === "string" ? cs.campaign_code : "");
-      const platformId = (typeof topRef?.campaign_platform_id === "string" && topRef.campaign_platform_id)
-        || (cs && typeof cs.campaign_platform_id === "string" ? cs.campaign_platform_id : "");
-      if (!code || !platformId) continue;
+      const csCode = csCampaign?.campaign_code ?? cs?.campaign_code;
+      const csPlatformId = csCampaign?.campaign_platform_id ?? cs?.campaign_platform_id ?? csCampaign?.campaign_id ?? cs?.campaign_id;
+      const code = typeof topRef?.campaign_code === "string" && topRef.campaign_code
+        ? topRef.campaign_code
+        : typeof csCode === "string" ? csCode : "";
+      const platformId = typeof topRef?.campaign_platform_id === "string" && topRef.campaign_platform_id
+        ? topRef.campaign_platform_id
+        : typeof csPlatformId === "string" ? csPlatformId : "";
+      if (!platformId) continue;
       if (!prefilled.current_state) continue;
       return {
         reason: data.reason,
