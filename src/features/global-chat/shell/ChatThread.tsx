@@ -31,7 +31,7 @@ interface Props {
     value: import("../global-chat-contract").ClarificationResponseValue,
   ) => void;
   onClarificationCancel: () => void;
-  onComposerRedirectOpen: (prefilled: ComposerRedirect["prefilled"]) => void;
+  onComposerRedirectOpen: (data: ComposerRedirect) => void;
   onRetry?: () => void;
   inputRef?: React.Ref<ChatInputHandle>;
   onOpenComposer?: () => void;

@@ -550,6 +550,7 @@ export type ClarificationResponseValue =
  * preview/composer-redirect-prefill.ts at the edge.
  */
 export type ComposerRedirectPrefilled = {
+  // CREATE-only fields — agent-parsed brief snippets the form pre-fills.
   app_code?: string;
   country_codes?: string[];
   objective?: string;
@@ -560,10 +561,58 @@ export type ComposerRedirectPrefilled = {
   campaign_daily_budgets?: number[];
   page_code?: string;
   game_id?: string;
+  // EDIT-only — full snapshot from PHP via mcp__campaign__chat_first_get_campaign.
+  current_state?: ComposerCurrentState;
+};
+
+export type ComposerRedirectMode = "CREATE" | "EDIT";
+
+export type ComposerRedirectCampaignRef = {
+  campaign_code: string;
+  campaign_platform_id: string;
+};
+
+// Full campaign snapshot used to seed the EDIT composer form, per BE
+// dispatch spec: nested `campaign` object plus child `adsets[]` and `ads[]`
+// arrays. Budget values are in currency units (USD); BE multiplies by 100
+// server-side when persisting, so FE never converts.
+export type ComposerCurrentState = {
+  campaign: {
+    name: string;
+    status: CampaignManageStatus;
+    daily_budget: number;
+    objective?: string | null;
+    // FE-derived from BE's snapshot: ABO when daily_budget=0 and budget
+    // lives on adsets, CBO when campaign-level daily_budget is the
+    // source-of-truth. Drives whether the campaign-level budget input is
+    // editable in the EDIT form (ABO must edit per-adset).
+    budget_mode?: "ABO" | "CBO";
+  };
+  adsets: Array<{
+    id: string;
+    name: string;
+    status: CampaignManageStatus;
+    daily_budget: number;
+    optimization_goal: string;
+    saved_audience_id?: string | null;
+  }>;
+  ads: Array<{
+    id: string;
+    adset_id: string;
+    name: string;
+    status: CampaignManageStatus;
+    creative_ref?: { code: string; type?: string } | null;
+    text_payload?: Record<string, unknown> | null;
+  }>;
 };
 
 export type ComposerRedirect = {
   reason: string;
   intent_summary: string;
+  // Default "CREATE" when missing (back-compat with V1 redirect payloads).
+  mode?: ComposerRedirectMode;
+  // Required when mode === "EDIT". BE guarantees presence; FE still treats
+  // as optional at the type level so the parser can reject malformed events.
+  campaign_ref?: ComposerRedirectCampaignRef;
   prefilled: ComposerRedirectPrefilled;
 };

@@ -183,7 +183,7 @@ function extractClarificationFromToolResult(resultContent: unknown): Clarificati
  * extractClarificationFromToolResult — JSON-parse the text block, validate
  * `type === "composer_redirect"`, return the inner `data` field.
  */
-function extractComposerRedirectFromToolResult(resultContent: unknown): ComposerRedirect | null {
+export function extractComposerRedirectFromToolResult(resultContent: unknown): ComposerRedirect | null {
   const blocks = Array.isArray(resultContent) ? resultContent : [resultContent];
   for (const block of blocks) {
     const text = typeof block === "string" ? block : (block as { text?: string })?.text;
@@ -194,9 +194,51 @@ function extractComposerRedirectFromToolResult(resultContent: unknown): Composer
     const data = parsed.data as Record<string, unknown> | undefined;
     if (!data || typeof data.reason !== "string" || typeof data.intent_summary !== "string") continue;
     const prefilled = (data.prefilled ?? {}) as ComposerRedirect["prefilled"];
+    // BE Sprint 6 W2 emits redirects with inconsistent mode/campaign_ref
+    // shapes — sometimes the `mode` field is missing, sometimes it's set to
+    // "CREATE" even when the agent attached a full campaign snapshot. Trust
+    // the structural signal: if `prefilled.current_state` carries campaign
+    // data, the user is editing an existing campaign regardless of what
+    // `data.mode` says. Same logic for campaign_ref — accept top-level OR
+    // fall back to fields nested inside current_state.
+    const cs = (prefilled.current_state ?? null) as Record<string, unknown> | null;
+    const csCampaign =
+      cs && typeof cs.campaign === "object" && cs.campaign !== null
+        ? (cs.campaign as Record<string, unknown>)
+        : null;
+    const hasCampaignSnapshot =
+      !!csCampaign ||
+      (!!cs &&
+        (typeof cs.campaign_name === "string" ||
+          typeof cs.campaign_id === "string" ||
+          typeof cs.campaign_platform_id === "string"));
+    const explicitMode = data.mode === "EDIT" || data.mode === "CREATE" ? data.mode : null;
+    const mode: "CREATE" | "EDIT" = hasCampaignSnapshot ? "EDIT" : explicitMode ?? "CREATE";
+
+    if (mode === "EDIT") {
+      const topRef = data.campaign_ref as { campaign_code?: unknown; campaign_platform_id?: unknown } | undefined;
+      const csCode = csCampaign?.campaign_code ?? cs?.campaign_code;
+      const csPlatformId = csCampaign?.campaign_platform_id ?? cs?.campaign_platform_id ?? csCampaign?.campaign_id ?? cs?.campaign_id;
+      const code = typeof topRef?.campaign_code === "string" && topRef.campaign_code
+        ? topRef.campaign_code
+        : typeof csCode === "string" ? csCode : "";
+      const platformId = typeof topRef?.campaign_platform_id === "string" && topRef.campaign_platform_id
+        ? topRef.campaign_platform_id
+        : typeof csPlatformId === "string" ? csPlatformId : "";
+      if (!platformId) continue;
+      if (!prefilled.current_state) continue;
+      return {
+        reason: data.reason,
+        intent_summary: data.intent_summary,
+        mode,
+        campaign_ref: { campaign_code: code, campaign_platform_id: platformId },
+        prefilled,
+      };
+    }
     return {
       reason: data.reason,
       intent_summary: data.intent_summary,
+      mode,
       prefilled,
     };
   }

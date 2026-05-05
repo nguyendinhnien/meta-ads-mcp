@@ -9,6 +9,12 @@ if (typeof globalThis.ResizeObserver === "undefined") {
   } as unknown as typeof ResizeObserver;
 }
 
+// cmdk's Command component calls `el.scrollIntoView` on the active item;
+// jsdom doesn't implement it, so stub it on Element.prototype.
+if (typeof Element !== "undefined" && !Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = function scrollIntoView() {};
+}
+
 if (typeof globalThis.DOMRect === "undefined") {
   // @ts-expect-error — minimal stub for tests that touch getBoundingClientRect rects
   globalThis.DOMRect = class DOMRect {
