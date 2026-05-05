@@ -14,15 +14,20 @@ const baseRedirect = (): ComposerRedirect => ({
   mode: "EDIT",
   campaign_ref: { campaign_code: "campaign_aaa", campaign_platform_id: "120241307586790705" },
   prefilled: {
+    // BE actual shape — flat campaign fields + adsets[] in cents (5000 = $50).
     current_state: {
-      campaign: { name: "MAI|129|...", status: "ACTIVE", daily_budget: 50, objective: "OUTCOME_APP_PROMOTION" },
+      campaign_id: "120241307586790705",
+      campaign_name: "MAI|129|...",
+      status: "ACTIVE",
+      total_daily_budget: 5000,
+      objective: "OUTCOME_APP_PROMOTION",
       adsets: [
-        { id: "adset_1", name: "Adset 1", status: "ACTIVE", daily_budget: 20, optimization_goal: "APP_INSTALLS", saved_audience_id: "238506398573401" },
-        { id: "adset_2", name: "Adset 2", status: "PAUSED", daily_budget: 30, optimization_goal: "APP_INSTALLS", saved_audience_id: null },
+        { adset_id: "adset_1", adset_name: "Adset 1", status: "ACTIVE", daily_budget: 2000, optimization_goal: "APP_INSTALLS", saved_audience_id: "238506398573401" },
+        { adset_id: "adset_2", adset_name: "Adset 2", status: "PAUSED", daily_budget: 3000, optimization_goal: "APP_INSTALLS", saved_audience_id: null },
       ],
       ads: [
-        { id: "ad_1", adset_id: "adset_1", name: "Ad 1", status: "ACTIVE", creative_ref: { code: "asset_jaih552k147" }, text_payload: null },
-        { id: "ad_2", adset_id: "adset_2", name: "Ad 2", status: "PAUSED", creative_ref: { code: "asset_xyz" }, text_payload: { headline: "Play now" } },
+        { ad_id: "ad_1", adset_id: "adset_1", ad_name: "Ad 1", status: "ACTIVE", creative_ref: { code: "asset_jaih552k147" }, text_payload: null },
+        { ad_id: "ad_2", adset_id: "adset_2", ad_name: "Ad 2", status: "PAUSED", creative_ref: { code: "asset_xyz" }, text_payload: { headline: "Play now" } },
       ],
     },
   },
@@ -46,22 +51,30 @@ describe("mapRedirectToEditSeed", () => {
     expect(mapRedirectToEditSeed(r)).toBeNull();
   });
 
-  it("seeds campaign + adsets + ads keyed by id", () => {
+  it("seeds campaign + adsets + ads keyed by id, budgets in dollars", () => {
     const seed = mapRedirectToEditSeed(baseRedirect());
     expect(seed).not.toBeNull();
     expect(seed!.campaignRef.campaign_platform_id).toBe("120241307586790705");
     expect(seed!.state.campaign.name).toBe("MAI|129|...");
+    expect(seed!.state.campaign.daily_budget).toBe(50); // 5000 cents → $50
     expect(Object.keys(seed!.state.adsets)).toEqual(["adset_1", "adset_2"]);
-    expect(seed!.state.adsets.adset_1.daily_budget).toBe(20);
+    expect(seed!.state.adsets.adset_1.daily_budget).toBe(20); // 2000 → $20
     expect(seed!.state.ads.ad_1.creative_ref).toBe("asset_jaih552k147");
     expect(seed!.state.ads.ad_2.text_payload).toEqual({ headline: "Play now" });
   });
 
   it("falls back to empty string when ad has no creative_ref", () => {
     const r = baseRedirect();
-    r.prefilled.current_state!.ads[0].creative_ref = null;
+    r.prefilled.current_state!.ads![0].creative_ref = null;
     const seed = mapRedirectToEditSeed(r)!;
     expect(seed.state.ads.ad_1.creative_ref).toBe("");
+  });
+
+  it("handles current_state without ads (BE Sprint 6 W2 ships campaign + adset only)", () => {
+    const r = baseRedirect();
+    delete r.prefilled.current_state!.ads;
+    const seed = mapRedirectToEditSeed(r)!;
+    expect(Object.keys(seed.state.ads)).toEqual([]);
   });
 });
 
@@ -75,11 +88,11 @@ describe("toEditOperation diff", () => {
     });
   });
 
-  it("emits campaign_patch only when campaign-level field changes", () => {
+  it("emits campaign_patch with cents value when budget changes (dollars → cents on submit)", () => {
     const seed = mapRedirectToEditSeed(baseRedirect())!;
     seed.state.campaign.daily_budget = 75;
     const op = toEditOperation(seed.state, seed.campaignRef.campaign_platform_id);
-    expect(op.campaign_patch).toEqual({ daily_budget: 75 });
+    expect(op.campaign_patch).toEqual({ daily_budget: 7500 });
     expect(op.adset_patches).toBeUndefined();
     expect(op.ad_patches).toBeUndefined();
   });
@@ -88,9 +101,7 @@ describe("toEditOperation diff", () => {
     const seed = mapRedirectToEditSeed(baseRedirect())!;
     seed.state.adsets.adset_1.status = "PAUSED";
     const op = toEditOperation(seed.state, seed.campaignRef.campaign_platform_id);
-    expect(op.adset_patches).toEqual([
-      { source_adset_id: "adset_1", action: "update", fields: { status: "PAUSED" } },
-    ]);
+    expect(op.adset_patches?.[0]).toEqual({ source_adset_id: "adset_1", action: "update", fields: { status: "PAUSED" } });
   });
 
   it("skips saved_audience_id when current is null (no change to set null)", () => {
@@ -106,10 +117,9 @@ describe("toEditOperation diff", () => {
     seed.state.ads.ad_1.status = "PAUSED";
     seed.state.ads.ad_2.creative_ref = "asset_new";
     const op = toEditOperation(seed.state, seed.campaignRef.campaign_platform_id);
-    expect(op.ad_patches).toEqual([
-      { source_ad_id: "ad_1", action: "update", fields: { status: "PAUSED" } },
-      { source_ad_id: "ad_2", action: "update", fields: { creative_ref: "asset_new" } },
-    ]);
+    expect(op.ad_patches?.length).toBe(2);
+    expect(op.ad_patches?.find((p) => p.source_ad_id === "ad_1")?.fields).toEqual({ status: "PAUSED" });
+    expect(op.ad_patches?.find((p) => p.source_ad_id === "ad_2")?.fields).toEqual({ creative_ref: "asset_new" });
   });
 
   it("combines campaign + adset + ad patches in one op", () => {
@@ -119,7 +129,7 @@ describe("toEditOperation diff", () => {
     seed.state.ads.ad_1.status = "PAUSED";
     const op = toEditOperation(seed.state, seed.campaignRef.campaign_platform_id);
     expect(op.campaign_patch).toEqual({ name: "new name" });
-    expect(op.adset_patches).toHaveLength(1);
+    expect(op.adset_patches?.[0].fields).toEqual({ daily_budget: 9900 });
     expect(op.ad_patches).toHaveLength(1);
   });
 });

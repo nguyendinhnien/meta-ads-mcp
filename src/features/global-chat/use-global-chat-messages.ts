@@ -194,20 +194,36 @@ export function extractComposerRedirectFromToolResult(resultContent: unknown): C
     const data = parsed.data as Record<string, unknown> | undefined;
     if (!data || typeof data.reason !== "string" || typeof data.intent_summary !== "string") continue;
     const prefilled = (data.prefilled ?? {}) as ComposerRedirect["prefilled"];
-    const mode = data.mode === "EDIT" ? "EDIT" : "CREATE";
-    // EDIT requires a populated campaign_ref + current_state. If either is
-    // missing the event is malformed; skip rather than render a broken form.
+    // BE Sprint 6 W2 ships EDIT redirects without an explicit `mode` field —
+    // agent emits the redirect with `current_state` populated and FE infers
+    // mode by structure. Prefer the explicit field when BE starts sending it,
+    // otherwise sniff: presence of current_state.campaign_platform_id implies
+    // EDIT, anything else is CREATE.
+    const cs = prefilled.current_state as
+      | { campaign_code?: unknown; campaign_platform_id?: unknown }
+      | undefined;
+    const explicitMode = data.mode === "EDIT" ? "EDIT" : data.mode === "CREATE" ? "CREATE" : null;
+    const sniffedMode =
+      cs && typeof cs.campaign_platform_id === "string" && typeof cs.campaign_code === "string"
+        ? "EDIT"
+        : "CREATE";
+    const mode = explicitMode ?? sniffedMode;
+
     if (mode === "EDIT") {
-      const ref = data.campaign_ref as { campaign_code?: unknown; campaign_platform_id?: unknown } | undefined;
-      if (!ref || typeof ref.campaign_code !== "string" || typeof ref.campaign_platform_id !== "string") {
-        continue;
-      }
+      // Pull campaign_ref from top-level `data` when BE provides it; fall back
+      // to fields BE actually nests inside `current_state` today.
+      const topRef = data.campaign_ref as { campaign_code?: unknown; campaign_platform_id?: unknown } | undefined;
+      const code = (typeof topRef?.campaign_code === "string" && topRef.campaign_code)
+        || (cs && typeof cs.campaign_code === "string" ? cs.campaign_code : "");
+      const platformId = (typeof topRef?.campaign_platform_id === "string" && topRef.campaign_platform_id)
+        || (cs && typeof cs.campaign_platform_id === "string" ? cs.campaign_platform_id : "");
+      if (!code || !platformId) continue;
       if (!prefilled.current_state) continue;
       return {
         reason: data.reason,
         intent_summary: data.intent_summary,
         mode,
-        campaign_ref: { campaign_code: ref.campaign_code, campaign_platform_id: ref.campaign_platform_id },
+        campaign_ref: { campaign_code: code, campaign_platform_id: platformId },
         prefilled,
       };
     }

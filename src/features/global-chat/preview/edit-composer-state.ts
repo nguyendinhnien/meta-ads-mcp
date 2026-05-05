@@ -46,35 +46,40 @@ export type EditComposerSeed = {
   state: EditComposerState;
 };
 
+// BE persists budgets in cents (1000 = $10); FE form works in dollars.
+const centsToDollars = (cents: number | undefined): number => Math.round((cents ?? 0)) / 100;
+
 export function mapRedirectToEditSeed(redirect: ComposerRedirect): EditComposerSeed | null {
   if (redirect.mode !== "EDIT" || !redirect.campaign_ref || !redirect.prefilled.current_state) {
     return null;
   }
   const cs = redirect.prefilled.current_state;
+  const campaignId = cs.campaign_platform_id ?? cs.campaign_id;
+  if (!campaignId || !Array.isArray(cs.adsets)) return null;
   return {
     campaignRef: redirect.campaign_ref,
     intent: { summary: redirect.intent_summary, reason: redirect.reason },
     state: {
       original: cs,
       campaign: {
-        name: cs.campaign.name,
-        status: cs.campaign.status,
-        daily_budget: cs.campaign.daily_budget,
+        name: cs.campaign_name ?? "",
+        status: cs.status,
+        daily_budget: centsToDollars(cs.daily_budget ?? cs.total_daily_budget),
       },
       adsets: Object.fromEntries(
         cs.adsets.map((a) => [
-          a.id,
+          a.adset_id,
           {
             status: a.status,
-            daily_budget: a.daily_budget,
+            daily_budget: centsToDollars(a.daily_budget),
             optimization_goal: a.optimization_goal,
-            saved_audience_id: a.saved_audience_id,
+            saved_audience_id: a.saved_audience_id ?? null,
           },
         ]),
       ),
       ads: Object.fromEntries(
-        cs.ads.map((a) => [
-          a.id,
+        (cs.ads ?? []).map((a) => [
+          a.ad_id,
           {
             status: a.status,
             creative_ref: a.creative_ref?.code ?? "",
@@ -88,14 +93,21 @@ export function mapRedirectToEditSeed(redirect: ComposerRedirect): EditComposerS
 
 // Pick only fields whose value differs from the original snapshot. Returns
 // undefined when nothing changed so callers can drop the patch entirely.
+// Budget fields convert dollars → cents on emit so the wire-payload uses BE
+// persistence unit; original snapshot is read in cents and divided in the
+// seed mapper, so comparison happens in dollars on the form side.
+const dollarsToCents = (dollars: number): number => Math.round(dollars * 100);
+
 function diffCampaign(
-  original: ComposerCurrentState["campaign"],
+  original: ComposerCurrentState,
   current: EditCampaignFields,
 ): CampaignManageCampaignPatch | undefined {
   const out: CampaignManageCampaignPatch = {};
-  if (current.name !== original.name) out.name = current.name;
+  const origName = original.campaign_name ?? "";
+  const origBudgetDollars = (original.daily_budget ?? original.total_daily_budget ?? 0) / 100;
+  if (current.name !== origName) out.name = current.name;
   if (current.status !== original.status) out.status = current.status;
-  if (current.daily_budget !== original.daily_budget) out.daily_budget = current.daily_budget;
+  if (current.daily_budget !== origBudgetDollars) out.daily_budget = dollarsToCents(current.daily_budget);
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
@@ -105,7 +117,8 @@ function diffAdset(
 ): CampaignManageAdsetFields | undefined {
   const out: CampaignManageAdsetFields = {};
   if (current.status !== original.status) out.status = current.status;
-  if (current.daily_budget !== original.daily_budget) out.daily_budget = current.daily_budget;
+  const origBudgetDollars = original.daily_budget / 100;
+  if (current.daily_budget !== origBudgetDollars) out.daily_budget = dollarsToCents(current.daily_budget);
   if (current.optimization_goal !== original.optimization_goal) out.optimization_goal = current.optimization_goal;
   // saved_audience_id null → no change in patch (null = "no audience" placeholder).
   // Only emit when both sides string and differ, or original null + current set.
@@ -116,7 +129,7 @@ function diffAdset(
 }
 
 function diffAd(
-  original: ComposerCurrentState["ads"][number],
+  original: NonNullable<ComposerCurrentState["ads"]>[number],
   current: EditAdFields,
 ): CampaignManageAdFields | undefined {
   const out: CampaignManageAdFields = {};
@@ -138,20 +151,20 @@ export function toEditOperation(
   state: EditComposerState,
   sourceCampaignId: string,
 ): CampaignManageEditOperation {
-  const campaign_patch = diffCampaign(state.original.campaign, state.campaign);
+  const campaign_patch = diffCampaign(state.original, state.campaign);
   const adset_patches = state.original.adsets
     .map((orig) => {
-      const fields = diffAdset(orig, state.adsets[orig.id]);
+      const fields = diffAdset(orig, state.adsets[orig.adset_id]);
       return fields
-        ? { source_adset_id: orig.id, action: "update" as const, fields }
+        ? { source_adset_id: orig.adset_id, action: "update" as const, fields }
         : null;
     })
     .filter((p): p is NonNullable<typeof p> => p !== null);
-  const ad_patches = state.original.ads
+  const ad_patches = (state.original.ads ?? [])
     .map((orig) => {
-      const fields = diffAd(orig, state.ads[orig.id]);
+      const fields = diffAd(orig, state.ads[orig.ad_id]);
       return fields
-        ? { source_ad_id: orig.id, action: "update" as const, fields }
+        ? { source_ad_id: orig.ad_id, action: "update" as const, fields }
         : null;
     })
     .filter((p): p is NonNullable<typeof p> => p !== null);
@@ -168,9 +181,9 @@ export function toEditOperation(
 // Total number of changed slots — used to drive Submit button label
 // ("Submit edit (N changes)") and the disabled-when-empty guard.
 export function changeCount(state: EditComposerState): number {
-  const c = diffCampaign(state.original.campaign, state.campaign) ? 1 : 0;
-  const a = state.original.adsets.filter((o) => diffAdset(o, state.adsets[o.id])).length;
-  const d = state.original.ads.filter((o) => diffAd(o, state.ads[o.id])).length;
+  const c = diffCampaign(state.original, state.campaign) ? 1 : 0;
+  const a = state.original.adsets.filter((o) => diffAdset(o, state.adsets[o.adset_id])).length;
+  const d = (state.original.ads ?? []).filter((o) => diffAd(o, state.ads[o.ad_id])).length;
   return c + a + d;
 }
 
@@ -181,7 +194,13 @@ export function isCampaignFieldChanged(
   state: EditComposerState,
   field: keyof EditCampaignFields,
 ): boolean {
-  return state.campaign[field] !== state.original.campaign[field];
+  if (field === "name") return state.campaign.name !== (state.original.campaign_name ?? "");
+  if (field === "status") return state.campaign.status !== state.original.status;
+  if (field === "daily_budget") {
+    const origDollars = (state.original.daily_budget ?? state.original.total_daily_budget ?? 0) / 100;
+    return state.campaign.daily_budget !== origDollars;
+  }
+  return false;
 }
 
 export function isAdsetFieldChanged(
@@ -189,9 +208,13 @@ export function isAdsetFieldChanged(
   adsetId: string,
   field: keyof EditAdsetFields,
 ): boolean {
-  const orig = state.original.adsets.find((a) => a.id === adsetId);
+  const orig = state.original.adsets.find((a) => a.adset_id === adsetId);
   if (!orig) return false;
-  return state.adsets[adsetId]?.[field] !== orig[field];
+  const cur = state.adsets[adsetId];
+  if (!cur) return false;
+  if (field === "daily_budget") return cur.daily_budget !== orig.daily_budget / 100;
+  if (field === "saved_audience_id") return (cur.saved_audience_id ?? null) !== (orig.saved_audience_id ?? null);
+  return cur[field] !== orig[field];
 }
 
 export function isAdFieldChanged(
@@ -199,7 +222,7 @@ export function isAdFieldChanged(
   adId: string,
   field: keyof EditAdFields,
 ): boolean {
-  const orig = state.original.ads.find((a) => a.id === adId);
+  const orig = state.original.ads?.find((a) => a.ad_id === adId);
   if (!orig) return false;
   if (field === "creative_ref") {
     return state.ads[adId]?.creative_ref !== (orig.creative_ref?.code ?? "");

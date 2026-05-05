@@ -12,13 +12,17 @@ const buildSeed = () => {
     campaign_ref: { campaign_code: "campaign_aaa", campaign_platform_id: "1202" },
     prefilled: {
       current_state: {
-        campaign: { name: "OLD NAME", status: "ACTIVE", daily_budget: 50, objective: "OUTCOME_APP_PROMOTION" },
+        campaign_id: "1202",
+        campaign_name: "OLD NAME",
+        status: "ACTIVE",
+        total_daily_budget: 5000,
+        objective: "OUTCOME_APP_PROMOTION",
         adsets: [
-          { id: "adset_1", name: "Adset 1", status: "ACTIVE", daily_budget: 20, optimization_goal: "APP_INSTALLS", saved_audience_id: "aud_1" },
-          { id: "adset_2", name: "Adset 2", status: "PAUSED", daily_budget: 30, optimization_goal: "APP_INSTALLS", saved_audience_id: null },
+          { adset_id: "adset_1", adset_name: "Adset 1", status: "ACTIVE", daily_budget: 2000, optimization_goal: "APP_INSTALLS", saved_audience_id: "aud_1" },
+          { adset_id: "adset_2", adset_name: "Adset 2", status: "PAUSED", daily_budget: 3000, optimization_goal: "APP_INSTALLS", saved_audience_id: null },
         ],
         ads: [
-          { id: "ad_1", adset_id: "adset_1", name: "Ad one", status: "ACTIVE", creative_ref: { code: "asset_old" }, text_payload: null },
+          { ad_id: "ad_1", adset_id: "adset_1", ad_name: "Ad one", status: "ACTIVE", creative_ref: { code: "asset_old" }, text_payload: null },
         ],
       },
     },
@@ -82,7 +86,7 @@ describe("EditComposerForm", () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit.mock.calls[0][0]).toEqual({
       campaign_ref: { campaign_code: "campaign_aaa", campaign_platform_id: "1202" },
-      patch: { daily_budget: 75 },
+      patch: { daily_budget: 7500 },
     });
   });
 

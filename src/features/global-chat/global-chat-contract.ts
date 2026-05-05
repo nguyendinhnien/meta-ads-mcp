@@ -573,30 +573,45 @@ export type ComposerRedirectCampaignRef = {
 };
 
 // Full campaign snapshot used to seed the EDIT composer form. Shape mirrors
-// the BE `chat_first_get_campaign` tool output — campaign-level fields plus
-// child adsets and ads. Daily budgets are in currency units (USD) — BE
-// multiplies by 100 server-side when persisting.
+// the BE `chat_first_get_campaign` tool output — flat campaign-level fields
+// (no nested object), plus a child adsets array. Budget values are in cents
+// (BE persistence unit); FE divides by 100 for display, multiplies back on
+// submit. `ads` is reserved — BE Sprint 6 W2 ships campaign + adset only;
+// future BE work will populate it.
 export type ComposerCurrentState = {
-  campaign: {
-    name: string;
-    status: CampaignManageStatus;
-    daily_budget: number;
-    objective: string;
-  };
+  // BE includes both `campaign_code` (workspace-scoped) and
+  // `campaign_platform_id` (Facebook id) inside the snapshot. FE uses the
+  // platform id as the diff source-of-truth and the workspace code as the
+  // ad-account-scoped routing key for the EDIT submit.
+  campaign_code?: string;
+  campaign_platform_id?: string;
+  // Legacy alias kept around in case future BE versions switch back to a
+  // single `campaign_id` field.
+  campaign_id?: string;
+  campaign_name: string;
+  status: CampaignManageStatus;
+  // ABO campaigns return `total_daily_budget` (sum of adset budgets); CBO
+  // would return a campaign-level value. Treat both via the same field.
+  total_daily_budget?: number;
+  daily_budget?: number;
+  objective?: string | null;
+  platform?: string;
+  ad_account_id?: string;
   adsets: Array<{
-    id: string;
-    name: string;
+    adset_id: string;
+    adset_name: string;
     status: CampaignManageStatus;
     daily_budget: number;
     optimization_goal: string;
-    saved_audience_id: string | null;
+    billing_event?: string;
+    saved_audience_id?: string | null;
   }>;
-  ads: Array<{
-    id: string;
+  ads?: Array<{
+    ad_id: string;
     adset_id: string;
-    name: string;
+    ad_name: string;
     status: CampaignManageStatus;
-    creative_ref: { code: string; type?: string } | null;
+    creative_ref?: { code: string; type?: string } | null;
     text_payload?: Record<string, unknown> | null;
   }>;
 };
