@@ -10,6 +10,9 @@ import type { CampaignListRowAction } from "../preview/list/CampaignListRow";
 import { BackToListBanner } from "../preview/list/BackToListBanner";
 import { describeListFilters } from "../preview/list/format-list-filters";
 import { ComposerForm, type ComposerSpec } from "../preview/ComposerForm";
+import { EditComposerForm } from "../preview/EditComposerForm";
+import type { ComposerEditRequest } from "../preview/composer-submit";
+import type { EditComposerSeed } from "../preview/edit-composer-state";
 import { PreviewPublishedCard } from "../preview/shared/PreviewPublishedCard";
 import { PreviewActionBar } from "./PreviewActionBar";
 import { PreviewListActionBar } from "./PreviewListActionBar";
@@ -57,6 +60,11 @@ interface Props {
   // Pre-fills ComposerForm when the user enters via the composer_redirect
   // CTA. Null for the manual "Create" entry path so the form starts blank.
   composerPrefill?: Partial<ComposerSpec> | null;
+  // EDIT-mode composer seed. When non-null the pane renders EditComposerForm
+  // instead of ComposerForm. CREATE and EDIT are mutually exclusive — only one
+  // of (composerPrefill, editComposerSeed) is non-null at a time.
+  editComposerSeed?: EditComposerSeed | null;
+  editComposerError?: string;
   agentActive?: boolean;
   games: Array<{ id: string; name: string }>;
   countries: Array<{ code: string; name: string }>;
@@ -64,6 +72,7 @@ interface Props {
   pages: Array<{ code: string; name: string }>;
   audiences: Array<{ id: string; name: string }>;
   onComposerSubmit: (payload: ComposerSpec) => void;
+  onEditComposerSubmit?: (body: Omit<ComposerEditRequest, "session_id" | "intent">) => void;
   onComposerClose: () => void;
   onConfirm: (previewId: string) => void;
   onRebuild: () => void;
@@ -81,8 +90,8 @@ interface Props {
 export function ChatPreviewPane({
   bundle, isConfirming, confirmErrorMessage, queueGroupId, workspaceCode, adAccountId,
   lastAssistantMessage, agentContext, workspaceAssets = EMPTY_WORKSPACE_ASSETS,
-  composerOpen, composerSubmitting, composerAudiencesLoading, composerPrefill, agentActive, games, countries, apps, pages, audiences,
-  onComposerSubmit, onComposerClose, onConfirm, onRebuild, onDiscard, onListRowAction, onPageNav,
+  composerOpen, composerSubmitting, composerAudiencesLoading, composerPrefill, editComposerSeed, editComposerError, agentActive, games, countries, apps, pages, audiences,
+  onComposerSubmit, onEditComposerSubmit, onComposerClose, onConfirm, onRebuild, onDiscard, onListRowAction, onPageNav,
 }: Props) {
   const [publishModalOpen, setPublishModalOpen] = useState(false);
   // Selection state per list_preview id. Stored as Map (vs single Set) so
@@ -167,6 +176,19 @@ export function ChatPreviewPane({
     bundle.previewId !== activeListId;
 
   const variantNode = useMemo(() => {
+    if (composerOpen && !bundle && editComposerSeed) {
+      return (
+        <EditComposerForm
+          seed={editComposerSeed}
+          audiences={audiences}
+          audiencesLoading={composerAudiencesLoading}
+          submitting={composerSubmitting}
+          errorMessage={editComposerError}
+          onSubmit={onEditComposerSubmit ?? (() => undefined)}
+          onCancel={onComposerClose}
+        />
+      );
+    }
     if (composerOpen && !bundle) {
       return (
         <ComposerForm
@@ -272,7 +294,7 @@ export function ChatPreviewPane({
     if (action === "edit" || bundle.artifact_kind === "edit_preview") return <ChatPreviewEdit {...sharedProps} />;
     if (action === "copy" || bundle.artifact_kind === "duplicate_preview") return <ChatPreviewDuplicate {...sharedProps} />;
     return <ChatPreviewCreate {...sharedProps} lastAssistantMessage={lastAssistantMessage} />;
-  }, [bundle, action, confirmState, queueGroupId, workspaceCode, adAccountId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, composerOpen, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, composerPrefill, agentActive, agentContext, onComposerSubmit, onComposerClose, clarificationAnswers, selectedListRowIds, toggleListRowSelection, handleRowActionWithStash, onPageNav]);
+  }, [bundle, action, confirmState, queueGroupId, workspaceCode, adAccountId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, composerOpen, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, composerPrefill, editComposerSeed, editComposerError, agentActive, agentContext, onComposerSubmit, onEditComposerSubmit, onComposerClose, clarificationAnswers, selectedListRowIds, toggleListRowSelection, handleRowActionWithStash, onPageNav]);
 
   // Context card is pinned top — independent of artifact state so it keeps
   // updating while the agent is still in a clarification loop and no bundle
