@@ -62,8 +62,7 @@ describe("EditableFieldsGroups", () => {
         onLockedClick={noop}
       />,
     );
-    expect(screen.getByText("Daily budget")).toBeInTheDocument();
-    expect(screen.getByText("Status")).toBeInTheDocument();
+    // Campaign block renders as inline strip (no per-row labels).
     expect(screen.getByText("$50")).toBeInTheDocument();
     expect(screen.getByText("Active")).toBeInTheDocument();
     expect(screen.queryByText("campaigns[0].daily_budget")).not.toBeInTheDocument();
@@ -87,11 +86,14 @@ describe("EditableFieldsGroups", () => {
   });
 
   it("auto_generated fields hide behind reveal footer with 'reveal' copy", () => {
+    // campaigns[N].name is intentionally promoted out of the auto bucket
+    // (see EditableAutoNameRow), so this test exercises the generic auto
+    // reveal via an adset-level auto field instead.
     render(
       <EditableFieldsGroups
         fields={{
-          "campaigns[0].daily_budget": field({ edit_widget: "number", agent_suggested_value: 50 }),
-          "campaigns[0].name": field({
+          "adsets[0].daily_budget": field({ edit_widget: "number", agent_suggested_value: 50 }),
+          "adsets[0].name": field({
             edit_widget: "locked_display",
             lock_reason: "auto_generated",
             locked_display_current: "auto-gen-name-xxx",
@@ -175,12 +177,13 @@ describe("EditableFieldsGroups", () => {
   });
 
   it("drops empty non-locked rows — BE emits field but value lives elsewhere", () => {
+    // Use adset bucket so the dl render path is exercised (campaign now
+    // uses an inline strip without per-row labels).
     render(
       <EditableFieldsGroups
         fields={{
-          // Campaign has no budget because it lives on the adset — drop.
-          "campaigns[0].daily_budget": field({ edit_widget: "number", agent_suggested_value: null }),
-          "campaigns[0].status": field({ edit_widget: "toggle", agent_suggested_value: true }),
+          "adsets[0].daily_budget": field({ edit_widget: "number", agent_suggested_value: null }),
+          "adsets[0].status": field({ edit_widget: "toggle", agent_suggested_value: true }),
         }}
         fieldErrors={{}}
         onEdit={noop}
@@ -193,10 +196,12 @@ describe("EditableFieldsGroups", () => {
   });
 
   it("keeps empty rows when the field is locked (empty + lock is still signal)", () => {
+    // Use adset bucket — campaign block strip renders locked rows but skips
+    // dt/dd labels, so this assertion targets the dl path.
     render(
       <EditableFieldsGroups
         fields={{
-          "campaigns[0].objective": field({
+          "adsets[0].some_locked_field": field({
             edit_widget: "locked_display",
             lock_reason: "structural_field",
             locked_display_current: undefined,
@@ -209,7 +214,7 @@ describe("EditableFieldsGroups", () => {
         onLockedClick={noop}
       />,
     );
-    expect(screen.getByText("Objective")).toBeInTheDocument();
+    expect(screen.getByText(/some locked field/i)).toBeInTheDocument();
     expect(screen.getByText("—")).toBeInTheDocument();
   });
 
@@ -233,17 +238,20 @@ describe("EditableFieldsGroups", () => {
   });
 
   it("changedPaths render value as diff: old → new (currency-formatted)", () => {
+    // Diff visualization only fires inside the dl row path, which adset
+    // tier still uses; the campaign strip intentionally renders single
+    // tokens without diffing (rebuild flow handles edit semantics).
     render(
       <EditableFieldsGroups
         fields={{
-          "campaigns[0].daily_budget": field({
+          "adsets[0].daily_budget": field({
             edit_widget: "number",
             current_value: 8000,
             agent_suggested_value: 5000,
           }),
         }}
         fieldErrors={{}}
-        changedPaths={["campaigns[0].daily_budget"]}
+        changedPaths={["adsets[0].daily_budget"]}
         onEdit={noop}
         onReset={noop}
         onLockedClick={noop}
@@ -252,7 +260,6 @@ describe("EditableFieldsGroups", () => {
     const row = screen.getByText("Daily budget").closest("div");
     expect(row).toBeTruthy();
     if (row) {
-      // agent_suggested (5000 cents) and current (8000 cents) both formatted.
       expect(within(row as HTMLElement).getByText("$50")).toBeInTheDocument();
       expect(within(row as HTMLElement).getByText("$80")).toBeInTheDocument();
       expect(within(row as HTMLElement).getByText("→")).toBeInTheDocument();
@@ -512,7 +519,7 @@ describe("EditableFieldsGroups", () => {
       />,
     );
     // Header strip renders "all share" + the three uniform display values once.
-    expect(screen.getByText(/all share/i)).toBeInTheDocument();
+    expect(screen.getByText(/shared:/i)).toBeInTheDocument();
     expect(screen.getAllByText("Active")).toHaveLength(1);
     expect(screen.getAllByText("$50")).toHaveLength(1);
     expect(screen.getAllByText("APP_INSTALLS")).toHaveLength(1);
@@ -538,7 +545,7 @@ describe("EditableFieldsGroups", () => {
       />,
     );
     // Status is uniform → hoist strip renders.
-    expect(screen.getByText(/all share/i)).toBeInTheDocument();
+    expect(screen.getByText(/shared:/i)).toBeInTheDocument();
     // Budget differs → still rendered per adset.
     expect(screen.getByText("$50")).toBeInTheDocument();
     expect(screen.getByText("$100")).toBeInTheDocument();
@@ -557,7 +564,7 @@ describe("EditableFieldsGroups", () => {
         onLockedClick={noop}
       />,
     );
-    expect(screen.queryByText(/all share/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/shared:/i)).not.toBeInTheDocument();
   });
 
   it("nested-shape ads with shared index render distinct thumbnails per parent adset", () => {

@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CheckIcon, PencilIcon, XIcon } from "lucide-react";
+import { CheckIcon, PencilIcon, RotateCcwIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import type { EditableFieldSpec, FieldPath } from "../../global-chat-contract";
 import { humanizeFieldPath } from "./field-labels";
 
@@ -12,49 +11,56 @@ interface Props {
   spec: EditableFieldSpec;
   // Resolved display value (snake_case helper handled outside).
   display: string;
-  // When provided, Save click pushes a Vietnamese chat instruction instead
-  // of mutating local state — agent picks it up and rebuilds the preview.
-  onSendChatMessage?: (text: string) => void;
+  // User-entered override applied at Publish time (not yet rebuilt into the
+  // preview spec). When non-null, the row renders a strikethrough diff
+  // (original → override) and the row footer flips to a "pending" state so
+  // the user remembers the rebuild + publish picks up this name.
+  override: string | null;
+  onCommit: (next: string | null) => void;
 }
 
-export function EditableAutoNameRow({ path, display, onSendChatMessage }: Props) {
+export function EditableAutoNameRow({ path, display, override, onCommit }: Props) {
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(display);
+  const [draft, setDraft] = useState(override ?? display);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const canSubmit = draft.trim().length > 0 && draft.trim() !== display.trim();
-  const disabled = !onSendChatMessage;
+  const effectiveValue = override ?? display;
+  const canSubmit = draft.trim().length > 0 && draft.trim() !== effectiveValue.trim();
+  const hasOverride = override !== null && override.trim() !== display.trim();
 
-  // Auto-grow the textarea so the full campaign name is visible — these
-  // strings often exceed 80 chars and the user explicitly asked to see the
-  // entire value while editing instead of a horizontally-clipped input.
+  // Auto-grow up to 120px then scroll inside the textarea — receipt context
+  // around the row stays put even for very long names.
   useEffect(() => {
     if (!editing) return;
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
+    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
   }, [editing, draft]);
 
   const startEdit = () => {
-    setDraft(display);
+    setDraft(override ?? display);
     setEditing(true);
   };
 
   const cancel = () => {
     setEditing(false);
-    setDraft(display);
+    setDraft(override ?? display);
   };
 
   const save = () => {
-    if (!canSubmit || !onSendChatMessage) return;
-    const newName = draft.trim();
-    onSendChatMessage(`Đổi tên campaign từ "${display}" thành "${newName}" giúp em.`);
+    if (!canSubmit) return;
+    const next = draft.trim();
+    onCommit(next === display.trim() ? null : next);
     setEditing(false);
   };
 
+  const reset = () => {
+    onCommit(null);
+    setEditing(false);
+    setDraft(display);
+  };
+
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    // Cmd/Ctrl + Enter saves; plain Enter inserts a newline (rare but matches
-    // multi-line editor expectations). Escape cancels.
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
       save();
@@ -77,7 +83,7 @@ export function EditableAutoNameRow({ path, display, onSendChatMessage }: Props)
           onKeyDown={onKeyDown}
           autoFocus
           rows={2}
-          className="block w-full resize-none rounded border bg-background px-2 py-1 font-mono text-[11px] leading-snug text-foreground outline-none focus-visible:ring-1 focus-visible:ring-primary"
+          className="block w-full resize-none overflow-y-auto rounded border bg-background px-2 py-1 font-mono text-[11px] leading-snug text-foreground outline-none focus-visible:ring-1 focus-visible:ring-primary"
           aria-label="Edit campaign name"
         />
         <div className="flex items-center justify-between gap-2">
@@ -113,29 +119,50 @@ export function EditableAutoNameRow({ path, display, onSendChatMessage }: Props)
 
   return (
     <div className="space-y-0.5" title={path}>
-      <div className="grid grid-cols-[6.5rem_1fr] items-baseline gap-2">
-        <dt className="truncate text-muted-foreground">{humanizeFieldPath(path)}</dt>
-        <dd className="flex min-w-0 items-center gap-1">
-          <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground">
-            {display}
-          </span>
+      <div className="flex items-start gap-1">
+        <span className="min-w-0 flex-1 break-all font-mono text-[11px] leading-snug">
+          {hasOverride ? (
+            <span className="font-medium text-foreground">{override}</span>
+          ) : (
+            <span className="text-muted-foreground">{display}</span>
+          )}
+        </span>
+        {hasOverride ? (
           <Button
             type="button"
             size="icon"
             variant="ghost"
-            onClick={startEdit}
-            disabled={disabled}
+            onClick={reset}
             className="h-6 w-6 shrink-0 text-muted-foreground hover:text-foreground"
-            aria-label="Edit campaign name"
-            title={disabled ? "Edit unavailable in this view" : "Edit name via chat"}
+            aria-label="Reset campaign name to auto-generated"
+            title="Bỏ override, dùng lại tên auto-gen"
           >
-            <PencilIcon className="h-3 w-3" />
+            <RotateCcwIcon className="h-3 w-3" />
           </Button>
-        </dd>
+        ) : null}
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          onClick={startEdit}
+          className="h-6 w-6 shrink-0 text-muted-foreground hover:text-foreground"
+          aria-label="Edit campaign name"
+          title={hasOverride ? "Sửa tên override" : "Đổi tên campaign — áp dụng khi Publish"}
+        >
+          <PencilIcon className="h-3 w-3" />
+        </Button>
       </div>
-      <p className="ml-[6.5rem] pl-2 text-[10px] italic text-muted-foreground/70">
-        Tự động sinh — bấm <PencilIcon className="inline h-2.5 w-2.5 align-baseline" /> để đổi tên qua chat.
-      </p>
+      {hasOverride ? (
+        <p
+          className="text-[10px] italic text-muted-foreground/70"
+          title={`Was: ${display}`}
+        >
+          Override sẽ áp dụng khi <strong className="not-italic">Publish</strong> · Was{" "}
+          <span className="font-mono not-italic text-muted-foreground/60 line-through">
+            {display}
+          </span>
+        </p>
+      ) : null}
     </div>
   );
 }

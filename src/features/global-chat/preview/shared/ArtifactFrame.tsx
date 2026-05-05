@@ -1,6 +1,8 @@
 "use client";
 
+import { InfoIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { PreviewState } from "../../global-chat-contract";
 
 interface Props {
@@ -40,12 +42,30 @@ export function ArtifactFrame({ title, state, revision, previewId, parentPreview
           <div className="text-[11px] font-semibold uppercase tracking-[0.15em]">{title}</div>
           <Badge variant="outline" className={STATE_TONE[state]}>{STATE_LABEL[state]}</Badge>
           <span className="text-[10px] text-muted-foreground">rev {revision}</span>
-          <span className="text-[10px] font-mono text-muted-foreground truncate">{previewId}</span>
-          {parentPreviewId ? (
-            <span className="text-[10px] text-muted-foreground">
-              parent: <span className="font-mono">{parentPreviewId}</span>
-            </span>
-          ) : null}
+          <Popover>
+            <PopoverTrigger
+              aria-label="Show preview ids"
+              className="ml-auto flex h-5 w-5 items-center justify-center rounded text-muted-foreground/60 transition hover:bg-muted hover:text-foreground"
+            >
+              <InfoIcon className="h-3 w-3" />
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-72 space-y-2 p-3 text-[11px]">
+              <div className="space-y-0.5">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  Preview id
+                </div>
+                <div className="break-all font-mono text-foreground">{previewId}</div>
+              </div>
+              {parentPreviewId ? (
+                <div className="space-y-0.5">
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    Parent
+                  </div>
+                  <div className="break-all font-mono text-foreground">{parentPreviewId}</div>
+                </div>
+              ) : null}
+            </PopoverContent>
+          </Popover>
         </div>
         {instruction ? (
           <div className="border-l-2 border-primary/40 pl-2 text-[11px] text-muted-foreground">

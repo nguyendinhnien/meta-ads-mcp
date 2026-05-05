@@ -2,9 +2,9 @@
 
 import { ChevronRightIcon, PlayIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { NameWithId } from "./NameWithId";
+import { type StatusKind, statusBgClass } from "./preview-tokens";
 import { useAssetDetail } from "./use-asset-detail";
-
-type StatusKind = "active" | "paused";
 
 interface Props {
   // Numeric label "#N" displayed when there are 2+ ads under one adset.
@@ -25,10 +25,7 @@ interface Props {
 function StatusDot({ kind }: { kind: StatusKind }) {
   return (
     <span
-      className={cn(
-        "h-1.5 w-1.5 rounded-full shrink-0",
-        kind === "active" ? "bg-emerald-500" : "bg-zinc-400",
-      )}
+      className={cn("h-1.5 w-1.5 rounded-full shrink-0", statusBgClass(kind))}
       aria-hidden
     />
   );
@@ -89,20 +86,17 @@ export function AdSummaryRow({
         <div className="min-w-0 flex-1">
           {loading ? (
             <div className="text-xs italic text-muted-foreground">loading…</div>
-          ) : displayName ? (
-            <div className="truncate text-xs font-medium">{displayName}</div>
           ) : (
-            <div className="truncate font-mono text-[11px] font-medium text-foreground/80">
-              {assetCode ?? "—"}
-            </div>
+            <NameWithId
+              name={displayName}
+              id={assetCode ?? null}
+              truncate
+              className="text-xs font-medium"
+            />
           )}
-          {assetCode ? (
-            <div className="truncate font-mono text-[10px] text-muted-foreground/80">
-              {error
-                ? "name unavailable"
-                : displayName
-                  ? assetCode
-                  : ""}
+          {error && assetCode ? (
+            <div className="truncate text-[10px] italic text-muted-foreground/70">
+              name unavailable
             </div>
           ) : null}
         </div>

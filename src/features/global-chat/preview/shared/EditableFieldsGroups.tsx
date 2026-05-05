@@ -8,27 +8,16 @@ import { AdSummaryRow } from "./AdSummaryRow";
 import { AssetPreviewModal } from "./AssetPreviewModal";
 import { EditableAutoNameRow } from "./EditableAutoNameRow";
 import { entityIndex, entityOfPath, formatCurrency, humanizeFieldPath, isCurrencyPath } from "./field-labels";
+import { NameWithId } from "./NameWithId";
+import { PREVIEW_TOKENS, STATUS_TOKENS, type StatusKind, statusBgClass } from "./preview-tokens";
 import { useAssetDetail } from "./use-asset-detail";
-
-// Field tokens that benefit from a colored status dot rather than plain text.
-// "Active" / "Paused" come from formatRawValue's boolean branch; raw "ACTIVE"
-// / "PAUSED" come from BE locked_display_current strings.
-const STATUS_TOKENS: Record<string, "active" | "paused"> = {
-  Active: "active",
-  Paused: "paused",
-  ACTIVE: "active",
-  PAUSED: "paused",
-};
 
 const EMPTY_DASH = "—";
 
-function StatusDot({ kind }: { kind: "active" | "paused" }) {
+function StatusDot({ kind }: { kind: StatusKind }) {
   return (
     <span
-      className={cn(
-        "inline-block h-1.5 w-1.5 rounded-full",
-        kind === "active" ? "bg-emerald-500" : "bg-zinc-400",
-      )}
+      className={cn("inline-block h-1.5 w-1.5 rounded-full", statusBgClass(kind))}
       aria-hidden
     />
   );
@@ -102,9 +91,12 @@ interface Props {
   // resolve the id into the user-facing audience name; the raw id stays
   // visible in mono so round-trip parsing still works.
   audiences?: Array<{ id: string; name: string }>;
-  // Inline-edit affordances (e.g. campaign name pencil) push instructions
-  // back to the chat thread instead of mutating local state directly.
-  onSendChatMessage?: (text: string) => void;
+  // Auto-generated field overrides committed by inline edit (e.g. campaign
+  // name). Stored as a Map<path, override>. Applied at Publish time by the
+  // parent — the preview itself isn't rebuilt on Save, so the diff is shown
+  // inline (strikethrough → new value) until the user publishes.
+  fieldOverrides?: Record<FieldPath, string>;
+  onFieldOverride?: (path: FieldPath, next: string | null) => void;
   // Callbacks retained for API stability; A2 render is read-only so they
   // are not invoked. A3 reintroduces editable widgets that will call
   // these for local edits + validate round-trip.
@@ -218,7 +210,27 @@ const SAVED_AUDIENCE_ID_RE = /\.saved_audience_id$/;
 
 const CAMPAIGN_NAME_RE = /^campaigns\[\d+\]\.name$/;
 
-export function EditableFieldsGroups({ fields, changedPaths, audiences, onSendChatMessage }: Props) {
+export function EditableFieldsGroups({
+  fields,
+  changedPaths,
+  audiences,
+  fieldOverrides,
+  onFieldOverride,
+}: Props) {
+  const [internalOverrides, setInternalOverrides] = useState<Record<FieldPath, string>>({});
+  const overrides = fieldOverrides ?? internalOverrides;
+  const commitOverride = (path: FieldPath, next: string | null) => {
+    if (onFieldOverride) {
+      onFieldOverride(path, next);
+      return;
+    }
+    setInternalOverrides((prev) => {
+      const copy = { ...prev };
+      if (next === null) delete copy[path];
+      else copy[path] = next;
+      return copy;
+    });
+  };
   const audienceById = useMemo(() => {
     const map = new Map<string, string>();
     for (const a of audiences ?? []) map.set(a.id, a.name);
@@ -403,14 +415,11 @@ export function EditableFieldsGroups({ fields, changedPaths, audiences, onSendCh
                 <span className="mx-1 text-muted-foreground">→</span>
                 <span className="font-medium">{displayValue}</span>
               </span>
+            ) : audienceIdMono ? (
+              <NameWithId name={displayValue} id={audienceIdMono} truncate />
             ) : (
               displayValue
             )}
-            {audienceIdMono ? (
-              <span className="ml-1.5 font-mono text-[10px] text-muted-foreground/70">
-                ({audienceIdMono})
-              </span>
-            ) : null}
           </span>
           {locked ? (
             <LockIcon
@@ -447,7 +456,8 @@ export function EditableFieldsGroups({ fields, changedPaths, audiences, onSendCh
                     path={path}
                     spec={spec}
                     display={formatValue(path, spec)}
-                    onSendChatMessage={onSendChatMessage}
+                    override={overrides[path] ?? null}
+                    onCommit={(next) => commitOverride(path, next)}
                   />
                 );
               }
@@ -481,7 +491,7 @@ export function EditableFieldsGroups({ fields, changedPaths, audiences, onSendCh
     return (
       <div className="mt-2 space-y-1 rounded border border-dashed border-border/60 bg-background/40 p-1.5">
         <div className="flex items-center gap-2 px-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          <span className="inline-block h-1 w-1 rounded-full bg-indigo-400" />
+          <span className={cn("inline-block h-1 w-1 rounded-full", PREVIEW_TOKENS.adAccent)} />
           <span>Ads · {totalAds}</span>
         </div>
         {adIndices.map((adIdx) => {
@@ -558,7 +568,7 @@ export function EditableFieldsGroups({ fields, changedPaths, audiences, onSendCh
       showCount,
       childRenderer,
       itemStyle = "plain",
-      accentClass = "bg-emerald-500",
+      accentClass = PREVIEW_TOKENS.adsetAccent,
       hoistedFields = [],
     } = args;
     const indices = Array.from(bucket.main.keys()).sort((a, b) => a - b);
@@ -572,27 +582,26 @@ export function EditableFieldsGroups({ fields, changedPaths, audiences, onSendCh
             <span className={cn("inline-block h-1 w-1 rounded-full", accentClass)} />
           ) : null}
           <span>{headerLabel}</span>
+          {hoistedFields.length > 0 ? (
+            <span className="flex items-center gap-x-2 normal-case tracking-normal text-muted-foreground">
+              <span className="text-muted-foreground/40">·</span>
+              <span className="text-[10px] font-medium text-muted-foreground/70">shared:</span>
+              {hoistedFields.map((field, i) => {
+                const statusKind = STATUS_TOKENS[field.display];
+                return (
+                  <span key={field.suffix} className="flex items-center gap-1 text-[11px]">
+                    {i > 0 ? <span className="text-muted-foreground/40">·</span> : null}
+                    {statusKind ? <StatusDot kind={statusKind} /> : null}
+                    <span className={cn(isCurrencyPath(field.sampleRow[0]) && "tabular-nums")}>
+                      {field.display}
+                    </span>
+                  </span>
+                );
+              })}
+            </span>
+          ) : null}
           <div className="flex-1 border-t border-border/60" />
         </div>
-        {hoistedFields.length > 0 ? (
-          <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded border border-border/60 bg-muted/40 px-2 py-1 text-[11px] text-muted-foreground">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70">
-              all share
-            </span>
-            {hoistedFields.map((field, i) => {
-              const statusKind = STATUS_TOKENS[field.display];
-              return (
-                <span key={field.suffix} className="flex items-center gap-1">
-                  {i > 0 ? <span className="text-border">·</span> : null}
-                  {statusKind ? <StatusDot kind={statusKind} /> : null}
-                  <span className={cn(isCurrencyPath(field.sampleRow[0]) && "tabular-nums")}>
-                    {field.display}
-                  </span>
-                </span>
-              );
-            })}
-          </div>
-        ) : null}
         <div className={itemStyle === "card" ? "space-y-2" : "space-y-3"}>
           {indices.map((idx) => {
             const allRows = bucket.main.get(idx) ?? [];
@@ -681,6 +690,72 @@ export function EditableFieldsGroups({ fields, changedPaths, audiences, onSendCh
     [buckets.adsets],
   );
 
+  // Campaign section is hand-laid: name (auto-gen, editable) anchors the top
+  // and the remaining 3-ish rows (Daily budget · Status · Objective) collapse
+  // to a single inline strip. Skips renderBucket entirely so the order +
+  // strip layout aren't fighting renderBucket's per-row dl pattern.
+  function renderCampaignSection(): ReactNode {
+    const bucket = buckets.campaigns;
+    const indices = Array.from(bucket.main.keys()).sort((a, b) => a - b);
+    const nameRow = bucket.auto.find(([path]) => CAMPAIGN_NAME_RE.test(path));
+    const otherAutoRows = bucket.auto.filter(([path]) => !CAMPAIGN_NAME_RE.test(path));
+    const stripRows: Row[] = [];
+    for (const idx of indices) {
+      for (const row of bucket.main.get(idx) ?? []) stripRows.push(row);
+    }
+    if (!nameRow && stripRows.length === 0 && otherAutoRows.length === 0) return null;
+    return (
+      <section>
+        <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          <span>Campaign</span>
+          <div className="flex-1 border-t border-border/60" />
+        </div>
+        <div className="space-y-1">
+          {nameRow ? (
+            <EditableAutoNameRow
+              path={nameRow[0]}
+              spec={nameRow[1]}
+              display={formatValue(nameRow[0], nameRow[1])}
+              override={overrides[nameRow[0]] ?? null}
+              onCommit={(next) => commitOverride(nameRow[0], next)}
+            />
+          ) : null}
+          {stripRows.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded border border-border/60 bg-muted/40 px-2 py-1 text-[11px]">
+              {stripRows.map((row, i) => {
+                const [path, spec] = row;
+                const derived = derivedCampaignBudget(path);
+                const display =
+                  !hasDisplayableValue(spec) && derived !== null
+                    ? formatCurrency(derived)
+                    : formatValue(path, spec);
+                if (display === EMPTY_DASH) return null;
+                const statusKind = STATUS_TOKENS[display];
+                const fieldLocked = isLocked(spec);
+                return (
+                  <span key={path} className="flex items-center gap-1" title={path}>
+                    {i > 0 ? <span className="text-border">·</span> : null}
+                    {statusKind ? <StatusDot kind={statusKind} /> : null}
+                    <span className={cn(isCurrencyPath(path) && "tabular-nums font-medium")}>
+                      {display}
+                    </span>
+                    {fieldLocked ? (
+                      <LockIcon
+                        data-testid="lock-icon"
+                        className="h-2.5 w-2.5 text-muted-foreground/60"
+                      />
+                    ) : null}
+                  </span>
+                );
+              })}
+            </div>
+          ) : null}
+          {renderAutoReveal("group-campaigns", otherAutoRows)}
+        </div>
+      </section>
+    );
+  }
+
   // Map asset_code → list of 1-based adset numbers that reference it. Drives
   // the "Used in adsets #1 #2 #3" footer in AssetPreviewModal.
   const assetCodeToAdsets = useMemo(() => {
@@ -705,13 +780,7 @@ export function EditableFieldsGroups({ fields, changedPaths, audiences, onSendCh
 
   return (
     <div className="space-y-4">
-      {renderBucket({
-        sectionKey: "campaigns",
-        label: GROUP_LABELS.campaigns,
-        bucket: buckets.campaigns,
-        revealKey: "group-campaigns",
-        showCount: false,
-      })}
+      {renderCampaignSection()}
       {renderBucket({
         sectionKey: "adsets",
         label: GROUP_LABELS.adsets,
@@ -720,7 +789,7 @@ export function EditableFieldsGroups({ fields, changedPaths, audiences, onSendCh
         showCount: true,
         childRenderer: renderAdsBlock,
         itemStyle: "card",
-        accentClass: "bg-emerald-500",
+        accentClass: PREVIEW_TOKENS.adsetAccent,
         hoistedFields: adsetCommonFields,
       })}
       {renderBucket({
@@ -730,7 +799,7 @@ export function EditableFieldsGroups({ fields, changedPaths, audiences, onSendCh
         revealKey: "ads-orphan",
         showCount: true,
         itemStyle: "card",
-        accentClass: "bg-indigo-500",
+        accentClass: PREVIEW_TOKENS.adAccent,
       })}
       {renderBucket({
         sectionKey: "other",
