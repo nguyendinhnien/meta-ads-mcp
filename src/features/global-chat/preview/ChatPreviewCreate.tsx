@@ -4,7 +4,7 @@
 import { PreviewRiskHeatmap } from "./shared/PreviewRiskHeatmap";
 import { PreviewAuditFooter } from "./shared/PreviewAuditFooter";
 import { PreviewMinimizedSection } from "./shared/PreviewMinimizedSection";
-import { summarizeRiskBadge } from "./shared/risk-severity";
+import { realBlockedReasons, summarizeRiskBadge } from "./shared/risk-severity";
 import type { PreviewConfirmState } from "./shared/PreviewConfirmButton";
 import { ArtifactFrame } from "./shared/ArtifactFrame";
 import { BlockerBanner } from "./shared/BlockerBanner";
@@ -42,7 +42,9 @@ export function ChatPreviewCreate(props: Props) {
 
 function V2Create({ bundle, audiences, onRebuild }: Props & { bundle: CampaignManagePreviewPayload }) {
   const previewState = usePreviewState(bundle);
-  const blockedReasons = bundle.riskSummary?.blocked_reasons ?? [];
+  // Drop the "manual_confirm_required" soft gate — it's the standard CREATE
+  // publish-prompt, not a real risk worth banner-surfacing.
+  const blockedReasons = realBlockedReasons(bundle.riskSummary);
   const hasBlocker = blockedReasons.length > 0;
 
   // The user_brief intent-gate used to live here; ChatPreviewPane now
