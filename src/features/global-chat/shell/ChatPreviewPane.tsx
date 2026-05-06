@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ChatPreviewEdit } from "../preview/ChatPreviewEdit";
 import { ChatPreviewDuplicate } from "../preview/ChatPreviewDuplicate";
@@ -29,18 +29,8 @@ import { PreviewProgressSkeleton } from "../preview/shared/PreviewProgressSkelet
 import { useGlobalChat } from "../GlobalChatContext";
 import type { CampaignManagePreviewPayload } from "../global-chat-contract";
 import { AgentContextCard, type AgentContext } from "../preview/shared/AgentContextCard";
-
-// Wake gate: pane chỉ rời onboarding khi agent thực sự đang xử lý campaign work.
-// MUST mirror PREVIEW_EMITTING_TOOLS in ../use-global-chat-messages.ts — nếu BE
-// thêm tool chat_first_* / build_campaign_* mới, update cả 2 nơi.
-const CAMPAIGN_INTENT_TOOLS = new Set<string>([
-  "mcp__campaign__chat_first_create_campaign",
-  "mcp__campaign__chat_first_edit_campaign",
-  "mcp__campaign__chat_first_duplicate_campaign",
-  "mcp__campaign__chat_first_list_campaigns",
-  "mcp__campaign__build_campaign_manage_preview",
-  "mcp__campaign__build_campaign_preview",
-]);
+import { isCampaignIntentTool } from "../preview-tool-contract";
+import { derivePreviewPaneState } from "./derive-preview-pane-state";
 
 interface Props {
   bundle: CampaignManagePreviewPayload | null;
@@ -113,6 +103,11 @@ export function ChatPreviewPane({
     previewArtifacts,
   } = useGlobalChat();
   const currentListId = bundle?.artifact_kind === "list_preview" ? bundle.previewId : null;
+  useEffect(() => {
+    if (Object.keys(previewArtifacts).length === 0) {
+      setSelectionByListId(new Map());
+    }
+  }, [previewArtifacts]);
   const selectedListRowIds = useMemo(() => {
     if (!currentListId) return new Set<string>();
     return selectionByListId.get(currentListId) ?? new Set<string>();
@@ -138,6 +133,23 @@ export function ChatPreviewPane({
   }, [currentListId]);
   const action = bundle?.executionPlan?.data.action ?? bundle?.artifact_kind;
   const confirmState = deriveConfirmState(bundle, isConfirming, confirmErrorMessage, queueGroupId);
+  const hasCampaignIntent = (agentContext?.tools ?? []).some((t) => isCampaignIntentTool(t.name));
+  const toolRows = hasCampaignIntent && agentActive ? deriveIntentFields(agentContext?.tools) : [];
+  const clarRows = hasCampaignIntent && agentActive
+    ? deriveIntentRowsFromClarifications(clarificationAnswers.values())
+    : [];
+  const intentRows = mergeIntentRows(toolRows, clarRows);
+  const paneState = derivePreviewPaneState({
+    bundle,
+    composerOpen,
+    editComposerSeedPresent: Boolean(editComposerSeed),
+    agentActive,
+    hasCampaignIntent,
+    intentRowsCount: intentRows.length,
+    queueGroupId,
+    isConfirming,
+    confirmErrorMessage,
+  });
 
   const handleCopy = () => {
     if (!bundle) return;
@@ -177,10 +189,11 @@ export function ChatPreviewPane({
     Boolean(stashedList) &&
     bundle !== null &&
     bundle.artifact_kind !== "list_preview" &&
-    bundle.previewId !== activeListId;
+    bundle.previewId !== activeListId &&
+    paneState.kind !== "published";
 
   const variantNode = useMemo(() => {
-    if (composerOpen && !bundle && editComposerSeed) {
+    if (paneState.kind === "composer_edit" && editComposerSeed) {
       return (
         <EditComposerForm
           seed={editComposerSeed}
@@ -193,7 +206,7 @@ export function ChatPreviewPane({
         />
       );
     }
-    if (composerOpen && !bundle) {
+    if (paneState.kind === "composer_create") {
       return (
         <ComposerForm
           games={games}
@@ -209,34 +222,11 @@ export function ChatPreviewPane({
         />
       );
     }
-    if (!bundle) {
-      // Wake gate: pane chỉ rời onboarding khi agent đã/đang gọi tool có ý
-      // định campaign (CAMPAIGN_INTENT_TOOLS). Chat thuần — kể cả lúc agent
-      // streaming hoặc gọi read tools (get_workspace_context, …) — sẽ giữ
-      // onboarding để không phân tâm user.
-      const hasCampaignIntent = (agentContext?.tools ?? []).some(
-        (t) => CAMPAIGN_INTENT_TOOLS.has(t.name),
-      );
-      // While the agent is still resolving fields (before the final preview
-      // tool fires), synthesize a receipt from tool-call inputs so the pane
-      // fills progressively instead of stalling on a spinner. When no known
-      // keys have been observed yet but the agent IS active, fall through
-      // to the skeleton — shows the shape of the receipt-to-come plus a
-      // humanized status line for the current tool. Idle (no agent work)
-      // keeps the original onboarding copy.
-      // Two sources feed the receipt: (1) agent tool inputs (spec keys as
-      // they land) and (2) user-confirmed clarification answers. Merge so
-      // clarification wins on label clash — the user's pick is more
-      // authoritative than anything the agent inferred.
-      const toolRows = hasCampaignIntent && agentActive ? deriveIntentFields(agentContext?.tools) : [];
-      const clarRows = hasCampaignIntent && agentActive
-        ? deriveIntentRowsFromClarifications(clarificationAnswers.values())
-        : [];
-      const intentRows = mergeIntentRows(toolRows, clarRows);
-      if (intentRows.length > 0) {
+    if (paneState.kind === "idle" || paneState.kind === "resolving") {
+      if (paneState.kind === "resolving" && paneState.display === "receipt") {
         return <IntentReceipt rows={intentRows} agentActive={agentActive} />;
       }
-      if (hasCampaignIntent && agentActive) {
+      if (paneState.kind === "resolving") {
         // Most recent tool still running wins; else just the most recent
         // tool fires as the status line. `isRunning` is only set while the
         // stream is mid-call, so it's a good "what is the agent doing right
@@ -252,14 +242,15 @@ export function ChatPreviewPane({
       // that adds visual noise without telling the user anything new.
       return null;
     }
+    if (!bundle) return null;
     // Once the queue accepts the preview, the workspace is done — swap to a
     // published confirmation card instead of keeping the pre-publish field
     // list in view. The chat thread continues to carry any follow-up.
-    if (queueGroupId !== undefined) {
+    if (paneState.kind === "published") {
       return (
         <PreviewPublishedCard
           bundle={bundle}
-          queueGroupId={queueGroupId}
+          queueGroupId={paneState.queueGroupId}
           approvalState={bundle.queueResult?.approval_state}
           workspaceCode={workspaceCode}
           adAccountId={adAccountId}
@@ -269,7 +260,7 @@ export function ChatPreviewPane({
     // List preview dispatch sits BEFORE manage-preview branches because list
     // bundles never carry executionPlan / risk_summary, so the create/edit/
     // duplicate dispatch below would render an empty receipt for them.
-    if (bundle.artifact_kind === "list_preview") {
+    if (paneState.kind === "list") {
       return (
         <ChatPreviewList
           bundle={bundle}
@@ -300,7 +291,7 @@ export function ChatPreviewPane({
     if (action === "edit" || bundle.artifact_kind === "edit_preview") return <ChatPreviewEdit {...sharedProps} />;
     if (action === "copy" || bundle.artifact_kind === "duplicate_preview") return <ChatPreviewDuplicate {...sharedProps} />;
     return <ChatPreviewCreate {...sharedProps} lastAssistantMessage={lastAssistantMessage} />;
-  }, [bundle, action, confirmState, queueGroupId, workspaceCode, adAccountId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, composerOpen, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, composerPrefill, editComposerSeed, editComposerError, agentActive, agentContext, onComposerSubmit, onEditComposerSubmit, onComposerClose, clarificationAnswers, selectedListRowIds, toggleListRowSelection, handleRowActionWithStash, onPageNav]);
+  }, [paneState, bundle, action, confirmState, queueGroupId, workspaceCode, adAccountId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, composerPrefill, editComposerSeed, editComposerError, agentActive, agentContext, onComposerSubmit, onEditComposerSubmit, onComposerClose, intentRows, selectedListRowIds, toggleListRowSelection, handleRowActionWithStash, onPageNav]);
 
   // Context card is pinned top — independent of artifact state so it keeps
   // updating while the agent is still in a clarification loop and no bundle
@@ -357,7 +348,7 @@ export function ChatPreviewPane({
             />
           </div>
         ) : null
-      ) : bundle ? (
+      ) : bundle && paneState.kind !== "published" ? (
         <div className="border-t p-3 shrink-0">
           <PreviewActionBar
             confirmState={confirmState}

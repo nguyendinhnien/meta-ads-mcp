@@ -17,6 +17,7 @@ import type {
 } from "@/lib/types/memory-citation";
 import type { MemoryRecall } from "@/lib/types/memory-recall";
 import { useReasoningMode, type ReasoningMode } from "./lib/use-reasoning-mode";
+import { CONFIRM_PUBLISH_MESSAGE } from "./chat-commands";
 import type {
   CampaignManagePreviewEvent,
   ClarificationRequest,
@@ -25,26 +26,11 @@ import type {
 } from "./global-chat-contract";
 import { useGlobalChat, type ClarificationAnswer } from "./GlobalChatContext";
 import { loadGlobalSessionMessages, saveGlobalSessionMessages } from "./global-chat-sessions";
+import { firstNonBlank } from "./query-context";
+import { isPreviewEmittingTool } from "./preview-tool-contract";
 import { summaryLabel } from "./preview/shared/widgets/clarification-value";
 
 const MAX_MESSAGES = 20;
-const CONFIRM_PUBLISH_MESSAGE = "Xác nhận publish preview";
-
-// Tool names whose result payloads are complete preview bundles that the BE
-// has NOT yet promoted to SSE `type: preview` events. FE workaround: parse the
-// text content and synthesize preview events. Remove this list (and the
-// decomposePreviewBundle call site) once BE emits proper `preview` events.
-//
-// MIRRORED in shell/ChatPreviewPane.tsx as CAMPAIGN_INTENT_TOOLS (wake gate
-// cho intent-driven preview pane). Khi thêm/bớt entry phải update cả 2 nơi.
-const PREVIEW_EMITTING_TOOLS = new Set<string>([
-  "mcp__campaign__chat_first_edit_campaign",
-  "mcp__campaign__chat_first_create_campaign",
-  "mcp__campaign__chat_first_duplicate_campaign",
-  "mcp__campaign__chat_first_list_campaigns",
-  "mcp__campaign__build_campaign_manage_preview",
-  "mcp__campaign__build_campaign_preview",
-]);
 
 function trimMessages(messages: ChatMessage[]): ChatMessage[] {
   if (messages.length <= MAX_MESSAGES) return messages;
@@ -301,8 +287,8 @@ export function useGlobalChatMessages({
   } = useGlobalChat();
   const { mode: reasoningMode } = useReasoningMode();
 
-  const adAccountId = searchParams.get("adAccountId") ?? keys.workspace?.manageAdAccounts?.[0]?.id ?? "";
-  const workspaceCode = searchParams.get("workspaceCode") ?? keys.workspace?.workspaceCode ?? "";
+  const adAccountId = firstNonBlank(searchParams.get("adAccountId"), keys.workspace?.manageAdAccounts?.[0]?.id);
+  const workspaceCode = firstNonBlank(searchParams.get("workspaceCode"), keys.workspace?.workspaceCode);
 
   const [recentAssets, setRecentAssets] = useState<Array<{ code: string; name: string; type: string }>>([]);
   useEffect(() => {
@@ -618,7 +604,7 @@ export function useGlobalChatMessages({
           // proper SSE `type: preview` events.
           if (event.type === "tool_result" && typeof event.tool_use_id === "string") {
             const toolName = toolNameById.get(event.tool_use_id);
-            if (toolName && PREVIEW_EMITTING_TOOLS.has(toolName)) {
+            if (toolName && isPreviewEmittingTool(toolName)) {
               const synthesized = decomposePreviewBundle(event.content);
               for (const pe of synthesized) {
                 setActivePreviewId(pe.preview_id);

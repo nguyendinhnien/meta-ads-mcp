@@ -44,12 +44,29 @@ describe("deriveConfirmState", () => {
     expect(deriveConfirmState(bundle(), false, undefined, 42)).toBe("published");
   });
 
+  it("does not treat non-positive queue ids as published", () => {
+    const b = bundle({
+      queueResult: {
+        kind: "queue_result",
+        preview_id: "cmpm_abc",
+        queue_group_id: 0,
+        approval_state: "failed",
+        stats: {},
+      },
+    });
+    expect(deriveConfirmState(b, false, undefined, undefined)).toBe("failed");
+  });
+
   it("failed when error message is set", () => {
     expect(deriveConfirmState(bundle(), false, "boom", undefined)).toBe("failed");
   });
 
   it("confirming while the confirm request is in flight", () => {
     expect(deriveConfirmState(bundle(), true, undefined, undefined)).toBe("confirming");
+  });
+
+  it("keeps locked preview without queue in confirming instead of ready", () => {
+    expect(deriveConfirmState(bundle({ preview_state: "locked" }), false, undefined, undefined)).toBe("confirming");
   });
 
   it("validating when bundle is null", () => {
