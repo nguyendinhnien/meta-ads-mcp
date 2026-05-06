@@ -91,10 +91,10 @@ interface Props {
   // resolve the id into the user-facing audience name; the raw id stays
   // visible in mono so round-trip parsing still works.
   audiences?: Array<{ id: string; name: string }>;
-  // Auto-generated field overrides committed by inline edit (e.g. campaign
-  // name). Stored as a Map<path, override>. Applied at Publish time by the
-  // parent — the preview itself isn't rebuilt on Save, so the diff is shown
-  // inline (strikethrough → new value) until the user publishes.
+  // Disabled by default until BE has a publish-time override contract.
+  // When explicitly enabled, auto-generated campaign names can show a local
+  // override affordance owned by the parent via fieldOverrides/onFieldOverride.
+  allowAutoNameOverride?: boolean;
   fieldOverrides?: Record<FieldPath, string>;
   onFieldOverride?: (path: FieldPath, next: string | null) => void;
   // Callbacks retained for API stability; A2 render is read-only so they
@@ -214,6 +214,7 @@ export function EditableFieldsGroups({
   fields,
   changedPaths,
   audiences,
+  allowAutoNameOverride = false,
   fieldOverrides,
   onFieldOverride,
 }: Props) {
@@ -449,7 +450,7 @@ export function EditableFieldsGroups({
         {open ? (
           <dl className="mt-1 space-y-1 rounded bg-muted/30 p-2 text-xs">
             {autoRows.map(([path, spec]) => {
-              if (CAMPAIGN_NAME_RE.test(path)) {
+              if (allowAutoNameOverride && CAMPAIGN_NAME_RE.test(path)) {
                 return (
                   <EditableAutoNameRow
                     key={path}
@@ -711,7 +712,7 @@ export function EditableFieldsGroups({
           <div className="flex-1 border-t border-border/60" />
         </div>
         <div className="space-y-1">
-          {nameRow ? (
+          {nameRow && allowAutoNameOverride ? (
             <EditableAutoNameRow
               path={nameRow[0]}
               spec={nameRow[1]}
@@ -719,6 +720,12 @@ export function EditableFieldsGroups({
               override={overrides[nameRow[0]] ?? null}
               onCommit={(next) => commitOverride(nameRow[0], next)}
             />
+          ) : nameRow ? (
+            <div className="space-y-0.5" title={nameRow[0]}>
+              <span className="block min-w-0 break-all font-mono text-[11px] leading-snug text-muted-foreground">
+                {formatValue(nameRow[0], nameRow[1])}
+              </span>
+            </div>
           ) : null}
           {stripRows.length > 0 ? (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded border border-border/60 bg-muted/40 px-2 py-1 text-[11px]">

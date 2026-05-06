@@ -21,7 +21,9 @@ import {
 } from "../preview-persistence";
 import { useKeyboardShortcut } from "../lib/use-keyboard-shortcut";
 import { useKeys } from "@/providers/keys-provider";
+import { getLastActionableUserMessage } from "../chat-commands";
 import { mergeCampaignManagePreview, type CampaignManagePreviewEvent } from "../global-chat-contract";
+import { firstNonBlank } from "../query-context";
 import { createChatSession } from "../preview/create-session";
 import {
   artifactOutToPayload,
@@ -59,8 +61,8 @@ export function ChatShell() {
   const [editComposerError, setEditComposerError] = useState<string | undefined>(undefined);
 
   const searchParams = useSearchParams();
-  const adAccountId = searchParams.get("adAccountId") ?? keys.workspace?.manageAdAccounts?.[0]?.id ?? "";
-  const workspaceCode = searchParams.get("workspaceCode") ?? keys.workspace?.workspaceCode ?? "";
+  const adAccountId = firstNonBlank(searchParams.get("adAccountId"), keys.workspace?.manageAdAccounts?.[0]?.id);
+  const workspaceCode = firstNonBlank(searchParams.get("workspaceCode"), keys.workspace?.workspaceCode);
 
   // Namespace localStorage by the signed-in user so switching accounts in the
   // same browser doesn't leak the previous user's session list/messages.
@@ -150,8 +152,8 @@ export function ChatShell() {
   // appends a message, which would otherwise auto-close the composer the
   // same frame it opens.
   useEffect(() => {
-    if (messages.length > 0 && composerPrefill === null) setComposerOpen(false);
-  }, [messages.length, composerPrefill]);
+    if (messages.length > 0 && composerPrefill === null && editComposerSeed === null) setComposerOpen(false);
+  }, [messages.length, composerPrefill, editComposerSeed]);
 
   const handleCreateComposer = (prefilled?: Partial<ComposerSpec>) => {
     clearPreviewState();
@@ -386,8 +388,22 @@ export function ChatShell() {
     };
   }, [messages]);
 
+  const lastActionableUserMessage = useMemo(
+    () => getLastActionableUserMessage(messages),
+    [messages],
+  );
+
   const handleRebuild = () => {
-    if (lastUserMessage) sendMessage(lastUserMessage);
+    if (lastActionableUserMessage) sendMessage(lastActionableUserMessage);
+  };
+
+  const handleClearChat = () => {
+    clearSession();
+    clearPreviewState();
+    setComposerOpen(false);
+    setComposerPrefill(null);
+    setEditComposerSeed(null);
+    setEditComposerError(undefined);
   };
 
   // Pagination Prev/Next buttons in ChatPreviewList send these exact phrases
@@ -497,7 +513,7 @@ export function ChatShell() {
               onSend={sendMessage}
               onStop={handleStop}
               onNewChat={handleNewChat}
-              onClearSession={clearSession}
+              onClearSession={handleClearChat}
               onOpenHelp={() => setHelpOpen(true)}
               onClarificationSubmit={(rid, label, value) => {
                 setClarificationRequest(null);

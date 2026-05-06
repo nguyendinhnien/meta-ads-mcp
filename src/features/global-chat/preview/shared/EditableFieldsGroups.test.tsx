@@ -28,6 +28,53 @@ function field(partial: Partial<EditableFieldSpec> = {}): EditableFieldSpec {
 const noop = () => {};
 
 describe("EditableFieldsGroups", () => {
+  it("does not expose campaign auto-name override by default", () => {
+    render(
+      <EditableFieldsGroups
+        fields={{
+          "campaigns[0].name": field({
+            edit_widget: "locked_display",
+            lock_reason: "auto_generated",
+            locked_display_current: "auto-campaign-name",
+          }),
+        }}
+        fieldErrors={{}}
+        onEdit={noop}
+        onReset={noop}
+        onLockedClick={noop}
+      />,
+    );
+
+    expect(screen.getByText("auto-campaign-name")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /edit campaign name/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Override sẽ áp dụng khi/i)).not.toBeInTheDocument();
+  });
+
+  it("preserves auto-name override UI when explicitly enabled", () => {
+    render(
+      <EditableFieldsGroups
+        allowAutoNameOverride
+        fields={{
+          "campaigns[0].name": field({
+            edit_widget: "locked_display",
+            lock_reason: "auto_generated",
+            locked_display_current: "auto-campaign-name",
+          }),
+        }}
+        fieldErrors={{}}
+        onEdit={noop}
+        onReset={noop}
+        onLockedClick={noop}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /edit campaign name/i }));
+    const input = screen.getByRole("textbox", { name: /edit campaign name/i });
+    fireEvent.change(input, { target: { value: "manual campaign name" } });
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+    expect(screen.getByText(/Override sẽ áp dụng khi/i)).toBeInTheDocument();
+  });
+
   it("groups fields by entity and labels counts (adsets/ads get index count)", () => {
     render(
       <EditableFieldsGroups

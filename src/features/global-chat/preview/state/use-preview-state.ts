@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { transition, type PreviewEvent } from "./preview-state-machine";
 import type { CampaignManagePreviewPayload, FieldPath, PreviewState } from "../../global-chat-contract";
 
@@ -27,6 +27,13 @@ export function usePreviewState(payload: CampaignManagePreviewPayload | null): P
   const [revision, setRevision] = useState<number>(initialRevision);
   const [dirtyPatches, setDirtyPatches] = useState<Record<FieldPath, DirtyPatch>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<FieldPath, string>>({});
+
+  useEffect(() => {
+    setState(payload?.preview_state ?? "proposed");
+    setRevision(payload?.revision ?? 0);
+    setDirtyPatches({});
+    setFieldErrors({});
+  }, [payload?.previewId, payload?.preview_state, payload?.revision]);
 
   const dispatch = useCallback((event: PreviewEvent) => {
     setState((prev) => transition(prev, event));
