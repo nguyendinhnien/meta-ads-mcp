@@ -28,9 +28,13 @@ export function canApprovePrinciple(
   currentUserCode: string | undefined,
 ): boolean {
   if (!currentUserCode) return false;
-  if (p.approval_status !== "pending_approval") return false;
-  // 2-person gate: submitter (updated_by) cannot approve their own pending edit.
-  return p.updated_by !== currentUserCode;
+  // BE disabled the 2-person self-approval gate (commit 468be14, 2026-05-06):
+  // approvers may now approve principles they submitted themselves. FE only
+  // gates by state machine + auth presence; role allowlist (approverL1 /
+  // admin) is enforced server-side. If BE re-enables the gate, /approve
+  // returns 409 with detail.type === "SELF_APPROVAL_BLOCKED" — surface that
+  // as a toast at the call site rather than predicting the outcome here.
+  return p.approval_status === "pending_approval";
 }
 
 export function getApprovalStatusVariant(s: ApprovalStatus): ApprovalStatusVariant {

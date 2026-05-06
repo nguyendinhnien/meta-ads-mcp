@@ -131,7 +131,15 @@ export function PrincipleReviewPage({ id }: { id: string }) {
     const res = await approvePrinciple(principle.id);
     setActing(false);
     if (res?.result !== "success") {
-      toast.error(res?.error || VI_LABELS.toast_error_generic);
+      // BE 409 with detail.type === "SELF_APPROVAL_BLOCKED" surfaces here
+      // when the 2-person gate flag is on (default off post 2026-05-06).
+      // extractErrorMessage unwraps to the type string when no message is
+      // provided — map it to a friendly toast instead of "SELF_APPROVAL_BLOCKED".
+      const message =
+        res?.error === "SELF_APPROVAL_BLOCKED"
+          ? VI_LABELS.toast_self_approval_blocked
+          : res?.error || VI_LABELS.toast_error_generic;
+      toast.error(message);
       return;
     }
     toast.success(VI_LABELS.toast_approve_success);
@@ -283,22 +291,12 @@ export function PrincipleReviewPage({ id }: { id: string }) {
         <Button
           onClick={handleApprove}
           disabled={!canApprove || acting || isLoading}
-          title={!canApprove ? VI_LABELS.same_user_tooltip : undefined}
           aria-label={VI_LABELS.btn_approve}
           data-testid="approve-btn"
         >
           {VI_LABELS.btn_approve}
         </Button>
       </div>
-
-      {!canApprove ? (
-        <p
-          role="note"
-          className="text-muted-foreground text-right text-xs italic"
-        >
-          {VI_LABELS.same_user_tooltip}
-        </p>
-      ) : null}
     </div>
   );
 }

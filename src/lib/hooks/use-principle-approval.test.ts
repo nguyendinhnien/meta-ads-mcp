@@ -25,9 +25,10 @@ const basePrinciple: Principle = {
 };
 
 describe("use-principle-approval guards", () => {
-  describe("canApprovePrinciple — same-user 2-person gate", () => {
-    it("blocks approval when current user is the submitter (updated_by)", () => {
-      expect(canApprovePrinciple(basePrinciple, "u_lead_a")).toBe(false);
+  describe("canApprovePrinciple — state + auth gate (post 2026-05-06)", () => {
+    it("allows approval when current user is the submitter (gate disabled BE-side)", () => {
+      // base principle has updated_by = "u_lead_a"; same user can now approve.
+      expect(canApprovePrinciple(basePrinciple, "u_lead_a")).toBe(true);
     });
 
     it("allows approval when current user differs from updated_by", () => {
