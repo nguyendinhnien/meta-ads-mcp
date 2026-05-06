@@ -26,6 +26,8 @@ import {
 } from "./edit-composer-state";
 import { AudienceCombobox } from "./shared/AudienceCombobox";
 import { EditAdCreativeRow } from "./shared/EditAdCreativeRow";
+import { NameWithId } from "./shared/NameWithId";
+import { STATUS_TOKENS, statusBgClass, type StatusKind } from "./shared/preview-tokens";
 import type { CampaignManageStatus } from "../global-chat-contract";
 import type { ComposerEditRequest } from "./composer-submit";
 
@@ -271,11 +273,13 @@ function AdsetCard({ index, adset, state, audiences, audiencesLoading, onChange 
   const audChanged = isAdsetFieldChanged(state, adset.id, "saved_audience_id");
   const rowChanged = statusChanged || budgetChanged || goalChanged || audChanged;
 
+  const statusKind: StatusKind = STATUS_TOKENS[cur.status] ?? "paused";
   return (
     <div className="space-y-1.5 rounded border bg-card/40 p-2">
-      <div className="flex items-baseline gap-2">
+      <div className="flex items-center gap-2">
+        <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${statusBgClass(statusKind)}`} aria-hidden />
         <span className="text-[10px] font-semibold text-emerald-700">#{index}</span>
-        <span className="min-w-0 flex-1 truncate text-xs font-medium">{adset.name}</span>
+        <NameWithId name={adset.name} id={adset.id} truncate className="min-w-0 flex-1 text-xs font-medium" />
         {rowChanged ? (
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-label="changed" />
         ) : null}
@@ -291,7 +295,7 @@ function AdsetCard({ index, adset, state, audiences, audiencesLoading, onChange 
             step={1}
             value={cur.daily_budget}
             onChange={(e) => onChange("daily_budget", Number(e.target.value))}
-            className="h-8 text-xs"
+            className="h-8 text-xs tabular-nums"
             aria-label={`Adset ${index} daily budget`}
           />
         </FieldRow>
@@ -346,7 +350,7 @@ function AdCard({ label, ad, state, onChange }: AdCardProps) {
     <div className="space-y-1.5 rounded border bg-card/40 p-2">
       <div className="flex items-center gap-2">
         <span className="text-[10px] font-semibold text-indigo-700">{label}</span>
-        <span className="min-w-0 flex-1 truncate text-xs font-medium">{ad.name}</span>
+        <NameWithId name={ad.name} id={ad.id} truncate className="min-w-0 flex-1 text-xs font-medium" />
         <div className="w-28 shrink-0">
           <StatusSelect value={cur.status} onChange={(v) => onChange("status", v)} />
         </div>

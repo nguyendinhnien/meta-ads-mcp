@@ -45,7 +45,7 @@ export function EditAdCreativeRow({ value, originalCode, changed, onChange, disa
 
   return (
     <div className="space-y-1">
-      <div className="flex items-center gap-2 rounded border bg-card/40 p-1.5">
+      <div className="flex items-center gap-2 rounded border border-dashed border-border/60 bg-card/60 p-1.5 transition hover:border-border hover:bg-muted/40">
         <button
           type="button"
           onClick={() => trimmed && setPreviewOpen(true)}
