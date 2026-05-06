@@ -8,6 +8,7 @@ import {
   rejectPrincipleApi,
   requestChangesPrincipleApi,
   archivePrincipleApi,
+  restorePrincipleApi,
   getPrincipleHistoryApi,
 } from "@/lib/api";
 import type {
@@ -207,6 +208,24 @@ export const useApiPrinciple = () => {
     }
   };
 
+  // BE soft-archive flips status='archived'; restore brings it back to
+  // status='active' via POST /admin/v2/principles/{id}/restore. Returns the
+  // refreshed Principle so callers can update local list state without a
+  // round-trip to GET /principles.
+  const restorePrinciple = async (id: string) => {
+    setIsLoading(true);
+    try {
+      const response = await restorePrincipleApi(id);
+      const err = envelopeError(response);
+      if (err) return { result: "error", error: err };
+      return { result: "success" as const, principle: (unwrap<Principle>(response) ?? response) as Principle };
+    } catch (e) {
+      return { result: "error", error: extractErrorMessage(e) };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const getPrincipleHistory = async (id: string) => {
     setIsLoading(true);
     try {
@@ -240,6 +259,7 @@ export const useApiPrinciple = () => {
     rejectPrinciple,
     requestChangesPrinciple,
     archivePrinciple,
+    restorePrinciple,
     getPrincipleHistory,
   };
 };

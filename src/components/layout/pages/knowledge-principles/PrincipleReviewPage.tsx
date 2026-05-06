@@ -16,13 +16,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useApiPrinciple } from "@/lib/hooks/use-api-principle";
 import { useKeys } from "@/providers/keys-provider";
-import { canApprovePrinciple } from "@/lib/hooks/use-principle-approval";
+import {
+  canApprovePrinciple,
+  canManagePrincipleLifecycle,
+} from "@/lib/hooks/use-principle-approval";
 import type {
   Principle,
   PrincipleHistory,
 } from "@/lib/types/principle";
 import { DiffSideBySide } from "./DiffSideBySide";
 import { HistoryTimeline } from "./HistoryTimeline";
+import { LifecycleActionButton } from "./LifecycleActionButton";
 import { SkeletonLoading } from "./SkeletonLoading";
 import { VI_LABELS, approvalStatusLabel, domainLabel } from "./strings";
 
@@ -105,7 +109,14 @@ export function PrincipleReviewPage({ id }: { id: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  if (!userInfo?.permission || userInfo.permission.admin !== 1) {
+  // Page allowed for governance roles (admin/L1/L2) per BE require_role.
+  // Legacy permission.admin === 1 kept as fallback for users whose
+  // governance membership hasn't been provisioned yet — BE remains the
+  // source of truth, this is a UX gate.
+  const canAccess =
+    canManagePrincipleLifecycle(userInfo?.governanceRole) ||
+    userInfo?.permission?.admin === 1;
+  if (!userInfo || !canAccess) {
     return (
       <div className="flex h-full w-full flex-col items-center justify-center">
         <div className="text-center">
@@ -176,9 +187,17 @@ export function PrincipleReviewPage({ id }: { id: string }) {
 
   return (
     <div className="mx-4 mb-4 max-w-5xl space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <h1 className="text-xl font-bold">{VI_LABELS.page_title_review}</h1>
-        <HistoryTimeline history={history} />
+        <div className="flex items-center gap-2">
+          <HistoryTimeline history={history} />
+          <LifecycleActionButton
+            principle={principle}
+            governanceRole={userInfo.governanceRole}
+            permissionAdmin={userInfo.permission?.admin}
+            onSuccess={() => router.push("/knowledge/principles")}
+          />
+        </div>
       </div>
 
       <div className="text-muted-foreground text-sm">

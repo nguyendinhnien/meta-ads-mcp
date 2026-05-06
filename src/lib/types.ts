@@ -47,6 +47,11 @@ export type UserConfig = {
   manageApps: string[];
   workspaces: Array<{ workspaceCode: string; role: string }>;
   role: string;
+  // Cross-workspace governance role for the GOVERNANCE workspace, sourced
+  // from Python BE GET /api/v1/auth/me. Drives admin-v2 mutating endpoints
+  // (principles archive/restore/approve). Null when the user has no
+  // governance membership; the field is absent on legacy login payloads.
+  governanceRole?: "admin" | "approverL1" | "approverL2" | "operator" | "member" | null;
 };
 
 export type LimitConfig = {

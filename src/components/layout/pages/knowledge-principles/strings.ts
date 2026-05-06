@@ -74,6 +74,21 @@ export const VI_LABELS = {
   // the raw type string.
   toast_self_approval_blocked: "Bạn không thể tự duyệt principle do chính mình submit.",
 
+  // Lifecycle (active ⇄ archived) — status_active / status_archived already
+  // declared above in the Status enum block; keep that pair as the single
+  // source of truth.
+  filter_show_archived: "Hiện principle đã lưu trữ",
+  btn_archive: "Lưu trữ",
+  btn_restore: "Khôi phục",
+  dialog_archive_title: "Lưu trữ principle?",
+  dialog_archive_desc:
+    "Principle sẽ bị ẩn khỏi danh sách 'Đang dùng' và không áp dụng cho prompt agent. Anh có thể Khôi phục bất kỳ lúc nào.",
+  dialog_restore_title: "Khôi phục principle?",
+  dialog_restore_desc:
+    "Principle sẽ trở lại danh sách 'Đang dùng' và áp dụng cho prompt agent.",
+  toast_archive_success: "Đã lưu trữ principle",
+  toast_restore_success: "Đã khôi phục principle",
+
   // Char counters
   counter_remaining: (count: number) => `Còn ${count} ký tự`,
   counter_limit: (current: number, max: number) => `${current}/${max} ký tự`,

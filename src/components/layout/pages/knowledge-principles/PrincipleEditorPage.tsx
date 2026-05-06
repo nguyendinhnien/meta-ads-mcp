@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useApiPrinciple } from "@/lib/hooks/use-api-principle";
+import { canManagePrincipleLifecycle } from "@/lib/hooks/use-principle-approval";
 import { useKeys } from "@/providers/keys-provider";
 import type { Principle, PrincipleHistory } from "@/lib/types/principle";
 import { PrincipleEditor } from "./PrincipleEditor";
@@ -51,7 +52,14 @@ export function PrincipleEditorPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, id]);
 
-  if (!userInfo?.permission || userInfo.permission.admin !== 1) {
+  // Page allowed for governance roles (admin/L1/L2) per BE require_role.
+  // Legacy permission.admin === 1 kept as fallback for users whose
+  // governance membership hasn't been provisioned yet — BE remains the
+  // source of truth, this is a UX gate.
+  const canAccess =
+    canManagePrincipleLifecycle(userInfo?.governanceRole) ||
+    userInfo?.permission?.admin === 1;
+  if (!userInfo || !canAccess) {
     return (
       <div className="flex h-full w-full flex-col items-center justify-center">
         <div className="text-center">

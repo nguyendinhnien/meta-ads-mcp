@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   canApprovePrinciple,
+  canManagePrincipleLifecycle,
   isPendingApproval,
   isFormLocked,
   getApprovalStatusVariant,
@@ -78,6 +79,25 @@ describe("use-principle-approval guards", () => {
       expect(getApprovalStatusVariant("approved")).toBe("approved");
       expect(getApprovalStatusVariant("rejected")).toBe("rejected");
       expect(getApprovalStatusVariant("changes_requested")).toBe("changes");
+    });
+  });
+
+  describe("canManagePrincipleLifecycle — governance role allowlist", () => {
+    it("allows admin / approverL1 / approverL2", () => {
+      expect(canManagePrincipleLifecycle("admin")).toBe(true);
+      expect(canManagePrincipleLifecycle("approverL1")).toBe(true);
+      expect(canManagePrincipleLifecycle("approverL2")).toBe(true);
+    });
+
+    it("blocks operator and member roles", () => {
+      expect(canManagePrincipleLifecycle("operator")).toBe(false);
+      expect(canManagePrincipleLifecycle("member")).toBe(false);
+    });
+
+    it("returns false when governanceRole is missing", () => {
+      expect(canManagePrincipleLifecycle(null)).toBe(false);
+      expect(canManagePrincipleLifecycle(undefined)).toBe(false);
+      expect(canManagePrincipleLifecycle("")).toBe(false);
     });
   });
 });

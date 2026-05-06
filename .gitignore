@@ -58,3 +58,6 @@ Dockerfile
 cypress/*
 pnpm-workspace.yaml
 local/
+
+.agents/skills/gitnexus
+.claude/skills/gitnexus

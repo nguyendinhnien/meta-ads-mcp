@@ -42,12 +42,22 @@ export function PrincipleListRow({
         <Badge variant="outline">{domainLabel(principle.domain)}</Badge>
       </TableCell>
       <TableCell>
-        <Badge
-          variant="outline"
-          className={cn("border", APPROVAL_BADGE_CLASS[variant])}
-        >
-          {approvalStatusLabel(principle.approval_status)}
-        </Badge>
+        <div className="flex flex-wrap items-center gap-1">
+          <Badge
+            variant="outline"
+            className={cn("border", APPROVAL_BADGE_CLASS[variant])}
+          >
+            {approvalStatusLabel(principle.approval_status)}
+          </Badge>
+          {principle.status === "archived" ? (
+            <Badge
+              variant="outline"
+              className="border-zinc-300 bg-zinc-100 text-zinc-600"
+            >
+              {VI_LABELS.status_archived}
+            </Badge>
+          ) : null}
+        </div>
       </TableCell>
       <TableCell>
         {isPending ? (

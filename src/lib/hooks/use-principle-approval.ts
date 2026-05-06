@@ -40,3 +40,21 @@ export function canApprovePrinciple(
 export function getApprovalStatusVariant(s: ApprovalStatus): ApprovalStatusVariant {
   return VARIANT_BY_STATUS[s];
 }
+
+// Cross-workspace governance allowlist for principles archive / restore /
+// approve. Mirrors the BE require_governance_role(["admin","approverL1",
+// "approverL2"]) decorator so operators see read-only views without the
+// mutating affordances. `governanceRole` comes from /auth/me; absent /
+// undefined means we don't know yet (auth still loading) — return false.
+const PRINCIPLE_LIFECYCLE_ROLES = new Set<string>([
+  "admin",
+  "approverL1",
+  "approverL2",
+]);
+
+export function canManagePrincipleLifecycle(
+  governanceRole: string | null | undefined,
+): boolean {
+  if (!governanceRole) return false;
+  return PRINCIPLE_LIFECYCLE_ROLES.has(governanceRole);
+}

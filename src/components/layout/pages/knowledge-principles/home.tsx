@@ -24,6 +24,7 @@ function MainComponent() {
   const [principles, setPrinciples] = useState<Principle[]>([]);
   const [search, setSearch] = useState("");
   const [domain, setDomain] = useState<PrincipleDomain | undefined>(undefined);
+  const [showArchived, setShowArchived] = useState(false);
 
   useEffect(() => {
     if (!userInfo) return;
@@ -47,16 +48,26 @@ function MainComponent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search, domain, userInfo?.userCode]);
 
+  // Client-side filter — BE returns the unified list (active + archived);
+  // hide archived by default so the working set stays focused. Future
+  // optimization: BE adds an `include_archived` query param so the filter
+  // happens server-side once volume grows.
+  const visiblePrinciples = showArchived
+    ? principles
+    : principles.filter((p) => p.status !== "archived");
+
   return (
     <>
       <PrinciplesHeader
         search={search}
         domain={domain}
+        showArchived={showArchived}
         onSearchChange={setSearch}
         onDomainChange={setDomain}
+        onShowArchivedChange={setShowArchived}
       />
       <PrinciplesList
-        principles={principles}
+        principles={visiblePrinciples}
         isLoading={isLoading}
         isError={isError}
       />

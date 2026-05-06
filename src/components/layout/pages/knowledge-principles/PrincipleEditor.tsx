@@ -22,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useKeys } from "@/providers/keys-provider";
 import { useApiPrinciple } from "@/lib/hooks/use-api-principle";
 import { isFormLocked } from "@/lib/hooks/use-principle-approval";
 import {
@@ -33,6 +34,7 @@ import {
   type PrincipleHistory,
 } from "@/lib/types/principle";
 import { HistoryTimeline } from "./HistoryTimeline";
+import { LifecycleActionButton } from "./LifecycleActionButton";
 import { VI_LABELS, domainLabel } from "./strings";
 
 const formSchema = z.object({
@@ -67,6 +69,8 @@ export function PrincipleEditor({
   history?: PrincipleHistory | null;
 }) {
   const router = useRouter();
+  const { keys } = useKeys();
+  const userInfo = keys?.userInfo;
   const { isLoading, createPrinciple, submitPrinciple } = useApiPrinciple();
   const locked = mode === "edit" && initial ? isFormLocked(initial) : false;
 
@@ -120,11 +124,21 @@ export function PrincipleEditor({
         onSubmit={form.handleSubmit(onSubmit)}
         className="mx-4 mb-4 max-w-3xl space-y-6 rounded-xl bg-white p-6 shadow-md"
       >
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <h1 className="text-xl font-bold">
             {mode === "new" ? VI_LABELS.page_title_new : VI_LABELS.page_title_edit}
           </h1>
-          {mode === "edit" ? <HistoryTimeline history={history ?? null} /> : null}
+          {mode === "edit" && initial ? (
+            <div className="flex items-center gap-2">
+              <HistoryTimeline history={history ?? null} />
+              <LifecycleActionButton
+                principle={initial}
+                governanceRole={userInfo?.governanceRole}
+                permissionAdmin={userInfo?.permission?.admin}
+                onSuccess={() => router.push("/knowledge/principles")}
+              />
+            </div>
+          ) : null}
         </div>
 
         {locked ? (
