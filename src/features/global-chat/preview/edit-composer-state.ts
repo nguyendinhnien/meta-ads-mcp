@@ -47,7 +47,9 @@ export type EditComposerSeed = {
 };
 
 // BE Sprint 6 W2 dispatch promised the snapshot in the `current_state.{
-// campaign:{}, adsets[], ads[] }` shape with budgets in currency units.
+// campaign:{}, adsets[], ads[] }` shape with budgets in dollars (float) per
+// the BE↔FE↔LLM Option 2 contract — BE converts dollars↔cents only at the
+// PHP queue boundary, so FE reads dollars verbatim.
 // In practice the agent currently emits a flat shape (campaign fields at the
 // top level, adset_id/adset_name keys, ads sometimes missing). The normalizer
 // accepts either shape and returns the spec-correct one so downstream code
@@ -73,11 +75,11 @@ function normalizeCurrentState(raw: unknown): ComposerCurrentState | null {
     const cTotalRaw = typeof c.total_daily_budget === "number" ? c.total_daily_budget : 0;
     // ABO when campaign-level budget is 0 but children sum to non-zero.
     const cMode: "ABO" | "CBO" = cDailyRaw === 0 && cTotalRaw > 0 ? "ABO" : "CBO";
-    const cDailyCents = cDailyRaw || cTotalRaw;
+    const cDailyDollars = cDailyRaw || cTotalRaw;
     const adsetsArr = Array.isArray(obj.adsets) ? (obj.adsets as Array<Record<string, unknown>>) : [];
     const adsArr = Array.isArray(obj.ads) ? (obj.ads as Array<Record<string, unknown>>) : [];
     return {
-      campaign: { name: cName, status: cStatus, daily_budget: cDailyCents, objective: cObjective, budget_mode: cMode },
+      campaign: { name: cName, status: cStatus, daily_budget: cDailyDollars, objective: cObjective, budget_mode: cMode },
       adsets: adsetsArr.map((a) => ({
         id: String(a.id ?? a.adset_id ?? ""),
         name: String(a.name ?? a.adset_name ?? ""),
@@ -188,8 +190,9 @@ export function mapRedirectToEditSeed(redirect: ComposerRedirect): EditComposerS
 
 // Pick only fields whose value differs from the original snapshot. Returns
 // undefined when nothing changed so callers can drop the patch entirely.
-// Budget fields stay in currency units throughout — BE multiplies by 100
-// server-side per the dispatch spec.
+// Budget fields stay in dollars (float) throughout BE↔FE↔LLM per the
+// composer contract; BE handles the dollars↔cents conversion at the single
+// PHP queue boundary, so FE never multiplies.
 function diffCampaign(
   original: ComposerCurrentState["campaign"],
   current: EditCampaignFields,
