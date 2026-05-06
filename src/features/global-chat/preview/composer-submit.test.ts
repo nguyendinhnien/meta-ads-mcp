@@ -3,8 +3,10 @@ import {
   deriveComposerIntent,
   buildComposerCreateBody,
   submitComposerCreate,
+  submitComposerEdit,
   artifactOutToPayload,
 } from "./composer-submit";
+import type { ComposerEditRequest } from "./composer-submit";
 import type { ComposerSpec } from "./ComposerForm";
 import type { ChatMessage } from "../chat-types";
 import { buildComposerTurn } from "./composer-submit";
@@ -138,6 +140,79 @@ describe("submitComposerCreate", () => {
   });
 });
 
+describe("submitComposerEdit", () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const editBody: ComposerEditRequest = {
+    session_id: "sess_abc",
+    intent: { summary: "Edit campaign cacheta_br BR", assumptions: [] },
+    campaign_ref: { campaign_code: "campaign_aaa", campaign_platform_id: "120241307586790705" },
+    patch: { daily_budget: 75 },
+    adset_patches: [
+      { source_adset_id: "adset_1", action: "update", fields: { status: "PAUSED" } },
+    ],
+  };
+
+  it("POSTs to /api/v2/preview/edit with bearer token + body", async () => {
+    const fakeResponse = { artifact_id: "art_e1", artifact_kind: "edit_preview", preview_state: "proposed" };
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => fakeResponse });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    const result = await submitComposerEdit(editBody, { accessToken: "jwt-x", baseUrl: "http://api.test" });
+    expect(result).toEqual(fakeResponse);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://api.test/api/v2/preview/edit",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({
+          "Content-Type": "application/json",
+          Authorization: "Bearer jwt-x",
+        }),
+      }),
+    );
+    const call = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(JSON.parse(call.body as string)).toEqual(editBody);
+  });
+
+  it("throws on 404 session_not_found", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 404,
+      statusText: "Not Found",
+      text: async () => JSON.stringify({ detail: "session_not_found" }),
+    }) as unknown as typeof fetch;
+    await expect(submitComposerEdit(editBody, { baseUrl: "http://api.test" })).rejects.toThrow(
+      /404.*session_not_found/,
+    );
+  });
+
+  it("throws on 403 campaign_not_in_ad_account", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 403,
+      statusText: "Forbidden",
+      text: async () => JSON.stringify({ detail: "campaign_not_in_ad_account" }),
+    }) as unknown as typeof fetch;
+    await expect(submitComposerEdit(editBody, { baseUrl: "http://api.test" })).rejects.toThrow(
+      /403.*campaign_not_in_ad_account/,
+    );
+  });
+
+  it("throws on 422 missing scope", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 422,
+      statusText: "Unprocessable Entity",
+      text: async () => "at least one of patch / adset_patches / ad_patches required",
+    }) as unknown as typeof fetch;
+    await expect(submitComposerEdit(editBody, { baseUrl: "http://api.test" })).rejects.toThrow(
+      /422.*at least one/,
+    );
+  });
+});
+
 describe("buildComposerTurn", () => {
   it("produces a user + assistant pair with non-streaming flags", () => {
     const turn = buildComposerTurn(spec, {
@@ -154,24 +229,43 @@ describe("buildComposerTurn", () => {
     expect(turn.assistant.isStreaming).toBe(false);
   });
 
-  it("user bubble first line is the title summary and bullet lines cover all spec fields", () => {
+  it("user bubble carries headline + subheadline + sectioned bullets", () => {
     const turn = buildComposerTurn(spec, {
       gameName: "Hay Day",
       countryName: "United States",
+      appName: "Hay Day iOS",
+      pageName: "Hay Day Official",
     }, "art_abc123");
-    const lines = turn.user.content.split("\n");
-    expect(lines[0]).toBe("Composer · CREATE · Hay Day · United States · $100/day");
-    const joined = lines.join("\n");
-    expect(joined).toContain("- Game: Hay Day (103)");
-    expect(joined).toContain("- Market: United States");
-    expect(joined).toContain("- App: app_xyz");
-    expect(joined).toContain("- Page: page_abc");
-    expect(joined).toContain("- Objective: OUTCOME_APP_PROMOTION");
-    expect(joined).toContain("- Optimization: APP_INSTALLS");
-    expect(joined).toContain("- Adset budgets: $100/day");
-    expect(joined).toContain("- Audiences: aud_1");
-    expect(joined).toContain("- Creatives: pack_winter_2026");
-    expect(joined).toContain("- Status: ACTIVE");
+    const content = turn.user.content;
+    const lines = content.split("\n");
+    expect(lines[0]).toBe("Composer · CREATE");
+    // Subheadline summarises adset count + total daily spend.
+    expect(lines[1]).toBe("Hay Day · United States · 1 adset · $100/day total");
+    // Section headers exist on their own lines.
+    expect(content).toContain("\nCAMPAIGN\n");
+    expect(content).toContain("\nADSETS (1)\n");
+    expect(content).toContain("\nCREATIVES (1)\n");
+    // Field bullets use a "•" prefix and pair name + raw id when both exist.
+    expect(content).toContain("• Game: Hay Day (103)");
+    expect(content).toContain("• Market: United States (US)");
+    expect(content).toContain("• App: Hay Day iOS (app_xyz)");
+    expect(content).toContain("• Page: Hay Day Official (page_abc)");
+    expect(content).toContain("• Objective: OUTCOME_APP_PROMOTION");
+    expect(content).toContain("• Optimization: APP_INSTALLS");
+    expect(content).toContain("• Status: ACTIVE");
+    // Single audience inlined; raw id shown when no display name resolved.
+    expect(content).toContain("• Audience: aud_1");
+    // Single creative is its own bullet under CREATIVES.
+    expect(content).toContain("• pack_winter_2026");
+  });
+
+  it("App / Page bullets fall back to bare code when no display name resolved", () => {
+    const turn = buildComposerTurn(spec, {}, "art_no_labels");
+    const content = turn.user.content;
+    expect(content).toContain("• App: app_xyz");
+    expect(content).toContain("• Page: page_abc");
+    // No "(app_xyz)" duplication when label === code.
+    expect(content).not.toContain("app_xyz (app_xyz)");
   });
 
   it("assistant bubble contains the artifact id and a follow-up invitation", () => {
@@ -180,11 +274,73 @@ describe("buildComposerTurn", () => {
     expect(turn.assistant.content).toMatch(/chỉnh gì|hỏi thêm/);
   });
 
-  it("joins multi-value arrays with comma in bullets", () => {
-    const multi: typeof spec = { ...spec, country_codes: ["US", "UK"], adset_daily_budgets: [50, 100] };
-    const turn = buildComposerTurn(multi, {}, "art_m");
-    expect(turn.user.content).toContain("- Market: US, UK");
-    expect(turn.user.content).toContain("- Adset budgets: $50, $100/day");
+  it("multi-audience renders as an indented sub-list with name + id pairs", () => {
+    const multi: typeof spec = { ...spec, saved_audience_ids: ["aud_1", "aud_2", "aud_3"] };
+    const turn = buildComposerTurn(
+      multi,
+      { audienceNames: ["AudA", "AudB", "AudC"] },
+      "art_m",
+    );
+    expect(turn.user.content).toContain("• Audiences:");
+    expect(turn.user.content).toContain("   – AudA (aud_1)");
+    expect(turn.user.content).toContain("   – AudB (aud_2)");
+    expect(turn.user.content).toContain("   – AudC (aud_3)");
+    // Subheadline reflects cartesian fanout (M=1 × P=3 = 3 adsets).
+    expect(turn.user.content).toContain("3 adsets");
+    // Mode line is the first ADSETS bullet for any non-trivial fanout.
+    expect(turn.user.content).toContain("• Mode: vary audience (1 budget × 3 audience)");
+  });
+
+  it("matrix mode subheadline + ADSETS header reflect M × P fanout and total spend", () => {
+    const matrix: typeof spec = {
+      ...spec,
+      adset_daily_budgets: [50, 100],
+      saved_audience_ids: ["a", "b", "c"],
+    };
+    const turn = buildComposerTurn(matrix, {}, "art_mtx");
+    // M=2, P=3 → 6 adsets; total = (50+100) * 3 = $450.
+    expect(turn.user.content).toContain("6 adsets");
+    expect(turn.user.content).toContain("$450/day total");
+    expect(turn.user.content).toContain("ADSETS (6)");
+    expect(turn.user.content).toContain("• Mode: matrix (2 budget × 3 audience)");
+    expect(turn.user.content).toContain("• Daily budget: $50 · $100 · $450/day total");
+  });
+
+  it("vary_budget mode shows mode line and skips Mode for trivial 1×1", () => {
+    const vb: typeof spec = {
+      ...spec,
+      adset_daily_budgets: [50, 100, 200],
+      saved_audience_ids: ["aud_only"],
+    };
+    const turn = buildComposerTurn(vb, {}, "art_vb");
+    expect(turn.user.content).toContain("• Mode: vary budget (3 budget × 1 audience)");
+
+    const single: typeof spec = {
+      ...spec,
+      adset_daily_budgets: [50],
+      saved_audience_ids: ["aud_only"],
+    };
+    const turn2 = buildComposerTurn(single, {}, "art_single");
+    expect(turn2.user.content).not.toContain("• Mode:");
+  });
+
+  it("CREATIVES header annotates 'shared across all adsets' when slots are uniform", () => {
+    const shared: typeof spec = {
+      ...spec,
+      saved_audience_ids: ["aud_a", "aud_b", "aud_c"],
+      asset_codes_per_adset: [["x"], ["x"], ["x"]],
+    };
+    const turn = buildComposerTurn(shared, {}, "art_shared");
+    expect(turn.user.content).toContain("CREATIVES (1 · shared across all adsets)");
+
+    const perSlot: typeof spec = {
+      ...spec,
+      saved_audience_ids: ["aud_a", "aud_b", "aud_c"],
+      creative_pack_ids: ["x", "y", "z"],
+      asset_codes_per_adset: [["x"], ["y"], ["z"]],
+    };
+    const turn2 = buildComposerTurn(perSlot, {}, "art_per");
+    expect(turn2.user.content).toContain("CREATIVES (3 · per-adset)");
   });
 });
 
