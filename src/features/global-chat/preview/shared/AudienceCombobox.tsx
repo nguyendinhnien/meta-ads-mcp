@@ -60,7 +60,10 @@ export function AudienceCombobox({ value, onChange, audiences, loading, disabled
           <ChevronsUpDownIcon className="h-3 w-3 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+      <PopoverContent
+        className="w-[min(360px,calc(100vw-2rem))] min-w-[280px] p-0"
+        align="start"
+      >
         <Command>
           <CommandInput placeholder="Search audience…" className="h-8 text-xs" />
           <CommandList>
@@ -74,18 +77,20 @@ export function AudienceCombobox({ value, onChange, audiences, loading, disabled
                     onChange(aud.id);
                     setOpen(false);
                   }}
-                  className="text-xs"
+                  className="items-start gap-2 text-xs"
                 >
                   <CheckIcon
                     className={cn(
-                      "mr-2 h-3 w-3",
+                      "mt-0.5 h-3 w-3 shrink-0",
                       value === aud.id ? "opacity-100" : "opacity-0",
                     )}
                   />
-                  <span className="min-w-0 flex-1 truncate">{aud.name}</span>
-                  <span className="ml-2 font-mono text-[10px] text-muted-foreground/70">
-                    {aud.id.slice(0, 10)}…
-                  </span>
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="truncate">{aud.name}</div>
+                    <div className="truncate font-mono text-[10px] text-muted-foreground/70">
+                      {aud.id}
+                    </div>
+                  </div>
                 </CommandItem>
               ))}
             </CommandGroup>

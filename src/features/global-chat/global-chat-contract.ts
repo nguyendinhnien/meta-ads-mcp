@@ -574,8 +574,9 @@ export type ComposerRedirectCampaignRef = {
 
 // Full campaign snapshot used to seed the EDIT composer form, per BE
 // dispatch spec: nested `campaign` object plus child `adsets[]` and `ads[]`
-// arrays. Budget values are in currency units (USD); BE multiplies by 100
-// server-side when persisting, so FE never converts.
+// arrays. Budget values are in dollars (float) per the BE↔FE↔LLM Option 2
+// contract — BE handles the dollars↔cents conversion at the single PHP queue
+// boundary, so FE never converts in either direction.
 export type ComposerCurrentState = {
   campaign: {
     name: string;
