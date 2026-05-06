@@ -213,7 +213,15 @@ export const useApiPrinciple = () => {
       const response = await getPrincipleHistoryApi(id);
       const err = envelopeError(response);
       if (err) return { error: err };
-      return { history: (unwrap<PrincipleHistory>(response) ?? response) as PrincipleHistory };
+      // BE returns the version list as a bare JSON array (newest-first).
+      // FE expects the documented `{ versions: [...] }` envelope, so wrap
+      // when the response is an array. Falls back to as-is for older
+      // responses that already use the envelope.
+      const raw = unwrap<unknown>(response) ?? response;
+      const versions = Array.isArray(raw)
+        ? (raw as PrincipleHistory["versions"])
+        : ((raw as { versions?: PrincipleHistory["versions"] })?.versions ?? []);
+      return { history: { versions } as PrincipleHistory };
     } catch (e) {
       return { error: extractErrorMessage(e) };
     } finally {

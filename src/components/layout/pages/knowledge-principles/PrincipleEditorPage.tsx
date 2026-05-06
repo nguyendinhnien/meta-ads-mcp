@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useApiPrinciple } from "@/lib/hooks/use-api-principle";
 import { useKeys } from "@/providers/keys-provider";
-import type { Principle } from "@/lib/types/principle";
+import type { Principle, PrincipleHistory } from "@/lib/types/principle";
 import { PrincipleEditor } from "./PrincipleEditor";
 import { SkeletonLoading } from "./SkeletonLoading";
 import { VI_LABELS } from "./strings";
@@ -17,23 +17,32 @@ export function PrincipleEditorPage({
 }) {
   const { keys } = useKeys();
   const userInfo = keys?.userInfo;
-  const { getPrinciple } = useApiPrinciple();
+  const { getPrinciple, getPrincipleHistory } = useApiPrinciple();
 
   const [initial, setInitial] = useState<Principle | undefined>(undefined);
+  const [history, setHistory] = useState<PrincipleHistory | null>(null);
   const [loading, setLoading] = useState(mode === "edit");
 
   useEffect(() => {
     if (mode === "new" || !id) return;
     let cancelled = false;
     (async () => {
-      const res = await getPrinciple(id);
+      // Fetch principle + history in parallel — same shape as the review page
+      // so the editor's "Xem lịch sử" button has versions to render.
+      const [pRes, hRes] = await Promise.all([
+        getPrinciple(id),
+        getPrincipleHistory(id),
+      ]);
       if (cancelled) return;
-      if ("error" in res && res.error) {
-        toast.error(res.error || VI_LABELS.toast_error_generic);
+      if ("error" in pRes && pRes.error) {
+        toast.error(pRes.error || VI_LABELS.toast_error_generic);
         setLoading(false);
         return;
       }
-      setInitial(res.principle);
+      setInitial(pRes.principle);
+      if (!("error" in hRes) || !hRes.error) {
+        if (hRes.history) setHistory(hRes.history);
+      }
       setLoading(false);
     })();
     return () => {
@@ -54,5 +63,5 @@ export function PrincipleEditorPage({
 
   if (loading) return <SkeletonLoading />;
 
-  return <PrincipleEditor mode={mode} initial={initial} />;
+  return <PrincipleEditor mode={mode} initial={initial} history={history} />;
 }

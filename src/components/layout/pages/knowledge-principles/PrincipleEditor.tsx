@@ -30,7 +30,9 @@ import {
   PRINCIPLE_TEXT_MAX,
   type Principle,
   type PrincipleDomain,
+  type PrincipleHistory,
 } from "@/lib/types/principle";
+import { HistoryTimeline } from "./HistoryTimeline";
 import { VI_LABELS, domainLabel } from "./strings";
 
 const formSchema = z.object({
@@ -55,9 +57,14 @@ type FormValues = z.infer<typeof formSchema>;
 export function PrincipleEditor({
   mode,
   initial,
+  history,
 }: {
   mode: "new" | "edit";
   initial?: Principle;
+  // Edit mode only — same payload shape as the review page passes to
+  // HistoryTimeline. Null/undefined when the page hasn't loaded history yet
+  // or in "new" mode where there's no prior version to surface.
+  history?: PrincipleHistory | null;
 }) {
   const router = useRouter();
   const { isLoading, createPrinciple, submitPrinciple } = useApiPrinciple();
@@ -113,9 +120,12 @@ export function PrincipleEditor({
         onSubmit={form.handleSubmit(onSubmit)}
         className="mx-4 mb-4 max-w-3xl space-y-6 rounded-xl bg-white p-6 shadow-md"
       >
-        <h1 className="text-xl font-bold">
-          {mode === "new" ? VI_LABELS.page_title_new : VI_LABELS.page_title_edit}
-        </h1>
+        <div className="flex items-center justify-between">
+          <h1 className="text-xl font-bold">
+            {mode === "new" ? VI_LABELS.page_title_new : VI_LABELS.page_title_edit}
+          </h1>
+          {mode === "edit" ? <HistoryTimeline history={history ?? null} /> : null}
+        </div>
 
         {locked ? (
           <div
