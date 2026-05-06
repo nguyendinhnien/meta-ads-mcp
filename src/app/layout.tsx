@@ -95,7 +95,7 @@ export default async function RootLayout({
         <DevToolsWelcome />
         <ServiceWorker />
         {process.env.NEXT_PUBLIC_ENVIRONMENT === "production" && <GoogleAnalytics />}
-        <Toaster visibleToasts={3} richColors />
+        <Toaster visibleToasts={3} richColors position="top-right" />
         <GlobalChatProvider>
           <KeysProvider>
             {children}

@@ -53,6 +53,11 @@ Dockerfile
 .playwright-mcp
 .gitnexus
 .superpowers
+.worktrees/
 .claude/settings.local.json
 cypress/*
 pnpm-workspace.yaml
+local/
+
+.agents/skills/gitnexus
+.claude/skills/gitnexus

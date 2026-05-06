@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { AdAccountConfig } from "@/lib/types";
 import { useKeys } from "@/providers/keys-provider";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { FacebookIcon, GoogleAdsIcon } from "./icons";
 
 
@@ -30,6 +30,7 @@ interface AdAccount {
 export function AccountSelector() {
 
   const searchParams = useSearchParams();
+  const pathname = usePathname();
   const [params, setParams] = React.useState(new URLSearchParams(searchParams));
   // Sync state with URL on external changes (e.g., browser back button)
   React.useEffect(() => {
@@ -56,7 +57,17 @@ export function AccountSelector() {
     const platform = adAccount.type == "facebook" ? "fb"
       : adAccount.type == "google" ? "gg"
         : "fb";
-    const url = `/${platform}/campaigns/?workspaceCode=${workspaceCode}&adAccountId=${adAccount.id}`;
+    // Stay on the current page (e.g. /chat, /knowledge, /admin) when changing
+    // ad account — only legacy tool contexts (/fb, /gg, /) jump to the
+    // platform-specific campaigns page since the URL must match the platform.
+    const inLegacyToolContext =
+      !pathname ||
+      pathname === "/" ||
+      pathname.startsWith("/fb/") ||
+      pathname.startsWith("/gg/");
+    const url = inLegacyToolContext
+      ? `/${platform}/campaigns/?workspaceCode=${workspaceCode}&adAccountId=${adAccount.id}`
+      : `${pathname}?workspaceCode=${workspaceCode}&adAccountId=${adAccount.id}`;
     document.location.href = url;
   };
 

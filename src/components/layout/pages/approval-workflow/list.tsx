@@ -84,6 +84,9 @@ export const ListQueue = () => {
   const gameId = params.get("gameId") ?? "";
   const member = params.get("member") ?? "";
   const actionParam = params.get("action") ?? "";
+  // Deep-link target from PreviewPublishedCard (global chat). When present and
+  // the matching group lands in the fetched page, auto-open InfoModal once.
+  const idQueueGroupParam = parseInt(params.get("idQueueGroup") ?? "0");
 
   const [listQueueGroup, setListQueueGroup] = useState<QueueGroupConfig[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
@@ -137,6 +140,21 @@ export const ListQueue = () => {
   useEffect(() => {
     fetchList();
   }, [fetchList]);
+
+  // Auto-open the InfoModal once when arriving with ?idQueueGroup=N (chat
+  // deep-link). Marks the ref attempted on the first non-empty fetch so
+  // subsequent filter/page changes don't re-pop the dialog.
+  const autoOpenedRef = useRef(false);
+  useEffect(() => {
+    if (!idQueueGroupParam || autoOpenedRef.current) return;
+    if (listQueueGroup.length === 0) return;
+    autoOpenedRef.current = true;
+    const target = listQueueGroup.find((g) => g.idQueueGroup === idQueueGroupParam);
+    if (target) {
+      setSelectedGroup(target);
+      setOpenInfo(true);
+    }
+  }, [idQueueGroupParam, listQueueGroup]);
 
   const handlePage = (e: any, type: string) => {
     e.preventDefault();

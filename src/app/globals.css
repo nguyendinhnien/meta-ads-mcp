@@ -95,6 +95,26 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+
+  /* ZPS brand — warm red-orange, fox palette (Wireframes-v1 §:root) */
+  --zps-orange: oklch(0.68 0.17 42);
+  --zps-orange-fg: oklch(0.985 0 0);
+  --zps-orange-bg: oklch(0.97 0.04 60);
+
+  /* PRD-11 §5.4.2 + PRD-12 §5.5.1 semantic gap/state tokens (Wireframes-v1 §:root). */
+  /* FE grep names 1:1 with the wireframe inline <style> block. */
+  --border-warning: oklch(0.75 0.15 75);
+  --bg-warning:     oklch(0.97 0.05 80);
+  --fg-warning:     oklch(0.45 0.15 70);
+  --border-danger:  oklch(0.68 0.20 28);
+  --bg-danger:      oklch(0.97 0.05 28);
+  --fg-danger:      oklch(0.50 0.22 28);
+  --border-neutral: oklch(0.85 0 0);
+  --bg-neutral:     oklch(0.97 0 0);
+  --fg-neutral:     oklch(0.45 0 0);
+  --border-success: oklch(0.72 0.15 150);
+  --bg-success:     oklch(0.96 0.05 150);
+  --fg-success:     oklch(0.42 0.15 150);
 }
 
 .dark {
@@ -129,6 +149,25 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+
+  /* ZPS brand — dark surface variants */
+  --zps-orange: oklch(0.68 0.17 42);
+  --zps-orange-fg: oklch(0.985 0 0);
+  --zps-orange-bg: oklch(0.30 0.07 60);
+
+  /* PRD-11 §5.4.2 — dark-mode variants. Same hue/chroma; darker bg, lighter fg. */
+  --border-warning: oklch(0.55 0.15 75);
+  --bg-warning:     oklch(0.25 0.05 80);
+  --fg-warning:     oklch(0.85 0.15 70);
+  --border-danger:  oklch(0.55 0.20 28);
+  --bg-danger:      oklch(0.25 0.05 28);
+  --fg-danger:      oklch(0.85 0.18 28);
+  --border-neutral: oklch(0.40 0 0);
+  --bg-neutral:     oklch(0.25 0 0);
+  --fg-neutral:     oklch(0.75 0 0);
+  --border-success: oklch(0.55 0.15 150);
+  --bg-success:     oklch(0.25 0.05 150);
+  --fg-success:     oklch(0.85 0.15 150);
 }
 
 @layer base {

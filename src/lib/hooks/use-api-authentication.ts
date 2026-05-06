@@ -18,6 +18,7 @@ import { useCookies } from "react-cookie";
 import { useState } from "react";
 import jwt from "jsonwebtoken";
 import { toast } from "sonner";
+import type { UserConfig } from "@/lib/types";
 
 import {
   enableSystemApi,
@@ -25,6 +26,7 @@ import {
   updatePromptsApi,
   signInApi,
   signInSocialApi,
+  getMeApi,
   getUserInfoApi,
   getGeneralDataApi,
   getPromptsApi,
@@ -111,6 +113,21 @@ export const useApiAuthentication = () => {
         const user = res.user;
 
         if (user) {
+          // Cross-workspace governance role from Python BE /auth/me. Best-
+          // effort: when the call fails (BE down, missing endpoint on older
+          // env, etc.), leave governanceRole undefined so callers fall back
+          // to the legacy `permission.admin` gate.
+          let governanceRole: UserConfig["governanceRole"] | undefined;
+          try {
+            const meRes = await getMeApi();
+            if (meRes && typeof meRes === "object" && "governance_role" in meRes) {
+              governanceRole = (meRes as { governance_role?: UserConfig["governanceRole"] })
+                .governance_role ?? null;
+            }
+          } catch (_e) {
+            // swallow — governanceRole stays undefined
+          }
+
           const u = {
             ...keys?.userInfo,
             fullName: user.full_name,
@@ -121,6 +138,7 @@ export const useApiAuthentication = () => {
             manage_apps: user.manage_apps,
             manage_pages: user.manage_pages,
             workspaces: user.workspaces,
+            ...(governanceRole !== undefined && { governanceRole }),
           };
 
           const res = await getGeneralDataApi(params);

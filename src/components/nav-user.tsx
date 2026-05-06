@@ -1,6 +1,11 @@
 "use client";
 
-import { BadgeCheckIcon, ChevronsUpDownIcon, LogOutIcon, SettingsIcon } from "lucide-react";
+import {
+  BadgeCheckIcon,
+  ChevronsUpDownIcon,
+  LogOutIcon,
+  SettingsIcon,
+} from "lucide-react";
 
 import {
   DropdownMenu,

@@ -110,6 +110,10 @@ export const generateBaseApiTrackingUrl = () => {
   return process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API + "/api/v1";
 };
 
+export const generateBaseAgentApiUrl = (version: "v1" | "v2") => {
+  return `${process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API}/api/${version}/agent`;
+};
+
 export const formatUser = (data: any) => {
   if (!data?.user_code && !data?.userCode) {
     return null;
@@ -146,6 +150,12 @@ export const formatUser = (data: any) => {
     ...(data.manage_apps && {
       manageApps: data.manage_apps ?? [],
     }),
+    // Pass through governance_role / governanceRole when present so the
+    // GOVERNANCE-workspace role from /auth/me survives the format pass.
+    // Null is meaningful (user not in governance ws) — keep it; only strip
+    // when the field is fully absent.
+    ...("governanceRole" in data && { governanceRole: data.governanceRole }),
+    ...("governance_role" in data && { governanceRole: data.governance_role }),
   };
 
   return obj as UserConfig;

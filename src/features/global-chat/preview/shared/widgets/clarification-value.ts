@@ -36,6 +36,8 @@ export function summaryLabel(
     }
     case "number_suggest":
       return `$${value.amount}/day`;
+    case "memory":
+      return value.final_value;
     case "batch":
       return value.answers.map((a) => summaryLabel(a.value, options)).join(" · ");
   }

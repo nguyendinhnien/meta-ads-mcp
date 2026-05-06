@@ -23,9 +23,19 @@ import { useKeyboardShortcut } from "../lib/use-keyboard-shortcut";
 import { useKeys } from "@/providers/keys-provider";
 import { mergeCampaignManagePreview, type CampaignManagePreviewEvent } from "../global-chat-contract";
 import { createChatSession } from "../preview/create-session";
-import { artifactOutToPayload, buildComposerCreateBody, buildComposerTurn, submitComposerCreate } from "../preview/composer-submit";
+import {
+  artifactOutToPayload,
+  buildComposerCreateBody,
+  buildComposerTurn,
+  submitComposerCreate,
+  submitComposerEdit,
+  type ComposerEditRequest,
+} from "../preview/composer-submit";
 import { useComposerCatalog } from "../preview/use-composer-catalog";
+import { mapRedirectPrefillToComposerSpec } from "../preview/composer-redirect-prefill";
+import { mapRedirectToEditSeed, type EditComposerSeed } from "../preview/edit-composer-state";
 import { getAuthToken } from "@/lib/utils";
+import type { CampaignListRowAction } from "../preview/list/CampaignListRow";
 
 export function ChatShell() {
   const { keys } = useKeys();
@@ -39,7 +49,14 @@ export function ChatShell() {
     upsertPreviewArtifact, activePreviewId, previewArtifacts,
     clarificationRequest, setClarificationRequest, clearPreviewState,
     setActivePreviewId,
+    composerRedirect, setComposerRedirect,
   } = useGlobalChat();
+  const [composerPrefill, setComposerPrefill] = useState<Partial<ComposerSpec> | null>(null);
+  // EDIT-mode composer: opens parallel to CREATE composer but with a different
+  // form (EditComposerForm) and a different submit path (/api/v2/preview/edit).
+  // Only one of (composerPrefill, editComposerSeed) is non-null at a time.
+  const [editComposerSeed, setEditComposerSeed] = useState<EditComposerSeed | null>(null);
+  const [editComposerError, setEditComposerError] = useState<string | undefined>(undefined);
 
   const searchParams = useSearchParams();
   const adAccountId = searchParams.get("adAccountId") ?? keys.workspace?.manageAdAccounts?.[0]?.id ?? "";
@@ -54,14 +71,18 @@ export function ChatShell() {
     createSession, deleteSession, updateSessionTitle, updateSessionTimestamp,
   } = useGlobalChatSessions(userKey);
 
-  // Memoized so useGlobalChatMessages' sendMessage useCallback (which lists
-  // onPreview in its deps) doesn't get recreated on every ChatShell render
-  // during streaming.
+  // Updater form (not value form): an in-flight SSE stream captures this
+  // callback at sendMessage call time and reuses it for every preview event
+  // in the bundle. With the value form `previewArtifacts[id]` would be the
+  // closure-captured snapshot from when streaming started — so a 2nd event
+  // for the same preview_id (e.g. artifact_meta after list_preview) would
+  // merge against null and wipe what the 1st event just wrote. The updater
+  // closes over `prev` from the React setter, which is always fresh.
   const handlePreviewEvent = useCallback((payload: CampaignManagePreviewEvent) => {
-    const existing = previewArtifacts[payload.preview_id] ?? null;
-    const merged = mergeCampaignManagePreview(existing, payload);
-    upsertPreviewArtifact(payload.preview_id, merged);
-  }, [previewArtifacts, upsertPreviewArtifact]);
+    upsertPreviewArtifact(payload.preview_id, (existing) =>
+      mergeCampaignManagePreview(existing, payload),
+    );
+  }, [upsertPreviewArtifact]);
 
   // Shared BE agent session id between composer flow (/sessions +
   // /preview/create) and chat flow (/agent/chat). Without this the two
@@ -115,6 +136,7 @@ export function ChatShell() {
   // would otherwise bleed into the new one.
   useEffect(() => {
     setComposerOpen(false);
+    setComposerPrefill(null);
     agentSessionIdRef.current = null;
     inputRef.current?.prefill("");
   }, [activeSessionId]);
@@ -123,13 +145,71 @@ export function ChatShell() {
   // mutually exclusive entry paths. Once the user sends the first message
   // the agent is source of truth — collapse the composer so the preview
   // pane can render the agent's artifact / clarification thread.
+  // Exception: when composer was opened from a composer_redirect CTA,
+  // composerPrefill is set; the tool_result that emitted the CTA also
+  // appends a message, which would otherwise auto-close the composer the
+  // same frame it opens.
   useEffect(() => {
-    if (messages.length > 0) setComposerOpen(false);
-  }, [messages.length]);
+    if (messages.length > 0 && composerPrefill === null) setComposerOpen(false);
+  }, [messages.length, composerPrefill]);
 
-  const handleCreateComposer = () => {
+  const handleCreateComposer = (prefilled?: Partial<ComposerSpec>) => {
     clearPreviewState();
+    setComposerPrefill(prefilled ?? null);
+    setEditComposerSeed(null);
+    setEditComposerError(undefined);
     setComposerOpen(true);
+  };
+
+  const handleEditComposer = (seed: EditComposerSeed) => {
+    clearPreviewState();
+    setComposerPrefill(null);
+    setEditComposerSeed(seed);
+    setEditComposerError(undefined);
+    setComposerOpen(true);
+  };
+
+  const handleEditSubmit = async (
+    body: Omit<ComposerEditRequest, "session_id" | "intent">,
+  ) => {
+    if (!editComposerSeed) return;
+    if (!workspaceCode || !adAccountId) {
+      toast.error("Composer cần workspace + ad account trong URL query.");
+      return;
+    }
+    setComposerSubmitting(true);
+    setEditComposerError(undefined);
+    try {
+      const accessToken = getAuthToken();
+      if (!agentSessionIdRef.current) {
+        const session = await createChatSession(
+          { workspace_code: workspaceCode, ad_account_id: adAccountId },
+          { accessToken },
+        );
+        agentSessionIdRef.current = session.session_id;
+      }
+      const fullBody: ComposerEditRequest = {
+        session_id: agentSessionIdRef.current,
+        intent: { summary: editComposerSeed.intent.summary, assumptions: [] },
+        ...body,
+      };
+      const raw = await submitComposerEdit(fullBody, { accessToken });
+      const payload = artifactOutToPayload(raw);
+      if (!payload) {
+        toast.error("Preview response không hợp lệ — BE trả sai shape.");
+        return;
+      }
+      upsertPreviewArtifact(payload.previewId, payload);
+      setActivePreviewId(payload.previewId);
+      setComposerOpen(false);
+      setEditComposerSeed(null);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      setEditComposerError(message);
+      toast.error(`Composer edit failed: ${message}`);
+    } finally {
+      setComposerSubmitting(false);
+    }
   };
 
   const handleComposerSubmit = async (spec: ComposerSpec) => {
@@ -155,6 +235,9 @@ export function ChatShell() {
           .join(", "),
         appName: keys.apps?.find((a) => a.appCode === spec.app_code)?.name,
         pageName: keys.pages?.find((p) => p.pageCode === spec.page_code)?.name,
+        audienceNames: spec.saved_audience_ids.map(
+          (id) => composerAudiences.find((a) => a.id === id)?.name ?? id,
+        ),
       };
       const body = buildComposerCreateBody(agentSessionIdRef.current, spec, labels);
       const raw = await submitComposerCreate(body, { accessToken });
@@ -168,6 +251,7 @@ export function ChatShell() {
       const turn = buildComposerTurn(spec, labels, payload.previewId);
       appendMessages([turn.user, turn.assistant]);
       setComposerOpen(false);
+      setComposerPrefill(null);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       toast.error(`Composer submit failed: ${message}`);
@@ -272,12 +356,18 @@ export function ChatShell() {
   const { lastAssistantMessage, agentContext, lastUserMessage } = useMemo(() => {
     const allTools: NonNullable<typeof messages[number]["toolCalls"]> = [];
     const allThinking: string[] = [];
+    const allPrinciples: NonNullable<typeof messages[number]["citedPrinciples"]> = [];
+    const allCases: NonNullable<typeof messages[number]["citedCases"]> = [];
+    const allMemoryRecalls: NonNullable<typeof messages[number]["memoryRecalls"]> = [];
     let lastAssistant: typeof messages[number] | undefined;
     let lastUser: typeof messages[number] | undefined;
     for (const m of messages) {
       if (m.role === "assistant") {
         if (m.toolCalls?.length) allTools.push(...m.toolCalls);
         if (m.thinkingBlocks?.length) allThinking.push(...m.thinkingBlocks);
+        if (m.citedPrinciples?.length) allPrinciples.push(...m.citedPrinciples);
+        if (m.citedCases?.length) allCases.push(...m.citedCases);
+        if (m.memoryRecalls?.length) allMemoryRecalls.push(...m.memoryRecalls);
         lastAssistant = m;
       } else if (m.role === "user") {
         lastUser = m;
@@ -285,7 +375,13 @@ export function ChatShell() {
     }
     return {
       lastAssistantMessage: lastAssistant?.content,
-      agentContext: { tools: allTools, thinkingBlocks: allThinking },
+      agentContext: {
+        tools: allTools,
+        thinkingBlocks: allThinking,
+        principles: allPrinciples,
+        cases: allCases,
+        memoryRecalls: allMemoryRecalls,
+      },
       lastUserMessage: lastUser?.content ?? "",
     };
   }, [messages]);
@@ -294,8 +390,56 @@ export function ChatShell() {
     if (lastUserMessage) sendMessage(lastUserMessage);
   };
 
+  // Pagination Prev/Next buttons in ChatPreviewList send these exact phrases
+  // back through the agent — agent prompt rule 2 in the BE spec parses them,
+  // looks up the most recent list_preview bundle's filters + offset, and
+  // re-calls chat_first_list_campaigns with the new offset. Phrases are
+  // fixed (vs free-form "trang sau") to avoid intent ambiguity from button
+  // clicks; user typing other phrasings still works because the agent prompt
+  // accepts the variants too.
+  const handlePageNav = useCallback(
+    (direction: "next" | "prev") => {
+      sendMessage(direction === "next" ? "Show next page" : "Show previous page");
+    },
+    [sendMessage],
+  );
+
+  // Dispatched by ChatPreviewList row actions. Edit/Duplicate/Pause go back
+  // through the agent (sendMessage) so the chat thread carries the audit
+  // trail and the agent reuses its existing tool flow. View on FB is a pure
+  // browser hop — no agent work, no chat side-effect.
+  const handleListRowAction = useCallback(
+    (campaignId: string, action: CampaignListRowAction) => {
+      switch (action) {
+        case "edit":
+          sendMessage(`Edit campaign ${campaignId}`);
+          return;
+        case "duplicate":
+          sendMessage(`Duplicate campaign ${campaignId}`);
+          return;
+        case "pause":
+          sendMessage(`Pause campaign ${campaignId}`);
+          return;
+        case "view_fb": {
+          const businessId = process.env.NEXT_PUBLIC_BUSINESS_ID ?? "";
+          const url =
+            `https://adsmanager.facebook.com/adsmanager/manage/campaigns` +
+            `?act=${adAccountId}&business_id=${businessId}&global_scope_id=${businessId}` +
+            `&selected_campaign_ids=${campaignId}`;
+          window.open(url, "_blank", "noopener,noreferrer");
+          return;
+        }
+      }
+    },
+    [sendMessage, adAccountId],
+  );
+
   const bundle = activePreviewId ? previewArtifacts[activePreviewId] ?? null : null;
-  const queueGroupId = bundle?.queueResult?.queue_group_id;
+  // BE emits queue_group_id: 0 when queue creation fails. Treat it as
+  // undefined so the published-card gate / confirm-state derivation don't
+  // mistake the failure for a successful publish.
+  const rawQueueGroupId = bundle?.queueResult?.queue_group_id;
+  const queueGroupId = rawQueueGroupId && rawQueueGroupId > 0 ? rawQueueGroupId : undefined;
   const lastErrorMeta = useMemo(() => {
     const last = messages[messages.length - 1];
     return last?.role === "assistant" ? last.errorMeta : undefined;
@@ -348,6 +492,7 @@ export function ChatShell() {
               messages={messages}
               isStreaming={isStreaming}
               clarification={clarificationRequest}
+              composerRedirect={composerRedirect}
               lastUserMessage={lastUserMessage}
               onSend={sendMessage}
               onStop={handleStop}
@@ -359,9 +504,22 @@ export function ChatShell() {
                 sendClarificationResponse(rid, label, value);
               }}
               onClarificationCancel={() => setClarificationRequest(null)}
+              onComposerRedirectOpen={(redirect) => {
+                setComposerRedirect(null);
+                if (redirect.mode === "EDIT") {
+                  const seed = mapRedirectToEditSeed(redirect);
+                  if (!seed) {
+                    toast.error("Không lấy được state campaign — anh thử lại nhé.");
+                    return;
+                  }
+                  handleEditComposer(seed);
+                  return;
+                }
+                handleCreateComposer(mapRedirectPrefillToComposerSpec(redirect.prefilled));
+              }}
               onRetry={handleRebuild}
               inputRef={inputRef}
-              onOpenComposer={handleCreateComposer}
+              onOpenComposer={() => handleCreateComposer()}
             />
           </ResizablePanel>
           <ResizableHandle withHandle />
@@ -371,22 +529,36 @@ export function ChatShell() {
               isConfirming={isConfirming}
               confirmErrorMessage={lastErrorMeta?.rawMessage}
               queueGroupId={queueGroupId}
+              workspaceCode={workspaceCode}
+              adAccountId={adAccountId}
               lastAssistantMessage={lastAssistantMessage}
               agentContext={agentContext}
               composerOpen={composerOpen}
               composerSubmitting={composerSubmitting}
               composerAudiencesLoading={composerAudiencesLoading}
-              agentActive={messages.length > 0}
+              agentActive={isStreaming}
               games={composerGames}
               countries={composerCountries}
               apps={composerApps}
               pages={composerPages}
               audiences={composerAudiences}
+              composerPrefill={composerPrefill}
+              editComposerSeed={editComposerSeed}
+              editComposerError={editComposerError}
               onComposerSubmit={handleComposerSubmit}
-              onComposerClose={() => setComposerOpen(false)}
+              onEditComposerSubmit={handleEditSubmit}
+              onComposerClose={() => {
+                setComposerOpen(false);
+                setComposerPrefill(null);
+                setEditComposerSeed(null);
+                setEditComposerError(undefined);
+              }}
               onConfirm={handleConfirm}
               onRebuild={handleRebuild}
               onDiscard={clearPreviewState}
+              onListRowAction={handleListRowAction}
+              onPageNav={handlePageNav}
+              onSendChatMessage={sendMessage}
             />
           </ResizablePanel>
         </ResizablePanelGroup>

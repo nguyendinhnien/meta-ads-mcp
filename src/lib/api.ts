@@ -100,6 +100,27 @@ export async function getUserInfoApi() {
     // throw error;
   }
 }
+
+// Python BE GET /api/v1/auth/me — returns the JWT payload (`user_info`)
+// alongside the cross-workspace `governance_role` derived from the user's
+// membership in the GOVERNANCE workspace. Used to gate admin-v2 mutating
+// endpoints (principles archive/restore/approve) without re-deriving from
+// the workspace list. JWT is auto-attached by the request interceptor.
+export async function getMeApi() {
+  const url = generateBaseApiTrackingUrl() + "/auth/me";
+  try {
+    const response = await axiosInstance.get(url, {
+      headers: { "Content-Type": "application/json" },
+    });
+    return response.data;
+  } catch (error) {
+    console_error("getMeApi error:", error);
+    if (axios.isAxiosError(error) && error.response) {
+      return error.response.data;
+    }
+    throw error;
+  }
+}
 export async function getGeneralDataApi(params?: { force: boolean }) {
   // version default v1
   const url = generateBaseApiUrl() + `/v1/general/data`;
@@ -3382,6 +3403,321 @@ export async function getLakeAssetsApi(params: {
     return response.data;
   } catch (error) {
     console_error("getLakeAssetsApi error:", error);
+    throw error;
+  }
+}
+
+// PRD-12 — Admin v2 Principles (2-person approval workflow)
+// Endpoints documented at p25003_the_creator_api/docs/bruno-admin-v2/admin-v2/principles/
+
+export async function listPrinciplesApi(params: {
+  domain?: string;
+  q?: string;
+}) {
+  const url = generateBaseApiTrackingUrl() + "/admin/v2/principles";
+  try {
+    const response = await axiosInstance.get(url, { params });
+    return response.data;
+  } catch (error) {
+    console_error("listPrinciplesApi error:", error);
+    throw error;
+  }
+}
+
+export async function getPrincipleApi(id: string) {
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/principles/${id}`;
+  try {
+    const response = await axiosInstance.get(url);
+    return response.data;
+  } catch (error) {
+    console_error("getPrincipleApi error:", error);
+    throw error;
+  }
+}
+
+export async function createPrincipleApi(payload: {
+  principle_text: string;
+  domain: string;
+  caveat_inline?: string | null;
+}) {
+  const url = generateBaseApiTrackingUrl() + "/admin/v2/principles";
+  try {
+    const response = await axiosInstance.post(url, payload, {
+      headers: { "Content-Type": "application/json" },
+    });
+    return response.data;
+  } catch (error) {
+    console_error("createPrincipleApi error:", error);
+    throw error;
+  }
+}
+
+export async function updatePrincipleApi(
+  id: string,
+  payload: {
+    principle_text: string;
+    domain: string;
+    caveat_inline?: string | null;
+  },
+) {
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/principles/${id}`;
+  try {
+    const response = await axiosInstance.put(url, payload, {
+      headers: { "Content-Type": "application/json" },
+    });
+    return response.data;
+  } catch (error) {
+    console_error("updatePrincipleApi error:", error);
+    throw error;
+  }
+}
+
+export async function approvePrincipleApi(id: string) {
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/principles/${id}/approve`;
+  try {
+    const response = await axiosInstance.post(url, {}, {
+      headers: { "Content-Type": "application/json" },
+    });
+    return response.data;
+  } catch (error) {
+    console_error("approvePrincipleApi error:", error);
+    throw error;
+  }
+}
+
+export async function rejectPrincipleApi(id: string, reason: string) {
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/principles/${id}/reject`;
+  try {
+    const response = await axiosInstance.post(url, { reason }, {
+      headers: { "Content-Type": "application/json" },
+    });
+    return response.data;
+  } catch (error) {
+    console_error("rejectPrincipleApi error:", error);
+    throw error;
+  }
+}
+
+export async function requestChangesPrincipleApi(id: string, comment: string) {
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/principles/${id}/request-changes`;
+  try {
+    const response = await axiosInstance.post(url, { comment }, {
+      headers: { "Content-Type": "application/json" },
+    });
+    return response.data;
+  } catch (error) {
+    console_error("requestChangesPrincipleApi error:", error);
+    throw error;
+  }
+}
+
+export async function archivePrincipleApi(id: string) {
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/principles/${id}`;
+  try {
+    const response = await axiosInstance.delete(url);
+    return response.data;
+  } catch (error) {
+    console_error("archivePrincipleApi error:", error);
+    throw error;
+  }
+}
+
+export async function restorePrincipleApi(id: string) {
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/principles/${id}/restore`;
+  try {
+    const response = await axiosInstance.post(url, {}, {
+      headers: { "Content-Type": "application/json" },
+    });
+    return response.data;
+  } catch (error) {
+    console_error("restorePrincipleApi error:", error);
+    throw error;
+  }
+}
+
+export async function getPrincipleHistoryApi(id: string) {
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/principles/${id}/history`;
+  try {
+    const response = await axiosInstance.get(url);
+    return response.data;
+  } catch (error) {
+    console_error("getPrincipleHistoryApi error:", error);
+    throw error;
+  }
+}
+
+// PRD-12 §5.5 — Admin v2 Apps catalog (UA Lead/PM target apps governance)
+// BE: src/api/routes/admin_v2/apps.py — 5 endpoints, write gated admin role.
+
+export async function listAppsV2Api() {
+  const url = generateBaseApiTrackingUrl() + "/admin/v2/apps";
+  try {
+    const response = await axiosInstance.get(url);
+    return response.data;
+  } catch (error) {
+    console_error("listAppsV2Api error:", error);
+    throw error;
+  }
+}
+
+export async function getAppV2Api(id: string) {
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/apps/${id}`;
+  try {
+    const response = await axiosInstance.get(url);
+    return response.data;
+  } catch (error) {
+    console_error("getAppV2Api error:", error);
+    throw error;
+  }
+}
+
+export async function createAppV2Api(payload: {
+  appName: string;
+  genre?: string | null;
+  target_markets: string[];
+  current_ltv_d30?: number | null;
+  ltv_currency: string;
+}) {
+  const url = generateBaseApiTrackingUrl() + "/admin/v2/apps";
+  try {
+    const response = await axiosInstance.post(url, payload, {
+      headers: { "Content-Type": "application/json" },
+    });
+    return response.data;
+  } catch (error) {
+    console_error("createAppV2Api error:", error);
+    throw error;
+  }
+}
+
+export async function updateAppV2Api(
+  id: string,
+  payload: {
+    genre?: string | null;
+    target_markets: string[];
+    current_ltv_d30?: number | null;
+    ltv_currency: string;
+  },
+) {
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/apps/${id}`;
+  try {
+    const response = await axiosInstance.put(url, payload, {
+      headers: { "Content-Type": "application/json" },
+    });
+    return response.data;
+  } catch (error) {
+    console_error("updateAppV2Api error:", error);
+    throw error;
+  }
+}
+
+export async function archiveAppV2Api(id: string) {
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/apps/${id}`;
+  try {
+    const response = await axiosInstance.delete(url);
+    return response.data;
+  } catch (error) {
+    console_error("archiveAppV2Api error:", error);
+    throw error;
+  }
+}
+
+export async function getAppV2HistoryApi(id: string) {
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/apps/${id}/history`;
+  try {
+    const response = await axiosInstance.get(url);
+    return response.data;
+  } catch (error) {
+    console_error("getAppV2HistoryApi error:", error);
+    throw error;
+  }
+}
+
+// PRD-12 §5.5 — Admin v2 Metrics catalog (Data Lead governance)
+// BE: src/api/routes/admin_v2/metrics.py — 5 endpoints, write gated admin role.
+
+export async function listMetricsApi() {
+  const url = generateBaseApiTrackingUrl() + "/admin/v2/metrics";
+  try {
+    const response = await axiosInstance.get(url);
+    return response.data;
+  } catch (error) {
+    console_error("listMetricsApi error:", error);
+    throw error;
+  }
+}
+
+export async function getMetricApi(id: string) {
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/metrics/${id}`;
+  try {
+    const response = await axiosInstance.get(url);
+    return response.data;
+  } catch (error) {
+    console_error("getMetricApi error:", error);
+    throw error;
+  }
+}
+
+export async function createMetricApi(payload: {
+  metric_key: string;
+  definition: string;
+  caveats?: string | null;
+  attribution_source: string;
+  unit: string;
+  mcp_binding?: string | null;
+}) {
+  const url = generateBaseApiTrackingUrl() + "/admin/v2/metrics";
+  try {
+    const response = await axiosInstance.post(url, payload, {
+      headers: { "Content-Type": "application/json" },
+    });
+    return response.data;
+  } catch (error) {
+    console_error("createMetricApi error:", error);
+    throw error;
+  }
+}
+
+export async function updateMetricApi(
+  id: string,
+  payload: {
+    definition: string;
+    caveats?: string | null;
+    attribution_source: string;
+    unit: string;
+    mcp_binding?: string | null;
+  },
+) {
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/metrics/${id}`;
+  try {
+    const response = await axiosInstance.put(url, payload, {
+      headers: { "Content-Type": "application/json" },
+    });
+    return response.data;
+  } catch (error) {
+    console_error("updateMetricApi error:", error);
+    throw error;
+  }
+}
+
+export async function deleteMetricApi(id: string) {
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/metrics/${id}`;
+  try {
+    const response = await axiosInstance.delete(url);
+    return { result: "success", status: response.status };
+  } catch (error) {
+    console_error("deleteMetricApi error:", error);
+    throw error;
+  }
+}
+
+export async function getMetricHistoryApi(id: string) {
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/metrics/${id}/history`;
+  try {
+    const response = await axiosInstance.get(url);
+    return response.data;
+  } catch (error) {
+    console_error("getMetricHistoryApi error:", error);
     throw error;
   }
 }
