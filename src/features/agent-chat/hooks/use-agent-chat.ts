@@ -31,9 +31,11 @@ export function useAgentChat({ sessionId, onTitleUpdate, onTimestampUpdate }: Us
   const searchParams = useSearchParams();
   const { keys } = useKeys();
 
-  // Ad account from URL param or first managed account in workspace
-  const adAccountId = searchParams.get("adAccountId") ?? keys.workspace?.manageAdAccounts?.[0]?.id ?? "";
-  const workspaceCode = searchParams.get("workspaceCode") ?? keys.workspace?.workspaceCode ?? "";
+  // Ad account from URL param or first managed account in workspace. Empty
+  // query params (`adAccountId=`) should behave like missing params so deep
+  // links still recover from the workspace defaults.
+  const adAccountId = searchParams.get("adAccountId")?.trim() || keys.workspace?.manageAdAccounts?.[0]?.id || "";
+  const workspaceCode = searchParams.get("workspaceCode")?.trim() || keys.workspace?.workspaceCode || "";
 
   // Load top 20 recent assets for current ad account
   const [recentAssets, setRecentAssets] = useState<Array<{ code: string; name: string; type: string }>>([]);
@@ -107,6 +109,23 @@ export function useAgentChat({ sessionId, onTitleUpdate, onTimestampUpdate }: Us
       if (isStreaming) return;
 
       const userMsg: ChatMessage = { role: "user", content: text };
+      if (!workspaceCode || !adAccountId) {
+        const history = trimMessages([
+          ...messages,
+          userMsg,
+          {
+            role: "assistant",
+            content: "Composer cần workspace và ad account hợp lệ. Vui lòng chọn ad account rồi thử lại.",
+          },
+        ]);
+        setMessages(history);
+        if (messages.length === 0 && onTitleUpdate) {
+          onTitleUpdate(sessionId, text.slice(0, 40));
+        }
+        onTimestampUpdate?.(sessionId);
+        return;
+      }
+
       const history = trimMessages([...messages, userMsg]);
       setMessages(history);
       setIsStreaming(true);
@@ -330,7 +349,7 @@ export function useAgentChat({ sessionId, onTitleUpdate, onTimestampUpdate }: Us
         abortRef.current = null;
       }
     },
-    [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId],
+    [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, workspaceCode],
   );
 
   return { messages, isStreaming, sendMessage, clearSession };
