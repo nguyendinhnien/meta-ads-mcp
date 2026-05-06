@@ -53,9 +53,8 @@ export const VI_LABELS = {
   // Pending badge (F-5 v1 generic, no name)
   pending_badge: "Chờ duyệt cấp 2 (đang phân công)",
 
-  // Lock + same-user guards
+  // Lock guard
   edit_lock_banner: "Đang chờ duyệt — không chỉnh sửa được trong khi chờ",
-  same_user_tooltip: "Không thể duyệt thay đổi của chính mình theo cổng 2 người",
 
   // Dialog placeholders
   reject_reason_label: "Lý do từ chối",
@@ -69,6 +68,26 @@ export const VI_LABELS = {
   toast_reject_success: "Đã từ chối",
   toast_request_changes_success: "Đã gửi yêu cầu chỉnh sửa",
   toast_error_generic: "Có lỗi xảy ra. Vui lòng thử lại.",
+  // Defensive: BE returns 409 with detail.type === "SELF_APPROVAL_BLOCKED"
+  // only if the 2-person gate flag is re-enabled server-side (default off
+  // since 2026-05-06). Surface a friendly Vietnamese message instead of
+  // the raw type string.
+  toast_self_approval_blocked: "Bạn không thể tự duyệt principle do chính mình submit.",
+
+  // Lifecycle (active ⇄ archived) — status_active / status_archived already
+  // declared above in the Status enum block; keep that pair as the single
+  // source of truth.
+  filter_show_archived: "Hiện principle đã lưu trữ",
+  btn_archive: "Lưu trữ",
+  btn_restore: "Khôi phục",
+  dialog_archive_title: "Lưu trữ principle?",
+  dialog_archive_desc:
+    "Principle sẽ bị ẩn khỏi danh sách 'Đang dùng' và không áp dụng cho prompt agent. Anh có thể Khôi phục bất kỳ lúc nào.",
+  dialog_restore_title: "Khôi phục principle?",
+  dialog_restore_desc:
+    "Principle sẽ trở lại danh sách 'Đang dùng' và áp dụng cho prompt agent.",
+  toast_archive_success: "Đã lưu trữ principle",
+  toast_restore_success: "Đã khôi phục principle",
 
   // Char counters
   counter_remaining: (count: number) => `Còn ${count} ký tự`,

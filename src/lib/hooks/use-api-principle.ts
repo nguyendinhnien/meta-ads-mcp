@@ -8,6 +8,7 @@ import {
   rejectPrincipleApi,
   requestChangesPrincipleApi,
   archivePrincipleApi,
+  restorePrincipleApi,
   getPrincipleHistoryApi,
 } from "@/lib/api";
 import type {
@@ -207,13 +208,39 @@ export const useApiPrinciple = () => {
     }
   };
 
+  // BE soft-archive flips status='archived'; restore brings it back to
+  // status='active' via POST /admin/v2/principles/{id}/restore. Returns the
+  // refreshed Principle so callers can update local list state without a
+  // round-trip to GET /principles.
+  const restorePrinciple = async (id: string) => {
+    setIsLoading(true);
+    try {
+      const response = await restorePrincipleApi(id);
+      const err = envelopeError(response);
+      if (err) return { result: "error", error: err };
+      return { result: "success" as const, principle: (unwrap<Principle>(response) ?? response) as Principle };
+    } catch (e) {
+      return { result: "error", error: extractErrorMessage(e) };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const getPrincipleHistory = async (id: string) => {
     setIsLoading(true);
     try {
       const response = await getPrincipleHistoryApi(id);
       const err = envelopeError(response);
       if (err) return { error: err };
-      return { history: (unwrap<PrincipleHistory>(response) ?? response) as PrincipleHistory };
+      // BE returns the version list as a bare JSON array (newest-first).
+      // FE expects the documented `{ versions: [...] }` envelope, so wrap
+      // when the response is an array. Falls back to as-is for older
+      // responses that already use the envelope.
+      const raw = unwrap<unknown>(response) ?? response;
+      const versions = Array.isArray(raw)
+        ? (raw as PrincipleHistory["versions"])
+        : ((raw as { versions?: PrincipleHistory["versions"] })?.versions ?? []);
+      return { history: { versions } as PrincipleHistory };
     } catch (e) {
       return { error: extractErrorMessage(e) };
     } finally {
@@ -232,6 +259,7 @@ export const useApiPrinciple = () => {
     rejectPrinciple,
     requestChangesPrinciple,
     archivePrinciple,
+    restorePrinciple,
     getPrincipleHistory,
   };
 };

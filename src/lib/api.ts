@@ -100,6 +100,27 @@ export async function getUserInfoApi() {
     // throw error;
   }
 }
+
+// Python BE GET /api/v1/auth/me — returns the JWT payload (`user_info`)
+// alongside the cross-workspace `governance_role` derived from the user's
+// membership in the GOVERNANCE workspace. Used to gate admin-v2 mutating
+// endpoints (principles archive/restore/approve) without re-deriving from
+// the workspace list. JWT is auto-attached by the request interceptor.
+export async function getMeApi() {
+  const url = generateBaseApiTrackingUrl() + "/auth/me";
+  try {
+    const response = await axiosInstance.get(url, {
+      headers: { "Content-Type": "application/json" },
+    });
+    return response.data;
+  } catch (error) {
+    console_error("getMeApi error:", error);
+    if (axios.isAxiosError(error) && error.response) {
+      return error.response.data;
+    }
+    throw error;
+  }
+}
 export async function getGeneralDataApi(params?: { force: boolean }) {
   // version default v1
   const url = generateBaseApiUrl() + `/v1/general/data`;
@@ -3497,6 +3518,19 @@ export async function archivePrincipleApi(id: string) {
     return response.data;
   } catch (error) {
     console_error("archivePrincipleApi error:", error);
+    throw error;
+  }
+}
+
+export async function restorePrincipleApi(id: string) {
+  const url = generateBaseApiTrackingUrl() + `/admin/v2/principles/${id}/restore`;
+  try {
+    const response = await axiosInstance.post(url, {}, {
+      headers: { "Content-Type": "application/json" },
+    });
+    return response.data;
+  } catch (error) {
+    console_error("restorePrincipleApi error:", error);
     throw error;
   }
 }

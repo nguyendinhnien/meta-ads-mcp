@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { PlusIcon, SearchIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -20,13 +22,17 @@ const ALL_DOMAINS = "__all__";
 export function PrinciplesHeader({
   search,
   domain,
+  showArchived,
   onSearchChange,
   onDomainChange,
+  onShowArchivedChange,
 }: {
   search: string;
   domain: PrincipleDomain | undefined;
+  showArchived: boolean;
   onSearchChange: (next: string) => void;
   onDomainChange: (next: PrincipleDomain | undefined) => void;
+  onShowArchivedChange: (next: boolean) => void;
 }) {
   const [localSearch, setLocalSearch] = useState(search);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -78,6 +84,20 @@ export function PrinciplesHeader({
           ))}
         </SelectContent>
       </Select>
+
+      <div className="flex items-center gap-2">
+        <Checkbox
+          id="principles-show-archived"
+          checked={showArchived}
+          onCheckedChange={(v) => onShowArchivedChange(v === true)}
+        />
+        <Label
+          htmlFor="principles-show-archived"
+          className="cursor-pointer text-sm font-normal"
+        >
+          {VI_LABELS.filter_show_archived}
+        </Label>
+      </div>
 
       <Button asChild>
         <Link href="/knowledge/principles/new">
