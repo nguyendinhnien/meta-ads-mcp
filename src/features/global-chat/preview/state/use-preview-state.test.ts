@@ -73,4 +73,32 @@ describe("usePreviewState", () => {
     const { result } = renderHook(() => usePreviewState({ ...makeBundle(), preview_state: undefined }));
     expect(result.current.state).toBe("proposed");
   });
+
+  it("resets local dirty state and errors when preview id changes", () => {
+    const { result, rerender } = renderHook(
+      ({ bundle }) => usePreviewState(bundle),
+      { initialProps: { bundle: makeBundle() } },
+    );
+    act(() => result.current.editField("a.name", "old", "new"));
+    act(() => result.current.markFieldErrors({ "a.name": "bad" }));
+
+    rerender({ bundle: makeBundle({ previewId: "prv_2", preview_state: "validated", revision: 7 }) });
+
+    expect(result.current.state).toBe("validated");
+    expect(result.current.revision).toBe(7);
+    expect(result.current.dirtyPatches).toEqual({});
+    expect(result.current.fieldErrors).toEqual({});
+  });
+
+  it("syncs local state when backend revision changes for the same preview", () => {
+    const { result, rerender } = renderHook(
+      ({ bundle }) => usePreviewState(bundle),
+      { initialProps: { bundle: makeBundle({ preview_state: "proposed", revision: 1 }) } },
+    );
+
+    rerender({ bundle: makeBundle({ preview_state: "locked", revision: 2 }) });
+
+    expect(result.current.state).toBe("locked");
+    expect(result.current.revision).toBe(2);
+  });
 });

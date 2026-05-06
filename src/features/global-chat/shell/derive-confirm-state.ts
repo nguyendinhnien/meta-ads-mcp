@@ -10,8 +10,10 @@ export function deriveConfirmState(
 ): PreviewConfirmState {
   if (queueGroupId !== undefined) return "published";
   if (errorMessage) return "failed";
+  if (bundle?.queueResult && bundle.queueResult.queue_group_id <= 0) return "failed";
   if (isConfirming) return "confirming";
   if (!bundle) return "validating";
+  if (bundle.preview_state === "locked") return "confirming";
   const reasons = bundle.riskSummary?.blocked_reasons ?? [];
   if (reasons.some((r) => RED_REASONS.has(r))) return "blocked";
   // Missing riskSummary → treat as "ready" (no-news-is-good-news). The
