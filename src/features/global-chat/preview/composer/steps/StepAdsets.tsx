@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Loader2Icon, PlusIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,6 +34,14 @@ export function StepAdsets({ state, dispatch, audiences, audiencesLoading, adset
     // rejects undefined).
     return activeOnly.filter((a) => validSavedAudiences({ ...a, active: true }, dataConfig).valid);
   }, [audiences, state.markets]);
+  useEffect(() => {
+    if (audiencesLoading || audiences.length === 0) return;
+    state.saved_audience_ids.forEach((id, index) => {
+      if (id && !visibleAudiences.some((audience) => audience.id === id)) {
+        dispatch({ type: "set_audience_at", index, id: "" });
+      }
+    });
+  }, [audiences.length, audiencesLoading, dispatch, state.saved_audience_ids, visibleAudiences]);
 
   const M = state.daily_budgets.length;
   const P = state.saved_audience_ids.length;

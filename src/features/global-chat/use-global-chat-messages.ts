@@ -28,6 +28,7 @@ import { useGlobalChat, type ClarificationAnswer } from "./GlobalChatContext";
 import { loadGlobalSessionMessages, saveGlobalSessionMessages } from "./global-chat-sessions";
 import { firstNonBlank } from "./query-context";
 import { isPreviewEmittingTool } from "./preview-tool-contract";
+import { selectWorkspaceContextCatalog } from "./preview/composer/catalog-selectors";
 import { summaryLabel } from "./preview/shared/widgets/clarification-value";
 
 const MAX_MESSAGES = 20;
@@ -328,19 +329,11 @@ export function useGlobalChatMessages({
   }, [workspaceCode, adAccountId]);
 
   const workspaceContext = useMemo(() => ({
-    games: (keys.games ?? []).map((g) => ({ id: g.appNameID, name: g.appName })),
-    apps: (keys.apps ?? []).map((a) => ({
-      code: a.appCode, name: a.name, platform: a.platform,
-      application_id: a.applicationId, have_event: a.haveEvent,
-    })),
-    pages: (keys.pages ?? []).map((p) => ({
-      code: p.pageCode, name: p.name, page_id: p.pageId, instagram_user_id: p.instagramUserId,
-    })),
-    countries: (keys.countries ?? []).map((c) => ({ code: c.code, name: c.name })),
+    ...selectWorkspaceContextCatalog(keys, workspaceCode),
     limits: keys.limits ?? [],
     ad_accounts: (keys.workspace?.manageAdAccounts ?? []).map((a) => ({ id: a.id, name: a.name, type: a.type })),
     assets: recentAssets,
-  }), [keys.apps, keys.countries, keys.games, keys.limits, keys.pages, keys.workspace?.manageAdAccounts, recentAssets]);
+  }), [keys, recentAssets, workspaceCode]);
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => loadGlobalSessionMessages(userKey, sessionId));
   const [isStreaming, setIsStreaming] = useState(false);

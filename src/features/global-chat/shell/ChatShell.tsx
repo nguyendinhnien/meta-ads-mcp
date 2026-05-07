@@ -35,6 +35,10 @@ import {
 } from "../preview/composer-submit";
 import { useComposerCatalog } from "../preview/use-composer-catalog";
 import { mapRedirectPrefillToComposerSpec } from "../preview/composer-redirect-prefill";
+import {
+  selectComposerCountries,
+  selectComposerGames,
+} from "../preview/composer/catalog-selectors";
 import { mapRedirectToEditSeed, type EditComposerSeed } from "../preview/edit-composer-state";
 import { getAuthToken } from "@/lib/utils";
 import {
@@ -469,22 +473,8 @@ export function ChatShell() {
   // campaign-creator (src/components/layout/pages/campaign-creator/home.tsx
   // lines 164-181). Fall back to unfiltered lists if workspace hasn't
   // hydrated yet so the user sees *something* instead of a blank list.
-  const composerGames = useMemo(() => {
-    const allGames = keys.games ?? [];
-    const manage = keys.workspace?.manageGames;
-    const source = Array.isArray(manage)
-      ? allGames.filter((g) => manage.includes(g.appNameID))
-      : allGames;
-    return source.map((g) => ({ id: g.appNameID, name: g.appName }));
-  }, [keys.games, keys.workspace?.manageGames]);
-  const composerCountries = useMemo(() => {
-    const allCountries = keys.countries ?? [];
-    const manage = keys.workspace?.manageCountries;
-    const source = Array.isArray(manage)
-      ? allCountries.filter((c) => manage.includes(c.code))
-      : allCountries;
-    return source.map((c) => ({ code: c.code, name: c.name }));
-  }, [keys.countries, keys.workspace?.manageCountries]);
+  const composerGames = useMemo(() => selectComposerGames(keys), [keys]);
+  const composerCountries = useMemo(() => selectComposerCountries(keys), [keys]);
   const composerAdsetBudgetLimit = useMemo(() => {
     const raw = keys.limits?.find((limit) => limit.code === "adset_budget")?.maxValue;
     const cents = Number(raw ?? 300_00);
