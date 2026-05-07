@@ -294,7 +294,7 @@ export function ChatPreviewPane({
     if (action === "edit" || bundle.artifact_kind === "edit_preview") return <ChatPreviewEdit {...sharedProps} />;
     if (action === "copy" || bundle.artifact_kind === "duplicate_preview") return <ChatPreviewDuplicate {...sharedProps} />;
     return <ChatPreviewCreate {...sharedProps} lastAssistantMessage={lastAssistantMessage} />;
-  }, [paneState, bundle, action, confirmState, queueGroupId, workspaceCode, adAccountId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, composerPrefill, editComposerSeed, editComposerError, agentActive, agentContext, onComposerSubmit, onEditComposerSubmit, onComposerClose, intentRows, selectedListRowIds, toggleListRowSelection, handleRowActionWithStash, onPageNav]);
+  }, [paneState, bundle, action, confirmState, queueGroupId, workspaceCode, adAccountId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, composerPrefill, editComposerSeed, editComposerError, agentActive, agentContext, onComposerSubmit, onEditComposerSubmit, onComposerClose, intentRows, selectedListRowIds, toggleListRowSelection, handleRowActionWithStash, onPageNav, onSendChatMessage]);
 
   // Context card is pinned top — independent of artifact state so it keeps
   // updating while the agent is still in a clarification loop and no bundle

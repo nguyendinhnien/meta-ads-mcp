@@ -26,6 +26,7 @@ interface ChatPreviewProps {
   onConfirm?: (previewId: string) => void;
   onRebuild?: () => void;
   onRetry?: () => void;
+  onSendChatMessage?: (text: string) => void;
 }
 
 function deriveConfirmState(
@@ -55,6 +56,7 @@ export function ChatPreview({
   onConfirm,
   onRebuild,
   onRetry,
+  onSendChatMessage,
 }: ChatPreviewProps) {
   const { activePreviewId, previewArtifacts } = useGlobalChat();
 
@@ -97,6 +99,7 @@ export function ChatPreview({
             onConfirm={handleConfirm}
             onRetry={onRetry}
             onRebuild={onRebuild}
+            onSendChatMessage={onSendChatMessage}
           />
         ) : action === "copy" ? (
           <ChatPreviewDuplicate
