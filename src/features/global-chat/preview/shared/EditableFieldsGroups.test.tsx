@@ -132,6 +132,47 @@ describe("EditableFieldsGroups", () => {
     expect(screen.getByText("#2")).toBeInTheDocument();
   });
 
+  it("renders duplicate action for adsets with source refs", () => {
+    const onDuplicateAdset = vi.fn();
+    const ref = { index: 0, source_adset_id: "adset_1", source_campaign_id: "camp_1" };
+    render(
+      <EditableFieldsGroups
+        fields={{
+          "adsets[0].adset_id": field({ edit_widget: "text", agent_suggested_value: "adset_1" }),
+          "adsets[0].status": field({ edit_widget: "toggle", agent_suggested_value: true }),
+        }}
+        fieldErrors={{}}
+        adsetDuplicateRefs={[ref]}
+        onDuplicateAdset={onDuplicateAdset}
+        onEdit={noop}
+        onReset={noop}
+        onLockedClick={noop}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /duplicate adset #1/i }));
+
+    expect(onDuplicateAdset).toHaveBeenCalledWith(ref);
+  });
+
+  it("disables duplicate action when adset source refs are missing", () => {
+    render(
+      <EditableFieldsGroups
+        fields={{
+          "adsets[0].status": field({ edit_widget: "toggle", agent_suggested_value: true }),
+        }}
+        fieldErrors={{}}
+        adsetDuplicateRefs={[{ index: 0 }]}
+        onDuplicateAdset={noop}
+        onEdit={noop}
+        onReset={noop}
+        onLockedClick={noop}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: /missing source id for adset #1/i })).toBeDisabled();
+  });
+
   it("auto_generated fields hide behind reveal footer with 'reveal' copy", () => {
     // campaigns[N].name is intentionally promoted out of the auto bucket
     // (see EditableAutoNameRow), so this test exercises the generic auto

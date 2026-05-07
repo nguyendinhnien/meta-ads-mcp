@@ -10,6 +10,7 @@ import {
   isStep2Valid,
   isStep3Valid,
   toComposerSpec,
+  type ComposerRestructureMode,
 } from "./composer/composer-state";
 import { StepAdsets } from "./composer/steps/StepAdsets";
 import { StepCampaignBasics } from "./composer/steps/StepCampaignBasics";
@@ -30,6 +31,7 @@ interface Props {
   audiences: Array<{ id: string; name: string; active?: boolean; targeting?: unknown }>;
   submitting?: boolean;
   audiencesLoading?: boolean;
+  adsetBudgetLimit?: number;
   onSubmit: (spec: ComposerSpec) => void;
   onCancel: () => void;
   // Seeds the form when the intent-gate pre-fills with values parsed from
@@ -62,16 +64,38 @@ export type ComposerSpec = {
   // field). Omit to fall back to BE's pre-d8f59ce behavior (all creatives
   // applied to every adset).
   asset_codes_per_adset?: string[][];
+  // Forward-compatible companion to asset_codes_per_adset that preserves the
+  // legacy ad group boundary. Needed by split-by-ad-group and group-level
+  // creative edits; callers that only understand the old contract can still
+  // consume asset_codes_per_adset above.
+  creative_groups_per_adset?: CreativeGroupSpec[][];
+  // Legacy campaign creator "Configuration" parity.
+  // "A" = Split by Adset, "B" = Split by Ad Group. Omitted/null keeps the
+  // default non-restructured campaign shape.
+  restructure_mode?: Exclude<ComposerRestructureMode, ""> | null;
   status: "ACTIVE" | "PAUSED";
   app_code: string;
   page_code: string;
 };
 
+export type CreativeGroupSpec = {
+  name: string;
+  asset_codes: string[];
+  titles: string[];
+  bodies: string[];
+  call_to_action: string;
+  advantage_creative: Array<{
+    code: string;
+    customize?: Record<string, unknown>;
+  }>;
+};
+
 const slotKey = (bi: number, ai: number) => `${bi}_${ai}`;
+const groupKey = (bi: number, ai: number, groupId: string) => `${slotKey(bi, ai)}__${groupId}`;
 
 export function ComposerForm({
   games, countries, apps, pages, audiences,
-  submitting, audiencesLoading,
+  submitting, audiencesLoading, adsetBudgetLimit,
   onSubmit, onCancel,
   initialValues,
   title = "Create campaign",
@@ -94,12 +118,21 @@ export function ComposerForm({
     }
   }, [initialValues]);
 
-  const setSlotAssets = (bi: number, ai: number, assets: AssetConfig[]) => {
-    setAssetsBySlot((prev) => ({ ...prev, [slotKey(bi, ai)]: assets }));
+  useEffect(() => {
+    if (!state.app_code || state.platform) return;
+    const selectedApp = apps.find((a) => a.code === state.app_code);
+    if (selectedApp?.platform) {
+      dispatch({ type: "set_field", field: "platform", value: normalizePlatform(selectedApp.platform) });
+    }
+  }, [apps, state.app_code, state.platform]);
+
+  const setGroupAssets = (bi: number, ai: number, groupId: string, assets: AssetConfig[]) => {
+    setAssetsBySlot((prev) => ({ ...prev, [groupKey(bi, ai, groupId)]: assets }));
     dispatch({
-      type: "set_slot_creatives",
+      type: "set_group_creatives",
       bi,
       ai,
+      groupId,
       codes: assets.map((a) => a.assetCode),
     });
   };
@@ -129,7 +162,7 @@ export function ComposerForm({
         validate: () =>
           isStep1Valid(state)
             ? true
-            : { isValid: false, errors: ["App và Page là bắt buộc."] },
+            : { isValid: false, errors: ["Platform, App và Page là bắt buộc."] },
       },
       {
         id: "adsets",
@@ -140,6 +173,7 @@ export function ComposerForm({
             dispatch={dispatch}
             audiences={audiences}
             audiencesLoading={audiencesLoading}
+            adsetBudgetLimit={adsetBudgetLimit}
           />
         ),
         validate: () => {
@@ -162,7 +196,7 @@ export function ComposerForm({
             dispatch={dispatch}
             assetsBySlot={assetsBySlot}
             sharedAssets={sharedAssets}
-            setSlotAssets={setSlotAssets}
+            setGroupAssets={setGroupAssets}
             setSharedAssets={handleSetSharedAssets}
             submitting={submitting}
             prefilledCount={prefilledCount}
@@ -209,4 +243,11 @@ export function ComposerForm({
       />
     </div>
   );
+}
+
+function normalizePlatform(platform: string): string {
+  const lower = platform.trim().toLowerCase();
+  if (lower === "ios") return "iOS";
+  if (lower === "android") return "Android";
+  return platform.trim();
 }

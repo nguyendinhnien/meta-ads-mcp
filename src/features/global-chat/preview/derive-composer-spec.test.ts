@@ -33,6 +33,7 @@ describe("deriveComposerSpecFromTools", () => {
           campaign_daily_budgets: [20],
           saved_audience_ids: ["aud_1", "aud_2"],
           creative_pack_ids: ["asset_a", "asset_b"],
+          restructure_mode: "B",
           status: "ACTIVE",
         }),
       ]),
@@ -46,6 +47,7 @@ describe("deriveComposerSpecFromTools", () => {
       campaign_daily_budgets: [20],
       saved_audience_ids: ["aud_1", "aud_2"],
       creative_pack_ids: ["asset_a", "asset_b"],
+      restructure_mode: "B",
       status: "ACTIVE",
     });
   });

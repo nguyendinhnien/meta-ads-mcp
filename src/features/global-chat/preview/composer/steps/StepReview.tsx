@@ -8,7 +8,7 @@ interface Props {
   // raw codes/ids.
   games: Array<{ id: string; name: string }>;
   countries: Array<{ code: string; name: string }>;
-  apps: Array<{ code: string; name: string }>;
+  apps: Array<{ code: string; name: string; platform?: string }>;
   pages: Array<{ code: string; name: string }>;
   audiences: Array<{ id: string; name: string }>;
 }
@@ -27,7 +27,11 @@ export function StepReview({ state, games, countries, apps, pages, audiences }: 
       );
 
   const gameLabel = games.find((g) => g.id === state.game_id)?.name ?? state.game_id ?? "—";
-  const marketLabel = countries.find((c) => c.code === state.market)?.name ?? state.market ?? "—";
+  const marketLabel = state.markets.length > 0
+    ? state.markets
+        .map((code) => countries.find((c) => c.code === code)?.name ?? code)
+        .join(", ")
+    : "—";
   const appLabel = apps.find((a) => a.code === state.app_code)?.name ?? state.app_code ?? "—";
   const pageLabel = pages.find((p) => p.code === state.page_code)?.name ?? state.page_code ?? "—";
 
@@ -35,6 +39,7 @@ export function StepReview({ state, games, countries, apps, pages, audiences }: 
     <div className="space-y-2 text-xs">
       <SummaryRow label="Game" value={gameLabel} />
       <SummaryRow label="Market" value={marketLabel} />
+      <SummaryRow label="Platform" value={state.platform || "—"} />
       <SummaryRow label="App" value={appLabel} />
       <SummaryRow label="Page" value={pageLabel} />
       <SummaryRow label="Optimization goal" value={state.optimization_goal} />
@@ -43,6 +48,7 @@ export function StepReview({ state, games, countries, apps, pages, audiences }: 
       <div className="my-2 border-t" />
 
       <SummaryRow label="Mode" value={modeLabel(state.axis_mode)} />
+      <SummaryRow label="Restructure" value={restructureLabel(state.restructure_mode)} />
       <SummaryRow label="Adsets" value={`${slotsTotal} (${M} budget × ${P} audience)`} />
       <SummaryRow label="Total daily budget" value={`$${totalDailyBudget}`} />
       <SummaryRow label="Ads" value={`${adCount}`} />
@@ -73,5 +79,13 @@ function modeLabel(mode: ComposerState["axis_mode"]): string {
     case "vary_audience": return "Vary audience";
     case "vary_budget": return "Vary budget";
     case "matrix": return "Matrix";
+  }
+}
+
+function restructureLabel(mode: ComposerState["restructure_mode"]): string {
+  switch (mode) {
+    case "A": return "Split by Adset";
+    case "B": return "Split by Ad Group";
+    default: return "Default";
   }
 }

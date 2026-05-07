@@ -140,6 +140,21 @@ describe("toEditOperation diff", () => {
     ]);
   });
 
+  it("emits remove actions for adsets and ads marked removed", () => {
+    const seed = mapRedirectToEditSeed(baseRedirect())!;
+    seed.state.removed_adset_ids = ["adset_1"];
+    seed.state.removed_ad_ids = ["ad_2"];
+
+    const op = toEditOperation(seed.state, "1202");
+    expect(op.adset_patches).toEqual([
+      { source_adset_id: "adset_1", action: "remove" },
+    ]);
+    expect(op.ad_patches).toEqual([
+      { source_ad_id: "ad_2", action: "remove" },
+    ]);
+    expect(changeCount(seed.state)).toBe(2);
+  });
+
   it("combines campaign + adset + ad patches in one op", () => {
     const seed = mapRedirectToEditSeed(baseRedirect())!;
     seed.state.campaign.name = "new name";
