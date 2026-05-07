@@ -257,6 +257,7 @@ export function ChatPreviewPane({
           approvalState={bundle.queueResult?.approval_state}
           workspaceCode={workspaceCode}
           adAccountId={adAccountId}
+          onSendChatMessage={onSendChatMessage}
         />
       );
     }

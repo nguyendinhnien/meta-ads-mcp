@@ -108,6 +108,23 @@ export function collectAdsetDuplicateRefs(
   return Array.from(byIndex.values()).sort((a, b) => a.index - b.index);
 }
 
+export function collectAdsetDuplicateRefsFromBundle(
+  bundle: CampaignManagePreviewPayload,
+): DuplicateAdsetRef[] {
+  const sourceCampaignId = resolveSourceCampaignId(bundle);
+  const refs = collectAdsetDuplicateRefs(bundle.editable_fields ?? {}, sourceCampaignId);
+  const patchIds =
+    bundle.campaignDiff?.data.adset_patches
+      ?.map((patch) => patch.source_adset_id)
+      .filter((id): id is string => Boolean(id)) ?? [];
+
+  if (patchIds.length === 0) return refs;
+  return refs.map((ref) => ({
+    ...ref,
+    source_adset_id: ref.source_adset_id ?? patchIds[ref.index],
+  }));
+}
+
 export function buildDuplicateAdsetIntentMessage(intent: DuplicateAdsetIntent): string {
   const payload = {
     action: "duplicate_adset_to_campaign",

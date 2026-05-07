@@ -11,9 +11,8 @@ import { ArtifactFrame } from "./shared/ArtifactFrame";
 import { EditableFieldsGroups } from "./shared/EditableFieldsGroups";
 import { DuplicateAdsetWizard } from "./DuplicateAdsetWizard";
 import {
-  collectAdsetDuplicateRefs,
+  collectAdsetDuplicateRefsFromBundle,
   deriveDuplicateCampaignQuery,
-  resolveSourceCampaignId,
   type DuplicateAdsetRef,
 } from "./duplicate-adset-intent";
 import { usePreviewState } from "./state/use-preview-state";
@@ -43,12 +42,11 @@ function V2Edit({ bundle, onRebuild, onSendChatMessage }: Props & { bundle: Camp
   const previewState = usePreviewState(bundle);
   const changed = bundle.campaignDiff?.data.changed_fields ?? [];
   const [duplicateSource, setDuplicateSource] = useState<DuplicateAdsetRef | null>(null);
-  const sourceCampaignId = resolveSourceCampaignId(bundle);
   const sourceRef = bundle.executionPlan?.data.audit.source_ref;
   const campaignQuery = useMemo(() => deriveDuplicateCampaignQuery(bundle), [bundle]);
   const adsetDuplicateRefs = useMemo(
-    () => collectAdsetDuplicateRefs(bundle.editable_fields ?? {}, sourceCampaignId),
-    [bundle.editable_fields, sourceCampaignId],
+    () => collectAdsetDuplicateRefsFromBundle(bundle),
+    [bundle],
   );
 
   return (
