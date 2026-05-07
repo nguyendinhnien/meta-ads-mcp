@@ -37,7 +37,10 @@ import { useComposerCatalog } from "../preview/use-composer-catalog";
 import { mapRedirectPrefillToComposerSpec } from "../preview/composer-redirect-prefill";
 import { mapRedirectToEditSeed, type EditComposerSeed } from "../preview/edit-composer-state";
 import { getAuthToken } from "@/lib/utils";
-import type { CampaignListRowAction } from "../preview/list/CampaignListRow";
+import {
+  buildCampaignListActionMessage,
+  type CampaignListRowAction,
+} from "../preview/list/campaign-list-actions";
 
 export function ChatShell() {
   const { keys } = useKeys();
@@ -434,7 +437,8 @@ export function ChatShell() {
           sendMessage(`Duplicate campaign ${campaignId}`);
           return;
         case "pause":
-          sendMessage(`Pause campaign ${campaignId}`);
+        case "use_as_target":
+          sendMessage(buildCampaignListActionMessage(campaignId, action));
           return;
         case "view_fb": {
           const businessId = process.env.NEXT_PUBLIC_BUSINESS_ID ?? "";

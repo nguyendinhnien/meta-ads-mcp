@@ -17,10 +17,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import type { CampaignListRow as Row } from "../../global-chat-contract";
+import type { CampaignListRowAction } from "./campaign-list-actions";
 import { objectiveLabel } from "./objective-labels";
 import { formatRelativeTime } from "./format-relative-time";
-
-export type CampaignListRowAction = "edit" | "duplicate" | "pause" | "view_fb";
 
 interface Props {
   row: Row;

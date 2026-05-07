@@ -6,7 +6,7 @@ import { ChatPreviewEdit } from "../preview/ChatPreviewEdit";
 import { ChatPreviewDuplicate } from "../preview/ChatPreviewDuplicate";
 import { ChatPreviewCreate } from "../preview/ChatPreviewCreate";
 import { ChatPreviewList } from "../preview/ChatPreviewList";
-import type { CampaignListRowAction } from "../preview/list/CampaignListRow";
+import type { CampaignListRowAction } from "../preview/list/campaign-list-actions";
 import { BackToListBanner } from "../preview/list/BackToListBanner";
 import { describeListFilters } from "../preview/list/format-list-filters";
 import { ComposerForm, type ComposerSpec } from "../preview/ComposerForm";
@@ -171,6 +171,7 @@ export function ChatPreviewPane({
     (id: string, action: CampaignListRowAction) => {
       if (
         action !== "view_fb" &&
+        action !== "use_as_target" &&
         bundle?.artifact_kind === "list_preview" &&
         bundle.previewId
       ) {
