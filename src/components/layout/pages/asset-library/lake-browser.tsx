@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   Dialog,
   DialogContent,
@@ -24,6 +25,10 @@ import { cn } from "@/lib/utils";
 const ITEMS_PER_PAGE = 20;
 
 export default function LakeBrowser() {
+  const searchParams = useSearchParams();
+  const adAccountId = useMemo(() => searchParams.get("adAccountId") ?? "", [searchParams]);
+  const workspaceCode = useMemo(() => searchParams.get("workspaceCode") ?? "", [searchParams]);
+
   const [open, setOpen] = useState(false);
   const [folders, setFolders] = useState<LakeFolder[]>([]);
   const [selectedFolderId, setSelectedFolderId] = useState<string>("");
@@ -32,27 +37,28 @@ export default function LakeBrowser() {
   const [totalPages, setTotalPages] = useState(0);
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState("");
-  const [syncedIds, setSyncedIds] = useState<Set<string>>(new Set());
+  const [syncingIds, setSyncingIds] = useState<Set<string>>(new Set());
 
-  const { isLoading, getLakeFolders, getLakeAssets } = useApiLake();
+  const { isLoading, getLakeFolders, getLakeAssets, syncLakeAsset } = useApiLake();
 
   // Fetch folders when dialog opens
   useEffect(() => {
-    if (!open) return;
+    if (!open || !adAccountId) return;
     (async () => {
-      const data = await getLakeFolders();
+      const data = await getLakeFolders(adAccountId);
       setFolders(data);
       if (data.length > 0 && !selectedFolderId) {
         setSelectedFolderId(data[0].id);
       }
     })();
-  }, [open]);
+  }, [open, adAccountId]);
 
   // Fetch assets when folder/page/search changes
   useEffect(() => {
-    if (!open || !selectedFolderId) return;
+    if (!open || !selectedFolderId || !adAccountId) return;
     (async () => {
       const result = await getLakeAssets({
+        adAccountId,
         folderId: selectedFolderId,
         page,
         limit: ITEMS_PER_PAGE,
@@ -62,7 +68,7 @@ export default function LakeBrowser() {
       setTotalPages(result.totalPages);
       setTotal(result.total);
     })();
-  }, [open, selectedFolderId, page, search]);
+  }, [open, selectedFolderId, page, search, adAccountId]);
 
   const handleFolderChange = (folderId: string) => {
     setSelectedFolderId(folderId);
@@ -75,17 +81,31 @@ export default function LakeBrowser() {
     setPage(1);
   };
 
-  const handleSync = (assetId: string) => {
-    // Placeholder - toggle synced state for demo
-    setSyncedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(assetId)) {
-        next.delete(assetId);
-      } else {
-        next.add(assetId);
+  const handleSync = async (asset: LakeAsset) => {
+    if (!workspaceCode || !adAccountId) return;
+    setSyncingIds((prev) => new Set(prev).add(asset.id));
+    try {
+      const result = await syncLakeAsset({
+        lakeId: asset.id,
+        downloadUrl: asset.downloadUrl,
+        workspaceCode,
+        adAccountId,
+        assetName: asset.name,
+      });
+      if (result?.asset_code) {
+        setAssets((prev) =>
+          prev.map((a) =>
+            a.id === asset.id ? { ...a, uaAssetCode: result.asset_code } : a,
+          ),
+        );
       }
-      return next;
-    });
+    } finally {
+      setSyncingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(asset.id);
+        return next;
+      });
+    }
   };
 
   const formatFileSize = (bytes: number) => {
@@ -147,7 +167,8 @@ export default function LakeBrowser() {
           ) : (
             <div className="grid grid-cols-4 gap-3">
               {assets.map((asset) => {
-                const isSynced = syncedIds.has(asset.id);
+                const isSynced = !!asset.uaAssetCode;
+                const isSyncing = syncingIds.has(asset.id);
                 return (
                   <div
                     key={asset.id}
@@ -175,13 +196,18 @@ export default function LakeBrowser() {
                           "w-full h-7 text-xs",
                           isSynced && "text-green-600 hover:text-green-600",
                         )}
-                        disabled={isSynced}
-                        onClick={() => handleSync(asset.id)}
+                        disabled={isSynced || isSyncing}
+                        onClick={() => handleSync(asset)}
                       >
                         {isSynced ? (
                           <>
                             <CheckCircleIcon className="mr-1 h-3 w-3" />
                             Synced
+                          </>
+                        ) : isSyncing ? (
+                          <>
+                            <Loader2Icon className="mr-1 h-3 w-3 animate-spin" />
+                            Syncing
                           </>
                         ) : (
                           <>

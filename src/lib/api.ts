@@ -3380,10 +3380,10 @@ export async function getGameApi({ game_id }: { game_id: string }) {
 }
 
 // Lake API
-export async function getLakeFoldersApi() {
+export async function getLakeFoldersApi(params: { adAccountId: string }) {
   const url = generateBaseApiUrl() + "/v1/lake/folders";
   try {
-    const response = await axiosInstance.get(url);
+    const response = await axiosInstance.get(url, { params });
     return response.data;
   } catch (error) {
     console_error("getLakeFoldersApi error:", error);
@@ -3392,6 +3392,7 @@ export async function getLakeFoldersApi() {
 }
 
 export async function getLakeAssetsApi(params: {
+  adAccountId: string;
   folderId?: string;
   page?: number;
   limit?: number;
@@ -3403,6 +3404,25 @@ export async function getLakeAssetsApi(params: {
     return response.data;
   } catch (error) {
     console_error("getLakeAssetsApi error:", error);
+    throw error;
+  }
+}
+
+export async function syncLakeAssetApi(payload: {
+  lake_id: string;
+  downloadUrl: string;
+  workspace_code: string;
+  ad_account_id: string;
+  asset_name: string;
+}) {
+  const url = generateBaseApiUrl() + "/v1/lake/sync";
+  try {
+    const response = await axiosInstance.post(url, payload, {
+      headers: { "Content-Type": "application/json" },
+    });
+    return response.data;
+  } catch (error) {
+    console_error("syncLakeAssetApi error:", error);
     throw error;
   }
 }

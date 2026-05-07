@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { getLakeFoldersApi, getLakeAssetsApi } from "@/lib/api";
+import { getLakeFoldersApi, getLakeAssetsApi, syncLakeAssetApi } from "@/lib/api";
 
 export interface LakeFolder {
   id: string;
@@ -20,15 +20,16 @@ export interface LakeAsset {
   tags: string[];
   createdAt: string;
   updatedAt: string;
+  uaAssetCode?: string;
 }
 
 export const useApiLake = () => {
   const [isLoading, setIsLoading] = useState(false);
 
-  const getLakeFolders = async (): Promise<LakeFolder[]> => {
+  const getLakeFolders = async (adAccountId: string): Promise<LakeFolder[]> => {
     setIsLoading(true);
     try {
-      const data = await getLakeFoldersApi();
+      const data = await getLakeFoldersApi({ adAccountId });
       // API returns array directly (no { result, data } wrapper)
       return Array.isArray(data) ? data : [];
     } catch (error: any) {
@@ -42,6 +43,7 @@ export const useApiLake = () => {
   };
 
   const getLakeAssets = async (params: {
+    adAccountId: string;
     folderId?: string;
     page?: number;
     limit?: number;
@@ -72,5 +74,33 @@ export const useApiLake = () => {
     }
   };
 
-  return { isLoading, getLakeFolders, getLakeAssets };
+  const syncLakeAsset = async (payload: {
+    lakeId: string;
+    downloadUrl: string;
+    workspaceCode: string;
+    adAccountId: string;
+    assetName: string;
+  }): Promise<{ asset_code: string } | null> => {
+    try {
+      const data = await syncLakeAssetApi({
+        lake_id: payload.lakeId,
+        downloadUrl: payload.downloadUrl,
+        workspace_code: payload.workspaceCode,
+        ad_account_id: payload.adAccountId,
+        asset_name: payload.assetName,
+      });
+      toast.success(data?.already_synced ? "Asset already synced" : "Asset synced");
+      return data?.data ?? null;
+    } catch (error: any) {
+      console.error("Error syncing Lake asset:", error);
+      const message =
+        error?.response?.data?.error?.description ||
+        error?.response?.data?.message ||
+        "Failed to sync asset";
+      toast.error(message);
+      return null;
+    }
+  };
+
+  return { isLoading, getLakeFolders, getLakeAssets, syncLakeAsset };
 };
