@@ -38,6 +38,8 @@ export type EditComposerState = {
   campaign: EditCampaignFields;
   adsets: Record<string, EditAdsetFields>;
   ads: Record<string, EditAdFields>;
+  removed_adset_ids: string[];
+  removed_ad_ids: string[];
 };
 
 export type EditComposerSeed = {
@@ -184,6 +186,8 @@ export function mapRedirectToEditSeed(redirect: ComposerRedirect): EditComposerS
           },
         ]),
       ),
+      removed_adset_ids: [],
+      removed_ad_ids: [],
     },
   };
 }
@@ -244,6 +248,9 @@ export function toEditOperation(
   const campaign_patch = diffCampaign(state.original.campaign, state.campaign);
   const adset_patches = state.original.adsets
     .map((orig) => {
+      if (state.removed_adset_ids.includes(orig.id)) {
+        return { source_adset_id: orig.id, action: "remove" as const };
+      }
       const fields = diffAdset(orig, state.adsets[orig.id]);
       return fields
         ? { source_adset_id: orig.id, action: "update" as const, fields }
@@ -252,6 +259,9 @@ export function toEditOperation(
     .filter((p): p is NonNullable<typeof p> => p !== null);
   const ad_patches = state.original.ads
     .map((orig) => {
+      if (state.removed_ad_ids.includes(orig.id)) {
+        return { source_ad_id: orig.id, action: "remove" as const };
+      }
       const fields = diffAd(orig, state.ads[orig.id]);
       return fields
         ? { source_ad_id: orig.id, action: "update" as const, fields }
@@ -272,8 +282,12 @@ export function toEditOperation(
 // ("Submit edit (N changes)") and the disabled-when-empty guard.
 export function changeCount(state: EditComposerState): number {
   const c = diffCampaign(state.original.campaign, state.campaign) ? 1 : 0;
-  const a = state.original.adsets.filter((o) => diffAdset(o, state.adsets[o.id])).length;
-  const d = state.original.ads.filter((o) => diffAd(o, state.ads[o.id])).length;
+  const a = state.original.adsets.filter((o) =>
+    state.removed_adset_ids.includes(o.id) || diffAdset(o, state.adsets[o.id]),
+  ).length;
+  const d = state.original.ads.filter((o) =>
+    state.removed_ad_ids.includes(o.id) || diffAd(o, state.ads[o.id]),
+  ).length;
   return c + a + d;
 }
 
@@ -292,6 +306,7 @@ export function isAdsetFieldChanged(
 ): boolean {
   const orig = state.original.adsets.find((a) => a.id === adsetId);
   if (!orig) return false;
+  if (state.removed_adset_ids.includes(adsetId)) return true;
   const cur = state.adsets[adsetId];
   if (!cur) return false;
   if (field === "saved_audience_id") {
@@ -307,6 +322,7 @@ export function isAdFieldChanged(
 ): boolean {
   const orig = state.original.ads.find((a) => a.id === adId);
   if (!orig) return false;
+  if (state.removed_ad_ids.includes(adId)) return true;
   if (field === "creative_ref") {
     return state.ads[adId]?.creative_ref !== (orig.creative_ref?.code ?? "");
   }

@@ -5,6 +5,7 @@ import {
   toComposerSpec,
   slotCount,
   getSlotCreatives,
+  getSlotCreativeGroups,
   isStep1Valid,
   isStep2Valid,
   isStep3Valid,
@@ -52,6 +53,11 @@ describe("composerReducer", () => {
     expect(next.saved_audience_ids.length).toBe(1);
   });
 
+  it("set_restructure_mode stores legacy restructure configuration", () => {
+    const next = composerReducer(INITIAL_COMPOSER_STATE, { type: "set_restructure_mode", mode: "B" });
+    expect(next.restructure_mode).toBe("B");
+  });
+
   it("set_slot_creatives stores by composite key and survives audience adds", () => {
     let s = composerReducer(INITIAL_COMPOSER_STATE, {
       type: "set_slot_creatives", bi: 0, ai: 0, codes: ["asset_a"],
@@ -60,6 +66,38 @@ describe("composerReducer", () => {
     // Slot 0_0 still resolves to ["asset_a"] even after adding a new audience.
     expect(getSlotCreatives(s, 0, 0)).toEqual(["asset_a"]);
     expect(getSlotCreatives(s, 0, 1)).toEqual([]);
+  });
+
+  it("creative groups can be added, renamed, removed, and flatten to slot creatives", () => {
+    let s = composerReducer(INITIAL_COMPOSER_STATE, { type: "add_creative_group", bi: 0, ai: 0 });
+    expect(getSlotCreativeGroups(s, 0, 0).map((group) => group.name)).toEqual(["Ad Group #1", "Ad Group #2"]);
+
+    s = composerReducer(s, {
+      type: "rename_creative_group",
+      bi: 0,
+      ai: 0,
+      groupId: "group_2",
+      name: "Video hooks",
+    });
+    s = composerReducer(s, {
+      type: "set_group_creatives",
+      bi: 0,
+      ai: 0,
+      groupId: "group_1",
+      codes: ["asset_a"],
+    });
+    s = composerReducer(s, {
+      type: "set_group_creatives",
+      bi: 0,
+      ai: 0,
+      groupId: "group_2",
+      codes: ["asset_b", "asset_c"],
+    });
+    expect(getSlotCreativeGroups(s, 0, 0)[1].name).toBe("Video hooks");
+    expect(getSlotCreatives(s, 0, 0)).toEqual(["asset_a", "asset_b", "asset_c"]);
+
+    s = composerReducer(s, { type: "remove_creative_group", bi: 0, ai: 0, groupId: "group_1" });
+    expect(getSlotCreatives(s, 0, 0)).toEqual(["asset_b", "asset_c"]);
   });
 
   it("toggle_share_creatives flips the flag", () => {
@@ -178,6 +216,25 @@ describe("toComposerSpec mapper", () => {
 
     const spec = toComposerSpec(s);
     expect(spec.creative_pack_ids.sort()).toEqual(["a", "b", "c"]);
+  });
+
+  it("flattens multiple creative groups per adset into existing BE slot contract", () => {
+    let s = composerReducer(INITIAL_COMPOSER_STATE, { type: "set_audience_at", index: 0, id: "aud_a" });
+    s = composerReducer(s, { type: "set_group_creatives", bi: 0, ai: 0, groupId: "group_1", codes: ["a"] });
+    s = composerReducer(s, { type: "add_creative_group", bi: 0, ai: 0 });
+    s = composerReducer(s, { type: "set_group_creatives", bi: 0, ai: 0, groupId: "group_2", codes: ["b", "c"] });
+
+    const spec = toComposerSpec(s);
+    expect(spec.asset_codes_per_adset).toEqual([["a", "b", "c"]]);
+    expect(spec.creative_pack_ids).toEqual(["a", "b", "c"]);
+  });
+
+  it("includes restructure_mode only when enabled", () => {
+    const base = composerReducer(INITIAL_COMPOSER_STATE, { type: "set_audience_at", index: 0, id: "aud_a" });
+    expect(toComposerSpec(base).restructure_mode).toBeUndefined();
+
+    const splitByAdGroup = composerReducer(base, { type: "set_restructure_mode", mode: "B" });
+    expect(toComposerSpec(splitByAdGroup).restructure_mode).toBe("B");
   });
 });
 

@@ -72,6 +72,11 @@ describe("deriveComposerIntent", () => {
     const intent = deriveComposerIntent(cbo);
     expect(intent.assumptions[0]).toBe("Adset daily budgets = $100/day · CBO $200, $500");
   });
+
+  it("surfaces restructure mode in assumptions when selected", () => {
+    const intent = deriveComposerIntent({ ...spec, restructure_mode: "A" });
+    expect(intent.assumptions).toContain("Restructure = Split by Adset");
+  });
 });
 
 describe("buildComposerCreateBody", () => {
@@ -257,6 +262,11 @@ describe("buildComposerTurn", () => {
     expect(content).toContain("• Audience: aud_1");
     // Single creative is its own bullet under CREATIVES.
     expect(content).toContain("• pack_winter_2026");
+  });
+
+  it("renders selected restructure mode in composer recap", () => {
+    const turn = buildComposerTurn({ ...spec, restructure_mode: "B" }, {}, "art_restructure");
+    expect(turn.user.content).toContain("• Restructure: Split by Ad Group");
   });
 
   it("App / Page bullets fall back to bare code when no display name resolved", () => {

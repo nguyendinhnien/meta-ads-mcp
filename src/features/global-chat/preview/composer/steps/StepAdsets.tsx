@@ -5,6 +5,8 @@ import { Loader2Icon, PlusIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { validSavedAudiences } from "@/lib/utils";
 import type { ComposerAction, ComposerState } from "../composer-state";
 
@@ -82,6 +84,53 @@ export function StepAdsets({ state, dispatch, audiences, audiencesLoading }: Pro
       <div className="rounded bg-muted/40 p-2 text-[11px] text-muted-foreground">
         ⓘ Sẽ tạo <strong>{total}</strong> adset ({M} budget × {P} audience)
       </div>
+
+      <RestructureConfig state={state} dispatch={dispatch} />
+    </div>
+  );
+}
+
+function RestructureConfig({ state, dispatch }: { state: ComposerState; dispatch: Props["dispatch"] }) {
+  const enabled = state.restructure_mode !== "";
+  return (
+    <div className={`rounded border p-2 ${enabled ? "border-amber-300 bg-amber-50/50" : "border-border/60 bg-card/40"}`}>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <div>
+          <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+            Configuration
+          </div>
+          <div className="text-xs font-medium">Restructure created campaign</div>
+        </div>
+        <Switch
+          id="composer-restructure"
+          checked={enabled}
+          onCheckedChange={(checked) =>
+            dispatch({ type: "set_restructure_mode", mode: checked ? "A" : "" })
+          }
+        />
+      </div>
+      <ToggleGroup
+        type="single"
+        size="sm"
+        value={state.restructure_mode}
+        disabled={!enabled}
+        onValueChange={(value) => {
+          if (value === "A" || value === "B") {
+            dispatch({ type: "set_restructure_mode", mode: value });
+          }
+        }}
+        className="justify-start"
+      >
+        <ToggleGroupItem value="A" aria-label="Split by Adset" className="h-7 px-2 text-xs">
+          Split by Adset
+        </ToggleGroupItem>
+        <ToggleGroupItem value="B" aria-label="Split by Ad Group" className="h-7 px-2 text-xs">
+          Split by Ad Group
+        </ToggleGroupItem>
+      </ToggleGroup>
+      <p className="mt-2 text-[11px] text-muted-foreground">
+        Affects how preview groups generated adsets/creative groups into campaigns.
+      </p>
     </div>
   );
 }

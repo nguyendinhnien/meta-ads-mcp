@@ -2,6 +2,13 @@ import { COMPOSER_DEFAULT, COMPOSER_FIXED_OBJECTIVE } from "../composer-field-re
 import type { ComposerSpec } from "../ComposerForm";
 
 export type AxisMode = "vary_audience" | "vary_budget" | "matrix";
+export type ComposerRestructureMode = "" | "A" | "B";
+
+export type CreativeGroup = {
+  id: string;
+  name: string;
+  asset_codes: string[];
+};
 
 // Slot creatives are keyed by composite "bi_ai" so user's per-slot picks
 // survive add/remove on either axis and mode switches without re-derivation.
@@ -13,9 +20,11 @@ export type ComposerState = {
   status: "ACTIVE" | "PAUSED";
   optimization_goal: string;
   axis_mode: AxisMode;
+  restructure_mode: ComposerRestructureMode;
   daily_budgets: number[];                   // length = M
   saved_audience_ids: string[];              // length = P
   asset_codes_by_slot: Record<string, string[]>;
+  creative_groups_by_slot: Record<string, CreativeGroup[]>;
   share_creatives_across_slots: boolean;
   shared_asset_codes: string[];
 };
@@ -28,9 +37,11 @@ export const INITIAL_COMPOSER_STATE: ComposerState = {
   status: "ACTIVE",
   optimization_goal: COMPOSER_DEFAULT.optimization_goal,
   axis_mode: "vary_audience",
+  restructure_mode: "",
   daily_budgets: [COMPOSER_DEFAULT.daily_budget],
   saved_audience_ids: [""],
   asset_codes_by_slot: {},
+  creative_groups_by_slot: {},
   share_creatives_across_slots: false,
   shared_asset_codes: [],
 };
@@ -46,6 +57,7 @@ export type CampaignField =
 export type ComposerAction =
   | { type: "set_field"; field: CampaignField; value: string }
   | { type: "set_axis_mode"; mode: AxisMode }
+  | { type: "set_restructure_mode"; mode: ComposerRestructureMode }
   | { type: "add_audience" }
   | { type: "remove_audience"; index: number }
   | { type: "set_audience_at"; index: number; id: string }
@@ -53,6 +65,10 @@ export type ComposerAction =
   | { type: "remove_budget"; index: number }
   | { type: "set_budget_at"; index: number; value: number }
   | { type: "set_slot_creatives"; bi: number; ai: number; codes: string[] }
+  | { type: "add_creative_group"; bi: number; ai: number }
+  | { type: "remove_creative_group"; bi: number; ai: number; groupId: string }
+  | { type: "rename_creative_group"; bi: number; ai: number; groupId: string; name: string }
+  | { type: "set_group_creatives"; bi: number; ai: number; groupId: string; codes: string[] }
   | { type: "toggle_share_creatives" }
   | { type: "set_shared_creatives"; codes: string[] }
   | { type: "seed_from_spec"; spec: Partial<ComposerSpec> };
@@ -87,6 +103,9 @@ export function composerReducer(state: ComposerState, action: ComposerAction): C
       }
       return { ...state, axis_mode: action.mode };
     }
+
+    case "set_restructure_mode":
+      return { ...state, restructure_mode: action.mode };
 
     case "add_audience":
       return { ...state, saved_audience_ids: [...state.saved_audience_ids, ""] };
@@ -123,6 +142,61 @@ export function composerReducer(state: ComposerState, action: ComposerAction): C
       return {
         ...state,
         asset_codes_by_slot: { ...state.asset_codes_by_slot, [key]: action.codes },
+        creative_groups_by_slot: {
+          ...state.creative_groups_by_slot,
+          [key]: [{ id: "group_1", name: "Ad Group #1", asset_codes: action.codes }],
+        },
+      };
+    }
+
+    case "add_creative_group": {
+      const key = slotKey(action.bi, action.ai);
+      const groups = ensureSlotGroups(state, key);
+      const id = nextGroupId(groups);
+      return {
+        ...state,
+        creative_groups_by_slot: {
+          ...state.creative_groups_by_slot,
+          [key]: [...groups, { id, name: `Ad Group #${groups.length + 1}`, asset_codes: [] }],
+        },
+      };
+    }
+
+    case "remove_creative_group": {
+      const key = slotKey(action.bi, action.ai);
+      const groups = ensureSlotGroups(state, key).filter((group) => group.id !== action.groupId);
+      const flattened = groups.flatMap((group) => group.asset_codes);
+      return {
+        ...state,
+        asset_codes_by_slot: { ...state.asset_codes_by_slot, [key]: flattened },
+        creative_groups_by_slot: { ...state.creative_groups_by_slot, [key]: groups },
+      };
+    }
+
+    case "rename_creative_group": {
+      const key = slotKey(action.bi, action.ai);
+      const groups = ensureSlotGroups(state, key).map((group) =>
+        group.id === action.groupId
+          ? { ...group, name: action.name || group.name }
+          : group,
+      );
+      return {
+        ...state,
+        creative_groups_by_slot: { ...state.creative_groups_by_slot, [key]: groups },
+      };
+    }
+
+    case "set_group_creatives": {
+      const key = slotKey(action.bi, action.ai);
+      const groups = ensureSlotGroups(state, key).map((group) =>
+        group.id === action.groupId
+          ? { ...group, asset_codes: action.codes }
+          : group,
+      );
+      return {
+        ...state,
+        asset_codes_by_slot: { ...state.asset_codes_by_slot, [key]: groups.flatMap((group) => group.asset_codes) },
+        creative_groups_by_slot: { ...state.creative_groups_by_slot, [key]: groups },
       };
     }
 
@@ -152,6 +226,9 @@ function seedFromSpec(state: ComposerState, spec: Partial<ComposerSpec>): Compos
   if (spec.page_code !== undefined) next.page_code = spec.page_code;
   if (spec.optimization_goal !== undefined) next.optimization_goal = spec.optimization_goal;
   if (spec.status !== undefined) next.status = spec.status;
+  if (spec.restructure_mode === "A" || spec.restructure_mode === "B") {
+    next.restructure_mode = spec.restructure_mode;
+  }
   if (spec.adset_daily_budgets && spec.adset_daily_budgets.length > 0) {
     next.daily_budgets = spec.adset_daily_budgets.slice();
   }
@@ -171,7 +248,15 @@ export function slotCount(state: ComposerState): number {
 
 export function getSlotCreatives(state: ComposerState, bi: number, ai: number): string[] {
   if (state.share_creatives_across_slots) return state.shared_asset_codes;
-  return state.asset_codes_by_slot[slotKey(bi, ai)] ?? [];
+  const key = slotKey(bi, ai);
+  const groups = state.creative_groups_by_slot[key];
+  if (groups && groups.length > 0) return groups.flatMap((group) => group.asset_codes);
+  return state.asset_codes_by_slot[key] ?? [];
+}
+
+export function getSlotCreativeGroups(state: ComposerState, bi: number, ai: number): CreativeGroup[] {
+  const key = slotKey(bi, ai);
+  return ensureSlotGroups(state, key);
 }
 
 // Validation gates per step. Pure predicates so the stepper can run them
@@ -231,5 +316,20 @@ export function toComposerSpec(state: ComposerState): ComposerSpec {
     status: state.status,
     app_code: state.app_code,
     page_code: state.page_code,
+    ...(state.restructure_mode ? { restructure_mode: state.restructure_mode } : {}),
   };
+}
+
+function ensureSlotGroups(state: ComposerState, key: string): CreativeGroup[] {
+  const groups = state.creative_groups_by_slot[key];
+  if (groups && groups.length > 0) return groups;
+  return [{ id: "group_1", name: "Ad Group #1", asset_codes: state.asset_codes_by_slot[key] ?? [] }];
+}
+
+function nextGroupId(groups: CreativeGroup[]): string {
+  const max = groups.reduce((acc, group) => {
+    const match = /^group_(\d+)$/.exec(group.id);
+    return match ? Math.max(acc, Number(match[1])) : acc;
+  }, 0);
+  return `group_${max + 1}`;
 }

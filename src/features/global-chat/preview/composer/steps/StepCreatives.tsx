@@ -1,10 +1,13 @@
 "use client";
 
+import { EditIcon, PlusIcon, XIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import type { AssetConfig } from "@/lib/types";
 import { AssetPickerField } from "../../shared/AssetPickerField";
-import type { ComposerAction, ComposerState } from "../composer-state";
+import { getSlotCreativeGroups, type ComposerAction, type ComposerState } from "../composer-state";
 
 interface Props {
   state: ComposerState;
@@ -14,7 +17,7 @@ interface Props {
   // shell so it survives step navigation.
   assetsBySlot: Record<string, AssetConfig[]>;
   sharedAssets: AssetConfig[];
-  setSlotAssets: (bi: number, ai: number, assets: AssetConfig[]) => void;
+  setGroupAssets: (bi: number, ai: number, groupId: string, assets: AssetConfig[]) => void;
   setSharedAssets: (assets: AssetConfig[]) => void;
   submitting?: boolean;
   // Hint shown when agent prefill carried codes (stripped of metadata) so the
@@ -23,12 +26,13 @@ interface Props {
 }
 
 const slotKey = (bi: number, ai: number) => `${bi}_${ai}`;
+const groupKey = (bi: number, ai: number, groupId: string) => `${slotKey(bi, ai)}__${groupId}`;
 
 export function StepCreatives({
   state,
   assetsBySlot,
   sharedAssets,
-  setSlotAssets,
+  setGroupAssets,
   setSharedAssets,
   submitting,
   prefilledCount,
@@ -83,11 +87,58 @@ export function StepCreatives({
                     <span>{slotLabel}</span>
                     {subtitle ? <span className="text-[10px]">{subtitle}</span> : null}
                   </div>
-                  <AssetPickerField
-                    value={assetsBySlot[key] ?? []}
-                    onChange={(assets) => setSlotAssets(bi, ai, assets)}
-                    disabled={submitting}
-                  />
+                  <div className="space-y-2">
+                    {getSlotCreativeGroups(state, bi, ai).map((group, groupIndex) => (
+                      <div key={group.id} className="rounded border bg-card/40 p-2">
+                        <div className="mb-2 flex items-center gap-2">
+                          <EditIcon className="h-3 w-3 shrink-0 text-muted-foreground" />
+                          <Input
+                            value={group.name}
+                            onChange={(e) =>
+                              dispatch({
+                                type: "rename_creative_group",
+                                bi,
+                                ai,
+                                groupId: group.id,
+                                name: e.target.value,
+                              })
+                            }
+                            className="h-7 text-xs"
+                            aria-label={`${slotLabel} group ${groupIndex + 1} name`}
+                          />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => {
+                              setGroupAssets(bi, ai, group.id, []);
+                              dispatch({ type: "remove_creative_group", bi, ai, groupId: group.id });
+                            }}
+                            aria-label={`Remove ${group.name}`}
+                            className="h-7 w-7"
+                            disabled={submitting}
+                          >
+                            <XIcon className="h-3 w-3" />
+                          </Button>
+                        </div>
+                        <AssetPickerField
+                          value={assetsBySlot[groupKey(bi, ai, group.id)] ?? []}
+                          onChange={(assets) => setGroupAssets(bi, ai, group.id, assets)}
+                          disabled={submitting}
+                        />
+                      </div>
+                    ))}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => dispatch({ type: "add_creative_group", bi, ai })}
+                      className="h-7 px-2 text-xs"
+                      disabled={submitting}
+                    >
+                      <PlusIcon className="mr-1 h-3 w-3" /> Add group
+                    </Button>
+                  </div>
                 </div>
               );
             }),

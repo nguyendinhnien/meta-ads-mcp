@@ -43,6 +43,7 @@ export function StepReview({ state, games, countries, apps, pages, audiences }: 
       <div className="my-2 border-t" />
 
       <SummaryRow label="Mode" value={modeLabel(state.axis_mode)} />
+      <SummaryRow label="Restructure" value={restructureLabel(state.restructure_mode)} />
       <SummaryRow label="Adsets" value={`${slotsTotal} (${M} budget × ${P} audience)`} />
       <SummaryRow label="Total daily budget" value={`$${totalDailyBudget}`} />
       <SummaryRow label="Ads" value={`${adCount}`} />
@@ -73,5 +74,13 @@ function modeLabel(mode: ComposerState["axis_mode"]): string {
     case "vary_audience": return "Vary audience";
     case "vary_budget": return "Vary budget";
     case "matrix": return "Matrix";
+  }
+}
+
+function restructureLabel(mode: ComposerState["restructure_mode"]): string {
+  switch (mode) {
+    case "A": return "Split by Adset";
+    case "B": return "Split by Ad Group";
+    default: return "Default";
   }
 }
