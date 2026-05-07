@@ -2,7 +2,8 @@
 
 import { ChevronLeftIcon, ChevronRightIcon, ListIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CampaignListRow, type CampaignListRowAction } from "./list/CampaignListRow";
+import { CampaignListRow } from "./list/CampaignListRow";
+import type { CampaignListRowAction } from "./list/campaign-list-actions";
 import { describeListFilters } from "./list/format-list-filters";
 import type { CampaignManagePreviewPayload } from "../global-chat-contract";
 

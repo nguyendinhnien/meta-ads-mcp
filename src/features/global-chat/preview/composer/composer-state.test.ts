@@ -5,6 +5,7 @@ import {
   toComposerSpec,
   slotCount,
   getSlotCreatives,
+  getSlotCreativeGroups,
   isStep1Valid,
   isStep2Valid,
   isStep3Valid,
@@ -52,6 +53,20 @@ describe("composerReducer", () => {
     expect(next.saved_audience_ids.length).toBe(1);
   });
 
+  it("set_restructure_mode stores legacy restructure configuration", () => {
+    const next = composerReducer(INITIAL_COMPOSER_STATE, { type: "set_restructure_mode", mode: "B" });
+    expect(next.restructure_mode).toBe("B");
+  });
+
+  it("toggle_market stores multiple selected markets and remove_market drops one", () => {
+    let next = composerReducer(INITIAL_COMPOSER_STATE, { type: "toggle_market", code: "US" });
+    next = composerReducer(next, { type: "toggle_market", code: "BR" });
+    expect(next.markets).toEqual(["US", "BR"]);
+
+    next = composerReducer(next, { type: "remove_market", code: "US" });
+    expect(next.markets).toEqual(["BR"]);
+  });
+
   it("set_slot_creatives stores by composite key and survives audience adds", () => {
     let s = composerReducer(INITIAL_COMPOSER_STATE, {
       type: "set_slot_creatives", bi: 0, ai: 0, codes: ["asset_a"],
@@ -60,6 +75,38 @@ describe("composerReducer", () => {
     // Slot 0_0 still resolves to ["asset_a"] even after adding a new audience.
     expect(getSlotCreatives(s, 0, 0)).toEqual(["asset_a"]);
     expect(getSlotCreatives(s, 0, 1)).toEqual([]);
+  });
+
+  it("creative groups can be added, renamed, removed, and flatten to slot creatives", () => {
+    let s = composerReducer(INITIAL_COMPOSER_STATE, { type: "add_creative_group", bi: 0, ai: 0 });
+    expect(getSlotCreativeGroups(s, 0, 0).map((group) => group.name)).toEqual(["Ad Group #1", "Ad Group #2"]);
+
+    s = composerReducer(s, {
+      type: "rename_creative_group",
+      bi: 0,
+      ai: 0,
+      groupId: "group_2",
+      name: "Video hooks",
+    });
+    s = composerReducer(s, {
+      type: "set_group_creatives",
+      bi: 0,
+      ai: 0,
+      groupId: "group_1",
+      codes: ["asset_a"],
+    });
+    s = composerReducer(s, {
+      type: "set_group_creatives",
+      bi: 0,
+      ai: 0,
+      groupId: "group_2",
+      codes: ["asset_b", "asset_c"],
+    });
+    expect(getSlotCreativeGroups(s, 0, 0)[1].name).toBe("Video hooks");
+    expect(getSlotCreatives(s, 0, 0)).toEqual(["asset_a", "asset_b", "asset_c"]);
+
+    s = composerReducer(s, { type: "remove_creative_group", bi: 0, ai: 0, groupId: "group_1" });
+    expect(getSlotCreatives(s, 0, 0)).toEqual(["asset_b", "asset_c"]);
   });
 
   it("toggle_share_creatives flips the flag", () => {
@@ -74,7 +121,7 @@ describe("composerReducer", () => {
       type: "seed_from_spec",
       spec: {
         game_id: "129",
-        country_codes: ["BR"],
+        country_codes: ["BR", "US"],
         app_code: "app_123",
         page_code: "page_xyz",
         adset_daily_budgets: [50, 100],
@@ -83,7 +130,7 @@ describe("composerReducer", () => {
       },
     });
     expect(next.game_id).toBe("129");
-    expect(next.market).toBe("BR");
+    expect(next.markets).toEqual(["BR", "US"]);
     expect(next.daily_budgets).toEqual([50, 100]);
     expect(next.saved_audience_ids).toEqual(["aud_a", "aud_b", "aud_c"]);
     expect(next.share_creatives_across_slots).toBe(true);
@@ -103,6 +150,13 @@ describe("slotCount", () => {
 });
 
 describe("toComposerSpec mapper", () => {
+  it("emits every selected market as country_codes", () => {
+    let s = composerReducer(INITIAL_COMPOSER_STATE, { type: "toggle_market", code: "US" });
+    s = composerReducer(s, { type: "toggle_market", code: "UK" });
+
+    expect(toComposerSpec(s).country_codes).toEqual(["US", "UK"]);
+  });
+
   it("vary_audience M=1 P=3 produces 3 slots row-major", () => {
     let s = INITIAL_COMPOSER_STATE;
     s = composerReducer(s, { type: "set_audience_at", index: 0, id: "aud_a" });
@@ -179,14 +233,80 @@ describe("toComposerSpec mapper", () => {
     const spec = toComposerSpec(s);
     expect(spec.creative_pack_ids.sort()).toEqual(["a", "b", "c"]);
   });
+
+  it("flattens multiple creative groups per adset into existing BE slot contract", () => {
+    let s = composerReducer(INITIAL_COMPOSER_STATE, { type: "set_audience_at", index: 0, id: "aud_a" });
+    s = composerReducer(s, { type: "set_group_creatives", bi: 0, ai: 0, groupId: "group_1", codes: ["a"] });
+    s = composerReducer(s, { type: "add_creative_group", bi: 0, ai: 0 });
+    s = composerReducer(s, { type: "set_group_creatives", bi: 0, ai: 0, groupId: "group_2", codes: ["b", "c"] });
+
+    const spec = toComposerSpec(s);
+    expect(spec.asset_codes_per_adset).toEqual([["a", "b", "c"]]);
+    expect(spec.creative_pack_ids).toEqual(["a", "b", "c"]);
+  });
+
+  it("preserves creative group detail in the composer spec for edit and split-by-ad-group", () => {
+    let s = composerReducer(INITIAL_COMPOSER_STATE, { type: "set_audience_at", index: 0, id: "aud_a" });
+    s = composerReducer(s, { type: "set_group_creatives", bi: 0, ai: 0, groupId: "group_1", codes: ["a"] });
+    s = composerReducer(s, { type: "add_creative_group", bi: 0, ai: 0 });
+    s = composerReducer(s, {
+      type: "update_creative_group_details",
+      bi: 0,
+      ai: 0,
+      groupId: "group_2",
+      details: {
+        name: "Video hooks",
+        titles: ["Install now"],
+        bodies: ["Play Cacheta today"],
+        call_to_action: "INSTALL_MOBILE_APP",
+      },
+    });
+    s = composerReducer(s, { type: "set_group_creatives", bi: 0, ai: 0, groupId: "group_2", codes: ["b", "c"] });
+    s = composerReducer(s, { type: "set_restructure_mode", mode: "B" });
+
+    const spec = toComposerSpec(s);
+    expect(spec.asset_codes_per_adset).toEqual([["a", "b", "c"]]);
+    expect(spec.creative_pack_ids).toEqual(["a", "b", "c"]);
+    expect(spec.restructure_mode).toBe("B");
+    expect((spec as any).creative_groups_per_adset).toEqual([
+      [
+        {
+          name: "Ad Group #1",
+          asset_codes: ["a"],
+          titles: [],
+          bodies: [],
+          call_to_action: "",
+          advantage_creative: [],
+        },
+        {
+          name: "Video hooks",
+          asset_codes: ["b", "c"],
+          titles: ["Install now"],
+          bodies: ["Play Cacheta today"],
+          call_to_action: "INSTALL_MOBILE_APP",
+          advantage_creative: [],
+        },
+      ],
+    ]);
+  });
+
+  it("includes restructure_mode only when enabled", () => {
+    const base = composerReducer(INITIAL_COMPOSER_STATE, { type: "set_audience_at", index: 0, id: "aud_a" });
+    expect(toComposerSpec(base).restructure_mode).toBeUndefined();
+
+    const splitByAdGroup = composerReducer(base, { type: "set_restructure_mode", mode: "B" });
+    expect(toComposerSpec(splitByAdGroup).restructure_mode).toBe("B");
+  });
 });
 
 describe("validation predicates", () => {
-  it("isStep1Valid requires app + page (budget moved to step 2)", () => {
+  it("isStep1Valid requires platform + app + page (budget moved to step 2)", () => {
     expect(isStep1Valid(INITIAL_COMPOSER_STATE)).toBe(false);
     let s = composerReducer(INITIAL_COMPOSER_STATE, { type: "set_field", field: "app_code", value: "app_x" });
     expect(isStep1Valid(s)).toBe(false);
     s = composerReducer(s, { type: "set_field", field: "page_code", value: "page_x" });
+    expect(isStep1Valid(s)).toBe(false);
+    s = composerReducer(s, { type: "set_field", field: "platform", value: "iOS" });
     expect(isStep1Valid(s)).toBe(true);
   });
 

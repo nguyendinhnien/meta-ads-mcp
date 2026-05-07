@@ -1,9 +1,11 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { LockIcon, PlayIcon } from "lucide-react";
+import { CopyIcon, LockIcon, PlayIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { EditableFieldSpec, FieldPath } from "../../global-chat-contract";
+import type { DuplicateAdsetRef } from "../duplicate-adset-intent";
 import { AdSummaryRow } from "./AdSummaryRow";
 import { AssetPreviewModal } from "./AssetPreviewModal";
 import { EditableAutoNameRow } from "./EditableAutoNameRow";
@@ -97,6 +99,8 @@ interface Props {
   allowAutoNameOverride?: boolean;
   fieldOverrides?: Record<FieldPath, string>;
   onFieldOverride?: (path: FieldPath, next: string | null) => void;
+  adsetDuplicateRefs?: DuplicateAdsetRef[];
+  onDuplicateAdset?: (ref: DuplicateAdsetRef) => void;
   // Callbacks retained for API stability; A2 render is read-only so they
   // are not invoked. A3 reintroduces editable widgets that will call
   // these for local edits + validate round-trip.
@@ -217,6 +221,8 @@ export function EditableFieldsGroups({
   allowAutoNameOverride = false,
   fieldOverrides,
   onFieldOverride,
+  adsetDuplicateRefs,
+  onDuplicateAdset,
 }: Props) {
   const [internalOverrides, setInternalOverrides] = useState<Record<FieldPath, string>>({});
   const overrides = fieldOverrides ?? internalOverrides;
@@ -644,6 +650,15 @@ export function EditableFieldsGroups({
               );
             }
             if (itemStyle === "card") {
+              const duplicateRef = sectionKey === "adsets" ? adsetRefByIndex.get(idx) : undefined;
+              const canDuplicate = Boolean(
+                duplicateRef?.source_adset_id &&
+                duplicateRef?.source_campaign_id &&
+                onDuplicateAdset,
+              );
+              const duplicateLabel = canDuplicate
+                ? `Duplicate adset #${idx + 1}`
+                : `Missing source id for adset #${idx + 1}`;
               return (
                 <div
                   key={`${sectionKey}-${idx}`}
@@ -654,11 +669,28 @@ export function EditableFieldsGroups({
                     aria-hidden
                   />
                   <div className="space-y-1 px-2 py-1.5 pl-2.5">
-                    {itemLabel ? (
+                    {itemLabel || duplicateRef ? (
                       <div className="-mx-0.5 -mt-0.5 mb-0.5 flex items-center gap-2">
                         <span className="rounded-sm bg-muted px-1.5 py-px text-[10px] font-semibold uppercase tracking-[0.12em] text-foreground/80">
-                          {itemLabel}
+                          {itemLabel ?? `#${idx + 1}`}
                         </span>
+                        {sectionKey === "adsets" && onDuplicateAdset ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={!canDuplicate}
+                            aria-label={duplicateLabel}
+                            title={duplicateLabel}
+                            onClick={() => {
+                              if (duplicateRef && canDuplicate) onDuplicateAdset(duplicateRef);
+                            }}
+                            className="ml-auto h-6 gap-1 px-1.5 text-[10px]"
+                          >
+                            <CopyIcon className="h-3 w-3" />
+                            Duplicate...
+                          </Button>
+                        ) : null}
                       </div>
                     ) : null}
                     {rows.length > 0 ? (
@@ -690,6 +722,11 @@ export function EditableFieldsGroups({
     () => extractCommonAdsetFields(buckets.adsets),
     [buckets.adsets],
   );
+  const adsetRefByIndex = useMemo(() => {
+    const map = new Map<number, DuplicateAdsetRef>();
+    for (const ref of adsetDuplicateRefs ?? []) map.set(ref.index, ref);
+    return map;
+  }, [adsetDuplicateRefs]);
 
   // Campaign section is hand-laid: name (auto-gen, editable) anchors the top
   // and the remaining 3-ish rows (Daily budget · Status · Objective) collapse

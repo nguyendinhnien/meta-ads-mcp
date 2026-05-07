@@ -6,7 +6,7 @@ import { ChatPreviewEdit } from "../preview/ChatPreviewEdit";
 import { ChatPreviewDuplicate } from "../preview/ChatPreviewDuplicate";
 import { ChatPreviewCreate } from "../preview/ChatPreviewCreate";
 import { ChatPreviewList } from "../preview/ChatPreviewList";
-import type { CampaignListRowAction } from "../preview/list/CampaignListRow";
+import type { CampaignListRowAction } from "../preview/list/campaign-list-actions";
 import { BackToListBanner } from "../preview/list/BackToListBanner";
 import { describeListFilters } from "../preview/list/format-list-filters";
 import { ComposerForm, type ComposerSpec } from "../preview/ComposerForm";
@@ -61,6 +61,7 @@ interface Props {
   apps: Array<{ code: string; name: string; platform?: string }>;
   pages: Array<{ code: string; name: string }>;
   audiences: Array<{ id: string; name: string }>;
+  composerAdsetBudgetLimit?: number;
   onComposerSubmit: (payload: ComposerSpec) => void;
   onEditComposerSubmit?: (body: Omit<ComposerEditRequest, "session_id" | "intent">) => void;
   onComposerClose: () => void;
@@ -84,7 +85,7 @@ interface Props {
 export function ChatPreviewPane({
   bundle, isConfirming, confirmErrorMessage, queueGroupId, workspaceCode, adAccountId,
   lastAssistantMessage, agentContext, workspaceAssets = EMPTY_WORKSPACE_ASSETS,
-  composerOpen, composerSubmitting, composerAudiencesLoading, composerPrefill, editComposerSeed, editComposerError, agentActive, games, countries, apps, pages, audiences,
+  composerOpen, composerSubmitting, composerAudiencesLoading, composerPrefill, editComposerSeed, editComposerError, agentActive, games, countries, apps, pages, audiences, composerAdsetBudgetLimit,
   onComposerSubmit, onEditComposerSubmit, onComposerClose, onConfirm, onRebuild, onDiscard, onListRowAction, onPageNav, onSendChatMessage,
 }: Props) {
   const [publishModalOpen, setPublishModalOpen] = useState(false);
@@ -150,6 +151,7 @@ export function ChatPreviewPane({
     isConfirming,
     confirmErrorMessage,
   });
+  const hasOpenDuplicateAdsetWizardAction = bundle?.ui_action?.type === "open_duplicate_adset_wizard";
 
   const handleCopy = () => {
     if (!bundle) return;
@@ -171,6 +173,7 @@ export function ChatPreviewPane({
     (id: string, action: CampaignListRowAction) => {
       if (
         action !== "view_fb" &&
+        action !== "use_as_target" &&
         bundle?.artifact_kind === "list_preview" &&
         bundle.previewId
       ) {
@@ -214,6 +217,7 @@ export function ChatPreviewPane({
           apps={apps}
           pages={pages}
           audiences={audiences}
+          adsetBudgetLimit={composerAdsetBudgetLimit}
           submitting={composerSubmitting}
           audiencesLoading={composerAudiencesLoading}
           initialValues={composerPrefill ?? undefined}
@@ -254,6 +258,7 @@ export function ChatPreviewPane({
           approvalState={bundle.queueResult?.approval_state}
           workspaceCode={workspaceCode}
           adAccountId={adAccountId}
+          onSendChatMessage={onSendChatMessage}
         />
       );
     }
@@ -288,10 +293,12 @@ export function ChatPreviewPane({
       onRebuild,
       onRetry: onRebuild,
     };
-    if (action === "edit" || bundle.artifact_kind === "edit_preview") return <ChatPreviewEdit {...sharedProps} />;
+    if (action === "edit" || bundle.artifact_kind === "edit_preview" || hasOpenDuplicateAdsetWizardAction) {
+      return <ChatPreviewEdit {...sharedProps} />;
+    }
     if (action === "copy" || bundle.artifact_kind === "duplicate_preview") return <ChatPreviewDuplicate {...sharedProps} />;
     return <ChatPreviewCreate {...sharedProps} lastAssistantMessage={lastAssistantMessage} />;
-  }, [paneState, bundle, action, confirmState, queueGroupId, workspaceCode, adAccountId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, composerPrefill, editComposerSeed, editComposerError, agentActive, agentContext, onComposerSubmit, onEditComposerSubmit, onComposerClose, intentRows, selectedListRowIds, toggleListRowSelection, handleRowActionWithStash, onPageNav]);
+  }, [paneState, bundle, action, hasOpenDuplicateAdsetWizardAction, confirmState, queueGroupId, workspaceCode, adAccountId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, composerPrefill, editComposerSeed, editComposerError, agentActive, agentContext, onComposerSubmit, onEditComposerSubmit, onComposerClose, intentRows, selectedListRowIds, toggleListRowSelection, handleRowActionWithStash, onPageNav, onSendChatMessage]);
 
   // Context card is pinned top — independent of artifact state so it keeps
   // updating while the agent is still in a clarification loop and no bundle
@@ -348,7 +355,7 @@ export function ChatPreviewPane({
             />
           </div>
         ) : null
-      ) : bundle && paneState.kind !== "published" ? (
+      ) : bundle && paneState.kind !== "published" && !hasOpenDuplicateAdsetWizardAction ? (
         <div className="border-t p-3 shrink-0">
           <PreviewActionBar
             confirmState={confirmState}

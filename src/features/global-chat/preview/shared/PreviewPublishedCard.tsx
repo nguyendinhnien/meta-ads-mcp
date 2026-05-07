@@ -1,9 +1,16 @@
 "use client";
 
-import { CheckCircle2Icon, ExternalLinkIcon } from "lucide-react";
+import { useMemo, useState } from "react";
+import { CheckCircle2Icon, CopyIcon, ExternalLinkIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { CampaignManagePreviewPayload } from "../../global-chat-contract";
+import { DuplicateAdsetWizard } from "../DuplicateAdsetWizard";
+import {
+  collectAdsetDuplicateRefsFromBundle,
+  deriveDuplicateCampaignQuery,
+  type DuplicateAdsetRef,
+} from "../duplicate-adset-intent";
 
 interface Props {
   bundle: CampaignManagePreviewPayload;
@@ -15,6 +22,7 @@ interface Props {
   // shell scope; the link button hides if either is missing.
   workspaceCode?: string;
   adAccountId?: string;
+  onSendChatMessage?: (text: string) => void;
 }
 
 const APPROVAL_LABEL: Record<string, string> = {
@@ -44,12 +52,27 @@ function buildQueueUrl(workspaceCode: string, adAccountId: string, queueGroupId:
 // Shown after the preview has been published to the queue — replaces the
 // workspace field list with a confirmation summary. A2 scope: one-way,
 // cannot un-publish from here; the user moves on via chat or New chat.
-export function PreviewPublishedCard({ bundle, queueGroupId, approvalState, workspaceCode, adAccountId }: Props) {
+export function PreviewPublishedCard({
+  bundle,
+  queueGroupId,
+  approvalState,
+  workspaceCode,
+  adAccountId,
+  onSendChatMessage,
+}: Props) {
   const totals = bundle.riskSummary?.totals ?? { campaigns: 0, adsets: 0, ads: 0 };
   const approval = approvalState ? APPROVAL_LABEL[approvalState] ?? approvalState : "Queued";
   const queueUrl = workspaceCode && adAccountId
     ? buildQueueUrl(workspaceCode, adAccountId, queueGroupId)
     : null;
+  const [duplicateSource, setDuplicateSource] = useState<DuplicateAdsetRef | null>(null);
+  const sourceRef = bundle.executionPlan?.data.audit.source_ref;
+  const campaignQuery = useMemo(() => deriveDuplicateCampaignQuery(bundle), [bundle]);
+  const adsetDuplicateRefs = useMemo(
+    () => collectAdsetDuplicateRefsFromBundle(bundle),
+    [bundle],
+  );
+  const canDuplicateAdset = Boolean(onSendChatMessage && adsetDuplicateRefs.length > 0);
 
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
@@ -87,6 +110,54 @@ export function PreviewPublishedCard({ bundle, queueGroupId, approvalState, work
           </div>
         </dl>
       </div>
+
+      {canDuplicateAdset ? (
+        <div className="w-full max-w-xs rounded-md border bg-background p-3 text-left text-xs">
+          <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Adset actions
+          </div>
+          <div className="space-y-1.5">
+            {adsetDuplicateRefs.map((ref) => {
+              const canOpen = Boolean(ref.source_adset_id && ref.source_campaign_id);
+              const label = canOpen
+                ? `Duplicate adset #${ref.index + 1}`
+                : `Missing source id for adset #${ref.index + 1}`;
+              return (
+                <Button
+                  key={ref.index}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!canOpen}
+                  aria-label={label}
+                  title={label}
+                  onClick={() => {
+                    if (canOpen) setDuplicateSource(ref);
+                  }}
+                  className="w-full justify-start gap-1.5 text-xs"
+                >
+                  <CopyIcon className="h-3.5 w-3.5" />
+                  <span className="truncate">{ref.name ?? `Adset #${ref.index + 1}`}</span>
+                </Button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      {duplicateSource ? (
+        <DuplicateAdsetWizard
+          open={Boolean(duplicateSource)}
+          onOpenChange={(open) => {
+            if (!open) setDuplicateSource(null);
+          }}
+          source={duplicateSource}
+          workspaceCode={sourceRef?.workspace_code ?? workspaceCode}
+          adAccountId={sourceRef?.ad_account_id ?? adAccountId}
+          campaignQuery={campaignQuery}
+          onSubmitIntent={(message) => onSendChatMessage?.(message)}
+        />
+      ) : null}
 
       {queueUrl && (
         <Button asChild variant="outline" size="sm" className="gap-1">
