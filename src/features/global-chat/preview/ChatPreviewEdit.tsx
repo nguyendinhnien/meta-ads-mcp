@@ -1,6 +1,7 @@
 // src/features/global-chat/preview/ChatPreviewEdit.tsx
 "use client";
 
+import { useMemo, useState } from "react";
 import { PreviewRiskHeatmap } from "./shared/PreviewRiskHeatmap";
 import { PreviewAuditFooter } from "./shared/PreviewAuditFooter";
 import { PreviewMinimizedSection } from "./shared/PreviewMinimizedSection";
@@ -8,6 +9,13 @@ import { summarizeRiskBadge } from "./shared/risk-severity";
 import type { PreviewConfirmState } from "./shared/PreviewConfirmButton";
 import { ArtifactFrame } from "./shared/ArtifactFrame";
 import { EditableFieldsGroups } from "./shared/EditableFieldsGroups";
+import { DuplicateAdsetWizard } from "./DuplicateAdsetWizard";
+import {
+  collectAdsetDuplicateRefs,
+  deriveDuplicateCampaignQuery,
+  resolveSourceCampaignId,
+  type DuplicateAdsetRef,
+} from "./duplicate-adset-intent";
 import { usePreviewState } from "./state/use-preview-state";
 import type { CampaignManagePreviewPayload } from "../global-chat-contract";
 import type { WorkspaceAssets } from "./shared/preview-types";
@@ -22,6 +30,7 @@ interface Props {
   onConfirm: () => void;
   onRetry?: () => void;
   onRebuild?: () => void;
+  onSendChatMessage?: (text: string) => void;
 }
 
 export function ChatPreviewEdit(props: Props) {
@@ -30,9 +39,17 @@ export function ChatPreviewEdit(props: Props) {
   return <V2Edit {...props} bundle={bundle} />;
 }
 
-function V2Edit({ bundle, onRebuild }: Props & { bundle: CampaignManagePreviewPayload }) {
+function V2Edit({ bundle, onRebuild, onSendChatMessage }: Props & { bundle: CampaignManagePreviewPayload }) {
   const previewState = usePreviewState(bundle);
   const changed = bundle.campaignDiff?.data.changed_fields ?? [];
+  const [duplicateSource, setDuplicateSource] = useState<DuplicateAdsetRef | null>(null);
+  const sourceCampaignId = resolveSourceCampaignId(bundle);
+  const sourceRef = bundle.executionPlan?.data.audit.source_ref;
+  const campaignQuery = useMemo(() => deriveDuplicateCampaignQuery(bundle), [bundle]);
+  const adsetDuplicateRefs = useMemo(
+    () => collectAdsetDuplicateRefs(bundle.editable_fields ?? {}, sourceCampaignId),
+    [bundle.editable_fields, sourceCampaignId],
+  );
 
   return (
     <ArtifactFrame
@@ -52,6 +69,22 @@ function V2Edit({ bundle, onRebuild }: Props & { bundle: CampaignManagePreviewPa
             onEdit={previewState.editField}
             onReset={previewState.resetField}
             onLockedClick={() => {/* A3 */}}
+            adsetDuplicateRefs={adsetDuplicateRefs}
+            onDuplicateAdset={onSendChatMessage ? setDuplicateSource : undefined}
+          />
+        ) : null}
+
+        {duplicateSource ? (
+          <DuplicateAdsetWizard
+            open={Boolean(duplicateSource)}
+            onOpenChange={(open) => {
+              if (!open) setDuplicateSource(null);
+            }}
+            source={duplicateSource}
+            workspaceCode={sourceRef?.workspace_code}
+            adAccountId={sourceRef?.ad_account_id}
+            campaignQuery={campaignQuery}
+            onSubmitIntent={(message) => onSendChatMessage?.(message)}
           />
         ) : null}
 

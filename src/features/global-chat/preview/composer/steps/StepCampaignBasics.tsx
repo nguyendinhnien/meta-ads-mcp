@@ -1,8 +1,21 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { CheckIcon, ChevronsUpDownIcon, XIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
 import { COMPOSER_OPTIMIZATION_GOALS } from "../../composer-field-registry";
 import type { ComposerAction, ComposerState } from "../composer-state";
 
@@ -16,15 +29,58 @@ interface Props {
 }
 
 export function StepCampaignBasics({ state, dispatch, games, countries, apps, pages }: Props) {
+  const [openMarketsSelect, setOpenMarketsSelect] = useState(false);
   // Non-MAI goals require event tracking — same rule as legacy
   // campaign-creator/update-campaign.tsx (line 811).
   const requiresEvents = state.optimization_goal !== "APP_INSTALLS";
+  const selectedCountries = useMemo(
+    () => state.markets
+      .map((code) => countries.find((country) => country.code === code))
+      .filter((country): country is { code: string; name: string } => Boolean(country)),
+    [countries, state.markets],
+  );
+  const sortedCountries = useMemo(
+    () => [...countries].sort((a, b) => {
+      const aSelected = state.markets.includes(a.code);
+      const bSelected = state.markets.includes(b.code);
+      if (aSelected !== bSelected) return aSelected ? -1 : 1;
+      return a.name.localeCompare(b.name);
+    }),
+    [countries, state.markets],
+  );
+  const platformOptions = useMemo(() => {
+    const seen = new Set<string>();
+    for (const app of apps) {
+      const platform = normalizePlatform(app.platform);
+      if (platform) seen.add(platform);
+    }
+    return Array.from(seen).sort(platformSort);
+  }, [apps]);
+  const appsForPlatform = useMemo(
+    () => state.platform
+      ? apps.filter((a) => normalizePlatform(a.platform) === state.platform)
+      : [],
+    [apps, state.platform],
+  );
   const visibleApps = useMemo(
-    () => (requiresEvents ? apps.filter((a) => a.haveEvent === 1) : apps),
-    [apps, requiresEvents],
+    () => (requiresEvents ? appsForPlatform.filter((a) => a.haveEvent === 1) : appsForPlatform),
+    [appsForPlatform, requiresEvents],
   );
   const appStillVisible = visibleApps.some((a) => a.code === state.app_code);
   const effectiveAppCode = appStillVisible ? state.app_code : "";
+  const handlePlatformChange = (platform: string) => {
+    dispatch({ type: "set_field", field: "platform", value: platform });
+    if (state.app_code) {
+      dispatch({ type: "set_field", field: "app_code", value: "" });
+    }
+  };
+  const handleOptimizationGoalChange = (goal: string) => {
+    dispatch({ type: "set_field", field: "optimization_goal", value: goal });
+    const selectedApp = apps.find((a) => a.code === state.app_code);
+    if (goal !== "APP_INSTALLS" && selectedApp?.haveEvent !== 1) {
+      dispatch({ type: "set_field", field: "app_code", value: "" });
+    }
+  };
 
   return (
     <div className="space-y-2 text-xs">
@@ -43,14 +99,85 @@ export function StepCampaignBasics({ state, dispatch, games, countries, apps, pa
 
       <div>
         <Label htmlFor="composer-market">Market</Label>
+        <Popover open={openMarketsSelect} onOpenChange={setOpenMarketsSelect}>
+          <PopoverTrigger asChild>
+            <Button
+              id="composer-market"
+              type="button"
+              variant="outline"
+              role="combobox"
+              aria-label="Market"
+              aria-expanded={openMarketsSelect}
+              className="h-8 w-full justify-between px-2 text-left text-sm font-normal"
+            >
+              <span className="min-w-0 truncate">
+                {state.markets.length > 0 ? `${state.markets.length} selected` : "Select markets..."}
+              </span>
+              <ChevronsUpDownIcon className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent onOpenAutoFocus={(e) => e.preventDefault()} className="w-[320px] p-0" align="start">
+            <Command>
+              <CommandInput placeholder="Search country..." />
+              <CommandList>
+                <CommandEmpty>No country found.</CommandEmpty>
+                <CommandGroup>
+                  {sortedCountries.map((country) => {
+                    const selected = state.markets.includes(country.code);
+                    return (
+                      <CommandItem
+                        key={country.code}
+                        value={country.name}
+                        onSelect={() => dispatch({ type: "toggle_market", code: country.code })}
+                      >
+                        <CheckIcon className={cn("h-3.5 w-3.5", selected ? "opacity-100" : "opacity-0")} />
+                        <span>{country.name}</span>
+                      </CommandItem>
+                    );
+                  })}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
+        {selectedCountries.length > 0 ? (
+          <div className="mt-1 flex max-h-16 min-h-7 flex-wrap gap-1 overflow-y-auto">
+            {selectedCountries.map((country) => (
+              <Badge key={country.code} variant="secondary" className="max-w-full gap-1 text-[11px] font-normal">
+                <span className="truncate">
+                  {country.name.length > 20
+                    ? `${country.name.slice(0, 10)}...${country.name.slice(-10)}`
+                    : country.name}
+                </span>
+                <button
+                  type="button"
+                  className="rounded-full outline-none ring-offset-background focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                  onClick={() => dispatch({ type: "remove_market", code: country.code })}
+                  aria-label={`Remove ${country.name}`}
+                >
+                  <XIcon className="h-3 w-3" />
+                </button>
+              </Badge>
+            ))}
+          </div>
+        ) : null}
+      </div>
+
+      <div>
+        <Label htmlFor="composer-platform">Platform *</Label>
         <select
-          id="composer-market"
-          value={state.market}
-          onChange={(e) => dispatch({ type: "set_field", field: "market", value: e.target.value })}
-          className="w-full h-8 rounded-md border px-2 text-sm"
+          id="composer-platform"
+          value={state.platform}
+          onChange={(e) => handlePlatformChange(e.target.value)}
+          disabled={platformOptions.length === 0}
+          className="w-full h-8 rounded-md border px-2 text-sm disabled:opacity-50"
         >
-          <option value="">Select market…</option>
-          {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+          <option value="">
+            {platformOptions.length === 0 ? "No platforms available" : "Select platform…"}
+          </option>
+          {platformOptions.map((platform) => (
+            <option key={platform} value={platform}>{platform}</option>
+          ))}
         </select>
       </div>
 
@@ -60,14 +187,18 @@ export function StepCampaignBasics({ state, dispatch, games, countries, apps, pa
           id="composer-app"
           value={effectiveAppCode}
           onChange={(e) => dispatch({ type: "set_field", field: "app_code", value: e.target.value })}
-          disabled={visibleApps.length === 0}
+          disabled={!state.platform || visibleApps.length === 0}
           className="w-full h-8 rounded-md border px-2 text-sm disabled:opacity-50"
         >
           <option value="">
-            {apps.length === 0
+            {!state.platform
+              ? "Select platform first"
+              : apps.length === 0
               ? "No apps available in this workspace"
               : visibleApps.length === 0 && requiresEvents
                 ? "No apps with event tracking for this goal"
+                : visibleApps.length === 0
+                  ? "No apps available for this platform"
                 : "Select app…"}
           </option>
           {visibleApps.map((a) => (
@@ -99,9 +230,7 @@ export function StepCampaignBasics({ state, dispatch, games, countries, apps, pa
         <select
           id="composer-goal"
           value={state.optimization_goal}
-          onChange={(e) =>
-            dispatch({ type: "set_field", field: "optimization_goal", value: e.target.value })
-          }
+          onChange={(e) => handleOptimizationGoalChange(e.target.value)}
           className="w-full h-8 rounded-md border px-2 text-sm"
         >
           {COMPOSER_OPTIMIZATION_GOALS.map((o) => (
@@ -121,4 +250,20 @@ export function StepCampaignBasics({ state, dispatch, games, countries, apps, pa
       </div>
     </div>
   );
+}
+
+function normalizePlatform(platform: string | undefined): string {
+  const raw = (platform ?? "").trim();
+  const lower = raw.toLowerCase();
+  if (lower === "ios") return "iOS";
+  if (lower === "android") return "Android";
+  return raw;
+}
+
+function platformSort(a: string, b: string): number {
+  const order = new Map([
+    ["iOS", 0],
+    ["Android", 1],
+  ]);
+  return (order.get(a) ?? 99) - (order.get(b) ?? 99) || a.localeCompare(b);
 }

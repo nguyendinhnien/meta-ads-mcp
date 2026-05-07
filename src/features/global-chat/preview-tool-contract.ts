@@ -7,10 +7,18 @@ export const PREVIEW_EMITTING_TOOLS = new Set<string>([
   "mcp__campaign__build_campaign_preview",
 ]);
 
+export const DIRECT_ACTION_TOOLS = new Set<string>([
+  "mcp__campaign__duplicate_adset_to_campaign",
+]);
+
+export function isDirectActionTool(name: string): boolean {
+  return DIRECT_ACTION_TOOLS.has(name);
+}
+
 export function isPreviewEmittingTool(name: string): boolean {
-  return PREVIEW_EMITTING_TOOLS.has(name);
+  return PREVIEW_EMITTING_TOOLS.has(name) && !isDirectActionTool(name);
 }
 
 export function isCampaignIntentTool(name: string): boolean {
-  return PREVIEW_EMITTING_TOOLS.has(name);
+  return PREVIEW_EMITTING_TOOLS.has(name) && !isDirectActionTool(name);
 }

@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { CampaignListRow } from "../global-chat-contract";
-import type { CampaignListRowAction } from "../preview/list/CampaignListRow";
+import type { CampaignListRowAction } from "../preview/list/campaign-list-actions";
 
 interface Props {
   selectedRows: CampaignListRow[];

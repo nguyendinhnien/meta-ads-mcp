@@ -37,7 +37,10 @@ import { useComposerCatalog } from "../preview/use-composer-catalog";
 import { mapRedirectPrefillToComposerSpec } from "../preview/composer-redirect-prefill";
 import { mapRedirectToEditSeed, type EditComposerSeed } from "../preview/edit-composer-state";
 import { getAuthToken } from "@/lib/utils";
-import type { CampaignListRowAction } from "../preview/list/CampaignListRow";
+import {
+  buildCampaignListActionMessage,
+  type CampaignListRowAction,
+} from "../preview/list/campaign-list-actions";
 
 export function ChatShell() {
   const { keys } = useKeys();
@@ -434,7 +437,8 @@ export function ChatShell() {
           sendMessage(`Duplicate campaign ${campaignId}`);
           return;
         case "pause":
-          sendMessage(`Pause campaign ${campaignId}`);
+        case "use_as_target":
+          sendMessage(buildCampaignListActionMessage(campaignId, action));
           return;
         case "view_fb": {
           const businessId = process.env.NEXT_PUBLIC_BUSINESS_ID ?? "";
@@ -481,6 +485,11 @@ export function ChatShell() {
       : allCountries;
     return source.map((c) => ({ code: c.code, name: c.name }));
   }, [keys.countries, keys.workspace?.manageCountries]);
+  const composerAdsetBudgetLimit = useMemo(() => {
+    const raw = keys.limits?.find((limit) => limit.code === "adset_budget")?.maxValue;
+    const cents = Number(raw ?? 300_00);
+    return Number.isFinite(cents) && cents > 0 ? cents / 100 : 300;
+  }, [keys.limits]);
   const {
     audiences: composerAudiences,
     apps: composerApps,
@@ -558,6 +567,7 @@ export function ChatShell() {
               apps={composerApps}
               pages={composerPages}
               audiences={composerAudiences}
+              composerAdsetBudgetLimit={composerAdsetBudgetLimit}
               composerPrefill={composerPrefill}
               editComposerSeed={editComposerSeed}
               editComposerError={editComposerError}
