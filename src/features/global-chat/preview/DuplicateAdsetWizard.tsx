@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CopyIcon, SearchIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -56,11 +56,19 @@ export function DuplicateAdsetWizard({
   onSubmitIntent,
 }: Props) {
   const { getListCampaigns, isLoading, isError } = useApiCampaign();
+  const getListCampaignsRef = useRef(getListCampaigns);
   const [mode, setMode] = useState<DestinationMode>("original");
   const [copies, setCopies] = useState(1);
   const [search, setSearch] = useState("");
   const [campaigns, setCampaigns] = useState<CampaignConfig[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const campaignPlatform = campaignQuery?.platform;
+  const campaignGameId = campaignQuery?.gameId;
+  const campaignBudgetStrategy = campaignQuery?.budgetStrategy;
+
+  useEffect(() => {
+    getListCampaignsRef.current = getListCampaigns;
+  }, [getListCampaigns]);
 
   useEffect(() => {
     if (!open) return;
@@ -73,18 +81,18 @@ export function DuplicateAdsetWizard({
   useEffect(() => {
     if (!open || !workspaceCode || !adAccountId) return;
     let cancelled = false;
-    getListCampaigns({
+    getListCampaignsRef.current({
       workspaceCode,
       adAccountId,
-      platform: campaignQuery?.platform,
-      gameId: campaignQuery?.gameId,
-      budgetStrategy: campaignQuery?.budgetStrategy,
+      platform: campaignPlatform,
+      gameId: campaignGameId,
+      budgetStrategy: campaignBudgetStrategy,
       limit: 10000,
     }).then((responseData) => {
       if (cancelled) return;
       const next = ((responseData?.campaigns ?? []) as CampaignConfig[])
         .filter((campaign) => {
-          const budgetStrategy = campaignQuery?.budgetStrategy;
+          const budgetStrategy = campaignBudgetStrategy;
           const budgetCompatible =
             !budgetStrategy ||
             (budgetStrategy === "campaign" ? campaign.dailyBudget > 0 : campaign.dailyBudget === 0);
@@ -103,7 +111,7 @@ export function DuplicateAdsetWizard({
       if (!cancelled) setCampaigns([]);
     });
     return () => { cancelled = true; };
-  }, [open, workspaceCode, adAccountId, campaignQuery, getListCampaigns]);
+  }, [open, workspaceCode, adAccountId, campaignPlatform, campaignGameId, campaignBudgetStrategy]);
 
   const filteredCampaigns = useMemo(() => {
     const q = search.trim().toLowerCase();

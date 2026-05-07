@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { PreviewListActionBar } from "./PreviewListActionBar";
 import type { CampaignListRow } from "../global-chat-contract";
@@ -10,16 +10,20 @@ const activeRow: CampaignListRow = {
 };
 
 describe("PreviewListActionBar", () => {
-  it("does not show legacy target selection for a single campaign", () => {
+  it("lets a single selected campaign become the adset duplicate target", () => {
+    const onAction = vi.fn();
+
     render(
       <PreviewListActionBar
         selectedRows={[activeRow]}
-        onAction={vi.fn()}
+        onAction={onAction}
         onClear={vi.fn()}
       />,
     );
 
-    expect(screen.queryByRole("button", { name: /use as target/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /use as target/i }));
+
+    expect(onAction).toHaveBeenCalledWith("use_as_target", ["cmp_target_1"]);
   });
 
   it("does not show target selection for multiple campaigns", () => {

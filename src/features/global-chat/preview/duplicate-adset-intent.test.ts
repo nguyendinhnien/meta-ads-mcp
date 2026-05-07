@@ -3,6 +3,7 @@ import type { CampaignManagePreviewPayload, EditableFieldSpec } from "../global-
 import {
   buildDuplicateAdsetIntentMessage,
   clampDuplicateCopies,
+  collectAdsetDuplicateRefsFromBundle,
   collectAdsetDuplicateRefs,
   deriveDuplicateCampaignQuery,
   resolveSourceCampaignId,
@@ -122,6 +123,40 @@ describe("duplicate adset intent", () => {
       platform: "IOS",
       gameId: "479",
       budgetStrategy: "campaign",
+    });
+  });
+
+  it("uses adset patch ids when editable fields only expose display fields", () => {
+    const refs = collectAdsetDuplicateRefsFromBundle({
+      type: "campaign_manage",
+      previewId: "p1",
+      editable_fields: {
+        "adsets[0].name": field("Adset One"),
+        "adsets[0].status": field("PAUSED"),
+      },
+      campaignDiff: {
+        kind: "campaign_diff",
+        preview_id: "p1",
+        data: {
+          op: "campaign_bundle.edit",
+          source_campaign_id: "camp_1",
+          changed_fields: [],
+          adset_patches: [
+            {
+              source_adset_id: "adset_from_patch",
+              action: "update",
+              fields: { status: "PAUSED" },
+            },
+          ],
+        },
+      },
+    });
+
+    expect(refs[0]).toMatchObject({
+      index: 0,
+      source_adset_id: "adset_from_patch",
+      source_campaign_id: "camp_1",
+      name: "Adset One",
     });
   });
 });

@@ -112,4 +112,51 @@ describe("ChatPreviewEdit duplicate adset wizard", () => {
       new_name_strategy: "legacy_copy_suffix",
     });
   });
+
+  it("opens the mini wizard from the Agent V2 ui_action handoff", async () => {
+    getListCampaigns.mockResolvedValueOnce({ campaigns: [] });
+    const onSendChatMessage = vi.fn();
+    const bundle = makeBundle();
+    bundle.editable_fields = undefined;
+    bundle.campaignDiff = undefined;
+    bundle.executionPlan = undefined;
+    bundle.ui_action = {
+      type: "open_duplicate_adset_wizard",
+      source: {
+        index: 0,
+        source_adset_id: "adset_1",
+        source_campaign_id: "camp_1",
+        name: "Adset One",
+      },
+      campaign_query: {
+        workspace_code: "ws_1",
+        ad_account_id: "act_1",
+        platform: "AND",
+        gameId: "103",
+      },
+    };
+
+    render(
+      <ChatPreviewEdit
+        bundle={bundle}
+        confirmState="ready"
+        workspaceAssets={[]}
+        onConfirm={vi.fn()}
+        onSendChatMessage={onSendChatMessage}
+      />,
+    );
+
+    expect(await screen.findByRole("dialog", { name: /duplicate your adset/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^duplicate$/i }));
+
+    const message = onSendChatMessage.mock.calls[0][0];
+    const payload = JSON.parse(message.slice(message.indexOf("{")));
+    expect(payload).toMatchObject({
+      source_adset_id: "adset_1",
+      source_campaign_id: "camp_1",
+      target_campaign_ids: ["camp_1"],
+      include_ads: true,
+    });
+  });
 });

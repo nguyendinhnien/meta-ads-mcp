@@ -138,6 +138,31 @@ describe("ComposerForm — stepper flow", () => {
     expect(screen.getByText(/Bước 1 \/ 4/)).toBeInTheDocument();
   });
 
+  it("blocks step 1 when the selected app disappears from the filtered catalog", () => {
+    const { rerender } = renderComposer();
+
+    fireEvent.change(screen.getByLabelText(/platform \*/i), { target: { value: "iOS" } });
+    fireEvent.change(screen.getByLabelText(/app \*/i), { target: { value: "app_xyz" } });
+    fireEvent.change(screen.getByLabelText(/page \*/i), { target: { value: "page_abc" } });
+
+    rerender(
+      <ComposerForm
+        games={sampleGames}
+        countries={sampleCountries}
+        apps={[{ code: "app_evt", name: "Hay Day Events", platform: "iOS", haveEvent: 1 }]}
+        pages={samplePages}
+        audiences={sampleAudiences}
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    expect((screen.getByLabelText(/app \*/i) as HTMLSelectElement).value).toBe("");
+    clickNext();
+    expect(screen.getByText(/Platform, App và Page là bắt buộc/i)).toBeInTheDocument();
+    expect(screen.getByText(/Bước 1 \/ 4/)).toBeInTheDocument();
+  });
+
   it("walks through all 4 steps and submits with asset_codes_per_adset shape", () => {
     const onSubmit = vi.fn();
     renderComposer({ onSubmit });
@@ -200,6 +225,27 @@ describe("ComposerForm — stepper flow", () => {
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
       country_codes: ["US", "UK"],
     }));
+  });
+
+  it("blocks step 2 when selected audience no longer matches selected markets", () => {
+    renderComposer();
+
+    selectMarket("United States");
+    fireEvent.change(screen.getByLabelText(/platform \*/i), { target: { value: "iOS" } });
+    fireEvent.change(screen.getByLabelText(/app \*/i), { target: { value: "app_xyz" } });
+    fireEvent.change(screen.getByLabelText(/page \*/i), { target: { value: "page_abc" } });
+    clickNext();
+
+    fireEvent.change(screen.getByLabelText(/saved audience/i), { target: { value: "aud_1" } });
+    fireEvent.click(screen.getByRole("button", { name: /trước/i }));
+    fireEvent.click(screen.getByRole("combobox", { name: /market/i }));
+    fireEvent.click(screen.getByText("United Kingdom"));
+    clickNext();
+
+    expect((screen.getByLabelText(/saved audience/i) as HTMLSelectElement).value).toBe("");
+    clickNext();
+    expect(screen.getByText(/Mỗi adset phải chọn audience/i)).toBeInTheDocument();
+    expect(screen.getByText(/Bước 2 \/ 4/)).toBeInTheDocument();
   });
 
   it("step 3 Tiếp is gated until at least one creative is picked", () => {

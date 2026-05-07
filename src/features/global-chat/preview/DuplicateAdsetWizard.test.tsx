@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DuplicateAdsetWizard } from "./DuplicateAdsetWizard";
 
 const getListCampaigns = vi.fn();
@@ -38,6 +38,10 @@ function renderWizard(overrides = {}) {
 }
 
 describe("DuplicateAdsetWizard", () => {
+  beforeEach(() => {
+    getListCampaigns.mockReset();
+  });
+
   it("submits original campaign as the target by default", async () => {
     getListCampaigns.mockResolvedValueOnce({ campaigns: [] });
     const { onSubmitIntent } = renderWizard();
@@ -69,6 +73,35 @@ describe("DuplicateAdsetWizard", () => {
       budgetStrategy: "campaign",
       limit: 10000,
     }));
+  });
+
+  it("does not reload campaigns when campaignQuery object identity changes but values stay the same", async () => {
+    getListCampaigns.mockResolvedValue({ campaigns: [] });
+    const { rerender } = render(
+      <DuplicateAdsetWizard
+        open={true}
+        onOpenChange={vi.fn()}
+        source={source}
+        workspaceCode="ws"
+        adAccountId="act_1"
+        campaignQuery={{ platform: "AND", gameId: "103", budgetStrategy: "adset" }}
+        onSubmitIntent={vi.fn()}
+      />,
+    );
+
+    rerender(
+      <DuplicateAdsetWizard
+        open={true}
+        onOpenChange={vi.fn()}
+        source={source}
+        workspaceCode="ws"
+        adAccountId="act_1"
+        campaignQuery={{ platform: "AND", gameId: "103", budgetStrategy: "adset" }}
+        onSubmitIntent={vi.fn()}
+      />,
+    );
+
+    expect(getListCampaigns).toHaveBeenCalledTimes(1);
   });
 
   it("requires at least one existing campaign in existing mode", async () => {

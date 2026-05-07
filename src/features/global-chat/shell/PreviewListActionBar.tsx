@@ -4,6 +4,7 @@ import {
   CopyIcon,
   PauseIcon,
   PencilIcon,
+  TargetIcon,
   XIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -48,6 +49,10 @@ export function PreviewListActionBar({ selectedRows, onAction, onClear }: Props)
           <Button size="sm" variant="outline" onClick={() => onAction("duplicate", ids)} className="gap-1">
             <CopyIcon className="h-3.5 w-3.5" />
             Duplicate
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => onAction("use_as_target", ids)} className="gap-1">
+            <TargetIcon className="h-3.5 w-3.5" />
+            Use as target
           </Button>
           <Button
             size="sm"

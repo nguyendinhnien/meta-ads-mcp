@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CheckIcon, ChevronsUpDownIcon, XIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -68,6 +68,18 @@ export function StepCampaignBasics({ state, dispatch, games, countries, apps, pa
   );
   const appStillVisible = visibleApps.some((a) => a.code === state.app_code);
   const effectiveAppCode = appStillVisible ? state.app_code : "";
+  const pageStillVisible = pages.some((page) => page.code === state.page_code);
+  const effectivePageCode = pageStillVisible ? state.page_code : "";
+  useEffect(() => {
+    if (state.app_code && state.platform && apps.length > 0 && !appStillVisible) {
+      dispatch({ type: "set_field", field: "app_code", value: "" });
+    }
+  }, [appStillVisible, apps.length, dispatch, state.app_code, state.platform]);
+  useEffect(() => {
+    if (state.page_code && pages.length > 0 && !pageStillVisible) {
+      dispatch({ type: "set_field", field: "page_code", value: "" });
+    }
+  }, [dispatch, pageStillVisible, pages.length, state.page_code]);
   const handlePlatformChange = (platform: string) => {
     dispatch({ type: "set_field", field: "platform", value: platform });
     if (state.app_code) {
@@ -213,7 +225,7 @@ export function StepCampaignBasics({ state, dispatch, games, countries, apps, pa
         <Label htmlFor="composer-page">Page *</Label>
         <select
           id="composer-page"
-          value={state.page_code}
+          value={effectivePageCode}
           onChange={(e) => dispatch({ type: "set_field", field: "page_code", value: e.target.value })}
           disabled={pages.length === 0}
           className="w-full h-8 rounded-md border px-2 text-sm disabled:opacity-50"
