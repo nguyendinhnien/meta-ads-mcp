@@ -128,6 +128,67 @@ describe("ComposerForm — stepper flow", () => {
     expect(screen.getByText(/Bước 3 \/ 4/)).toBeInTheDocument();
   });
 
+  it("step 3 supports adding and renaming creative groups", () => {
+    renderComposer();
+    fireEvent.change(screen.getByLabelText(/app \*/i), { target: { value: "app_xyz" } });
+    fireEvent.change(screen.getByLabelText(/page \*/i), { target: { value: "page_abc" } });
+    clickNext();
+    fireEvent.change(screen.getByLabelText(/saved audience/i), { target: { value: "aud_1" } });
+    clickNext();
+
+    expect(screen.getByLabelText(/adset group 1 name/i)).toHaveValue("Ad Group #1");
+    fireEvent.click(screen.getByRole("button", { name: /add group/i }));
+    const secondGroup = screen.getByLabelText(/adset group 2 name/i);
+    expect(secondGroup).toHaveValue("Ad Group #2");
+
+    fireEvent.change(secondGroup, { target: { value: "Video hooks" } });
+    expect(secondGroup).toHaveValue("Video hooks");
+    expect(screen.getAllByRole("button", { name: /mock-pick-alpha/i })).toHaveLength(2);
+  });
+
+  it("step 3 submits creative selected from an added group through existing slot contract", () => {
+    const onSubmit = vi.fn();
+    renderComposer({ onSubmit });
+    fireEvent.change(screen.getByLabelText(/app \*/i), { target: { value: "app_xyz" } });
+    fireEvent.change(screen.getByLabelText(/page \*/i), { target: { value: "page_abc" } });
+    clickNext();
+    fireEvent.change(screen.getByLabelText(/saved audience/i), { target: { value: "aud_1" } });
+    clickNext();
+
+    fireEvent.click(screen.getByRole("button", { name: /add group/i }));
+    fireEvent.click(screen.getAllByRole("button", { name: /mock-pick-alpha/i })[1]);
+    clickNext();
+    fireEvent.click(screen.getByRole("button", { name: /build preview/i }));
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      creative_pack_ids: ["asset_alpha"],
+      asset_codes_per_adset: [["asset_alpha"]],
+    }));
+  });
+
+  it("supports legacy restructure configuration and submits selected split mode", () => {
+    const onSubmit = vi.fn();
+    renderComposer({ onSubmit });
+    fireEvent.change(screen.getByLabelText(/app \*/i), { target: { value: "app_xyz" } });
+    fireEvent.change(screen.getByLabelText(/page \*/i), { target: { value: "page_abc" } });
+    clickNext();
+
+    fireEvent.change(screen.getByLabelText(/saved audience/i), { target: { value: "aud_1" } });
+    expect(screen.getByText(/Restructure created campaign/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("switch"));
+    fireEvent.click(screen.getByRole("radio", { name: /split by ad group/i }));
+    clickNext();
+
+    fireEvent.click(screen.getByRole("button", { name: /mock-pick-alpha/i }));
+    clickNext();
+    expect(screen.getByText("Split by Ad Group")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /build preview/i }));
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      restructure_mode: "B",
+    }));
+  });
+
   it("Cancel calls onCancel", () => {
     const onCancel = vi.fn();
     renderComposer({ onCancel });

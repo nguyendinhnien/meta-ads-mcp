@@ -10,6 +10,7 @@ import {
   isStep2Valid,
   isStep3Valid,
   toComposerSpec,
+  type ComposerRestructureMode,
 } from "./composer/composer-state";
 import { StepAdsets } from "./composer/steps/StepAdsets";
 import { StepCampaignBasics } from "./composer/steps/StepCampaignBasics";
@@ -62,12 +63,17 @@ export type ComposerSpec = {
   // field). Omit to fall back to BE's pre-d8f59ce behavior (all creatives
   // applied to every adset).
   asset_codes_per_adset?: string[][];
+  // Legacy campaign creator "Configuration" parity.
+  // "A" = Split by Adset, "B" = Split by Ad Group. Omitted/null keeps the
+  // default non-restructured campaign shape.
+  restructure_mode?: Exclude<ComposerRestructureMode, ""> | null;
   status: "ACTIVE" | "PAUSED";
   app_code: string;
   page_code: string;
 };
 
 const slotKey = (bi: number, ai: number) => `${bi}_${ai}`;
+const groupKey = (bi: number, ai: number, groupId: string) => `${slotKey(bi, ai)}__${groupId}`;
 
 export function ComposerForm({
   games, countries, apps, pages, audiences,
@@ -94,12 +100,13 @@ export function ComposerForm({
     }
   }, [initialValues]);
 
-  const setSlotAssets = (bi: number, ai: number, assets: AssetConfig[]) => {
-    setAssetsBySlot((prev) => ({ ...prev, [slotKey(bi, ai)]: assets }));
+  const setGroupAssets = (bi: number, ai: number, groupId: string, assets: AssetConfig[]) => {
+    setAssetsBySlot((prev) => ({ ...prev, [groupKey(bi, ai, groupId)]: assets }));
     dispatch({
-      type: "set_slot_creatives",
+      type: "set_group_creatives",
       bi,
       ai,
+      groupId,
       codes: assets.map((a) => a.assetCode),
     });
   };
@@ -162,7 +169,7 @@ export function ComposerForm({
             dispatch={dispatch}
             assetsBySlot={assetsBySlot}
             sharedAssets={sharedAssets}
-            setSlotAssets={setSlotAssets}
+            setGroupAssets={setGroupAssets}
             setSharedAssets={handleSetSharedAssets}
             submitting={submitting}
             prefilledCount={prefilledCount}

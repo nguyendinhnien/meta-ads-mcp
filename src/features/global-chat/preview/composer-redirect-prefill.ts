@@ -20,5 +20,11 @@ export function mapRedirectPrefillToComposerSpec(
   if (raw.asset_codes?.length) out.creative_pack_ids = raw.asset_codes;
   if (raw.app_code) out.app_code = raw.app_code;
   if (raw.page_code) out.page_code = raw.page_code;
+  const rawRecord = raw as ComposerRedirectPrefilled & {
+    restructure_mode?: unknown;
+    restructureMode?: unknown;
+  };
+  const restructureMode = rawRecord.restructure_mode ?? rawRecord.restructureMode;
+  if (restructureMode === "A" || restructureMode === "B") out.restructure_mode = restructureMode;
   return out;
 }
