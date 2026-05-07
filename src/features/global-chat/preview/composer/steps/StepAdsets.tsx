@@ -27,13 +27,13 @@ const MODE_LABELS: Record<ComposerState["axis_mode"], string> = {
 export function StepAdsets({ state, dispatch, audiences, audiencesLoading, adsetBudgetLimit }: Props) {
   const visibleAudiences = useMemo(() => {
     const activeOnly = audiences.filter((a) => a.active !== false);
-    if (!state.market) return activeOnly;
-    const dataConfig = { countries: [{ code: state.market }] };
+    if (state.markets.length === 0) return activeOnly;
+    const dataConfig = { countries: state.markets.map((code) => ({ code })) };
     // Force active:true into the helper so it only decides via targeting
-    // vs the selected country (validSavedAudiences's own active check
+    // vs the selected countries (validSavedAudiences's own active check
     // rejects undefined).
     return activeOnly.filter((a) => validSavedAudiences({ ...a, active: true }, dataConfig).valid);
-  }, [audiences, state.market]);
+  }, [audiences, state.markets]);
 
   const M = state.daily_budgets.length;
   const P = state.saved_audience_ids.length;
@@ -233,7 +233,7 @@ function SingleAudience({
         onChange={(id) => dispatch({ type: "set_audience_at", index: 0, id })}
         visibleAudiences={visibleAudiences}
         audiencesLoading={audiencesLoading}
-        market={state.market}
+        markets={state.markets}
       />
     </div>
   );
@@ -267,7 +267,7 @@ function AudienceRepeater({
             }}
             visibleAudiences={visibleAudiences}
             audiencesLoading={audiencesLoading}
-            market={state.market}
+            markets={state.markets}
           />
           <Button
             type="button"
@@ -296,7 +296,7 @@ function AudienceRepeater({
 }
 
 function AudienceSelect({
-  id, label, value, onChange, visibleAudiences, audiencesLoading, market,
+  id, label, value, onChange, visibleAudiences, audiencesLoading, markets,
 }: {
   id: string;
   label?: string;
@@ -304,7 +304,7 @@ function AudienceSelect({
   onChange: (id: string) => void;
   visibleAudiences: Props["audiences"];
   audiencesLoading?: boolean;
-  market: string;
+  markets: string[];
 }) {
   const stillVisible = visibleAudiences.some((a) => a.id === value);
   const effective = stillVisible ? value : "";
@@ -319,8 +319,8 @@ function AudienceSelect({
       <option value="">
         {audiencesLoading && !visibleAudiences.length
           ? "Loading audiences…"
-          : visibleAudiences.length === 0 && market
-            ? `No audience matches ${market}`
+          : visibleAudiences.length === 0 && markets.length > 0
+            ? "No audience matches selected markets"
             : "Select audience…"}
       </option>
       {visibleAudiences.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}

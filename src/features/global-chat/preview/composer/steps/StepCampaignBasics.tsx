@@ -1,8 +1,21 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { CheckIcon, ChevronsUpDownIcon, XIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
 import { COMPOSER_OPTIMIZATION_GOALS } from "../../composer-field-registry";
 import type { ComposerAction, ComposerState } from "../composer-state";
 
@@ -16,9 +29,25 @@ interface Props {
 }
 
 export function StepCampaignBasics({ state, dispatch, games, countries, apps, pages }: Props) {
+  const [openMarketsSelect, setOpenMarketsSelect] = useState(false);
   // Non-MAI goals require event tracking — same rule as legacy
   // campaign-creator/update-campaign.tsx (line 811).
   const requiresEvents = state.optimization_goal !== "APP_INSTALLS";
+  const selectedCountries = useMemo(
+    () => state.markets
+      .map((code) => countries.find((country) => country.code === code))
+      .filter((country): country is { code: string; name: string } => Boolean(country)),
+    [countries, state.markets],
+  );
+  const sortedCountries = useMemo(
+    () => [...countries].sort((a, b) => {
+      const aSelected = state.markets.includes(a.code);
+      const bSelected = state.markets.includes(b.code);
+      if (aSelected !== bSelected) return aSelected ? -1 : 1;
+      return a.name.localeCompare(b.name);
+    }),
+    [countries, state.markets],
+  );
   const platformOptions = useMemo(() => {
     const seen = new Set<string>();
     for (const app of apps) {
@@ -70,15 +99,68 @@ export function StepCampaignBasics({ state, dispatch, games, countries, apps, pa
 
       <div>
         <Label htmlFor="composer-market">Market</Label>
-        <select
-          id="composer-market"
-          value={state.market}
-          onChange={(e) => dispatch({ type: "set_field", field: "market", value: e.target.value })}
-          className="w-full h-8 rounded-md border px-2 text-sm"
-        >
-          <option value="">Select market…</option>
-          {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
-        </select>
+        <Popover open={openMarketsSelect} onOpenChange={setOpenMarketsSelect}>
+          <PopoverTrigger asChild>
+            <Button
+              id="composer-market"
+              type="button"
+              variant="outline"
+              role="combobox"
+              aria-label="Market"
+              aria-expanded={openMarketsSelect}
+              className="h-8 w-full justify-between px-2 text-left text-sm font-normal"
+            >
+              <span className="min-w-0 truncate">
+                {state.markets.length > 0 ? `${state.markets.length} selected` : "Select markets..."}
+              </span>
+              <ChevronsUpDownIcon className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent onOpenAutoFocus={(e) => e.preventDefault()} className="w-[320px] p-0" align="start">
+            <Command>
+              <CommandInput placeholder="Search country..." />
+              <CommandList>
+                <CommandEmpty>No country found.</CommandEmpty>
+                <CommandGroup>
+                  {sortedCountries.map((country) => {
+                    const selected = state.markets.includes(country.code);
+                    return (
+                      <CommandItem
+                        key={country.code}
+                        value={country.name}
+                        onSelect={() => dispatch({ type: "toggle_market", code: country.code })}
+                      >
+                        <CheckIcon className={cn("h-3.5 w-3.5", selected ? "opacity-100" : "opacity-0")} />
+                        <span>{country.name}</span>
+                      </CommandItem>
+                    );
+                  })}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
+        {selectedCountries.length > 0 ? (
+          <div className="mt-1 flex max-h-16 min-h-7 flex-wrap gap-1 overflow-y-auto">
+            {selectedCountries.map((country) => (
+              <Badge key={country.code} variant="secondary" className="max-w-full gap-1 text-[11px] font-normal">
+                <span className="truncate">
+                  {country.name.length > 20
+                    ? `${country.name.slice(0, 10)}...${country.name.slice(-10)}`
+                    : country.name}
+                </span>
+                <button
+                  type="button"
+                  className="rounded-full outline-none ring-offset-background focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                  onClick={() => dispatch({ type: "remove_market", code: country.code })}
+                  aria-label={`Remove ${country.name}`}
+                >
+                  <XIcon className="h-3 w-3" />
+                </button>
+              </Badge>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       <div>

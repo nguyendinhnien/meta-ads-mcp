@@ -58,6 +58,15 @@ describe("composerReducer", () => {
     expect(next.restructure_mode).toBe("B");
   });
 
+  it("toggle_market stores multiple selected markets and remove_market drops one", () => {
+    let next = composerReducer(INITIAL_COMPOSER_STATE, { type: "toggle_market", code: "US" });
+    next = composerReducer(next, { type: "toggle_market", code: "BR" });
+    expect(next.markets).toEqual(["US", "BR"]);
+
+    next = composerReducer(next, { type: "remove_market", code: "US" });
+    expect(next.markets).toEqual(["BR"]);
+  });
+
   it("set_slot_creatives stores by composite key and survives audience adds", () => {
     let s = composerReducer(INITIAL_COMPOSER_STATE, {
       type: "set_slot_creatives", bi: 0, ai: 0, codes: ["asset_a"],
@@ -112,7 +121,7 @@ describe("composerReducer", () => {
       type: "seed_from_spec",
       spec: {
         game_id: "129",
-        country_codes: ["BR"],
+        country_codes: ["BR", "US"],
         app_code: "app_123",
         page_code: "page_xyz",
         adset_daily_budgets: [50, 100],
@@ -121,7 +130,7 @@ describe("composerReducer", () => {
       },
     });
     expect(next.game_id).toBe("129");
-    expect(next.market).toBe("BR");
+    expect(next.markets).toEqual(["BR", "US"]);
     expect(next.daily_budgets).toEqual([50, 100]);
     expect(next.saved_audience_ids).toEqual(["aud_a", "aud_b", "aud_c"]);
     expect(next.share_creatives_across_slots).toBe(true);
@@ -141,6 +150,13 @@ describe("slotCount", () => {
 });
 
 describe("toComposerSpec mapper", () => {
+  it("emits every selected market as country_codes", () => {
+    let s = composerReducer(INITIAL_COMPOSER_STATE, { type: "toggle_market", code: "US" });
+    s = composerReducer(s, { type: "toggle_market", code: "UK" });
+
+    expect(toComposerSpec(s).country_codes).toEqual(["US", "UK"]);
+  });
+
   it("vary_audience M=1 P=3 produces 3 slots row-major", () => {
     let s = INITIAL_COMPOSER_STATE;
     s = composerReducer(s, { type: "set_audience_at", index: 0, id: "aud_a" });

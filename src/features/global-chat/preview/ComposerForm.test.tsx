@@ -43,6 +43,12 @@ const sampleAudiences = [
     active: true,
     targeting: { geo_locations: { countries: ["US"] } },
   },
+  {
+    id: "aud_multi",
+    name: "broad_us_uk",
+    active: true,
+    targeting: { geo_locations: { countries: ["US", "UK"] } },
+  },
 ];
 const sampleApps = [
   { code: "app_xyz", name: "Hay Day", platform: "iOS", haveEvent: 0 },
@@ -67,6 +73,10 @@ function renderComposer(overrides: Partial<Parameters<typeof ComposerForm>[0]> =
 }
 
 const clickNext = () => fireEvent.click(screen.getByRole("button", { name: /^Tiếp/i }));
+const selectMarket = (name: string) => {
+  fireEvent.click(screen.getByRole("combobox", { name: /market/i }));
+  fireEvent.click(screen.getByText(name));
+};
 
 describe("ComposerForm — stepper flow", () => {
   it("step 1 renders campaign basics fields", () => {
@@ -134,7 +144,7 @@ describe("ComposerForm — stepper flow", () => {
 
     // Step 1
     fireEvent.change(screen.getByLabelText(/game/i), { target: { value: "103" } });
-    fireEvent.change(screen.getByLabelText(/market/i), { target: { value: "US" } });
+    selectMarket("United States");
     fireEvent.change(screen.getByLabelText(/platform \*/i), { target: { value: "iOS" } });
     fireEvent.change(screen.getByLabelText(/app \*/i), { target: { value: "app_xyz" } });
     fireEvent.change(screen.getByLabelText(/page \*/i), { target: { value: "page_abc" } });
@@ -163,6 +173,32 @@ describe("ComposerForm — stepper flow", () => {
       status: "ACTIVE",
       app_code: "app_xyz",
       page_code: "page_abc",
+    }));
+  });
+
+  it("step 1 supports selecting multiple markets and submits country_codes", () => {
+    const onSubmit = vi.fn();
+    renderComposer({ onSubmit });
+
+    fireEvent.change(screen.getByLabelText(/game/i), { target: { value: "103" } });
+    selectMarket("United States");
+    fireEvent.click(screen.getByText("United Kingdom"));
+    expect(screen.getByRole("combobox", { name: /market/i })).toHaveTextContent("2 selected");
+
+    fireEvent.change(screen.getByLabelText(/platform \*/i), { target: { value: "iOS" } });
+    fireEvent.change(screen.getByLabelText(/app \*/i), { target: { value: "app_xyz" } });
+    fireEvent.change(screen.getByLabelText(/page \*/i), { target: { value: "page_abc" } });
+    clickNext();
+
+    fireEvent.change(screen.getByLabelText(/saved audience/i), { target: { value: "aud_multi" } });
+    clickNext();
+
+    fireEvent.click(screen.getByRole("button", { name: /mock-pick-alpha/i }));
+    clickNext();
+    fireEvent.click(screen.getByRole("button", { name: /build preview/i }));
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      country_codes: ["US", "UK"],
     }));
   });
 
@@ -375,7 +411,8 @@ describe("ComposerForm — stepper flow", () => {
       },
     });
     expect((screen.getByLabelText(/game/i) as HTMLSelectElement).value).toBe("103");
-    expect((screen.getByLabelText(/market/i) as HTMLSelectElement).value).toBe("US");
+    expect(screen.getByRole("combobox", { name: /market/i })).toHaveTextContent("1 selected");
+    expect(screen.getByText("United States")).toBeInTheDocument();
     expect((screen.getByLabelText(/platform \*/i) as HTMLSelectElement).value).toBe("iOS");
     expect((screen.getByLabelText(/app \*/i) as HTMLSelectElement).value).toBe("app_xyz");
     expect((screen.getByLabelText(/page \*/i) as HTMLSelectElement).value).toBe("page_abc");

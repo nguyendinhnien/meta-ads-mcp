@@ -12,7 +12,7 @@ export type CreativeGroup = CreativeGroupSpec & {
 // survive add/remove on either axis and mode switches without re-derivation.
 export type ComposerState = {
   game_id: string;
-  market: string;
+  markets: string[];
   platform: string;
   app_code: string;
   page_code: string;
@@ -30,7 +30,7 @@ export type ComposerState = {
 
 export const INITIAL_COMPOSER_STATE: ComposerState = {
   game_id: "",
-  market: "",
+  markets: [],
   platform: "",
   app_code: "",
   page_code: "",
@@ -48,7 +48,6 @@ export const INITIAL_COMPOSER_STATE: ComposerState = {
 
 export type CampaignField =
   | "game_id"
-  | "market"
   | "platform"
   | "app_code"
   | "page_code"
@@ -57,6 +56,8 @@ export type CampaignField =
 
 export type ComposerAction =
   | { type: "set_field"; field: CampaignField; value: string }
+  | { type: "toggle_market"; code: string }
+  | { type: "remove_market"; code: string }
   | { type: "set_axis_mode"; mode: AxisMode }
   | { type: "set_restructure_mode"; mode: ComposerRestructureMode }
   | { type: "add_audience" }
@@ -87,6 +88,19 @@ export function composerReducer(state: ComposerState, action: ComposerAction): C
   switch (action.type) {
     case "set_field":
       return { ...state, [action.field]: action.value };
+
+    case "toggle_market": {
+      const selected = state.markets.includes(action.code);
+      return {
+        ...state,
+        markets: selected
+          ? state.markets.filter((code) => code !== action.code)
+          : [...state.markets, action.code],
+      };
+    }
+
+    case "remove_market":
+      return { ...state, markets: state.markets.filter((code) => code !== action.code) };
 
     case "set_axis_mode": {
       // Mode switch realigns budget/audience array sizes so M and P always
@@ -246,7 +260,7 @@ export function composerReducer(state: ComposerState, action: ComposerAction): C
 function seedFromSpec(state: ComposerState, spec: Partial<ComposerSpec>): ComposerState {
   const next: ComposerState = { ...state };
   if (spec.game_id !== undefined) next.game_id = spec.game_id;
-  if (spec.country_codes && spec.country_codes.length > 0) next.market = spec.country_codes[0];
+  if (spec.country_codes && spec.country_codes.length > 0) next.markets = spec.country_codes.slice();
   if (spec.app_code !== undefined) next.app_code = spec.app_code;
   if (spec.page_code !== undefined) next.page_code = spec.page_code;
   if (spec.optimization_goal !== undefined) next.optimization_goal = spec.optimization_goal;
@@ -331,7 +345,7 @@ export function toComposerSpec(state: ComposerState): ComposerSpec {
   const union = Array.from(new Set(perSlot.flat()));
   return {
     game_id: state.game_id,
-    country_codes: state.market ? [state.market] : [],
+    country_codes: state.markets,
     objective: COMPOSER_FIXED_OBJECTIVE,
     optimization_goal: state.optimization_goal,
     adset_daily_budgets: state.daily_budgets,

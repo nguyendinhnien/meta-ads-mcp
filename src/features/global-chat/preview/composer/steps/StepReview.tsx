@@ -27,7 +27,11 @@ export function StepReview({ state, games, countries, apps, pages, audiences }: 
       );
 
   const gameLabel = games.find((g) => g.id === state.game_id)?.name ?? state.game_id ?? "—";
-  const marketLabel = countries.find((c) => c.code === state.market)?.name ?? state.market ?? "—";
+  const marketLabel = state.markets.length > 0
+    ? state.markets
+        .map((code) => countries.find((c) => c.code === code)?.name ?? code)
+        .join(", ")
+    : "—";
   const appLabel = apps.find((a) => a.code === state.app_code)?.name ?? state.app_code ?? "—";
   const pageLabel = pages.find((p) => p.code === state.page_code)?.name ?? state.page_code ?? "—";
 
