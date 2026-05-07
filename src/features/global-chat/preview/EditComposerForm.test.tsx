@@ -86,6 +86,31 @@ describe("EditComposerForm", () => {
     });
   });
 
+  it("submits remove action when an existing ad is removed", () => {
+    const seed = buildSeed();
+    const onSubmit = vi.fn();
+    render(
+      <EditComposerForm seed={seed} audiences={audiences} onSubmit={onSubmit} onCancel={vi.fn()} />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /remove/i }));
+    expect(screen.getByText(/marked for removal/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /submit edit \(1 change\)/i }));
+
+    expect(onSubmit.mock.calls[0][0]).toEqual({
+      campaign_ref: { campaign_code: "campaign_aaa", campaign_platform_id: "1202" },
+      ad_patches: [{ source_ad_id: "ad_1", action: "remove" }],
+    });
+  });
+
+  it("shows disabled add group affordance because edit backend cannot create new ads yet", () => {
+    const seed = buildSeed();
+    render(
+      <EditComposerForm seed={seed} audiences={audiences} onSubmit={vi.fn()} onCancel={vi.fn()} />,
+    );
+    expect(screen.getByRole("button", { name: /add group/i })).toBeDisabled();
+  });
+
   it("renders error banner when errorMessage prop is set", () => {
     const seed = buildSeed();
     render(

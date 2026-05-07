@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { PlusIcon, Trash2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -80,6 +81,15 @@ export function EditComposerForm({
     }));
   };
 
+  const toggleRemoveAd = (adId: string) => {
+    setState((prev) => ({
+      ...prev,
+      removed_ad_ids: prev.removed_ad_ids.includes(adId)
+        ? prev.removed_ad_ids.filter((id) => id !== adId)
+        : [...prev.removed_ad_ids, adId],
+    }));
+  };
+
   const handleSubmit = () => {
     if (submitDisabled) return;
     const op = toEditOperation(state, seed.campaignRef.campaign_platform_id);
@@ -134,6 +144,18 @@ export function EditComposerForm({
               label="Ads"
               count={adIds.length}
               changes={countAdChanges(state)}
+              action={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled
+                  className="h-7 px-2 text-xs"
+                  title="Add group/create-new-ad is not in the edit preview backend contract yet. Use chat rebuild to add new creative groups."
+                >
+                  <PlusIcon className="mr-1 h-3 w-3" /> Add group
+                </Button>
+              }
             />
             <div className="space-y-2">
               {seed.state.original.adsets.flatMap((adset, adsetIdx) => {
@@ -145,6 +167,8 @@ export function EditComposerForm({
                     ad={ad}
                     state={state}
                     onChange={(field, value) => updateAd(ad.id, field, value)}
+                    removed={state.removed_ad_ids.includes(ad.id)}
+                    onToggleRemove={() => toggleRemoveAd(ad.id)}
                   />
                 ));
               })}
@@ -173,19 +197,23 @@ interface SectionHeaderProps {
   label: string;
   count: number;
   changes: number;
+  action?: ReactNode;
 }
 
-function SectionHeader({ label, count, changes }: SectionHeaderProps) {
+function SectionHeader({ label, count, changes, action }: SectionHeaderProps) {
   return (
     <div className="flex items-center justify-between">
       <div className="text-[11px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
         {label} · {count}
       </div>
-      {changes > 0 ? (
-        <span className="text-[10px] font-medium text-emerald-700">
-          {changes} change{changes === 1 ? "" : "s"}
-        </span>
-      ) : null}
+      <div className="flex items-center gap-2">
+        {changes > 0 ? (
+          <span className="text-[10px] font-medium text-emerald-700">
+            {changes} change{changes === 1 ? "" : "s"}
+          </span>
+        ) : null}
+        {action}
+      </div>
     </div>
   );
 }
@@ -337,27 +365,44 @@ interface AdCardProps {
   ad: Ad;
   state: EditComposerState;
   onChange: <K extends keyof EditAdFields>(field: K, value: EditAdFields[K]) => void;
+  removed: boolean;
+  onToggleRemove: () => void;
 }
 
-function AdCard({ label, ad, state, onChange }: AdCardProps) {
+function AdCard({ label, ad, state, onChange, removed, onToggleRemove }: AdCardProps) {
   const cur = state.ads[ad.id];
   if (!cur) return null;
   const statusChanged = isAdFieldChanged(state, ad.id, "status");
   const creativeChanged = isAdFieldChanged(state, ad.id, "creative_ref");
-  const rowChanged = statusChanged || creativeChanged;
+  const rowChanged = removed || statusChanged || creativeChanged;
 
   return (
-    <div className="space-y-1.5 rounded border bg-card/40 p-2">
+    <div className={`space-y-1.5 rounded border bg-card/40 p-2 ${removed ? "border-destructive/40 bg-destructive/5" : ""}`}>
       <div className="flex items-center gap-2">
         <span className="text-[10px] font-semibold text-indigo-700">{label}</span>
         <NameWithId name={ad.name} id={ad.id} truncate className="min-w-0 flex-1 text-xs font-medium" />
         <div className="w-28 shrink-0">
           <StatusSelect value={cur.status} onChange={(v) => onChange("status", v)} />
         </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={onToggleRemove}
+          className="h-7 px-2 text-xs"
+        >
+          <Trash2Icon className="mr-1 h-3 w-3" />
+          {removed ? "Restore" : "Remove"}
+        </Button>
         {rowChanged ? (
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-label="changed" />
         ) : null}
       </div>
+      {removed ? (
+        <p className="text-[10px] font-medium text-destructive">
+          Marked for removal from preview.
+        </p>
+      ) : null}
       {statusChanged ? (
         <p className="text-[10px] italic text-muted-foreground/70">
           was: <span className="font-mono not-italic text-muted-foreground/60 line-through">{ad.status}</span>

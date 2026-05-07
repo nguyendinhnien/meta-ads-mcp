@@ -67,6 +67,10 @@ export function deriveComposerSpecFromTools(
       );
       if (ids.length > 0) out.creative_pack_ids = ids;
     }
+    const restructureMode = input.restructure_mode ?? input.restructureMode;
+    if (restructureMode === "A" || restructureMode === "B") {
+      out.restructure_mode = restructureMode;
+    }
     if (input.status === "ACTIVE" || input.status === "PAUSED") {
       out.status = input.status;
     }

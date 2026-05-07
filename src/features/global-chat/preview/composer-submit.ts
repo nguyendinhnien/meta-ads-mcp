@@ -51,6 +51,7 @@ export function deriveComposerIntent(spec: ComposerSpec, labels: ComposerLabels 
     spec.campaign_daily_budgets && spec.campaign_daily_budgets.length > 0
       ? ` · CBO ${spec.campaign_daily_budgets.map((b) => `$${b}`).join(", ")}`
       : "";
+  const restructure = restructureModeLabel(spec.restructure_mode);
   const assumptions = [
     `Adset daily budgets = ${budgetLabel}/day${cboSuffix}`,
     `Optimization goal = ${spec.optimization_goal}`,
@@ -58,6 +59,7 @@ export function deriveComposerIntent(spec: ComposerSpec, labels: ComposerLabels 
     `Page = ${pageLabel}`,
     `Saved audiences = ${audienceLabel}`,
     `Creative packs = ${creativeLabel}`,
+    ...(restructure ? [`Restructure = ${restructure}`] : []),
     `Status on create = ${spec.status}`,
   ];
   return { summary, assumptions };
@@ -278,6 +280,14 @@ function axisModeLabel(mode: AxisMode): string {
   }
 }
 
+function restructureModeLabel(mode: ComposerSpec["restructure_mode"]): string | null {
+  switch (mode) {
+    case "A": return "Split by Adset";
+    case "B": return "Split by Ad Group";
+    default: return null;
+  }
+}
+
 function allSlotsIdentical(slots: string[][]): boolean {
   if (slots.length <= 1) return true;
   const fingerprint = (codes: string[]) => codes.slice().sort().join("|");
@@ -316,6 +326,7 @@ export function buildComposerTurn(
   const budgetSum = spec.adset_daily_budgets.reduce((s, b) => s + b, 0);
   const totalDailyBudget = budgetSum * P;
   const axisMode = deriveAxisMode(M, P);
+  const restructure = restructureModeLabel(spec.restructure_mode);
 
   const budgetLine =
     M === 1
@@ -363,6 +374,7 @@ export function buildComposerTurn(
     `• Page: ${pageLabel}${pageLabel !== spec.page_code ? ` (${spec.page_code})` : ""}`,
     `• Objective: ${spec.objective}`,
     `• Optimization: ${spec.optimization_goal}`,
+    ...(restructure ? [`• Restructure: ${restructure}`] : []),
     `• Status: ${spec.status}`,
     "",
     `ADSETS (${adsetCount})`,

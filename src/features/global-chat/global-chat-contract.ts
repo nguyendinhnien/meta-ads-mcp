@@ -339,6 +339,14 @@ export type CampaignManageArtifactMetaEvent = {
   parent_preview_id?: string | null;
   agent_intent?: AgentIntent;
   editable_fields?: Record<FieldPath, EditableFieldSpec>;
+  ui_action?: CampaignManageUiAction;
+};
+
+export type CampaignManageUiAction = {
+  type: string;
+  source?: Record<string, unknown>;
+  campaign_query?: Record<string, unknown>;
+  [key: string]: unknown;
 };
 
 // SSE event for `chat_first_list_campaigns` tool result. Pairs with
@@ -383,6 +391,7 @@ export type CampaignManagePreviewPayload = {
   parent_preview_id?: string | null;
   agent_intent?: AgentIntent;
   editable_fields?: Record<FieldPath, EditableFieldSpec>;
+  ui_action?: CampaignManageUiAction;
   // List-artifact fields — populated when artifact_kind === "list_preview".
   // Single struct keeps the storage map uniform; ChatPreviewPane dispatches
   // to ChatPreviewList based on artifact_kind so single-campaign components
@@ -435,6 +444,7 @@ export function mergeCampaignManagePreview(
         ...(incoming.parent_preview_id !== undefined ? { parent_preview_id: incoming.parent_preview_id } : {}),
         ...(incoming.agent_intent !== undefined ? { agent_intent: incoming.agent_intent } : {}),
         ...(incoming.editable_fields !== undefined ? { editable_fields: incoming.editable_fields } : {}),
+        ...(incoming.ui_action !== undefined ? { ui_action: incoming.ui_action } : {}),
       };
     case "list_preview":
       return {
