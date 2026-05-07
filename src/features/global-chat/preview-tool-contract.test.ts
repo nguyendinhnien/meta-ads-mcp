@@ -13,4 +13,12 @@ describe("preview tool contract", () => {
     expect(isPreviewEmittingTool(tool)).toBe(false);
     expect(isCampaignIntentTool(tool)).toBe(false);
   });
+
+  it("allows open_duplicate_adset_wizard to emit a UI action", () => {
+    const tool = "mcp__campaign__open_duplicate_adset_wizard";
+
+    expect(isDirectActionTool(tool)).toBe(false);
+    expect(isPreviewEmittingTool(tool)).toBe(true);
+    expect(isCampaignIntentTool(tool)).toBe(true);
+  });
 });

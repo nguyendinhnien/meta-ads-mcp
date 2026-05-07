@@ -44,14 +44,34 @@ function trimMessages(messages: ChatMessage[]): ChatMessage[] {
  * the preview events a proper BE emitter would produce, so the preview pane
  * renders immediately without waiting for BE to ship the event bridge.
  */
-function decomposePreviewBundle(resultContent: unknown): CampaignManagePreviewEvent[] {
+export function decomposePreviewBundle(resultContent: unknown): CampaignManagePreviewEvent[] {
   const blocks = Array.isArray(resultContent) ? resultContent : [resultContent];
   for (const block of blocks) {
     const text = typeof block === "string" ? block : (block as { text?: string })?.text;
     if (typeof text !== "string") continue;
     let parsed: Record<string, unknown>;
     try { parsed = JSON.parse(text); } catch { continue; }
-    const previewId = typeof parsed.preview_id === "string" ? parsed.preview_id : null;
+    const rawUiAction = parsed.ui_action ?? (parsed.data as Record<string, unknown> | undefined)?.ui_action;
+    const uiAction =
+      rawUiAction && typeof rawUiAction === "object"
+        ? rawUiAction as Record<string, unknown>
+        : undefined;
+    const uiActionSource =
+      uiAction?.source && typeof uiAction.source === "object"
+        ? uiAction.source as Record<string, unknown>
+        : undefined;
+    const uiActionSourceAdsetId =
+      typeof uiActionSource?.source_adset_id === "string"
+        ? uiActionSource.source_adset_id
+        : typeof uiActionSource?.adset_id === "string"
+          ? uiActionSource.adset_id
+          : "unknown";
+    const previewId =
+      typeof parsed.preview_id === "string"
+        ? parsed.preview_id
+        : uiAction?.type === "open_duplicate_adset_wizard"
+          ? `ui_action:${uiAction.type}:${uiActionSourceAdsetId}`
+          : null;
     if (!previewId) continue;
 
     const events: CampaignManagePreviewEvent[] = [];
@@ -117,7 +137,8 @@ function decomposePreviewBundle(resultContent: unknown): CampaignManagePreviewEv
       parsed.artifact_kind !== undefined ||
       parsed.preview_state !== undefined ||
       parsed.revision !== undefined ||
-      parsed.parent_preview_id !== undefined;
+      parsed.parent_preview_id !== undefined ||
+      uiAction !== undefined;
     if (hasV2Meta) {
       type MetaEvent = Extract<CampaignManagePreviewEvent, { kind: "artifact_meta" }>;
       const meta: MetaEvent = {
@@ -129,6 +150,7 @@ function decomposePreviewBundle(resultContent: unknown): CampaignManagePreviewEv
         ...(parsed.parent_preview_id !== undefined ? { parent_preview_id: parsed.parent_preview_id as string | null } : {}),
         ...(parsed.agent_intent !== undefined ? { agent_intent: parsed.agent_intent as MetaEvent["agent_intent"] } : {}),
         ...(parsed.editable_fields !== undefined ? { editable_fields: parsed.editable_fields as MetaEvent["editable_fields"] } : {}),
+        ...(uiAction !== undefined ? { ui_action: uiAction as MetaEvent["ui_action"] } : {}),
       };
       events.push(meta);
     }
@@ -501,6 +523,33 @@ export function useGlobalChatMessages({
 
           if (event.type === "preview" && event.preview?.kind) {
             const previewEvent = event.preview as CampaignManagePreviewEvent;
+            setActivePreviewId(previewEvent.preview_id);
+            onPreview?.(previewEvent);
+            continue;
+          }
+
+          if (event.type === "preview" && event.preview?.ui_action) {
+            const preview = event.preview as Record<string, unknown>;
+            const uiAction = preview.ui_action as Record<string, unknown>;
+            const source = uiAction.source as Record<string, unknown> | undefined;
+            const sourceAdsetId =
+              typeof source?.source_adset_id === "string"
+                ? source.source_adset_id
+                : typeof source?.adset_id === "string"
+                  ? source.adset_id
+                  : "unknown";
+            const previewId =
+              typeof preview.preview_id === "string"
+                ? preview.preview_id
+                : `ui_action:${String(uiAction.type ?? "unknown")}:${sourceAdsetId}`;
+            const previewEvent: Extract<CampaignManagePreviewEvent, { kind: "artifact_meta" }> = {
+              kind: "artifact_meta",
+              preview_id: previewId,
+              ...(preview.artifact_kind !== undefined
+                ? { artifact_kind: preview.artifact_kind as Extract<CampaignManagePreviewEvent, { kind: "artifact_meta" }>["artifact_kind"] }
+                : {}),
+              ui_action: uiAction as Extract<CampaignManagePreviewEvent, { kind: "artifact_meta" }>["ui_action"],
+            };
             setActivePreviewId(previewEvent.preview_id);
             onPreview?.(previewEvent);
             continue;

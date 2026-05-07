@@ -151,6 +151,7 @@ export function ChatPreviewPane({
     isConfirming,
     confirmErrorMessage,
   });
+  const hasOpenDuplicateAdsetWizardAction = bundle?.ui_action?.type === "open_duplicate_adset_wizard";
 
   const handleCopy = () => {
     if (!bundle) return;
@@ -292,10 +293,12 @@ export function ChatPreviewPane({
       onRebuild,
       onRetry: onRebuild,
     };
-    if (action === "edit" || bundle.artifact_kind === "edit_preview") return <ChatPreviewEdit {...sharedProps} />;
+    if (action === "edit" || bundle.artifact_kind === "edit_preview" || hasOpenDuplicateAdsetWizardAction) {
+      return <ChatPreviewEdit {...sharedProps} />;
+    }
     if (action === "copy" || bundle.artifact_kind === "duplicate_preview") return <ChatPreviewDuplicate {...sharedProps} />;
     return <ChatPreviewCreate {...sharedProps} lastAssistantMessage={lastAssistantMessage} />;
-  }, [paneState, bundle, action, confirmState, queueGroupId, workspaceCode, adAccountId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, composerPrefill, editComposerSeed, editComposerError, agentActive, agentContext, onComposerSubmit, onEditComposerSubmit, onComposerClose, intentRows, selectedListRowIds, toggleListRowSelection, handleRowActionWithStash, onPageNav, onSendChatMessage]);
+  }, [paneState, bundle, action, hasOpenDuplicateAdsetWizardAction, confirmState, queueGroupId, workspaceCode, adAccountId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, composerPrefill, editComposerSeed, editComposerError, agentActive, agentContext, onComposerSubmit, onEditComposerSubmit, onComposerClose, intentRows, selectedListRowIds, toggleListRowSelection, handleRowActionWithStash, onPageNav, onSendChatMessage]);
 
   // Context card is pinned top — independent of artifact state so it keeps
   // updating while the agent is still in a clarification loop and no bundle
@@ -352,7 +355,7 @@ export function ChatPreviewPane({
             />
           </div>
         ) : null
-      ) : bundle && paneState.kind !== "published" ? (
+      ) : bundle && paneState.kind !== "published" && !hasOpenDuplicateAdsetWizardAction ? (
         <div className="border-t p-3 shrink-0">
           <PreviewActionBar
             confirmState={confirmState}

@@ -6,6 +6,16 @@ import { GlobalChatProvider, useGlobalChat } from "../GlobalChatContext";
 import type { CampaignManagePreviewPayload } from "../global-chat-contract";
 import { ChatPreviewPane } from "./ChatPreviewPane";
 
+const getListCampaigns = vi.fn();
+
+vi.mock("@/lib/hooks/use-api-campaign", () => ({
+  useApiCampaign: () => ({
+    getListCampaigns,
+    isLoading: false,
+    isError: false,
+  }),
+}));
+
 function bundle(overrides: Partial<CampaignManagePreviewPayload> = {}): CampaignManagePreviewPayload {
   return {
     type: "campaign_manage",
@@ -92,5 +102,34 @@ describe("ChatPreviewPane", () => {
     expect(screen.getByText(/Campaign đã submit/i)).toBeInTheDocument();
     expect(screen.queryByText(/Đang edit từ list/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Quay lại danh sách/i })).not.toBeInTheDocument();
+  });
+
+  it("routes open_duplicate_adset_wizard ui_action to the mini wizard without publish footer", async () => {
+    getListCampaigns.mockResolvedValueOnce({ campaigns: [] });
+    renderPane({
+      queueGroupId: undefined,
+      onSendChatMessage: vi.fn(),
+      bundle: bundle({
+        artifact_kind: undefined,
+        preview_state: "proposed",
+        queueResult: undefined,
+        ui_action: {
+          type: "open_duplicate_adset_wizard",
+          source: {
+            source_adset_id: "adset_1",
+            source_campaign_id: "camp_1",
+            name: "Adset One",
+          },
+          campaign_query: {
+            workspace_code: "ws_1",
+            ad_account_id: "act_1",
+          },
+        },
+      }),
+    });
+
+    expect(await screen.findByRole("dialog", { name: /duplicate your adset/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /publish/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /rebuild/i })).not.toBeInTheDocument();
   });
 });
