@@ -485,6 +485,11 @@ export function ChatShell() {
       : allCountries;
     return source.map((c) => ({ code: c.code, name: c.name }));
   }, [keys.countries, keys.workspace?.manageCountries]);
+  const composerAdsetBudgetLimit = useMemo(() => {
+    const raw = keys.limits?.find((limit) => limit.code === "adset_budget")?.maxValue;
+    const cents = Number(raw ?? 300_00);
+    return Number.isFinite(cents) && cents > 0 ? cents / 100 : 300;
+  }, [keys.limits]);
   const {
     audiences: composerAudiences,
     apps: composerApps,
@@ -562,6 +567,7 @@ export function ChatShell() {
               apps={composerApps}
               pages={composerPages}
               audiences={composerAudiences}
+              composerAdsetBudgetLimit={composerAdsetBudgetLimit}
               composerPrefill={composerPrefill}
               editComposerSeed={editComposerSeed}
               editComposerError={editComposerError}

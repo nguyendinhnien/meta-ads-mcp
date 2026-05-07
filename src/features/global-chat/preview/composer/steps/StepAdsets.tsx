@@ -15,6 +15,7 @@ interface Props {
   dispatch: (action: ComposerAction) => void;
   audiences: Array<{ id: string; name: string; active?: boolean; targeting?: unknown }>;
   audiencesLoading?: boolean;
+  adsetBudgetLimit?: number;
 }
 
 const MODE_LABELS: Record<ComposerState["axis_mode"], string> = {
@@ -23,7 +24,7 @@ const MODE_LABELS: Record<ComposerState["axis_mode"], string> = {
   matrix: "Matrix (M budgets × P audiences)",
 };
 
-export function StepAdsets({ state, dispatch, audiences, audiencesLoading }: Props) {
+export function StepAdsets({ state, dispatch, audiences, audiencesLoading, adsetBudgetLimit }: Props) {
   const visibleAudiences = useMemo(() => {
     const activeOnly = audiences.filter((a) => a.active !== false);
     if (!state.market) return activeOnly;
@@ -60,9 +61,9 @@ export function StepAdsets({ state, dispatch, audiences, audiencesLoading }: Pro
       </div>
 
       {showBudgetRepeater ? (
-        <BudgetRepeater state={state} dispatch={dispatch} />
+        <BudgetRepeater state={state} dispatch={dispatch} adsetBudgetLimit={adsetBudgetLimit} />
       ) : (
-        <SingleBudget state={state} dispatch={dispatch} />
+        <SingleBudget state={state} dispatch={dispatch} adsetBudgetLimit={adsetBudgetLimit} />
       )}
 
       {showAudienceRepeater ? (
@@ -135,7 +136,15 @@ function RestructureConfig({ state, dispatch }: { state: ComposerState; dispatch
   );
 }
 
-function SingleBudget({ state, dispatch }: { state: ComposerState; dispatch: Props["dispatch"] }) {
+function SingleBudget({
+  state,
+  dispatch,
+  adsetBudgetLimit,
+}: {
+  state: ComposerState;
+  dispatch: Props["dispatch"];
+  adsetBudgetLimit?: number;
+}) {
   return (
     <div>
       <Label htmlFor="composer-budget">Daily budget per adset ($) *</Label>
@@ -146,14 +155,23 @@ function SingleBudget({ state, dispatch }: { state: ComposerState; dispatch: Pro
         step={1}
         inputMode="numeric"
         value={state.daily_budgets[0] ?? ""}
-        onChange={(e) => dispatch({ type: "set_budget_at", index: 0, value: clampInt(e.target.value) })}
+        max={adsetBudgetLimit}
+        onChange={(e) => dispatch({ type: "set_budget_at", index: 0, value: clampBudget(e.target.value, adsetBudgetLimit) })}
         className="h-8 text-sm"
       />
     </div>
   );
 }
 
-function BudgetRepeater({ state, dispatch }: { state: ComposerState; dispatch: Props["dispatch"] }) {
+function BudgetRepeater({
+  state,
+  dispatch,
+  adsetBudgetLimit,
+}: {
+  state: ComposerState;
+  dispatch: Props["dispatch"];
+  adsetBudgetLimit?: number;
+}) {
   return (
     <div className="space-y-1">
       <Label>Daily budgets ($) *</Label>
@@ -162,10 +180,11 @@ function BudgetRepeater({ state, dispatch }: { state: ComposerState; dispatch: P
           <Input
             type="number"
             min={1}
+            max={adsetBudgetLimit}
             step={1}
             inputMode="numeric"
             value={b}
-            onChange={(e) => dispatch({ type: "set_budget_at", index: i, value: clampInt(e.target.value) })}
+            onChange={(e) => dispatch({ type: "set_budget_at", index: i, value: clampBudget(e.target.value, adsetBudgetLimit) })}
             className="h-8 text-sm"
           />
           <Button
@@ -238,8 +257,14 @@ function AudienceRepeater({
         <div key={i} className="flex items-center gap-1">
           <AudienceSelect
             id={`composer-audience-${i}`}
+            label={i === 0 ? "Saved audience" : `Saved audience ${i + 1}`}
             value={id}
-            onChange={(next) => dispatch({ type: "set_audience_at", index: i, id: next })}
+            onChange={(next) => {
+              if (next && state.saved_audience_ids.some((selected, idx) => idx !== i && selected === next)) {
+                return;
+              }
+              dispatch({ type: "set_audience_at", index: i, id: next });
+            }}
             visibleAudiences={visibleAudiences}
             audiencesLoading={audiencesLoading}
             market={state.market}
@@ -271,9 +296,10 @@ function AudienceRepeater({
 }
 
 function AudienceSelect({
-  id, value, onChange, visibleAudiences, audiencesLoading, market,
+  id, label, value, onChange, visibleAudiences, audiencesLoading, market,
 }: {
   id: string;
+  label?: string;
   value: string;
   onChange: (id: string) => void;
   visibleAudiences: Props["audiences"];
@@ -285,6 +311,7 @@ function AudienceSelect({
   return (
     <select
       id={id}
+      aria-label={label}
       value={effective}
       onChange={(e) => onChange(e.target.value)}
       className="w-full h-8 rounded-md border px-2 text-sm"
@@ -305,4 +332,10 @@ function clampInt(raw: string): number {
   if (raw === "") return 0;
   const n = Math.floor(Number(raw));
   return Number.isFinite(n) ? Math.max(0, n) : 0;
+}
+
+function clampBudget(raw: string, limit?: number): number {
+  const value = clampInt(raw);
+  if (!limit || limit <= 0) return value;
+  return Math.min(value, limit);
 }

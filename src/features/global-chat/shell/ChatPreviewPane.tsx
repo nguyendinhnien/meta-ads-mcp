@@ -61,6 +61,7 @@ interface Props {
   apps: Array<{ code: string; name: string; platform?: string }>;
   pages: Array<{ code: string; name: string }>;
   audiences: Array<{ id: string; name: string }>;
+  composerAdsetBudgetLimit?: number;
   onComposerSubmit: (payload: ComposerSpec) => void;
   onEditComposerSubmit?: (body: Omit<ComposerEditRequest, "session_id" | "intent">) => void;
   onComposerClose: () => void;
@@ -84,7 +85,7 @@ interface Props {
 export function ChatPreviewPane({
   bundle, isConfirming, confirmErrorMessage, queueGroupId, workspaceCode, adAccountId,
   lastAssistantMessage, agentContext, workspaceAssets = EMPTY_WORKSPACE_ASSETS,
-  composerOpen, composerSubmitting, composerAudiencesLoading, composerPrefill, editComposerSeed, editComposerError, agentActive, games, countries, apps, pages, audiences,
+  composerOpen, composerSubmitting, composerAudiencesLoading, composerPrefill, editComposerSeed, editComposerError, agentActive, games, countries, apps, pages, audiences, composerAdsetBudgetLimit,
   onComposerSubmit, onEditComposerSubmit, onComposerClose, onConfirm, onRebuild, onDiscard, onListRowAction, onPageNav, onSendChatMessage,
 }: Props) {
   const [publishModalOpen, setPublishModalOpen] = useState(false);
@@ -215,6 +216,7 @@ export function ChatPreviewPane({
           apps={apps}
           pages={pages}
           audiences={audiences}
+          adsetBudgetLimit={composerAdsetBudgetLimit}
           submitting={composerSubmitting}
           audiencesLoading={composerAudiencesLoading}
           initialValues={composerPrefill ?? undefined}

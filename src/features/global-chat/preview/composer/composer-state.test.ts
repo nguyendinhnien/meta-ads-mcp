@@ -229,6 +229,51 @@ describe("toComposerSpec mapper", () => {
     expect(spec.creative_pack_ids).toEqual(["a", "b", "c"]);
   });
 
+  it("preserves creative group detail in the composer spec for edit and split-by-ad-group", () => {
+    let s = composerReducer(INITIAL_COMPOSER_STATE, { type: "set_audience_at", index: 0, id: "aud_a" });
+    s = composerReducer(s, { type: "set_group_creatives", bi: 0, ai: 0, groupId: "group_1", codes: ["a"] });
+    s = composerReducer(s, { type: "add_creative_group", bi: 0, ai: 0 });
+    s = composerReducer(s, {
+      type: "update_creative_group_details",
+      bi: 0,
+      ai: 0,
+      groupId: "group_2",
+      details: {
+        name: "Video hooks",
+        titles: ["Install now"],
+        bodies: ["Play Cacheta today"],
+        call_to_action: "INSTALL_MOBILE_APP",
+      },
+    });
+    s = composerReducer(s, { type: "set_group_creatives", bi: 0, ai: 0, groupId: "group_2", codes: ["b", "c"] });
+    s = composerReducer(s, { type: "set_restructure_mode", mode: "B" });
+
+    const spec = toComposerSpec(s);
+    expect(spec.asset_codes_per_adset).toEqual([["a", "b", "c"]]);
+    expect(spec.creative_pack_ids).toEqual(["a", "b", "c"]);
+    expect(spec.restructure_mode).toBe("B");
+    expect((spec as any).creative_groups_per_adset).toEqual([
+      [
+        {
+          name: "Ad Group #1",
+          asset_codes: ["a"],
+          titles: [],
+          bodies: [],
+          call_to_action: "",
+          advantage_creative: [],
+        },
+        {
+          name: "Video hooks",
+          asset_codes: ["b", "c"],
+          titles: ["Install now"],
+          bodies: ["Play Cacheta today"],
+          call_to_action: "INSTALL_MOBILE_APP",
+          advantage_creative: [],
+        },
+      ],
+    ]);
+  });
+
   it("includes restructure_mode only when enabled", () => {
     const base = composerReducer(INITIAL_COMPOSER_STATE, { type: "set_audience_at", index: 0, id: "aud_a" });
     expect(toComposerSpec(base).restructure_mode).toBeUndefined();
@@ -239,11 +284,13 @@ describe("toComposerSpec mapper", () => {
 });
 
 describe("validation predicates", () => {
-  it("isStep1Valid requires app + page (budget moved to step 2)", () => {
+  it("isStep1Valid requires platform + app + page (budget moved to step 2)", () => {
     expect(isStep1Valid(INITIAL_COMPOSER_STATE)).toBe(false);
     let s = composerReducer(INITIAL_COMPOSER_STATE, { type: "set_field", field: "app_code", value: "app_x" });
     expect(isStep1Valid(s)).toBe(false);
     s = composerReducer(s, { type: "set_field", field: "page_code", value: "page_x" });
+    expect(isStep1Valid(s)).toBe(false);
+    s = composerReducer(s, { type: "set_field", field: "platform", value: "iOS" });
     expect(isStep1Valid(s)).toBe(true);
   });
 

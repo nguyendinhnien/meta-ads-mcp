@@ -8,7 +8,7 @@ interface Props {
   // raw codes/ids.
   games: Array<{ id: string; name: string }>;
   countries: Array<{ code: string; name: string }>;
-  apps: Array<{ code: string; name: string }>;
+  apps: Array<{ code: string; name: string; platform?: string }>;
   pages: Array<{ code: string; name: string }>;
   audiences: Array<{ id: string; name: string }>;
 }
@@ -35,6 +35,7 @@ export function StepReview({ state, games, countries, apps, pages, audiences }: 
     <div className="space-y-2 text-xs">
       <SummaryRow label="Game" value={gameLabel} />
       <SummaryRow label="Market" value={marketLabel} />
+      <SummaryRow label="Platform" value={state.platform || "—"} />
       <SummaryRow label="App" value={appLabel} />
       <SummaryRow label="Page" value={pageLabel} />
       <SummaryRow label="Optimization goal" value={state.optimization_goal} />

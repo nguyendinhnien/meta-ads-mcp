@@ -1,13 +1,11 @@
 import { COMPOSER_DEFAULT, COMPOSER_FIXED_OBJECTIVE } from "../composer-field-registry";
-import type { ComposerSpec } from "../ComposerForm";
+import type { ComposerSpec, CreativeGroupSpec } from "../ComposerForm";
 
 export type AxisMode = "vary_audience" | "vary_budget" | "matrix";
 export type ComposerRestructureMode = "" | "A" | "B";
 
-export type CreativeGroup = {
+export type CreativeGroup = CreativeGroupSpec & {
   id: string;
-  name: string;
-  asset_codes: string[];
 };
 
 // Slot creatives are keyed by composite "bi_ai" so user's per-slot picks
@@ -15,6 +13,7 @@ export type CreativeGroup = {
 export type ComposerState = {
   game_id: string;
   market: string;
+  platform: string;
   app_code: string;
   page_code: string;
   status: "ACTIVE" | "PAUSED";
@@ -32,6 +31,7 @@ export type ComposerState = {
 export const INITIAL_COMPOSER_STATE: ComposerState = {
   game_id: "",
   market: "",
+  platform: "",
   app_code: "",
   page_code: "",
   status: "ACTIVE",
@@ -49,6 +49,7 @@ export const INITIAL_COMPOSER_STATE: ComposerState = {
 export type CampaignField =
   | "game_id"
   | "market"
+  | "platform"
   | "app_code"
   | "page_code"
   | "status"
@@ -68,6 +69,13 @@ export type ComposerAction =
   | { type: "add_creative_group"; bi: number; ai: number }
   | { type: "remove_creative_group"; bi: number; ai: number; groupId: string }
   | { type: "rename_creative_group"; bi: number; ai: number; groupId: string; name: string }
+  | {
+      type: "update_creative_group_details";
+      bi: number;
+      ai: number;
+      groupId: string;
+      details: Partial<Pick<CreativeGroup, "name" | "titles" | "bodies" | "call_to_action" | "advantage_creative">>;
+    }
   | { type: "set_group_creatives"; bi: number; ai: number; groupId: string; codes: string[] }
   | { type: "toggle_share_creatives" }
   | { type: "set_shared_creatives"; codes: string[] }
@@ -144,7 +152,7 @@ export function composerReducer(state: ComposerState, action: ComposerAction): C
         asset_codes_by_slot: { ...state.asset_codes_by_slot, [key]: action.codes },
         creative_groups_by_slot: {
           ...state.creative_groups_by_slot,
-          [key]: [{ id: "group_1", name: "Ad Group #1", asset_codes: action.codes }],
+          [key]: [createCreativeGroup("group_1", "Ad Group #1", action.codes)],
         },
       };
     }
@@ -157,7 +165,7 @@ export function composerReducer(state: ComposerState, action: ComposerAction): C
         ...state,
         creative_groups_by_slot: {
           ...state.creative_groups_by_slot,
-          [key]: [...groups, { id, name: `Ad Group #${groups.length + 1}`, asset_codes: [] }],
+          [key]: [...groups, createCreativeGroup(id, `Ad Group #${groups.length + 1}`)],
         },
       };
     }
@@ -178,6 +186,23 @@ export function composerReducer(state: ComposerState, action: ComposerAction): C
       const groups = ensureSlotGroups(state, key).map((group) =>
         group.id === action.groupId
           ? { ...group, name: action.name || group.name }
+          : group,
+      );
+      return {
+        ...state,
+        creative_groups_by_slot: { ...state.creative_groups_by_slot, [key]: groups },
+      };
+    }
+
+    case "update_creative_group_details": {
+      const key = slotKey(action.bi, action.ai);
+      const groups = ensureSlotGroups(state, key).map((group) =>
+        group.id === action.groupId
+          ? normalizeCreativeGroup({
+              ...group,
+              ...action.details,
+              name: action.details.name !== undefined ? action.details.name : group.name,
+            })
           : group,
       );
       return {
@@ -263,7 +288,7 @@ export function getSlotCreativeGroups(state: ComposerState, bi: number, ai: numb
 // before allowing forward navigation. Budget validation lives in step 2
 // alongside the mode + repeater UI so users see the error in context.
 export function isStep1Valid(s: ComposerState): boolean {
-  return Boolean(s.app_code && s.page_code);
+  return Boolean(s.platform && s.app_code && s.page_code);
 }
 
 export function isStep2Valid(s: ComposerState): boolean {
@@ -293,13 +318,14 @@ export function toComposerSpec(state: ComposerState): ComposerSpec {
   const M = state.daily_budgets.length;
   const P = state.saved_audience_ids.length;
   const perSlot: string[][] = [];
+  const groupsPerSlot: CreativeGroupSpec[][] = [];
   for (let bi = 0; bi < M; bi++) {
     for (let ai = 0; ai < P; ai++) {
-      perSlot.push(
-        state.share_creatives_across_slots
-          ? state.shared_asset_codes
-          : state.asset_codes_by_slot[slotKey(bi, ai)] ?? [],
-      );
+      const groups = state.share_creatives_across_slots
+        ? [createCreativeGroup("group_1", "Ad Group #1", state.shared_asset_codes)]
+        : ensureSlotGroups(state, slotKey(bi, ai));
+      groupsPerSlot.push(groups.map(toCreativeGroupSpec));
+      perSlot.push(groups.flatMap((group) => group.asset_codes));
     }
   }
   const union = Array.from(new Set(perSlot.flat()));
@@ -313,6 +339,7 @@ export function toComposerSpec(state: ComposerState): ComposerSpec {
     saved_audience_ids: state.saved_audience_ids,
     creative_pack_ids: union,
     asset_codes_per_adset: perSlot,
+    creative_groups_per_adset: groupsPerSlot,
     status: state.status,
     app_code: state.app_code,
     page_code: state.page_code,
@@ -322,8 +349,8 @@ export function toComposerSpec(state: ComposerState): ComposerSpec {
 
 function ensureSlotGroups(state: ComposerState, key: string): CreativeGroup[] {
   const groups = state.creative_groups_by_slot[key];
-  if (groups && groups.length > 0) return groups;
-  return [{ id: "group_1", name: "Ad Group #1", asset_codes: state.asset_codes_by_slot[key] ?? [] }];
+  if (groups && groups.length > 0) return groups.map(normalizeCreativeGroup);
+  return [createCreativeGroup("group_1", "Ad Group #1", state.asset_codes_by_slot[key] ?? [])];
 }
 
 function nextGroupId(groups: CreativeGroup[]): string {
@@ -332,4 +359,40 @@ function nextGroupId(groups: CreativeGroup[]): string {
     return match ? Math.max(acc, Number(match[1])) : acc;
   }, 0);
   return `group_${max + 1}`;
+}
+
+function createCreativeGroup(id: string, name: string, assetCodes: string[] = []): CreativeGroup {
+  return {
+    id,
+    name,
+    asset_codes: assetCodes,
+    titles: [],
+    bodies: [],
+    call_to_action: "",
+    advantage_creative: [],
+  };
+}
+
+function normalizeCreativeGroup(group: CreativeGroup): CreativeGroup {
+  return {
+    ...group,
+    name: group.name || "Ad Group",
+    asset_codes: group.asset_codes ?? [],
+    titles: group.titles ?? [],
+    bodies: group.bodies ?? [],
+    call_to_action: group.call_to_action ?? "",
+    advantage_creative: group.advantage_creative ?? [],
+  };
+}
+
+function toCreativeGroupSpec(group: CreativeGroup): CreativeGroupSpec {
+  const normalized = normalizeCreativeGroup(group);
+  return {
+    name: normalized.name,
+    asset_codes: normalized.asset_codes,
+    titles: normalized.titles,
+    bodies: normalized.bodies,
+    call_to_action: normalized.call_to_action,
+    advantage_creative: normalized.advantage_creative,
+  };
 }
