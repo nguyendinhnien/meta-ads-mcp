@@ -17,8 +17,7 @@ import {
   SidebarMenuItem,
   SidebarSeparator,
 } from "@/components/ui/sidebar";
-import TeamSwitcher from "@/components/team-switcher";
-import { AccountSelector } from "@/components/custom/account-selector";
+import { ChatContextBreadcrumb } from "./ChatContextBreadcrumb";
 import { NavUser } from "@/components/nav-user";
 import type { SessionMeta } from "../chat-types";
 
@@ -39,8 +38,7 @@ export function ChatSidebar({ sessions, activeId, onSelect, onNew, onDelete }: P
   return (
     <Sidebar variant="inset" collapsible="icon">
       <SidebarHeader>
-        <TeamSwitcher />
-        <AccountSelector />
+        <ChatContextBreadcrumb />
       </SidebarHeader>
 
       <SidebarContent>
