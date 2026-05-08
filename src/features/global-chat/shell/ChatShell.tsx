@@ -77,7 +77,7 @@ export function ChatShell() {
 
   const {
     sessions, activeSessionId, setActiveSessionId,
-    createSession, deleteSession, updateSessionTitle, updateSessionTimestamp,
+    createSession, deleteSession, updateSessionTitle, updateSessionTimestamp, pinSession,
   } = useGlobalChatSessions(userKey);
 
   // Updater form (not value form): an in-flight SSE stream captures this
@@ -498,6 +498,8 @@ export function ChatShell() {
         onSelect={setActiveSessionId}
         onNew={handleNewChat}
         onDelete={handleDeleteSession}
+        onTogglePin={pinSession}
+        onRename={updateSessionTitle}
       />
       <SidebarInset className="h-svh overflow-hidden">
         <ResizablePanelGroup direction="horizontal" className="flex-1 min-h-0">

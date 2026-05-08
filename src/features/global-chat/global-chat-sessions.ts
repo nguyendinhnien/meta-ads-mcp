@@ -129,10 +129,12 @@ export function useGlobalChatSessions(userKey: string) {
     const meta = createSessionEntry();
     setSessions((prev) => {
       const updated = [meta, ...prev];
-      if (updated.length > MAX_SESSIONS) {
-        const removed = updated.slice(MAX_SESSIONS);
+      const recents = updated.filter((s) => !s.isPinned);
+      if (recents.length > MAX_SESSIONS) {
+        const removed = recents.slice(MAX_SESSIONS);
         removed.forEach((s) => { try { localStorage.removeItem(sessionKey(userKey, s.id)); } catch {} });
-        const pruned = updated.slice(0, MAX_SESSIONS);
+        const removedIds = new Set(removed.map((s) => s.id));
+        const pruned = updated.filter((s) => !removedIds.has(s.id));
         saveIndex(userKey, pruned);
         return pruned;
       }
@@ -168,5 +170,13 @@ export function useGlobalChatSessions(userKey: string) {
     });
   }, [userKey]);
 
-  return { sessions, activeSessionId, setActiveSessionId, createSession, deleteSession, updateSessionTitle, updateSessionTimestamp };
+  const pinSession = useCallback((id: string, pinned: boolean) => {
+    setSessions((prev) => {
+      const updated = prev.map((s) => (s.id === id ? { ...s, isPinned: pinned } : s));
+      saveIndex(userKey, updated);
+      return updated;
+    });
+  }, [userKey]);
+
+  return { sessions, activeSessionId, setActiveSessionId, createSession, deleteSession, updateSessionTitle, updateSessionTimestamp, pinSession };
 }

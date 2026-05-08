@@ -2,6 +2,7 @@
 
 import {
   BadgeCheckIcon,
+  ChevronDownIcon,
   ChevronsUpDownIcon,
   LogOutIcon,
   SettingsIcon,
@@ -37,8 +38,20 @@ import Link from "next/link";
   };
 } */
 
+interface NavUserProps {
+  compact?: boolean;
+}
+
+function initialsOf(name: string): string {
+  const trimmed = (name ?? "").trim();
+  if (!trimmed) return "?";
+  const parts = trimmed.split(/[\s._-]+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return trimmed.slice(0, 2).toUpperCase();
+}
+
 // eslint-disable-next-line react/display-name
-const NavUser = memo(() => {
+const NavUser = memo(({ compact = false }: NavUserProps) => {
   const { signOut } = useApiAuthentication();
   const { isMobile } = useSidebar();
   const { keys } = useKeys();
@@ -82,20 +95,33 @@ const NavUser = memo(() => {
       <SidebarMenuItem>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <SidebarMenuButton
-              size="lg"
-              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-            >
-              <Avatar className="h-8 w-8 rounded-lg">
-                <AvatarImage src={userInfo.avatar || "/apple-icon-60x60.png"} alt={userInfo.username} />
-                <AvatarFallback className="rounded-lg">A</AvatarFallback>
-              </Avatar>
-              <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold">{userInfo.username}</span>
-                <span className="truncate text-xs">{userInfo.email}</span>
-              </div>
-              <ChevronsUpDownIcon className="ml-auto size-4" />
-            </SidebarMenuButton>
+            {compact ? (
+              <SidebarMenuButton className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground">
+                <Avatar className="h-6 w-6 rounded-full">
+                  <AvatarImage src={userInfo.avatar || "/apple-icon-60x60.png"} alt={userInfo.username} />
+                  <AvatarFallback className="rounded-full text-[10px] font-semibold">
+                    {initialsOf(userInfo.username)}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="truncate text-xs flex-1">{userInfo.username}</span>
+                <ChevronDownIcon className="ml-auto size-3 opacity-60" />
+              </SidebarMenuButton>
+            ) : (
+              <SidebarMenuButton
+                size="lg"
+                className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+              >
+                <Avatar className="h-8 w-8 rounded-lg">
+                  <AvatarImage src={userInfo.avatar || "/apple-icon-60x60.png"} alt={userInfo.username} />
+                  <AvatarFallback className="rounded-lg">A</AvatarFallback>
+                </Avatar>
+                <div className="grid flex-1 text-left text-sm leading-tight">
+                  <span className="truncate font-semibold">{userInfo.username}</span>
+                  <span className="truncate text-xs">{userInfo.email}</span>
+                </div>
+                <ChevronsUpDownIcon className="ml-auto size-4" />
+              </SidebarMenuButton>
+            )}
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"

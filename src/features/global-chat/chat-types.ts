@@ -109,4 +109,5 @@ export type SessionMeta = {
   id: string;
   title: string;
   updatedAt: number;
+  isPinned?: boolean;
 };
