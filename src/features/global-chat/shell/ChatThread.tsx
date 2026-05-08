@@ -9,6 +9,7 @@ import { ClarificationWidget } from "../preview/shared/widgets/ClarificationWidg
 import { ComposerRedirectCard } from "../preview/shared/widgets/ComposerRedirectCard";
 import { ChatInput, type ChatInputHandle } from "./ChatInput";
 import { AgentApiVersionBadge } from "./AgentApiVersionBadge";
+import { AgentBuildVersionBadge } from "./AgentBuildVersionBadge";
 import { ReasoningToggle } from "./ReasoningToggle";
 import type { ChatMessage } from "../chat-types";
 import type { ClarificationRequest, ComposerRedirect } from "../global-chat-contract";
@@ -61,6 +62,7 @@ export function ChatThread({
         </div>
         <ReasoningToggle />
         <AgentApiVersionBadge />
+        <AgentBuildVersionBadge />
       </header>
       <div className="flex-1 overflow-hidden flex flex-col min-h-0">
         {isEmpty ? (
