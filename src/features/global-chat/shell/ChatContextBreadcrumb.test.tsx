@@ -72,3 +72,35 @@ describe("ChatContextBreadcrumb — fallback states", () => {
     expect(screen.getByText("Loading…")).toBeInTheDocument();
   });
 });
+
+describe("ChatContextBreadcrumb — account segment", () => {
+  it("shows 'Select account…' when workspace has no ad accounts", () => {
+    process.env.NEXT_PUBLIC_ENVIRONMENT = "qc";
+    mockState.keys = {
+      workspace: {
+        workspaceCode: "ws_1",
+        name: "Test WS",
+        manageAdAccounts: [],
+      } as any,
+      adAccounts: [],
+    };
+    render(<ChatContextBreadcrumb />);
+    expect(screen.getByText("Select account…")).toBeInTheDocument();
+  });
+
+  it("shows account name with platform icon when account is selected", () => {
+    process.env.NEXT_PUBLIC_ENVIRONMENT = "qc";
+    mockState.keys = {
+      workspace: {
+        workspaceCode: "ws_1",
+        name: "Test WS",
+        manageAdAccounts: [
+          { id: "act_1", name: "Account One", type: "facebook" },
+        ],
+      } as any,
+      adAccounts: [{ adAccountId: "act_1" } as any],
+    };
+    render(<ChatContextBreadcrumb />);
+    expect(screen.getByText("Account One")).toBeInTheDocument();
+  });
+});

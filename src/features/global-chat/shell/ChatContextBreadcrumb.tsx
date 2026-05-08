@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useEffect, useState } from "react";
-import { ChevronDownIcon } from "lucide-react";
+import { ChevronDownIcon, CheckIcon } from "lucide-react";
 import Image from "next/image";
 import { useSearchParams, usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -15,6 +15,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { FacebookIcon, GoogleAdsIcon } from "@/components/custom/icons";
 import { useKeys } from "@/providers/keys-provider";
 import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
 import { WorkspaceConfig } from "@/lib/types";
@@ -98,13 +107,37 @@ export function ChatContextBreadcrumb() {
   const env = process.env.NEXT_PUBLIC_ENVIRONMENT ?? "";
   const workspace = keys.workspace;
 
+  const adAccountId = searchParams.get("adAccountId") ?? "";
+  const adAccountsAll = workspace?.manageAdAccounts ?? [];
+  const adAccountsAllowed = keys.adAccounts ?? [];
+  const adAccountsList = adAccountsAll.filter((a) =>
+    adAccountsAllowed.length === 0 ? true : adAccountsAllowed.some((ok) => ok.adAccountId === a.id),
+  );
+  const selectedAccount = adAccountsList.find((a) => a.id === adAccountId) ?? adAccountsList[0];
+
+  const handleChangeAccount = (account: { id: string; type: string }) => {
+    const platform = account.type === "facebook" ? "fb" : account.type === "google" ? "gg" : "fb";
+    const inLegacy = !pathname || pathname === "/" || pathname.startsWith("/fb/") || pathname.startsWith("/gg/");
+    const wsCode = workspace?.workspaceCode ?? "";
+    const url = inLegacy
+      ? `/${platform}/campaigns/?workspaceCode=${wsCode}&adAccountId=${account.id}`
+      : `${pathname}?workspaceCode=${wsCode}&adAccountId=${account.id}`;
+    document.location.href = url;
+  };
+
+  const renderPlatformIcon = (type: string, size = 12) => {
+    if (type === "facebook") return <FacebookIcon size={size} />;
+    if (type === "google") return <GoogleAdsIcon size={size} />;
+    return null;
+  };
+
   return (
     <div className="flex items-center gap-1 px-2 py-1.5 text-xs text-muted-foreground">
       {!workspace ? (
         <span className="italic">Loading…</span>
       ) : (
         <DropdownMenu>
-          <Tooltip>
+          <Tooltip delayDuration={500}>
             <TooltipTrigger asChild>
               <DropdownMenuTrigger className={SEGMENT_CLASS} aria-label="Switch workspace">
                 <span className="truncate">{workspace.name}</span>
@@ -129,6 +162,54 @@ export function ChatContextBreadcrumb() {
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
+      )}
+
+      {workspace && (
+        <>
+          <span className="opacity-30 select-none">/</span>
+          {selectedAccount ? (
+            <Popover>
+              <Tooltip delayDuration={500}>
+                <TooltipTrigger asChild>
+                  <PopoverTrigger className={SEGMENT_CLASS} aria-label="Switch ad account">
+                    {renderPlatformIcon(selectedAccount.type)}
+                    <span className="truncate">{selectedAccount.name}</span>
+                    <ChevronDownIcon className="size-3 opacity-60 shrink-0" />
+                  </PopoverTrigger>
+                </TooltipTrigger>
+                <TooltipContent>{selectedAccount.name}</TooltipContent>
+              </Tooltip>
+              <PopoverContent align="start" className="w-[260px] p-0">
+                <Command>
+                  <CommandList>
+                    <CommandGroup heading="Ad Accounts">
+                      {adAccountsList.map((account) => (
+                        <CommandItem
+                          key={account.id}
+                          value={`${account.name} ${account.id}`}
+                          onSelect={() => handleChangeAccount(account)}
+                          className="text-xs"
+                        >
+                          {renderPlatformIcon(account.type)}
+                          <span className="truncate">{account.name}</span>
+                          <CheckIcon
+                            className={cn(
+                              "ml-auto size-3",
+                              selectedAccount?.id === account.id ? "opacity-100" : "opacity-0",
+                            )}
+                          />
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                    <CommandEmpty>No accounts found.</CommandEmpty>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+          ) : (
+            <span className="italic opacity-60">Select account…</span>
+          )}
+        </>
       )}
 
       {env && (
