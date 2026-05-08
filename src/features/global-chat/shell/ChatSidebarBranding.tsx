@@ -19,14 +19,11 @@ function normalizeEnv(env: string): string {
   return env;
 }
 
-function envChipClass(env: string): string {
+function metaTextClass(env: string): string {
   return env === "production"
-    ? "border-primary/30 bg-primary/10 text-primary"
-    : "border-muted-foreground/30 bg-muted text-muted-foreground";
+    ? "text-primary/80"
+    : "text-muted-foreground/60";
 }
-
-const CHIP_CLASS =
-  "rounded-full border px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-wider shrink-0";
 
 // Mounted in the /chat sidebar header. Two responsibilities:
 // 1. Bootstrap workspace state from URL into keys (fetch list, sync active workspace).
@@ -107,30 +104,28 @@ export function ChatSidebarBranding() {
       <span className="text-xs font-semibold uppercase tracking-[0.15em] text-muted-foreground">
         UA Companion
       </span>
-      <div className="ml-auto flex items-center gap-1">
-        {agentVersion && (
-          <Tooltip delayDuration={300}>
-            <TooltipTrigger asChild>
-              <span className={cn(CHIP_CLASS, "border-muted-foreground/30 bg-muted text-muted-foreground")}>
-                v{agentVersion}
-              </span>
-            </TooltipTrigger>
-            <TooltipContent>
-              Agent v2 · {agentVersion}
-              {agentInfo?.build_time ? ` · build ${agentInfo.build_time}` : ""}
-            </TooltipContent>
-          </Tooltip>
-        )}
-        {env && (
-          <span
-            data-testid="chat-context-env-chip"
-            className={cn(CHIP_CLASS, envChipClass(env))}
-            title={env}
-          >
-            {normalizeEnv(env)}
-          </span>
-        )}
-      </div>
+      {(agentVersion || env) && (
+        <Tooltip delayDuration={300}>
+          <TooltipTrigger asChild>
+            <span
+              data-testid="chat-context-meta"
+              className={cn(
+                "ml-auto font-mono text-[10px] tracking-tight shrink-0",
+                metaTextClass(env),
+              )}
+            >
+              {agentVersion ? `v${agentVersion}` : ""}
+              {agentVersion && env ? " · " : ""}
+              {env ? normalizeEnv(env) : ""}
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>
+            {agentVersion ? `Agent v2 · ${agentVersion}` : ""}
+            {agentInfo?.build_time ? ` · build ${agentInfo.build_time}` : ""}
+            {env ? ` · env: ${env}` : ""}
+          </TooltipContent>
+        </Tooltip>
+      )}
     </div>
   );
 }
