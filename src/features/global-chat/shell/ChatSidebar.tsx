@@ -1,8 +1,7 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeftIcon, BookOpenIcon, PlusIcon, SearchIcon, Trash2Icon } from "lucide-react";
+import { BookOpenIcon, PlusIcon, SearchIcon, Trash2Icon } from "lucide-react";
 
 import {
   Sidebar,
@@ -30,11 +29,6 @@ interface Props {
 }
 
 export function ChatSidebar({ sessions, activeId, onSelect, onNew, onDelete }: Props) {
-  const searchParams = useSearchParams();
-  const workspaceCode = searchParams.get("workspaceCode") ?? "";
-  const adAccountId = searchParams.get("adAccountId") ?? "";
-  const toolsHref = `/fb/campaigns/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`;
-
   return (
     <Sidebar variant="inset" collapsible="icon">
       <SidebarHeader>
@@ -53,14 +47,6 @@ export function ChatSidebar({ sessions, activeId, onSelect, onNew, onDelete }: P
             <span>New Chat</span>
           </SidebarMenuButton>
           <SidebarMenu className="gap-0">
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Back to Tools">
-                <Link href={toolsHref}>
-                  <ArrowLeftIcon className="h-4 w-4" />
-                  <span>Back to Tools</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton asChild tooltip="Knowledge Management">
                 <Link href="/knowledge/principles">

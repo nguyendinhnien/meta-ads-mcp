@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SparklesIcon } from "lucide-react";
+import { ArrowLeftIcon, SparklesIcon } from "lucide-react";
+import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 
@@ -85,9 +86,23 @@ export function ChatSidebarBranding() {
   const env = process.env.NEXT_PUBLIC_ENVIRONMENT ?? "";
   const agentInfo = useAgentInfo();
   const agentVersion = agentInfo ? agentInfo.version.split("+")[0] : null;
+  const adAccountId = searchParams.get("adAccountId") ?? "";
+  const toolsHref = `/fb/campaigns/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`;
 
   return (
-    <div className="flex items-center gap-2 px-3 py-2">
+    <div className="flex items-center gap-1.5 px-2 py-2">
+      <Tooltip delayDuration={300}>
+        <TooltipTrigger asChild>
+          <Link
+            href={toolsHref}
+            aria-label="Back to Tools"
+            className="inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground shrink-0"
+          >
+            <ArrowLeftIcon className="size-4" />
+          </Link>
+        </TooltipTrigger>
+        <TooltipContent>Back to Tools</TooltipContent>
+      </Tooltip>
       <SparklesIcon className="h-4 w-4 text-primary shrink-0" />
       <span className="text-xs font-semibold uppercase tracking-[0.15em] text-muted-foreground">
         UA Companion
