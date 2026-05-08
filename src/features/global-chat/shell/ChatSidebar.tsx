@@ -17,7 +17,7 @@ import {
   SidebarMenuItem,
   SidebarSeparator,
 } from "@/components/ui/sidebar";
-import { ChatContextBreadcrumb } from "./ChatContextBreadcrumb";
+import { ChatSidebarBranding } from "./ChatSidebarBranding";
 import { NavUser } from "@/components/nav-user";
 import type { SessionMeta } from "../chat-types";
 
@@ -38,7 +38,7 @@ export function ChatSidebar({ sessions, activeId, onSelect, onNew, onDelete }: P
   return (
     <Sidebar variant="inset" collapsible="icon">
       <SidebarHeader>
-        <ChatContextBreadcrumb />
+        <ChatSidebarBranding />
       </SidebarHeader>
 
       <SidebarContent>
