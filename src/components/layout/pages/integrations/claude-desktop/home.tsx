@@ -33,7 +33,7 @@ export function ClaudeDesktopHome() {
   const [config, setConfig] = useState<ClaudeDesktopConfigResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [activeOs, setActiveOs] = useState<ClaudeDesktopOs>("mac");
+  const [activeOs, setActiveOs] = useState<ClaudeDesktopOs>("macos");
 
   const load = async () => {
     setError(null);
