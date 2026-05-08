@@ -5,9 +5,27 @@ import { SparklesIcon } from "lucide-react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
 import { WorkspaceConfig } from "@/lib/types";
+import { useAgentInfo } from "../lib/use-agent-info";
+
+function normalizeEnv(env: string): string {
+  if (env === "production") return "prod";
+  if (env === "development") return "dev";
+  return env;
+}
+
+function envChipClass(env: string): string {
+  return env === "production"
+    ? "border-primary/30 bg-primary/10 text-primary"
+    : "border-muted-foreground/30 bg-muted text-muted-foreground";
+}
+
+const CHIP_CLASS =
+  "rounded-full border px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-wider shrink-0";
 
 // Mounted in the /chat sidebar header. Two responsibilities:
 // 1. Bootstrap workspace state from URL into keys (fetch list, sync active workspace).
@@ -64,12 +82,40 @@ export function ChatSidebarBranding() {
     return () => clearTimeout(id);
   }, [inited, workspaceCode]);
 
+  const env = process.env.NEXT_PUBLIC_ENVIRONMENT ?? "";
+  const agentInfo = useAgentInfo();
+  const agentVersion = agentInfo ? agentInfo.version.split("+")[0] : null;
+
   return (
     <div className="flex items-center gap-2 px-3 py-2">
       <SparklesIcon className="h-4 w-4 text-primary shrink-0" />
       <span className="text-xs font-semibold uppercase tracking-[0.15em] text-muted-foreground">
         UA Companion
       </span>
+      <div className="ml-auto flex items-center gap-1">
+        {agentVersion && (
+          <Tooltip delayDuration={300}>
+            <TooltipTrigger asChild>
+              <span className={cn(CHIP_CLASS, "border-muted-foreground/30 bg-muted text-muted-foreground")}>
+                v{agentVersion}
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>
+              Agent v2 · {agentVersion}
+              {agentInfo?.build_time ? ` · build ${agentInfo.build_time}` : ""}
+            </TooltipContent>
+          </Tooltip>
+        )}
+        {env && (
+          <span
+            data-testid="chat-context-env-chip"
+            className={cn(CHIP_CLASS, envChipClass(env))}
+            title={env}
+          >
+            {normalizeEnv(env)}
+          </span>
+        )}
+      </div>
     </div>
   );
 }

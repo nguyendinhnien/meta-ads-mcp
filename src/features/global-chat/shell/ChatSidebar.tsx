@@ -39,26 +39,23 @@ export function ChatSidebar({ sessions, activeId, onSelect, onNew, onDelete }: P
     <Sidebar variant="inset" collapsible="icon">
       <SidebarHeader>
         <ChatSidebarBranding />
+        <div className="px-2 space-y-2">
+          <div className="relative">
+            <SearchIcon className="h-3.5 w-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <SidebarInput
+              disabled
+              placeholder="Search (v1.1)"
+              className="h-8 pl-7 text-xs"
+            />
+          </div>
+          <SidebarMenuButton onClick={onNew} className="justify-start gap-2">
+            <PlusIcon className="h-4 w-4" />
+            <span>New Chat</span>
+          </SidebarMenuButton>
+        </div>
       </SidebarHeader>
 
       <SidebarContent>
-        <SidebarGroup>
-          <div className="px-2 space-y-2">
-            <div className="relative">
-              <SearchIcon className="h-3.5 w-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-              <SidebarInput
-                disabled
-                placeholder="Search (v1.1)"
-                className="h-8 pl-7 text-xs"
-              />
-            </div>
-            <SidebarMenuButton onClick={onNew} className="justify-start gap-2">
-              <PlusIcon className="h-4 w-4" />
-              <span>New Chat</span>
-            </SidebarMenuButton>
-          </div>
-        </SidebarGroup>
-
         <SidebarGroup>
           <SidebarMenu>
             {sessions.map((s) => (
