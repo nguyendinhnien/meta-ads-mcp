@@ -3741,3 +3741,16 @@ export async function getMetricHistoryApi(id: string) {
     throw error;
   }
 }
+
+export async function getClaudeDesktopConfigApi() {
+  const url = generateBaseApiTrackingUrl() + "/integrations/claude-desktop/config";
+  try {
+    const response = await axiosInstance.get(url, {
+      headers: { "Content-Type": "application/json" },
+    });
+    return response.data;
+  } catch (error) {
+    console_error("getClaudeDesktopConfigApi error:", error);
+    throw error;
+  }
+}

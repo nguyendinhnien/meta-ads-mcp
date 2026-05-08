@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef } from "react";
-import { SparklesIcon } from "lucide-react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import ChatMessages from "../ChatMessages";
 import { WelcomeState } from "./WelcomeState";
@@ -50,14 +49,8 @@ export function ChatThread({
     <div className="flex flex-col h-full min-h-0">
       <header className="flex items-center gap-2 border-b px-3 py-2 shrink-0">
         <SidebarTrigger className="-ml-1" />
-        <SparklesIcon className="h-4 w-4 text-primary shrink-0" />
-        <div className="min-w-0 flex-1">
-          <div className="text-xs font-semibold uppercase tracking-[0.15em] text-muted-foreground">
-            UA Companion
-          </div>
-          <div className="text-sm font-medium truncate" title={title}>
-            {title}
-          </div>
+        <div className="min-w-0 flex-1 text-sm font-medium truncate" title={title}>
+          {title}
         </div>
         <ReasoningToggle />
         <AgentApiVersionBadge />

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BotIcon,
   Settings2Icon,
 } from "lucide-react";
 import Link from "next/link";
@@ -80,6 +81,15 @@ export function NavMainUser() {
             <Settings2Icon />
             <Link href={`/profile/configuration`}>
               <span>Configurations</span>
+            </Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+
+        <SidebarMenuItem>
+          <SidebarMenuButton tooltip="Claude Desktop">
+            <BotIcon />
+            <Link href={`/integrations/claude-desktop`}>
+              <span>Claude Desktop</span>
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
