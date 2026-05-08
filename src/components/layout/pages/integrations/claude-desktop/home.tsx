@@ -16,14 +16,14 @@ import { isMacPlatform } from "@/features/global-chat/lib/use-keyboard-shortcut"
 import type { ClaudeDesktopConfigResponse, ClaudeDesktopOs } from "@/lib/types/integrations";
 
 function detectDefaultOs(): ClaudeDesktopOs {
-  if (typeof navigator === "undefined") return "mac";
-  if (isMacPlatform(navigator.userAgent)) return "mac";
+  if (typeof navigator === "undefined") return "macos";
+  if (isMacPlatform(navigator.userAgent)) return "macos";
   if (/Windows/i.test(navigator.userAgent)) return "windows";
   return "linux";
 }
 
 const OS_LABEL: Record<ClaudeDesktopOs, string> = {
-  mac: "macOS",
+  macos: "macOS",
   windows: "Windows",
   linux: "Linux",
 };
@@ -125,23 +125,20 @@ export function ClaudeDesktopHome() {
                     <AccordionItem key={server.name} value={server.name}>
                       <AccordionTrigger>
                         <div className="flex items-center gap-2">
-                          {server.icon ? (
-                            <img src={server.icon} alt="" className="size-5 rounded" />
-                          ) : (
-                            <div className="size-5 rounded bg-muted" aria-hidden />
-                          )}
-                          <span>{server.name}</span>
-                          <Badge variant="secondary" className="ml-1">
-                            {server.tools.length} tools
+                          <div className="size-5 rounded bg-muted" aria-hidden />
+                          <span>{server.title ?? server.name}</span>
+                          <Badge variant="secondary" className="ml-1 font-mono">
+                            {server.name}
                           </Badge>
                         </div>
                       </AccordionTrigger>
                       <AccordionContent>
-                        <ul className="ml-7 list-disc space-y-1 text-sm text-muted-foreground">
-                          {server.tools.map((tool) => (
-                            <li key={tool}>{tool}</li>
-                          ))}
-                        </ul>
+                        <div className="ml-7 space-y-1 text-sm text-muted-foreground">
+                          {server.description && <p>{server.description}</p>}
+                          {server.url && (
+                            <p className="font-mono text-xs break-all">{server.url}</p>
+                          )}
+                        </div>
                       </AccordionContent>
                     </AccordionItem>
                   ))}

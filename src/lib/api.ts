@@ -3743,7 +3743,7 @@ export async function getMetricHistoryApi(id: string) {
 }
 
 export async function getClaudeDesktopConfigApi() {
-  const url = generateBaseApiUrl() + "/v1/integrations/claude-desktop/config";
+  const url = generateBaseApiTrackingUrl() + "/integrations/claude-desktop/config";
   try {
     const response = await axiosInstance.get(url, {
       headers: { "Content-Type": "application/json" },
