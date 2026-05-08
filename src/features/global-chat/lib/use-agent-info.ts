@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { generateBaseAgentApiUrl } from "@/lib/utils";
 
 export type AgentInfo = {
   version: string;
@@ -16,7 +15,8 @@ async function fetchAgentInfo(): Promise<AgentInfo | null> {
   if (cachedPromise) return cachedPromise;
   cachedPromise = (async () => {
     try {
-      const res = await fetch(`${generateBaseAgentApiUrl("v2")}/info`, {
+      const base = process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API ?? "";
+      const res = await fetch(`${base}/api/v2/info`, {
         credentials: "omit",
       });
       if (!res.ok) return null;
