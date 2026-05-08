@@ -65,7 +65,7 @@ export function ChatSidebar({
     .sort((a, b) => b.updatedAt - a.updatedAt);
 
   return (
-    <Sidebar variant="inset" collapsible="icon">
+    <Sidebar variant="inset" collapsible="offcanvas">
       <SidebarHeader>
         <ChatSidebarBranding />
         <div className="px-2 space-y-2">

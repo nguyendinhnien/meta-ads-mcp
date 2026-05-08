@@ -87,7 +87,7 @@ export function ChatSidebarBranding() {
   const toolsHref = `/fb/campaigns/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`;
 
   return (
-    <div className="flex items-center gap-1.5 px-2 py-2">
+    <div className="flex items-start gap-1.5 px-2 py-2">
       <Tooltip delayDuration={300}>
         <TooltipTrigger asChild>
           <Link
@@ -100,32 +100,34 @@ export function ChatSidebarBranding() {
         </TooltipTrigger>
         <TooltipContent>Back to Tools</TooltipContent>
       </Tooltip>
-      <SparklesIcon className="h-4 w-4 text-primary shrink-0" />
-      <span className="text-xs font-semibold uppercase tracking-[0.15em] text-muted-foreground">
-        UA Companion
-      </span>
-      {(agentVersion || env) && (
-        <Tooltip delayDuration={300}>
-          <TooltipTrigger asChild>
-            <span
-              data-testid="chat-context-meta"
-              className={cn(
-                "ml-auto font-mono text-[10px] tracking-tight shrink-0",
-                metaTextClass(env),
-              )}
-            >
-              {agentVersion ? `v${agentVersion}` : ""}
-              {agentVersion && env ? " · " : ""}
-              {env ? normalizeEnv(env) : ""}
-            </span>
-          </TooltipTrigger>
-          <TooltipContent>
-            {agentVersion ? `Agent v2 · ${agentVersion}` : ""}
-            {agentInfo?.build_time ? ` · build ${agentInfo.build_time}` : ""}
-            {env ? ` · env: ${env}` : ""}
-          </TooltipContent>
-        </Tooltip>
-      )}
+      <SparklesIcon className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+      <div className="flex min-w-0 flex-col leading-tight">
+        <span className="text-xs font-semibold uppercase tracking-[0.15em] text-muted-foreground">
+          UA Companion
+        </span>
+        {(agentVersion || env) && (
+          <Tooltip delayDuration={300}>
+            <TooltipTrigger asChild>
+              <span
+                data-testid="chat-context-meta"
+                className={cn(
+                  "font-mono text-[10px] tracking-tight truncate",
+                  metaTextClass(env),
+                )}
+              >
+                {agentVersion ? `v${agentVersion}` : ""}
+                {agentVersion && env ? " · " : ""}
+                {env ? normalizeEnv(env) : ""}
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>
+              {agentVersion ? `Agent v2 · ${agentVersion}` : ""}
+              {agentInfo?.build_time ? ` · build ${agentInfo.build_time}` : ""}
+              {env ? ` · env: ${env}` : ""}
+            </TooltipContent>
+          </Tooltip>
+        )}
+      </div>
     </div>
   );
 }
