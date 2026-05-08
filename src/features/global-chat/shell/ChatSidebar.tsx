@@ -52,6 +52,24 @@ export function ChatSidebar({ sessions, activeId, onSelect, onNew, onDelete }: P
             <PlusIcon className="h-4 w-4" />
             <span>New Chat</span>
           </SidebarMenuButton>
+          <SidebarMenu className="gap-0">
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip="Back to Tools">
+                <Link href={toolsHref}>
+                  <ArrowLeftIcon className="h-4 w-4" />
+                  <span>Back to Tools</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip="Knowledge Management">
+                <Link href="/knowledge/principles">
+                  <BookOpenIcon className="h-4 w-4" />
+                  <span>Knowledge Management</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
         </div>
       </SidebarHeader>
 
@@ -89,24 +107,6 @@ export function ChatSidebar({ sessions, activeId, onSelect, onNew, onDelete }: P
       <SidebarSeparator />
 
       <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Back to Tools">
-              <Link href={toolsHref}>
-                <ArrowLeftIcon className="h-4 w-4" />
-                <span>Back to Tools</span>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Knowledge Management">
-              <Link href="/knowledge/principles">
-                <BookOpenIcon className="h-4 w-4" />
-                <span>Knowledge Management</span>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
         <NavUser />
       </SidebarFooter>
     </Sidebar>
