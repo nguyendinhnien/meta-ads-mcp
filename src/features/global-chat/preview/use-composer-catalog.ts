@@ -6,7 +6,7 @@ import {
   getGeneralDataApi,
   getListWorkspacesApi,
 } from "@/lib/api";
-import { formatApp, formatCountry, formatGame, formatLimit, formatPage } from "@/lib/utils";
+import { formatApp, formatCountry, formatGame, formatLimit, formatPage, formatWorkspace } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import type { WorkspaceConfig } from "@/lib/types";
 import {
@@ -51,7 +51,11 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
     getListWorkspacesApi({ position: "team", limit: 9999 })
       .then((res) => {
         if (cancelled) return;
-        const list: WorkspaceConfig[] = Array.isArray(res?.workspaces) ? res.workspaces : [];
+        // BE response shape: { result, data: { records: [...] } } with
+        // snake_case fields. formatWorkspace normalizes each record into
+        // the camelCase WorkspaceConfig the rest of the app expects.
+        const records = Array.isArray(res?.data?.records) ? res.data.records : [];
+        const list: WorkspaceConfig[] = records.map(formatWorkspace);
         setTeamWorkspaces(list);
         if (workspaceCode) {
           const active = list.find((w) => w.workspaceCode === workspaceCode);
