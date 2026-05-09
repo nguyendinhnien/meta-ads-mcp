@@ -140,6 +140,17 @@ export function NavMainKnowledge() {
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton
+                    asChild
+                    isActive={pathname.startsWith("/knowledge/mcp-tools")}
+                  >
+                    <Link href={`/knowledge/mcp-tools`}>
+                      <span>MCP Tools</span>
+                      <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
               </SidebarMenuSub>
             </CollapsibleContent>
           </SidebarMenuItem>
