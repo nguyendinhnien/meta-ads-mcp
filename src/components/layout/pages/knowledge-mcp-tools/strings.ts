@@ -33,7 +33,4 @@ export const VI_LABELS = {
   empty_state_no_match: "Không có tool khớp bộ lọc.",
   loading: "Đang tải...",
   toast_error_generic: "Có lỗi xảy ra. Vui lòng thử lại.",
-
-  mock_banner:
-    "Dữ liệu đang chạy từ fixture (BE chưa expose endpoint). Tắt bằng cách bỏ NEXT_PUBLIC_MCP_TOOLS_MOCK.",
 };

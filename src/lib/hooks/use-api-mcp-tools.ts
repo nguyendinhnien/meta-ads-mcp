@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { listMcpToolsApi } from "@/lib/api";
-import { MCP_TOOLS_FIXTURE } from "@/lib/fixtures/mcp-tools-mock";
 import type { McpTool, McpToolGroup } from "@/lib/types/mcp-tool";
 
 function unwrapList<T>(payload: unknown): T[] {
@@ -26,10 +25,6 @@ function readError(e: unknown): string {
   return e instanceof Error ? e.message : "Network error";
 }
 
-function isMockEnabled(): boolean {
-  return process.env.NEXT_PUBLIC_MCP_TOOLS_MOCK === "1";
-}
-
 export const useApiMcpTools = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
@@ -38,11 +33,6 @@ export const useApiMcpTools = () => {
     setIsLoading(true);
     setIsError(false);
     try {
-      if (isMockEnabled()) {
-        const all = MCP_TOOLS_FIXTURE;
-        const tools = group ? all.filter((t) => t.group === group) : all;
-        return { tools };
-      }
       const response = await listMcpToolsApi(group);
       return { tools: unwrapList<McpTool>(response) };
     } catch (e) {

@@ -3,10 +3,8 @@
 FE feature: read-only catalog at `/knowledge/mcp-tools` documenting the MCP
 tools that Agent V2 exposes. First scope: `analysis` + `metric` groups.
 
-FE ships against a local fixture (`src/lib/fixtures/mcp-tools-mock.ts`)
-gated by `NEXT_PUBLIC_MCP_TOOLS_MOCK=1`. Once BE ships the endpoint below,
-unset the env var (or leave default-undefined) and the FE will hit the real
-endpoint with no further code change.
+BE endpoint is live (NIE-35); FE calls it directly via the standard axios
+instance.
 
 ## Endpoint
 
@@ -92,9 +90,7 @@ empty list.
 2. `inputSchema` for every tool contains at least
    `{ type: "object", properties, required }`.
 3. Standard UA auth — no new token / CORS work needed on the FE side.
-4. With `NEXT_PUBLIC_MCP_TOOLS_MOCK` unset, the FE list at
-   `/knowledge/mcp-tools` populates from the live endpoint and the mock
-   banner disappears.
+4. The FE list at `/knowledge/mcp-tools` populates from this live endpoint.
 
 ### Out of scope (future tickets)
 

@@ -16,10 +16,6 @@ export const McpToolsHomeSection = () => {
   );
 };
 
-function isMockEnabled() {
-  return process.env.NEXT_PUBLIC_MCP_TOOLS_MOCK === "1";
-}
-
 function MainComponent() {
   const { keys } = useKeys();
   const userInfo = keys?.userInfo;
@@ -71,11 +67,6 @@ function MainComponent() {
 
   return (
     <>
-      {isMockEnabled() ? (
-        <div className="bg-amber-100 px-4 py-2 text-xs text-amber-900">
-          {VI_LABELS.mock_banner}
-        </div>
-      ) : null}
       <McpToolsHeader
         search={search}
         selectedGroup={selectedGroup}
