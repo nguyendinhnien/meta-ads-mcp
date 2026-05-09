@@ -38,6 +38,35 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
   const [audiencesLoading, setAudiencesLoading] = useState(false);
   const [teamWorkspaces, setTeamWorkspaces] = useState<WorkspaceConfig[]>([]);
 
+  // Team workspaces fetch runs independent of audiences fetch so the
+  // composer's Step 1 Workspace picker can render even before the user
+  // has a workspace + ad account selected (e.g. fresh mount, agent
+  // redirect not yet processed). Once the list arrives we also seed
+  // keys.workspace if the requested workspaceCode is present.
+  useEffect(() => {
+    if (teamWorkspaces.length > 0 && keys.workspace?.workspaceCode === workspaceCode) {
+      return;
+    }
+    let cancelled = false;
+    getListWorkspacesApi({ position: "team", limit: 9999 })
+      .then((res) => {
+        if (cancelled) return;
+        const list: WorkspaceConfig[] = Array.isArray(res?.workspaces) ? res.workspaces : [];
+        setTeamWorkspaces(list);
+        if (workspaceCode) {
+          const active = list.find((w) => w.workspaceCode === workspaceCode);
+          if (active) {
+            setKeys((prev) => ({ ...prev, workspace: active }));
+          }
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspaceCode]);
+
   useEffect(() => {
     if (!workspaceCode || !adAccountId) {
       setAudiences([]);
@@ -58,23 +87,6 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
             games: res.games?.map(formatGame) ?? prev.games,
             limits: res.limits?.map(formatLimit) ?? prev.limits,
           }));
-        })
-        .catch(() => {});
-    }
-
-    // Always fetch team list once per workspace switch — list itself feeds
-    // the workspace picker, even when the active workspace is already in
-    // keys (the picker needs sister workspaces too).
-    if (keys.workspace?.workspaceCode !== workspaceCode || teamWorkspaces.length === 0) {
-      getListWorkspacesApi({ position: "team", limit: 9999 })
-        .then((res) => {
-          if (cancelled) return;
-          const list: WorkspaceConfig[] = Array.isArray(res?.workspaces) ? res.workspaces : [];
-          setTeamWorkspaces(list);
-          const active = list.find((w) => w.workspaceCode === workspaceCode);
-          if (active) {
-            setKeys((prev) => ({ ...prev, workspace: active }));
-          }
         })
         .catch(() => {});
     }
