@@ -16,7 +16,7 @@ import { AgentDiscoveryDrawer } from "./AgentDiscoveryDrawer";
 import { ScopePickerDrawer } from "./ScopePickerDrawer";
 import { ScheduleModal } from "./ScheduleModal";
 import type { ChatInputHandle } from "./ChatInput";
-import { useAgentScope } from "./../lib/use-agent-scope";
+import { useAgentScope, reconcile } from "./../lib/use-agent-scope";
 import type { AgentId } from "@/lib/types/agent-objects";
 import { useGlobalChat } from "../GlobalChatContext";
 import { useGlobalChatSessions, loadGlobalSessionMessages } from "../global-chat-sessions";
@@ -61,7 +61,30 @@ export function ChatShell() {
   const [composerSubmitting, setComposerSubmitting] = useState(false);
   const inputRef = useRef<ChatInputHandle | null>(null);
 
-  const { scope, clearAgent } = useAgentScope();
+  const { scope, setScope, clearAgent } = useAgentScope();
+
+  useEffect(() => {
+    const ws = keys.workspace;
+    if (!ws) return;
+    if (scope.workspaceCode !== ws.workspaceCode) return;
+    const repaired = reconcile(scope, {
+      workspaceCode: ws.workspaceCode,
+      manageGames: ws.manageGames,
+      manageAdAccounts: ws.manageAdAccounts,
+    });
+    const drifted =
+      repaired.gameId !== scope.gameId ||
+      repaired.adAccountIds.join(",") !== scope.adAccountIds.join(",") ||
+      repaired.campaignIds.join(",") !== scope.campaignIds.join(",");
+    if (drifted) {
+      setScope({
+        gameId: repaired.gameId,
+        adAccountIds: repaired.adAccountIds,
+        campaignIds: repaired.campaignIds,
+      });
+      toast("Một phần scope đã được reset do quyền workspace thay đổi.");
+    }
+  }, [keys.workspace, scope, setScope]);
   const [agentDrawerOpen, setAgentDrawerOpen] = useState(false);
   const [scopeDrawerOpen, setScopeDrawerOpen] = useState(false);
   const [scheduleOpen, setScheduleOpen] = useState(false);
