@@ -27,11 +27,16 @@ export type ComposerAudience = {
 };
 export type ComposerApp = ComposerCatalogApp;
 export type ComposerPage = ComposerCatalogPage;
+// FB-only ad accounts surfaced to the composer's Step 1 picker. Type is
+// elided here because composer never offers Google ad accounts.
+export type ComposerAdAccount = { id: string; name: string };
+export type ComposerTeamWorkspace = { workspaceCode: string; name: string };
 
 export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
   const { keys, setKeys } = useKeys();
   const [audiences, setAudiences] = useState<ComposerAudience[]>([]);
   const [audiencesLoading, setAudiencesLoading] = useState(false);
+  const [teamWorkspaces, setTeamWorkspaces] = useState<WorkspaceConfig[]>([]);
 
   useEffect(() => {
     if (!workspaceCode || !adAccountId) {
@@ -57,11 +62,15 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
         .catch(() => {});
     }
 
-    if (keys.workspace?.workspaceCode !== workspaceCode) {
+    // Always fetch team list once per workspace switch — list itself feeds
+    // the workspace picker, even when the active workspace is already in
+    // keys (the picker needs sister workspaces too).
+    if (keys.workspace?.workspaceCode !== workspaceCode || teamWorkspaces.length === 0) {
       getListWorkspacesApi({ position: "team", limit: 9999 })
         .then((res) => {
           if (cancelled) return;
           const list: WorkspaceConfig[] = Array.isArray(res?.workspaces) ? res.workspaces : [];
+          setTeamWorkspaces(list);
           const active = list.find((w) => w.workspaceCode === workspaceCode);
           if (active) {
             setKeys((prev) => ({ ...prev, workspace: active }));
@@ -140,5 +149,21 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
     return selectComposerPages(keys, workspaceCode);
   }, [keys, workspaceCode]);
 
-  return { audiences, apps, pages, audiencesLoading };
+  // Surface team workspaces (composer Step 1 picker) and the active
+  // workspace's FB ad accounts (audiences scope) so ComposerForm can drive
+  // its cross-workspace flow without re-deriving from the keys provider.
+  const workspaces = useMemo<ComposerTeamWorkspace[]>(() => {
+    return teamWorkspaces.map((w) => ({ workspaceCode: w.workspaceCode, name: w.name }));
+  }, [teamWorkspaces]);
+
+  const adAccounts = useMemo<ComposerAdAccount[]>(() => {
+    const targetWs = teamWorkspaces.find((w) => w.workspaceCode === workspaceCode)
+      ?? keys.workspace;
+    const list = targetWs?.manageAdAccounts ?? [];
+    return list
+      .filter((a) => Boolean(a?.id) && (!("type" in a) || a.type === "facebook"))
+      .map((a) => ({ id: a.id, name: a.name }));
+  }, [keys.workspace, teamWorkspaces, workspaceCode]);
+
+  return { audiences, apps, pages, audiencesLoading, adAccounts, workspaces };
 }

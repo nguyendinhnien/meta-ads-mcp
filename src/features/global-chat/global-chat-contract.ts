@@ -560,6 +560,14 @@ export type ClarificationResponseValue =
  * preview/composer-redirect-prefill.ts at the edge.
  */
 export type ComposerRedirectPrefilled = {
+  // Cross-workspace scope. BE backfills these in the redirect handler
+  // (Sprint 6 W3 Approach C) by walking team_scope to find the workspace
+  // owning `app_code`, then picking its first FB ad account. FE auto-binds
+  // the composer's workspace + ad account picker so apps/pages/games/
+  // countries filter correctly and saved audiences fetch hits the right
+  // ad account.
+  workspace_code?: string;
+  ad_account_id?: string;
   // CREATE-only fields — agent-parsed brief snippets the form pre-fills.
   app_code?: string;
   country_codes?: string[];

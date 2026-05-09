@@ -480,12 +480,34 @@ export function ChatShell() {
     const cents = Number(raw ?? 300_00);
     return Number.isFinite(cents) && cents > 0 ? cents / 100 : 300;
   }, [keys.limits]);
+  // Composer-driven scope. Initialized from the session defaults but can be
+  // overridden by the user via the Step 1 picker (Sprint 6 W3 cross-
+  // workspace flow). useComposerCatalog re-runs when this state changes,
+  // so apps/pages/games/countries/audiences refresh for the picked scope.
+  const [composerScope, setComposerScope] = useState<{
+    workspace_code: string;
+    ad_account_id: string;
+  }>(() => ({ workspace_code: workspaceCode || "", ad_account_id: adAccountId || "" }));
+  const composerScopeWs = composerScope.workspace_code || workspaceCode;
+  const composerScopeAd = composerScope.ad_account_id || adAccountId;
   const {
     audiences: composerAudiences,
     apps: composerApps,
     pages: composerPages,
     audiencesLoading: composerAudiencesLoading,
-  } = useComposerCatalog(workspaceCode, adAccountId);
+    adAccounts: composerAdAccounts,
+    workspaces: composerWorkspaces,
+  } = useComposerCatalog(composerScopeWs, composerScopeAd);
+  const handleComposerScopeChange = useCallback(
+    (next: { workspace_code: string; ad_account_id: string }) => {
+      setComposerScope((prev) =>
+        prev.workspace_code === next.workspace_code && prev.ad_account_id === next.ad_account_id
+          ? prev
+          : next,
+      );
+    },
+    [],
+  );
 
   useKeyboardShortcut({ key: "k", meta: true }, handleNewChat);
   useKeyboardShortcut({ key: "/", meta: true }, () => setHelpOpen((v) => !v));
@@ -563,6 +585,9 @@ export function ChatShell() {
               composerPersistenceKey={
                 userKey && activeSessionId ? `${userKey}:${activeSessionId}` : undefined
               }
+              composerWorkspaces={composerWorkspaces}
+              composerAdAccounts={composerAdAccounts}
+              onComposerScopeChange={handleComposerScopeChange}
               composerPrefill={composerPrefill}
               editComposerSeed={editComposerSeed}
               editComposerError={editComposerError}

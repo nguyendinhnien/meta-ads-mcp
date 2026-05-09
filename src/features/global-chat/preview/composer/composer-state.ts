@@ -11,6 +11,11 @@ export type CreativeGroup = CreativeGroupSpec & {
 // Slot creatives are keyed by composite "bi_ai" so user's per-slot picks
 // survive add/remove on either axis and mode switches without re-derivation.
 export type ComposerState = {
+  // workspace_code + ad_account_id are user-pickable scope so cross-workspace
+  // agent redirect (Sprint 6 W3 BE) can carry the right scope through to
+  // catalog filtering (apps/pages/games/countries) and saved audiences fetch.
+  workspace_code: string;
+  ad_account_id: string;
   game_id: string;
   markets: string[];
   platform: string;
@@ -29,6 +34,8 @@ export type ComposerState = {
 };
 
 export const INITIAL_COMPOSER_STATE: ComposerState = {
+  workspace_code: "",
+  ad_account_id: "",
   game_id: "",
   markets: [],
   platform: "",
@@ -47,6 +54,8 @@ export const INITIAL_COMPOSER_STATE: ComposerState = {
 };
 
 export type CampaignField =
+  | "workspace_code"
+  | "ad_account_id"
   | "game_id"
   | "platform"
   | "app_code"
@@ -259,6 +268,8 @@ export function composerReducer(state: ComposerState, action: ComposerAction): C
 // toggle so prefill survives even when user later expands the matrix.
 function seedFromSpec(state: ComposerState, spec: Partial<ComposerSpec>): ComposerState {
   const next: ComposerState = { ...state };
+  if (spec.workspace_code !== undefined) next.workspace_code = spec.workspace_code;
+  if (spec.ad_account_id !== undefined) next.ad_account_id = spec.ad_account_id;
   if (spec.game_id !== undefined) next.game_id = spec.game_id;
   if (spec.country_codes && spec.country_codes.length > 0) next.markets = spec.country_codes.slice();
   if (spec.app_code !== undefined) next.app_code = spec.app_code;
@@ -310,11 +321,30 @@ export function isStep1Valid(s: ComposerState): boolean {
 // have access to gets blocked at the stepper instead of silently passing
 // because the codes were merely non-empty. During the loading phase callers
 // should fall back to isStep1Valid so users aren't blocked prematurely.
+//
+// When `workspaces` / `adAccounts` are passed in the catalog, the gate
+// also requires the corresponding state field (workspace_code / ad_
+// account_id) to be set AND a member of the catalog list — that's the
+// "picker rendered" mode. Omit those keys from the catalog and the gate
+// stays in legacy single-workspace mode (no scope check).
 export function isStep1ValidWithCatalog(
   s: ComposerState,
-  catalog: { apps: ReadonlyArray<{ code: string }>; pages: ReadonlyArray<{ code: string }> },
+  catalog: {
+    apps: ReadonlyArray<{ code: string }>;
+    pages: ReadonlyArray<{ code: string }>;
+    workspaces?: ReadonlyArray<{ workspaceCode: string }>;
+    adAccounts?: ReadonlyArray<{ id: string }>;
+  },
 ): boolean {
   if (!isStep1Valid(s)) return false;
+  if (catalog.workspaces) {
+    if (!s.workspace_code) return false;
+    if (!catalog.workspaces.some((w) => w.workspaceCode === s.workspace_code)) return false;
+  }
+  if (catalog.adAccounts) {
+    if (!s.ad_account_id) return false;
+    if (!catalog.adAccounts.some((a) => a.id === s.ad_account_id)) return false;
+  }
   if (!catalog.apps.some((a) => a.code === s.app_code)) return false;
   if (!catalog.pages.some((p) => p.code === s.page_code)) return false;
   return true;
@@ -359,6 +389,8 @@ export function toComposerSpec(state: ComposerState): ComposerSpec {
   }
   const union = Array.from(new Set(perSlot.flat()));
   return {
+    ...(state.workspace_code ? { workspace_code: state.workspace_code } : {}),
+    ...(state.ad_account_id ? { ad_account_id: state.ad_account_id } : {}),
     game_id: state.game_id,
     country_codes: state.markets,
     objective: COMPOSER_FIXED_OBJECTIVE,

@@ -26,9 +26,17 @@ interface Props {
   countries: Array<{ code: string; name: string }>;
   apps: Array<{ code: string; name: string; platform?: string; haveEvent?: number }>;
   pages: Array<{ code: string; name: string }>;
+  // Cross-workspace pickers (Sprint 6 W3). Optional — when omitted, the
+  // pickers don't render and the form falls back to the legacy single-
+  // workspace flow driven by the parent's session scope.
+  workspaces?: Array<{ workspaceCode: string; name: string }>;
+  adAccounts?: Array<{ id: string; name: string }>;
 }
 
-export function StepCampaignBasics({ state, dispatch, games, countries, apps, pages }: Props) {
+export function StepCampaignBasics({
+  state, dispatch, games, countries, apps, pages,
+  workspaces, adAccounts,
+}: Props) {
   const [openMarketsSelect, setOpenMarketsSelect] = useState(false);
   // Non-MAI goals require event tracking — same rule as legacy
   // campaign-creator/update-campaign.tsx (line 811).
@@ -108,8 +116,60 @@ export function StepCampaignBasics({ state, dispatch, games, countries, apps, pa
     }
   };
 
+  const showWorkspacePicker = Array.isArray(workspaces) && workspaces.length > 0;
+  const showAdAccountPicker = Array.isArray(adAccounts);
+
   return (
     <div className="space-y-2 text-xs">
+      {showWorkspacePicker ? (
+        <div>
+          <Label htmlFor="composer-workspace">Workspace *</Label>
+          <select
+            id="composer-workspace"
+            value={state.workspace_code}
+            onChange={(e) =>
+              dispatch({ type: "set_field", field: "workspace_code", value: e.target.value })
+            }
+            className="w-full h-8 rounded-md border px-2 text-sm"
+          >
+            <option value="">Select workspace…</option>
+            {workspaces!.map((w) => (
+              <option key={w.workspaceCode} value={w.workspaceCode}>
+                {w.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
+
+      {showAdAccountPicker ? (
+        <div>
+          <Label htmlFor="composer-adaccount">Ad Account *</Label>
+          <select
+            id="composer-adaccount"
+            value={state.ad_account_id}
+            onChange={(e) =>
+              dispatch({ type: "set_field", field: "ad_account_id", value: e.target.value })
+            }
+            disabled={!state.workspace_code || (adAccounts?.length ?? 0) === 0}
+            className="w-full h-8 rounded-md border px-2 text-sm disabled:opacity-50"
+          >
+            <option value="">
+              {!state.workspace_code
+                ? "Select workspace first"
+                : (adAccounts?.length ?? 0) === 0
+                  ? "No FB ad account available"
+                  : "Select ad account…"}
+            </option>
+            {(adAccounts ?? []).map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
+
       <div>
         <Label htmlFor="composer-game">Game</Label>
         <select

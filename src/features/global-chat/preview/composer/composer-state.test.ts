@@ -331,7 +331,7 @@ describe("validation predicates", () => {
     })).toBe(false);
   });
 
-  it("isStep1ValidWithCatalog passes when both codes are in the catalog", () => {
+  it("isStep1ValidWithCatalog passes when both codes are in the catalog (legacy mode)", () => {
     let s = composerReducer(INITIAL_COMPOSER_STATE, { type: "set_field", field: "platform", value: "iOS" });
     s = composerReducer(s, { type: "set_field", field: "app_code", value: "APP_OK" });
     s = composerReducer(s, { type: "set_field", field: "page_code", value: "PAGE_OK" });
@@ -339,6 +339,51 @@ describe("validation predicates", () => {
       apps: [{ code: "APP_OK" }, { code: "APP_OTHER" }],
       pages: [{ code: "PAGE_OK" }],
     })).toBe(true);
+  });
+
+  it("isStep1ValidWithCatalog (picker mode) requires workspace_code + ad_account_id", () => {
+    let s = composerReducer(INITIAL_COMPOSER_STATE, { type: "set_field", field: "platform", value: "iOS" });
+    s = composerReducer(s, { type: "set_field", field: "app_code", value: "APP_OK" });
+    s = composerReducer(s, { type: "set_field", field: "page_code", value: "PAGE_OK" });
+    // Pickers rendered (catalog has workspaces/adAccounts), but state hasn't picked → reject.
+    expect(isStep1ValidWithCatalog(s, {
+      apps: [{ code: "APP_OK" }],
+      pages: [{ code: "PAGE_OK" }],
+      workspaces: [{ workspaceCode: "ws_x" }],
+      adAccounts: [{ id: "act_x" }],
+    })).toBe(false);
+    s = composerReducer(s, { type: "set_field", field: "workspace_code", value: "ws_x" });
+    s = composerReducer(s, { type: "set_field", field: "ad_account_id", value: "act_x" });
+    expect(isStep1ValidWithCatalog(s, {
+      apps: [{ code: "APP_OK" }],
+      pages: [{ code: "PAGE_OK" }],
+      workspaces: [{ workspaceCode: "ws_x" }],
+      adAccounts: [{ id: "act_x" }],
+    })).toBe(true);
+  });
+
+  it("isStep1ValidWithCatalog rejects when workspace_code is not a member of catalog.workspaces", () => {
+    let s = composerReducer(INITIAL_COMPOSER_STATE, { type: "set_field", field: "platform", value: "iOS" });
+    s = composerReducer(s, { type: "set_field", field: "app_code", value: "APP_OK" });
+    s = composerReducer(s, { type: "set_field", field: "page_code", value: "PAGE_OK" });
+    s = composerReducer(s, { type: "set_field", field: "workspace_code", value: "ws_stale" });
+    expect(isStep1ValidWithCatalog(s, {
+      apps: [{ code: "APP_OK" }],
+      pages: [{ code: "PAGE_OK" }],
+      workspaces: [{ workspaceCode: "ws_other" }],
+    })).toBe(false);
+  });
+
+  it("isStep1ValidWithCatalog rejects when ad_account_id is not a member of catalog.adAccounts", () => {
+    let s = composerReducer(INITIAL_COMPOSER_STATE, { type: "set_field", field: "platform", value: "iOS" });
+    s = composerReducer(s, { type: "set_field", field: "app_code", value: "APP_OK" });
+    s = composerReducer(s, { type: "set_field", field: "page_code", value: "PAGE_OK" });
+    s = composerReducer(s, { type: "set_field", field: "ad_account_id", value: "act_stale" });
+    expect(isStep1ValidWithCatalog(s, {
+      apps: [{ code: "APP_OK" }],
+      pages: [{ code: "PAGE_OK" }],
+      adAccounts: [{ id: "act_other" }],
+    })).toBe(false);
   });
 
   it("isStep1ValidWithCatalog still requires the field-set check", () => {

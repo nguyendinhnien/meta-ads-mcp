@@ -35,6 +35,16 @@ interface Props {
   // market via validSavedAudiences — same rule the clarification widget
   // applies for options_source=audiences.
   audiences: Array<{ id: string; name: string; active?: boolean; targeting?: unknown }>;
+  // Cross-workspace pickers (Sprint 6 W3). Both lists drive the Step 1
+  // dropdowns; an empty workspaces array hides the picker (legacy
+  // single-workspace mode), an empty adAccounts list disables the ad
+  // account dropdown until a workspace is picked.
+  workspaces?: Array<{ workspaceCode: string; name: string }>;
+  adAccounts?: Array<{ id: string; name: string }>;
+  // Notifies parent (ChatShell) when the composer's scope changes so it
+  // can re-feed useComposerCatalog and refresh apps/pages/games/countries
+  // /audiences for the newly picked workspace + ad account.
+  onScopeChange?: (scope: { workspace_code: string; ad_account_id: string }) => void;
   submitting?: boolean;
   audiencesLoading?: boolean;
   adsetBudgetLimit?: number;
@@ -57,6 +67,12 @@ interface Props {
 }
 
 export type ComposerSpec = {
+  // Cross-workspace scope (Sprint 6 W3). FE-internal; transits state →
+  // spec → submit body where buildComposerCreateBody lifts it to
+  // top-level (per BE NIE-34 contract). Optional for legacy compat;
+  // strict-required at validation step once catalog ready.
+  workspace_code?: string;
+  ad_account_id?: string;
   game_id: string;
   country_codes: string[];
   objective: string;
@@ -106,6 +122,8 @@ const groupKey = (bi: number, ai: number, groupId: string) => `${slotKey(bi, ai)
 
 export function ComposerForm({
   games, countries, apps, pages, audiences,
+  workspaces, adAccounts,
+  onScopeChange,
   submitting, audiencesLoading, adsetBudgetLimit,
   onSubmit, onCancel,
   initialValues,
@@ -131,6 +149,15 @@ export function ComposerForm({
   useEffect(() => {
     saveComposerAssets(persistenceKey, { sharedAssets, assetsBySlot });
   }, [persistenceKey, sharedAssets, assetsBySlot]);
+
+  // Notify parent of scope changes so ChatShell's useComposerCatalog
+  // re-fetches when the user picks a new workspace / ad account.
+  useEffect(() => {
+    onScopeChange?.({
+      workspace_code: state.workspace_code,
+      ad_account_id: state.ad_account_id,
+    });
+  }, [state.workspace_code, state.ad_account_id, onScopeChange]);
 
   // Seed once when initialValues lands (agent prefill). Re-run only if the
   // prefill object identity changes — the parent passes a stable ref.
@@ -173,7 +200,12 @@ export function ComposerForm({
   // handles the "prefill points to inaccessible code" case in concert.
   const catalogReady = apps.length > 0 && pages.length > 0;
   const step1Ok = catalogReady
-    ? isStep1ValidWithCatalog(state, { apps, pages })
+    ? isStep1ValidWithCatalog(state, {
+        apps,
+        pages,
+        workspaces: workspaces ?? undefined,
+        adAccounts: adAccounts ?? undefined,
+      })
     : isStep1Valid(state);
 
   const steps: CompactStepConfig[] = useMemo(
@@ -189,6 +221,8 @@ export function ComposerForm({
             countries={countries}
             apps={apps}
             pages={pages}
+            workspaces={workspaces}
+            adAccounts={adAccounts}
           />
         ),
         validate: () => {
@@ -264,7 +298,7 @@ export function ComposerForm({
         ),
       },
     ],
-    [state, games, countries, apps, pages, audiences, audiencesLoading, assetsBySlot, sharedAssets, submitting, prefilledCount, step1Ok, catalogReady],
+    [state, games, countries, apps, pages, audiences, audiencesLoading, assetsBySlot, sharedAssets, submitting, prefilledCount, step1Ok, catalogReady, workspaces, adAccounts],
   );
 
   const handleSubmit = () => {
