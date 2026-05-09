@@ -3754,3 +3754,19 @@ export async function getClaudeDesktopConfigApi() {
     throw error;
   }
 }
+
+// Knowledge Wiki — Agent V2 MCP tools catalog (analysis + metric).
+// BE contract draft in docs/be-contracts/mcp-tools-wiki.md. Until BE ships,
+// the hook short-circuits to the fixture via NEXT_PUBLIC_MCP_TOOLS_MOCK=1.
+
+export async function listMcpToolsApi(group?: string) {
+  const base = generateBaseApiTrackingUrl() + "/api/v2/agent/mcp-tools";
+  const url = group ? `${base}?group=${encodeURIComponent(group)}` : base;
+  try {
+    const response = await axiosInstance.get(url);
+    return response.data;
+  } catch (error) {
+    console_error("listMcpToolsApi error:", error);
+    throw error;
+  }
+}
