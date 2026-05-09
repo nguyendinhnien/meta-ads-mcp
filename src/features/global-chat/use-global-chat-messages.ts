@@ -434,6 +434,15 @@ export function useGlobalChatMessages({
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (accessToken) headers["Authorization"] = `Bearer ${accessToken}`;
 
+      // V2 BE Sprint 6 W3 — agent fetches workspace catalog from PHP itself
+      // (/v1/workspaces/?position=team + /v1/workspaces/{code}/), so FE drops
+      // body.workspace_context and ships only user-driven assets at top-level.
+      // V1 still depends on FE-shipped catalog until that path is retired.
+      const isV2 = reasoningMode === "v2";
+      const contextField = isV2
+        ? (recentAssets.length > 0 ? { assets: recentAssets } : {})
+        : { workspace_context: workspaceContext };
+
       const res = await fetch(`${generateBaseAgentApiUrl(reasoningMode)}/chat`, {
         method: "POST",
         headers,
@@ -443,7 +452,7 @@ export function useGlobalChatMessages({
           game: null,
           ad_account_id: adAccountId,
           workspace_code: workspaceCode,
-          workspace_context: workspaceContext,
+          ...contextField,
           ...(lastPreviewId ? { last_preview_id: lastPreviewId } : {}),
           ...(clarificationResponse ? { clarification_response: clarificationResponse } : {}),
           ...(agentSessionRef.current ? { session_id: agentSessionRef.current } : {}),
@@ -762,7 +771,7 @@ export function useGlobalChatMessages({
       setIsStreaming(false);
       abortRef.current = null;
     }
-  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, setActivePreviewId, setClarificationRequest, setComposerRedirect, reasoningMode]);
+  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, recentAssets, setActivePreviewId, setClarificationRequest, setComposerRedirect, reasoningMode]);
 
   const sendConfirmMessage = useCallback(
     (previewId: string) => sendMessage(CONFIRM_PUBLISH_MESSAGE, { lastPreviewId: previewId }),
