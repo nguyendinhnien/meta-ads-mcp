@@ -16,7 +16,6 @@ import type {
   MemoryCaseCitation,
 } from "@/lib/types/memory-citation";
 import type { MemoryRecall } from "@/lib/types/memory-recall";
-import { useReasoningMode, type ReasoningMode } from "./lib/use-reasoning-mode";
 import { CONFIRM_PUBLISH_MESSAGE } from "./chat-commands";
 import type {
   CampaignManagePreviewEvent,
@@ -254,13 +253,10 @@ export function extractComposerRedirectFromToolResult(resultContent: unknown): C
   return null;
 }
 
-// V1 SSE never carries citation arrays; drop them defensively if BE regresses.
 function mergeCitations(
   last: ChatMessage,
   event: { cited_principles?: unknown; cited_cases?: unknown },
-  mode: ReasoningMode,
 ): Partial<Pick<ChatMessage, "citedPrinciples" | "citedCases">> {
-  if (mode !== "v2") return {};
   const patch: Partial<Pick<ChatMessage, "citedPrinciples" | "citedCases">> = {};
   if (Array.isArray(event.cited_principles) && event.cited_principles.length > 0) {
     patch.citedPrinciples = [
@@ -308,7 +304,6 @@ export function useGlobalChatMessages({
     recordClarificationAnswers,
     setComposerRedirect,
   } = useGlobalChat();
-  const { mode: reasoningMode } = useReasoningMode();
 
   const adAccountId = firstNonBlank(searchParams.get("adAccountId"), keys.workspace?.manageAdAccounts?.[0]?.id);
   const workspaceCode = firstNonBlank(searchParams.get("workspaceCode"), keys.workspace?.workspaceCode);
@@ -437,13 +432,9 @@ export function useGlobalChatMessages({
       // V2 BE Sprint 6 W3 — agent fetches workspace catalog from PHP itself
       // (/v1/workspaces/?position=team + /v1/workspaces/{code}/), so FE drops
       // body.workspace_context and ships only user-driven assets at top-level.
-      // V1 still depends on FE-shipped catalog until that path is retired.
-      const isV2 = reasoningMode === "v2";
-      const contextField = isV2
-        ? (recentAssets.length > 0 ? { assets: recentAssets } : {})
-        : { workspace_context: workspaceContext };
+      const contextField = recentAssets.length > 0 ? { assets: recentAssets } : {};
 
-      const res = await fetch(`${generateBaseAgentApiUrl(reasoningMode)}/chat`, {
+      const res = await fetch(`${generateBaseAgentApiUrl()}/chat`, {
         method: "POST",
         headers,
         body: JSON.stringify({
@@ -482,15 +473,12 @@ export function useGlobalChatMessages({
           default_value: req.default_value,
           default_source_ref: req.default_source_ref,
           field_label: req.field_label,
-          reasoningMode,
           willTrack:
-            reasoningMode === "v2" &&
             req.widget === "memory" &&
             typeof req.default_value === "string" &&
             req.default_value.length > 0,
         });
         if (
-          reasoningMode === "v2" &&
           req.widget === "memory" &&
           typeof req.default_value === "string" &&
           req.default_value.length > 0
@@ -601,7 +589,7 @@ export function useGlobalChatMessages({
               if (!last || last.role !== "assistant") return prev;
               return [
                 ...prev.slice(0, -1),
-                { ...last, enforcementBadge: slot, ...mergeCitations(last, event, reasoningMode) },
+                { ...last, enforcementBadge: slot, ...mergeCitations(last, event) },
               ];
             });
             continue;
@@ -620,7 +608,7 @@ export function useGlobalChatMessages({
               if (!last || last.role !== "assistant") return prev;
               return [
                 ...prev.slice(0, -1),
-                { ...last, enforcementBadge: slot, ...mergeCitations(last, event, reasoningMode) },
+                { ...last, enforcementBadge: slot, ...mergeCitations(last, event) },
               ];
             });
             continue;
@@ -771,7 +759,7 @@ export function useGlobalChatMessages({
       setIsStreaming(false);
       abortRef.current = null;
     }
-  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, recentAssets, setActivePreviewId, setClarificationRequest, setComposerRedirect, reasoningMode]);
+  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, recentAssets, setActivePreviewId, setClarificationRequest, setComposerRedirect]);
 
   const sendConfirmMessage = useCallback(
     (previewId: string) => sendMessage(CONFIRM_PUBLISH_MESSAGE, { lastPreviewId: previewId }),
@@ -822,10 +810,9 @@ export function useGlobalChatMessages({
       console.log("[memory-recall] sendClarificationResponse called", {
         requestId,
         valueKind: value.kind,
-        reasoningMode,
         pendingSize: memoryClarificationPendingRef.current.size,
       });
-      if (value.kind === "memory" && reasoningMode === "v2") {
+      if (value.kind === "memory") {
         const pending = memoryClarificationPendingRef.current.get(requestId);
         console.log("[memory-recall] memory branch entered", {
           requestId,
@@ -879,7 +866,7 @@ export function useGlobalChatMessages({
           };
       return sendMessage(label, { clarificationResponse: body });
     },
-    [sendMessage, clarificationRequest, recordClarificationAnswers, reasoningMode],
+    [sendMessage, clarificationRequest, recordClarificationAnswers],
   );
 
   const appendMessages = useCallback((msgs: ChatMessage[]) => {

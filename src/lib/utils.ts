@@ -110,8 +110,8 @@ export const generateBaseApiTrackingUrl = () => {
   return process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API + "/api/v1";
 };
 
-export const generateBaseAgentApiUrl = (version: "v1" | "v2") => {
-  return `${process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API}/api/${version}/agent`;
+export const generateBaseAgentApiUrl = () => {
+  return `${process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API}/api/v2/agent`;
 };
 
 export const formatUser = (data: any) => {

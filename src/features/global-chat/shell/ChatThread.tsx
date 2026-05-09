@@ -7,8 +7,6 @@ import { WelcomeState } from "./WelcomeState";
 import { ClarificationWidget } from "../preview/shared/widgets/ClarificationWidget";
 import { ComposerRedirectCard } from "../preview/shared/widgets/ComposerRedirectCard";
 import { ChatInput, type ChatInputHandle } from "./ChatInput";
-import { AgentApiVersionBadge } from "./AgentApiVersionBadge";
-import { ReasoningToggle } from "./ReasoningToggle";
 import type { ChatMessage } from "../chat-types";
 import type { ClarificationRequest, ComposerRedirect } from "../global-chat-contract";
 
@@ -52,8 +50,6 @@ export function ChatThread({
         <div className="min-w-0 flex-1 text-sm font-medium truncate" title={title}>
           {title}
         </div>
-        <ReasoningToggle />
-        <AgentApiVersionBadge />
       </header>
       <div className="flex-1 overflow-hidden flex flex-col min-h-0">
         {isEmpty ? (
