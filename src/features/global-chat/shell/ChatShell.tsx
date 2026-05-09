@@ -10,7 +10,14 @@ import { ChatSidebar } from "./ChatSidebar";
 import { ChatThread } from "./ChatThread";
 import { ChatPreviewPane } from "./ChatPreviewPane";
 import { KeyboardHelpModal } from "./KeyboardHelpModal";
+import { AgentChip } from "./AgentChip";
+import { ScopeChips } from "./ScopeChips";
+import { AgentDiscoveryDrawer } from "./AgentDiscoveryDrawer";
+import { ScopePickerDrawer } from "./ScopePickerDrawer";
+import { ScheduleModal } from "./ScheduleModal";
 import type { ChatInputHandle } from "./ChatInput";
+import { useAgentScope } from "./../lib/use-agent-scope";
+import type { AgentId } from "@/lib/types/agent-objects";
 import { useGlobalChat } from "../GlobalChatContext";
 import { useGlobalChatSessions, loadGlobalSessionMessages } from "../global-chat-sessions";
 import { useGlobalChatMessages } from "../use-global-chat-messages";
@@ -53,6 +60,17 @@ export function ChatShell() {
   const [composerOpen, setComposerOpen] = useState(false);
   const [composerSubmitting, setComposerSubmitting] = useState(false);
   const inputRef = useRef<ChatInputHandle | null>(null);
+
+  const { scope, clearAgent } = useAgentScope();
+  const [agentDrawerOpen, setAgentDrawerOpen] = useState(false);
+  const [scopeDrawerOpen, setScopeDrawerOpen] = useState(false);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [scheduleAgentId, setScheduleAgentId] = useState<AgentId | undefined>(undefined);
+
+  const openSchedule = (agentId?: AgentId) => {
+    setScheduleAgentId(agentId);
+    setScheduleOpen(true);
+  };
 
   const {
     upsertPreviewArtifact, activePreviewId, previewArtifacts,
@@ -559,6 +577,19 @@ export function ChatShell() {
               onRetry={handleRebuild}
               inputRef={inputRef}
               onOpenComposer={() => handleCreateComposer()}
+              onOpenAgents={() => setAgentDrawerOpen(true)}
+              onOpenContext={() => setScopeDrawerOpen(true)}
+              onOpenSchedule={() => openSchedule()}
+              chipArea={
+                <div className="flex flex-wrap items-center gap-2 px-3 py-2">
+                  <AgentChip
+                    agentId={scope.activeAgentId}
+                    onClick={() => setAgentDrawerOpen(true)}
+                    onRemove={clearAgent}
+                  />
+                  <ScopeChips onEdit={() => setScopeDrawerOpen(true)} />
+                </div>
+              }
             />
           </ResizablePanel>
           <ResizableHandle withHandle />
@@ -611,6 +642,20 @@ export function ChatShell() {
       </SidebarInset>
 
       <KeyboardHelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <AgentDiscoveryDrawer
+        open={agentDrawerOpen}
+        onClose={() => setAgentDrawerOpen(false)}
+        onSchedule={(agentId) => {
+          setAgentDrawerOpen(false);
+          openSchedule(agentId);
+        }}
+      />
+      <ScopePickerDrawer open={scopeDrawerOpen} onClose={() => setScopeDrawerOpen(false)} />
+      <ScheduleModal
+        open={scheduleOpen}
+        onClose={() => setScheduleOpen(false)}
+        initialAgentId={scheduleAgentId}
+      />
     </SidebarProvider>
   );
 }

@@ -10,6 +10,9 @@ describe("ChatInput", () => {
     onNewChat: vi.fn(),
     onClearSession: vi.fn(),
     onOpenHelp: vi.fn(),
+    onOpenAgents: vi.fn(),
+    onOpenContext: vi.fn(),
+    onOpenSchedule: vi.fn(),
     lastUserMessage: "",
   };
 

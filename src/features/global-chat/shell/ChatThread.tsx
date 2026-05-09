@@ -22,6 +22,9 @@ interface Props {
   onNewChat: () => void;
   onClearSession: () => void;
   onOpenHelp: () => void;
+  onOpenAgents: () => void;
+  onOpenContext: () => void;
+  onOpenSchedule: () => void;
   onClarificationSubmit: (
     requestId: string,
     label: string,
@@ -32,13 +35,15 @@ interface Props {
   onRetry?: () => void;
   inputRef?: React.Ref<ChatInputHandle>;
   onOpenComposer?: () => void;
+  chipArea?: React.ReactNode;
 }
 
 export function ChatThread({
   title, messages, isStreaming, clarification, composerRedirect, lastUserMessage,
   onSend, onStop, onNewChat, onClearSession, onOpenHelp,
+  onOpenAgents, onOpenContext, onOpenSchedule,
   onClarificationSubmit, onClarificationCancel, onComposerRedirectOpen,
-  onRetry, inputRef, onOpenComposer,
+  onRetry, inputRef, onOpenComposer, chipArea,
 }: Props) {
   const isEmpty = messages.length === 0;
   const innerRef = useRef<ChatInputHandle | null>(null);
@@ -78,6 +83,7 @@ export function ChatThread({
           />
         </div>
       ) : null}
+      {chipArea}
       <ChatInput
         ref={inputRef ?? innerRef}
         isStreaming={isStreaming}
@@ -87,6 +93,9 @@ export function ChatThread({
         onNewChat={onNewChat}
         onClearSession={onClearSession}
         onOpenHelp={onOpenHelp}
+        onOpenAgents={onOpenAgents}
+        onOpenContext={onOpenContext}
+        onOpenSchedule={onOpenSchedule}
       />
     </div>
   );
