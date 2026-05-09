@@ -9,9 +9,9 @@ instance.
 ## Endpoint
 
 ```
-GET {tracking-base}/api/v2/agent/mcp-tools
-GET {tracking-base}/api/v2/agent/mcp-tools?group=analysis
-GET {tracking-base}/api/v2/agent/mcp-tools?group=metric
+GET {base}/api/v2/agent/mcp-tools
+GET {base}/api/v2/agent/mcp-tools?group=analysis
+GET {base}/api/v2/agent/mcp-tools?group=metric
 ```
 
 Auth: standard UA platform auth (the same axios instance the FE already

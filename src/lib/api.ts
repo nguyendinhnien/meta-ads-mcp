@@ -1,5 +1,6 @@
 import {
   collectErrorLog,
+  generateBaseAgentApiUrl,
   generateBaseApiTrackingUrl,
   generateBaseApiUrl,
   generateBaseOptimizerUrl,
@@ -3759,7 +3760,7 @@ export async function getClaudeDesktopConfigApi() {
 // BE contract: docs/be-contracts/mcp-tools-wiki.md (Linear NIE-35).
 
 export async function listMcpToolsApi(group?: string) {
-  const base = generateBaseApiTrackingUrl() + "/api/v2/agent/mcp-tools";
+  const base = generateBaseAgentApiUrl("v2") + "/mcp-tools";
   const url = group ? `${base}?group=${encodeURIComponent(group)}` : base;
   try {
     const response = await axiosInstance.get(url);
