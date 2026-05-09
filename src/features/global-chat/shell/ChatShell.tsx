@@ -84,7 +84,10 @@ export function ChatShell() {
       });
       toast("Một phần scope đã được reset do quyền workspace thay đổi.");
     }
-  }, [keys.workspace, scope, setScope]);
+    // Trigger only on workspace permission changes. `scope` is intentionally
+    // omitted: the effect closure captures fresh scope on every render so we
+    // always reconcile against the latest state when permissions shift.
+  }, [keys.workspace, setScope]);
   const [agentDrawerOpen, setAgentDrawerOpen] = useState(false);
   const [scopeDrawerOpen, setScopeDrawerOpen] = useState(false);
   const [scheduleOpen, setScheduleOpen] = useState(false);
@@ -675,6 +678,7 @@ export function ChatShell() {
       />
       <ScopePickerDrawer open={scopeDrawerOpen} onClose={() => setScopeDrawerOpen(false)} />
       <ScheduleModal
+        key={scheduleAgentId ?? "default"}
         open={scheduleOpen}
         onClose={() => setScheduleOpen(false)}
         initialAgentId={scheduleAgentId}
