@@ -70,16 +70,30 @@ export function StepCampaignBasics({ state, dispatch, games, countries, apps, pa
   const effectiveAppCode = appStillVisible ? state.app_code : "";
   const pageStillVisible = pages.some((page) => page.code === state.page_code);
   const effectivePageCode = pageStillVisible ? state.page_code : "";
+  // Track when an agent prefilled code (app/page) survived seedFromSpec but
+  // turned out to be inaccessible once the catalog finished loading. We
+  // record the flag BEFORE the clearing dispatch so the warning persists
+  // after state.app_code has been reset to "".
+  const [appPrefillMismatched, setAppPrefillMismatched] = useState(false);
+  const [pagePrefillMismatched, setPagePrefillMismatched] = useState(false);
   useEffect(() => {
     if (state.app_code && state.platform && apps.length > 0 && !appStillVisible) {
+      setAppPrefillMismatched(true);
       dispatch({ type: "set_field", field: "app_code", value: "" });
     }
   }, [appStillVisible, apps.length, dispatch, state.app_code, state.platform]);
   useEffect(() => {
+    if (appStillVisible && state.app_code) setAppPrefillMismatched(false);
+  }, [appStillVisible, state.app_code]);
+  useEffect(() => {
     if (state.page_code && pages.length > 0 && !pageStillVisible) {
+      setPagePrefillMismatched(true);
       dispatch({ type: "set_field", field: "page_code", value: "" });
     }
   }, [dispatch, pageStillVisible, pages.length, state.page_code]);
+  useEffect(() => {
+    if (pageStillVisible && state.page_code) setPagePrefillMismatched(false);
+  }, [pageStillVisible, state.page_code]);
   const handlePlatformChange = (platform: string) => {
     dispatch({ type: "set_field", field: "platform", value: platform });
     if (state.app_code) {
@@ -150,6 +164,16 @@ export function StepCampaignBasics({ state, dispatch, games, countries, apps, pa
                 </CommandGroup>
               </CommandList>
             </Command>
+            <div className="border-t p-2">
+              <Button
+                type="button"
+                size="sm"
+                className="w-full"
+                onClick={() => setOpenMarketsSelect(false)}
+              >
+                Xong{state.markets.length > 0 ? ` (${state.markets.length})` : ""}
+              </Button>
+            </div>
           </PopoverContent>
         </Popover>
         {selectedCountries.length > 0 ? (
@@ -219,6 +243,11 @@ export function StepCampaignBasics({ state, dispatch, games, countries, apps, pa
             </option>
           ))}
         </select>
+        {appPrefillMismatched ? (
+          <p role="alert" className="mt-1 text-[11px] text-destructive">
+            Agent đề xuất app này nhưng workspace của bạn không có quyền truy cập. Vui lòng chọn app khác.
+          </p>
+        ) : null}
       </div>
 
       <div>
@@ -235,6 +264,11 @@ export function StepCampaignBasics({ state, dispatch, games, countries, apps, pa
           </option>
           {pages.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}
         </select>
+        {pagePrefillMismatched ? (
+          <p role="alert" className="mt-1 text-[11px] text-destructive">
+            Fanpage được agent đề xuất không khả dụng. Chọn fanpage khác.
+          </p>
+        ) : null}
       </div>
 
       <div>
