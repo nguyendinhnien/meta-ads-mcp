@@ -5,6 +5,7 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import type { McpTool } from "@/lib/types/mcp-tool";
 import { InputSchemaTable } from "./InputSchemaTable";
+import { OutputSchemaSection } from "./OutputSchemaSection";
 import { VI_LABELS } from "./strings";
 
 const DESCRIPTION_TRUNCATE = 110;
@@ -48,7 +49,15 @@ export function McpToolListRow({
           )}
         </TableCell>
         <TableCell className="font-mono text-sm font-medium">
-          {tool.name}
+          <span className="flex items-center gap-2">
+            {tool.name}
+            {tool.outputSchema && (
+              <span
+                className="inline-block size-2 shrink-0 rounded-full bg-emerald-500"
+                title={VI_LABELS.output_schema_indicator_title}
+              />
+            )}
+          </span>
         </TableCell>
         <TableCell className="text-sm">
           {expanded ? tool.description : truncate(tool.description, DESCRIPTION_TRUNCATE)}
@@ -72,6 +81,14 @@ export function McpToolListRow({
               {VI_LABELS.field_input_schema}
             </div>
             <InputSchemaTable schema={tool.inputSchema} />
+            {"outputSchema" in tool && tool.outputSchema && (
+              <>
+                <div className="mt-4 mb-2 text-xs font-semibold uppercase text-muted-foreground">
+                  {VI_LABELS.field_output_schema}
+                </div>
+                <OutputSchemaSection schema={tool.outputSchema} />
+              </>
+            )}
           </TableCell>
         </TableRow>
       ) : null}

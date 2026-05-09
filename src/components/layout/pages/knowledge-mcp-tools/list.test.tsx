@@ -66,6 +66,31 @@ describe("McpToolsList", () => {
     expect(screen.queryByTestId(`mcp-tool-detail-${t.name}`)).not.toBeInTheDocument();
   });
 
+  it("shows output schema section when tool has outputSchema", () => {
+    const t = tool({
+      outputSchema: {
+        type: "object",
+        required: ["items"],
+        properties: { items: { type: "array", items: { $ref: "#/$defs/Row" } } },
+        examples: [{ items: [] }],
+      },
+    });
+    render(
+      <McpToolsList tools={[t]} isLoading={false} isError={false} hasFilter={false} />,
+    );
+    fireEvent.click(screen.getByTestId(`mcp-tool-row-${t.name}`));
+    expect(screen.getByText("Cấu trúc đầu ra")).toBeInTheDocument();
+  });
+
+  it("does not show output schema section when tool has no outputSchema", () => {
+    const t = tool();
+    render(
+      <McpToolsList tools={[t]} isLoading={false} isError={false} hasFilter={false} />,
+    );
+    fireEvent.click(screen.getByTestId(`mcp-tool-row-${t.name}`));
+    expect(screen.queryByText("Cấu trúc đầu ra")).not.toBeInTheDocument();
+  });
+
   it("renders Vietnamese group label badges (Phân tích / Chỉ số)", () => {
     render(
       <McpToolsList

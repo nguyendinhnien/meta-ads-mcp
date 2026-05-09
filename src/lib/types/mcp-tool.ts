@@ -20,12 +20,31 @@ export type McpToolInputSchema = {
   properties?: Record<string, McpToolParamSchema>;
 };
 
+export type McpToolOutputSchemaProperty = {
+  type?: string;
+  description?: string;
+  title?: string;
+  $ref?: string;
+  items?: McpToolOutputSchemaProperty;
+};
+
+export type McpToolOutputSchema = {
+  type?: string;
+  title?: string;
+  description?: string;
+  required?: string[];
+  properties?: Record<string, McpToolOutputSchemaProperty>;
+  $defs?: Record<string, unknown>;
+  examples?: unknown[];
+};
+
 export type McpTool = {
   name: string;
   description: string;
   group: McpToolGroup;
   version?: string | null;
   inputSchema: McpToolInputSchema;
+  outputSchema?: McpToolOutputSchema;
 };
 
 export type McpToolListFilters = {

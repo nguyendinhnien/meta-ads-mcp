@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { SearchIcon } from "lucide-react";
+import { BotIcon, SearchIcon } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -49,6 +50,12 @@ export function McpToolsHeader({
     <div className="px-4 py-3">
       <div className="mb-2 flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-xl font-bold">{VI_LABELS.page_title}</h1>
+        <Button asChild variant="outline" size="sm">
+          <Link href="/integrations/claude-desktop">
+            <BotIcon className="size-4" />
+            {VI_LABELS.nav_integration_label}
+          </Link>
+        </Button>
         <div className="relative">
           <SearchIcon className="text-muted-foreground absolute left-2 top-1/2 size-4 -translate-y-1/2" />
           <Input
