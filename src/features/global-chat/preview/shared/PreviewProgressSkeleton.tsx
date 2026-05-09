@@ -64,7 +64,11 @@ const SKELETON_ROWS = [
 // natural status instead of an internal identifier. Unknown tools fall
 // back to a generic label with the bare tool name.
 const TOOL_LABELS: Record<string, string> = {
-  mcp__campaign__get_workspace_context: "Đang tra workspace",
+  mcp__campaign__list_workspace_apps: "Đang tra apps",
+  mcp__campaign__list_workspace_pages: "Đang tra fanpages",
+  mcp__campaign__list_workspace_games: "Đang tra games",
+  mcp__campaign__get_country_list: "Đang tra countries",
+  mcp__campaign__get_workspace_limits: "Đang tra hạn mức",
   mcp__campaign__get_campaign_manage_context: "Đang tra context campaign",
   mcp__campaign__get_campaigns_list: "Đang lấy danh sách campaign",
   mcp__campaign__get_saved_audience_catalog: "Đang tra danh sách audience",

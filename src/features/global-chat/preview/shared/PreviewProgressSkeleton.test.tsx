@@ -11,9 +11,6 @@ describe("humanizeToolName", () => {
   });
 
   it("maps known campaign tools to short Vietnamese verbs", () => {
-    expect(humanizeToolName("mcp__campaign__get_workspace_context")).toBe(
-      "Đang tra workspace",
-    );
     expect(humanizeToolName("mcp__campaign__raise_clarification")).toBe(
       "Đang chờ anh trả lời clarification",
     );
@@ -22,11 +19,33 @@ describe("humanizeToolName", () => {
     );
   });
 
-  it("falls back to the bare tool name for unknown tools", () => {
+  it("maps the granular workspace catalog tools (Sprint 6 W3)", () => {
+    expect(humanizeToolName("mcp__campaign__list_workspace_apps")).toBe(
+      "Đang tra apps",
+    );
+    expect(humanizeToolName("mcp__campaign__list_workspace_pages")).toBe(
+      "Đang tra fanpages",
+    );
+    expect(humanizeToolName("mcp__campaign__list_workspace_games")).toBe(
+      "Đang tra games",
+    );
+    expect(humanizeToolName("mcp__campaign__get_country_list")).toBe(
+      "Đang tra countries",
+    );
+    expect(humanizeToolName("mcp__campaign__get_workspace_limits")).toBe(
+      "Đang tra hạn mức",
+    );
+  });
+
+  it("falls back to the bare tool name for unknown / retired tools", () => {
     expect(humanizeToolName("mcp__campaign__some_new_tool")).toBe(
       "Đang gọi some_new_tool",
     );
     expect(humanizeToolName("just_a_name")).toBe("Đang gọi just_a_name");
+    // The deleted bulk tool now falls through to the generic label.
+    expect(humanizeToolName("mcp__campaign__get_workspace_context")).toBe(
+      "Đang gọi get_workspace_context",
+    );
   });
 });
 
