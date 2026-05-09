@@ -27,17 +27,8 @@ interface ChatMessagesProps {
 // jump button and keeps the stream auto-following new tokens.
 const BOTTOM_THRESHOLD = 80;
 
-// Flip either of these to `true` if you need the reasoning / tool-call
-// expandos back in the chat thread. They're hidden by default because the
-// preview pane's Context card + IntentReceipt already surface the same
-// info more usefully — these chat-side chips mostly add noise. The
-// "đang phân tích" reassurance during BE warmup is now handled via the
-// `presence` SSE event + analysisStatus indicator below, so we no longer
-// need to flip thinking on for perceived TTFT either. Kept as named
-// constants (not deleted) so a future feature flag or dev tool can wire
-// them up without re-plumbing the rendering path.
-const SHOW_THINKING_IN_CHAT = false;
-const SHOW_TOOL_CALLS_IN_CHAT = false;
+const SHOW_THINKING_IN_CHAT = true;
+const SHOW_TOOL_CALLS_IN_CHAT = true;
 
 // Pool of "đang phân tích" reassurance lines shown inside the empty
 // assistant bubble between the BE `presence` event and the first content /

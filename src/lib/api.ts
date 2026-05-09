@@ -1,5 +1,6 @@
 import {
   collectErrorLog,
+  generateBaseAgentApiUrl,
   generateBaseApiTrackingUrl,
   generateBaseApiUrl,
   generateBaseOptimizerUrl,
@@ -3751,6 +3752,21 @@ export async function getClaudeDesktopConfigApi() {
     return response.data;
   } catch (error) {
     console_error("getClaudeDesktopConfigApi error:", error);
+    throw error;
+  }
+}
+
+// Knowledge Wiki — Agent V2 MCP tools catalog (analysis + metric).
+// BE contract: docs/be-contracts/mcp-tools-wiki.md (Linear NIE-35).
+
+export async function listMcpToolsApi(group?: string) {
+  const base = generateBaseAgentApiUrl("v2") + "/mcp-tools";
+  const url = group ? `${base}?group=${encodeURIComponent(group)}` : base;
+  try {
+    const response = await axiosInstance.get(url);
+    return response.data;
+  } catch (error) {
+    console_error("listMcpToolsApi error:", error);
     throw error;
   }
 }

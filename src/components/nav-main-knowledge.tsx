@@ -4,6 +4,7 @@ import {
   BookOpenIcon,
   ChevronLeftCircleIcon,
   ChevronRightIcon,
+  LibraryIcon,
 } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -42,6 +43,8 @@ export function NavMainKnowledge() {
   const showAppsScoped =
     counts.scopedAppNamesSize > 0 &&
     counts.scopedAppNamesSize < counts.appsActive;
+  const isInWiki = pathname.startsWith("/knowledge/mcp-tools");
+  const isInTriThuc = isInKnowledge && !isInWiki;
 
   return (
     <SidebarGroup>
@@ -60,7 +63,7 @@ export function NavMainKnowledge() {
       <SidebarMenu>
         <Collapsible
           asChild
-          defaultOpen={isInKnowledge}
+          defaultOpen={isInTriThuc}
           className="group/collapsible"
         >
           <SidebarMenuItem>
@@ -136,6 +139,37 @@ export function NavMainKnowledge() {
                           {counts.metricsTotal}
                         </Badge>
                       )}
+                      <LoadingIndicator />
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              </SidebarMenuSub>
+            </CollapsibleContent>
+          </SidebarMenuItem>
+        </Collapsible>
+
+        <Collapsible
+          asChild
+          defaultOpen={isInWiki}
+          className="group/collapsible"
+        >
+          <SidebarMenuItem>
+            <CollapsibleTrigger asChild>
+              <SidebarMenuButton tooltip="Wiki">
+                <LibraryIcon />
+                <span>Wiki</span>
+                <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+              </SidebarMenuButton>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <SidebarMenuSub>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton
+                    asChild
+                    isActive={pathname.startsWith("/knowledge/mcp-tools")}
+                  >
+                    <Link href={`/knowledge/mcp-tools`}>
+                      <span>MCP Tools</span>
                       <LoadingIndicator />
                     </Link>
                   </SidebarMenuSubButton>

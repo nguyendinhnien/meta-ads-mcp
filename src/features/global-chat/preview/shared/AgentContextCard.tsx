@@ -22,16 +22,7 @@ interface Props {
   context?: AgentContext;
 }
 
-type Section = "assumptions" | "tools" | "thinking" | "principles" | "cases" | "memoryRecalls" | null;
-
-const THINKING_PREVIEW_CHARS = 120;
-
-// Strip MCP namespace prefix so tool names read as the bare function.
-// e.g. "mcp__campaign__chat_first_create_campaign" → "chat_first_create_campaign".
-function shortToolName(name: string): string {
-  const parts = name.split("__");
-  return parts[parts.length - 1] || name;
-}
+type Section = "assumptions" | "principles" | "cases" | "memoryRecalls" | null;
 
 function uniqueBy<T>(arr: T[], key: (item: T) => string): T[] {
   const seen = new Set<string>();
@@ -48,9 +39,6 @@ function uniqueBy<T>(arr: T[], key: (item: T) => string): T[] {
 export function AgentContextCard({ intent, context }: Props) {
   const [expanded, setExpanded] = useState<Section>(null);
   const assumptions = intent?.assumptions ?? [];
-  const rawTools = context?.tools ?? [];
-  const tools = useMemo(() => uniqueBy(rawTools, (t) => shortToolName(t.name)), [rawTools]);
-  const thinkings = context?.thinkingBlocks ?? [];
   const ambiguities = intent?.ambiguities ?? [];
   const rawPrinciples = context?.principles ?? [];
   const principles = useMemo(() => uniqueBy(rawPrinciples, (p) => p.principle_id), [rawPrinciples]);
@@ -64,7 +52,7 @@ export function AgentContextCard({ intent, context }: Props) {
 
   const toggle = (s: Section) => setExpanded((prev) => (prev === s ? null : s));
   const hasAnyChip =
-    assumptions.length + tools.length + thinkings.length + ambiguities.length
+    assumptions.length + ambiguities.length
       + principles.length + cases.length + memoryRecalls.length > 0;
 
   return (
@@ -92,20 +80,6 @@ export function AgentContextCard({ intent, context }: Props) {
               active={expanded === "assumptions"}
               onClick={() => toggle("assumptions")}
               label={`${assumptions.length} assumption${assumptions.length === 1 ? "" : "s"}`}
-            />
-          ) : null}
-          {tools.length > 0 ? (
-            <Chip
-              active={expanded === "tools"}
-              onClick={() => toggle("tools")}
-              label={`↗ ${tools.length} tool${tools.length === 1 ? "" : "s"}`}
-            />
-          ) : null}
-          {thinkings.length > 0 ? (
-            <Chip
-              active={expanded === "thinking"}
-              onClick={() => toggle("thinking")}
-              label={`💭 ${thinkings.length} thinking`}
             />
           ) : null}
           {principles.length > 0 ? (
@@ -142,29 +116,6 @@ export function AgentContextCard({ intent, context }: Props) {
         <ul className="border-t px-3 py-2 space-y-0.5 text-muted-foreground">
           {assumptions.map((a, i) => (
             <li key={i} className="list-disc list-inside">{a}</li>
-          ))}
-        </ul>
-      ) : null}
-
-      {expanded === "tools" ? (
-        <ul className="border-t px-3 py-2 space-y-1 text-muted-foreground">
-          {tools.map((t, i) => (
-            <li key={`${t.name}-${i}`} className="flex items-center gap-1.5">
-              <code className="font-mono text-[10px] text-foreground" title={t.name}>
-                {shortToolName(t.name)}
-              </code>
-              {t.isRunning ? <span className="text-[10px]">· running</span> : null}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      {expanded === "thinking" ? (
-        <ul className="border-t px-3 py-2 space-y-1 text-muted-foreground">
-          {thinkings.map((t, i) => (
-            <li key={i} className="text-[11px] leading-tight whitespace-pre-wrap" title={t}>
-              {t.length > THINKING_PREVIEW_CHARS ? `${t.slice(0, THINKING_PREVIEW_CHARS)}…` : t}
-            </li>
           ))}
         </ul>
       ) : null}

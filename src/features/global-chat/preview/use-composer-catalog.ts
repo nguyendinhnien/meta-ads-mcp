@@ -6,7 +6,7 @@ import {
   getGeneralDataApi,
   getListWorkspacesApi,
 } from "@/lib/api";
-import { formatApp, formatCountry, formatGame, formatLimit, formatPage } from "@/lib/utils";
+import { formatApp, formatCountry, formatGame, formatLimit, formatPage, formatWorkspace } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import type { WorkspaceConfig } from "@/lib/types";
 import {
@@ -27,11 +27,49 @@ export type ComposerAudience = {
 };
 export type ComposerApp = ComposerCatalogApp;
 export type ComposerPage = ComposerCatalogPage;
+// FB-only ad accounts surfaced to the composer's Step 1 picker. Type is
+// elided here because composer never offers Google ad accounts.
+export type ComposerAdAccount = { id: string; name: string };
+export type ComposerTeamWorkspace = { workspaceCode: string; name: string };
 
 export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
   const { keys, setKeys } = useKeys();
   const [audiences, setAudiences] = useState<ComposerAudience[]>([]);
   const [audiencesLoading, setAudiencesLoading] = useState(false);
+  const [teamWorkspaces, setTeamWorkspaces] = useState<WorkspaceConfig[]>([]);
+
+  // Team workspaces fetch runs independent of audiences fetch so the
+  // composer's Step 1 Workspace picker can render even before the user
+  // has a workspace + ad account selected (e.g. fresh mount, agent
+  // redirect not yet processed). Once the list arrives we also seed
+  // keys.workspace if the requested workspaceCode is present.
+  useEffect(() => {
+    if (teamWorkspaces.length > 0 && keys.workspace?.workspaceCode === workspaceCode) {
+      return;
+    }
+    let cancelled = false;
+    getListWorkspacesApi({ position: "team", limit: 9999 })
+      .then((res) => {
+        if (cancelled) return;
+        // BE response shape: { result, data: { records: [...] } } with
+        // snake_case fields. formatWorkspace normalizes each record into
+        // the camelCase WorkspaceConfig the rest of the app expects.
+        const records = Array.isArray(res?.data?.records) ? res.data.records : [];
+        const list: WorkspaceConfig[] = records.map(formatWorkspace);
+        setTeamWorkspaces(list);
+        if (workspaceCode) {
+          const active = list.find((w) => w.workspaceCode === workspaceCode);
+          if (active) {
+            setKeys((prev) => ({ ...prev, workspace: active }));
+          }
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspaceCode]);
 
   useEffect(() => {
     if (!workspaceCode || !adAccountId) {
@@ -53,19 +91,6 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
             games: res.games?.map(formatGame) ?? prev.games,
             limits: res.limits?.map(formatLimit) ?? prev.limits,
           }));
-        })
-        .catch(() => {});
-    }
-
-    if (keys.workspace?.workspaceCode !== workspaceCode) {
-      getListWorkspacesApi({ position: "team", limit: 9999 })
-        .then((res) => {
-          if (cancelled) return;
-          const list: WorkspaceConfig[] = Array.isArray(res?.workspaces) ? res.workspaces : [];
-          const active = list.find((w) => w.workspaceCode === workspaceCode);
-          if (active) {
-            setKeys((prev) => ({ ...prev, workspace: active }));
-          }
         })
         .catch(() => {});
     }
@@ -140,5 +165,21 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
     return selectComposerPages(keys, workspaceCode);
   }, [keys, workspaceCode]);
 
-  return { audiences, apps, pages, audiencesLoading };
+  // Surface team workspaces (composer Step 1 picker) and the active
+  // workspace's FB ad accounts (audiences scope) so ComposerForm can drive
+  // its cross-workspace flow without re-deriving from the keys provider.
+  const workspaces = useMemo<ComposerTeamWorkspace[]>(() => {
+    return teamWorkspaces.map((w) => ({ workspaceCode: w.workspaceCode, name: w.name }));
+  }, [teamWorkspaces]);
+
+  const adAccounts = useMemo<ComposerAdAccount[]>(() => {
+    const targetWs = teamWorkspaces.find((w) => w.workspaceCode === workspaceCode)
+      ?? keys.workspace;
+    const list = targetWs?.manageAdAccounts ?? [];
+    return list
+      .filter((a) => Boolean(a?.id) && (!("type" in a) || a.type === "facebook"))
+      .map((a) => ({ id: a.id, name: a.name }));
+  }, [keys.workspace, teamWorkspaces, workspaceCode]);
+
+  return { audiences, apps, pages, audiencesLoading, adAccounts, workspaces };
 }
