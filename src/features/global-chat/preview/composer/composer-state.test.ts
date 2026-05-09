@@ -7,6 +7,7 @@ import {
   getSlotCreatives,
   getSlotCreativeGroups,
   isStep1Valid,
+  isStep1ValidWithCatalog,
   isStep2Valid,
   isStep3Valid,
 } from "./composer-state";
@@ -308,6 +309,44 @@ describe("validation predicates", () => {
     expect(isStep1Valid(s)).toBe(false);
     s = composerReducer(s, { type: "set_field", field: "platform", value: "iOS" });
     expect(isStep1Valid(s)).toBe(true);
+  });
+
+  it("isStep1ValidWithCatalog rejects when app_code is not in the catalog", () => {
+    let s = composerReducer(INITIAL_COMPOSER_STATE, { type: "set_field", field: "platform", value: "iOS" });
+    s = composerReducer(s, { type: "set_field", field: "app_code", value: "APP_STALE" });
+    s = composerReducer(s, { type: "set_field", field: "page_code", value: "PAGE_OK" });
+    expect(isStep1ValidWithCatalog(s, {
+      apps: [{ code: "APP_OK" }],
+      pages: [{ code: "PAGE_OK" }],
+    })).toBe(false);
+  });
+
+  it("isStep1ValidWithCatalog rejects when page_code is not in the catalog", () => {
+    let s = composerReducer(INITIAL_COMPOSER_STATE, { type: "set_field", field: "platform", value: "iOS" });
+    s = composerReducer(s, { type: "set_field", field: "app_code", value: "APP_OK" });
+    s = composerReducer(s, { type: "set_field", field: "page_code", value: "PAGE_STALE" });
+    expect(isStep1ValidWithCatalog(s, {
+      apps: [{ code: "APP_OK" }],
+      pages: [{ code: "PAGE_OK" }],
+    })).toBe(false);
+  });
+
+  it("isStep1ValidWithCatalog passes when both codes are in the catalog", () => {
+    let s = composerReducer(INITIAL_COMPOSER_STATE, { type: "set_field", field: "platform", value: "iOS" });
+    s = composerReducer(s, { type: "set_field", field: "app_code", value: "APP_OK" });
+    s = composerReducer(s, { type: "set_field", field: "page_code", value: "PAGE_OK" });
+    expect(isStep1ValidWithCatalog(s, {
+      apps: [{ code: "APP_OK" }, { code: "APP_OTHER" }],
+      pages: [{ code: "PAGE_OK" }],
+    })).toBe(true);
+  });
+
+  it("isStep1ValidWithCatalog still requires the field-set check", () => {
+    // app_code blank → fails before catalog check.
+    expect(isStep1ValidWithCatalog(INITIAL_COMPOSER_STATE, {
+      apps: [{ code: "APP_OK" }],
+      pages: [{ code: "PAGE_OK" }],
+    })).toBe(false);
   });
 
   it("isStep2Valid requires every audience filled and every budget > 0", () => {

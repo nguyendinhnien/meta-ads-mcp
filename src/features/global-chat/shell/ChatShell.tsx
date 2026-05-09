@@ -560,6 +560,9 @@ export function ChatShell() {
               pages={composerPages}
               audiences={composerAudiences}
               composerAdsetBudgetLimit={composerAdsetBudgetLimit}
+              composerPersistenceKey={
+                userKey && activeSessionId ? `${userKey}:${activeSessionId}` : undefined
+              }
               composerPrefill={composerPrefill}
               editComposerSeed={editComposerSeed}
               editComposerError={editComposerError}

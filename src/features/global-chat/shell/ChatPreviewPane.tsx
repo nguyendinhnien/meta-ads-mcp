@@ -62,6 +62,9 @@ interface Props {
   pages: Array<{ code: string; name: string }>;
   audiences: Array<{ id: string; name: string }>;
   composerAdsetBudgetLimit?: number;
+  // Opaque key threaded into ComposerForm so close → re-open within the
+  // same chat session restores the user's creative thumbnails.
+  composerPersistenceKey?: string;
   onComposerSubmit: (payload: ComposerSpec) => void;
   onEditComposerSubmit?: (body: Omit<ComposerEditRequest, "session_id" | "intent">) => void;
   onComposerClose: () => void;
@@ -85,7 +88,7 @@ interface Props {
 export function ChatPreviewPane({
   bundle, isConfirming, confirmErrorMessage, queueGroupId, workspaceCode, adAccountId,
   lastAssistantMessage, agentContext, workspaceAssets = EMPTY_WORKSPACE_ASSETS,
-  composerOpen, composerSubmitting, composerAudiencesLoading, composerPrefill, editComposerSeed, editComposerError, agentActive, games, countries, apps, pages, audiences, composerAdsetBudgetLimit,
+  composerOpen, composerSubmitting, composerAudiencesLoading, composerPrefill, editComposerSeed, editComposerError, agentActive, games, countries, apps, pages, audiences, composerAdsetBudgetLimit, composerPersistenceKey,
   onComposerSubmit, onEditComposerSubmit, onComposerClose, onConfirm, onRebuild, onDiscard, onListRowAction, onPageNav, onSendChatMessage,
 }: Props) {
   const [publishModalOpen, setPublishModalOpen] = useState(false);
@@ -221,6 +224,7 @@ export function ChatPreviewPane({
           submitting={composerSubmitting}
           audiencesLoading={composerAudiencesLoading}
           initialValues={composerPrefill ?? undefined}
+          persistenceKey={composerPersistenceKey}
           onSubmit={onComposerSubmit}
           onCancel={onComposerClose}
         />

@@ -305,6 +305,21 @@ export function isStep1Valid(s: ComposerState): boolean {
   return Boolean(s.platform && s.app_code && s.page_code);
 }
 
+// Catalog-aware Step 1 gate. Used by ComposerForm once the catalog finishes
+// loading so an agent prefill that points to apps/pages the user does NOT
+// have access to gets blocked at the stepper instead of silently passing
+// because the codes were merely non-empty. During the loading phase callers
+// should fall back to isStep1Valid so users aren't blocked prematurely.
+export function isStep1ValidWithCatalog(
+  s: ComposerState,
+  catalog: { apps: ReadonlyArray<{ code: string }>; pages: ReadonlyArray<{ code: string }> },
+): boolean {
+  if (!isStep1Valid(s)) return false;
+  if (!catalog.apps.some((a) => a.code === s.app_code)) return false;
+  if (!catalog.pages.some((p) => p.code === s.page_code)) return false;
+  return true;
+}
+
 export function isStep2Valid(s: ComposerState): boolean {
   if (s.saved_audience_ids.length === 0) return false;
   if (s.saved_audience_ids.some((id) => id === "")) return false;
