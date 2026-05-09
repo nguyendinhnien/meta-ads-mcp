@@ -24,6 +24,7 @@ import type {
   ComposerRedirect,
 } from "./global-chat-contract";
 import { useGlobalChat, type ClarificationAnswer } from "./GlobalChatContext";
+import { useAgentScope } from "./lib/use-agent-scope";
 import { loadGlobalSessionMessages, saveGlobalSessionMessages } from "./global-chat-sessions";
 import { firstNonBlank } from "./query-context";
 import { isPreviewEmittingTool } from "./preview-tool-contract";
@@ -304,6 +305,7 @@ export function useGlobalChatMessages({
     recordClarificationAnswers,
     setComposerRedirect,
   } = useGlobalChat();
+  const { scope: agentScope } = useAgentScope();
 
   const adAccountId = firstNonBlank(searchParams.get("adAccountId"), keys.workspace?.manageAdAccounts?.[0]?.id);
   const workspaceCode = firstNonBlank(searchParams.get("workspaceCode"), keys.workspace?.workspaceCode);
@@ -410,6 +412,10 @@ export function useGlobalChatMessages({
     const history = trimMessages([...messages, userMsg]);
     setMessages(history);
     setIsStreaming(true);
+    // Freeze agent scope at fetch start so chip switches mid-stream don't
+    // change the URL/body of the in-flight request, and so the streaming
+    // assistant message is tagged with the agent that actually answered.
+    const snapshot = agentScope;
 
     const isFirstMessage = messages.length === 0;
     if (isFirstMessage && onTitleUpdate) {
@@ -419,7 +425,13 @@ export function useGlobalChatMessages({
     const outgoing = history.slice(0, -1).map(({ role, content }) => ({ role, content }));
 
     setMessages([...history, {
-      role: "assistant", content: "", toolCalls: [], thinkingBlocks: [], subAgents: [], isStreaming: true,
+      role: "assistant",
+      content: "",
+      toolCalls: [],
+      thinkingBlocks: [],
+      subAgents: [],
+      isStreaming: true,
+      respondedByAgentId: snapshot.activeAgentId,
     }]);
 
     abortRef.current = new AbortController();
@@ -434,22 +446,28 @@ export function useGlobalChatMessages({
       // body.workspace_context and ships only user-driven assets at top-level.
       const contextField = recentAssets.length > 0 ? { assets: recentAssets } : {};
 
-      const res = await fetch(`${generateBaseAgentApiUrl()}/chat`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          message: text,
-          messages: outgoing,
-          game: null,
-          ad_account_id: adAccountId,
-          workspace_code: workspaceCode,
-          ...contextField,
-          ...(lastPreviewId ? { last_preview_id: lastPreviewId } : {}),
-          ...(clarificationResponse ? { clarification_response: clarificationResponse } : {}),
-          ...(agentSessionRef.current ? { session_id: agentSessionRef.current } : {}),
-        }),
-        signal: abortRef.current.signal,
-      });
+      const res = await fetch(
+        `${generateBaseAgentApiUrl()}/chat/stream?agent=${snapshot.activeAgentId}`,
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            message: text,
+            messages: outgoing,
+            game: null,
+            workspace_code: snapshot.workspaceCode,
+            ad_account_id: snapshot.adAccountIds[0] ?? null,
+            game_id: snapshot.gameId,
+            campaign_ids: snapshot.campaignIds,
+            metric_window: snapshot.metricWindow,
+            ...contextField,
+            ...(lastPreviewId ? { last_preview_id: lastPreviewId } : {}),
+            ...(clarificationResponse ? { clarification_response: clarificationResponse } : {}),
+            ...(agentSessionRef.current ? { session_id: agentSessionRef.current } : {}),
+          }),
+          signal: abortRef.current.signal,
+        },
+      );
 
       if (!res.ok) throw new Error(`Server error (${res.status}).`);
 
@@ -759,7 +777,7 @@ export function useGlobalChatMessages({
       setIsStreaming(false);
       abortRef.current = null;
     }
-  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, recentAssets, setActivePreviewId, setClarificationRequest, setComposerRedirect]);
+  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, recentAssets, setActivePreviewId, setClarificationRequest, setComposerRedirect, agentScope]);
 
   const sendConfirmMessage = useCallback(
     (previewId: string) => sendMessage(CONFIRM_PUBLISH_MESSAGE, { lastPreviewId: previewId }),

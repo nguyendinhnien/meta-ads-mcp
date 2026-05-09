@@ -1,3 +1,4 @@
+import type { AgentId } from "@/lib/types/agent-objects";
 import type { EnforcementDecisionType } from "@/lib/types/decision-event";
 import type { PrincipleCitation, MemoryCaseCitation } from "@/lib/types/memory-citation";
 import type { MemoryRecall } from "@/lib/types/memory-recall";
@@ -80,6 +81,12 @@ export type ChatMessage = {
   subAgents?: SubAgent[];
   /** Cost, turns, duration metadata from result event */
   resultMeta?: ResultMeta;
+  /**
+   * Active agent id snapshotted at fetch start. Lets the chat thread render a
+   * "replied by" badge when the user switched chips mid-stream. See
+   * useGlobalChatMessages — value is sourced from useAgentScope().scope.
+   */
+  respondedByAgentId?: AgentId;
   /** Populated when SSE emits an error event with a known taxonomy code */
   errorMeta?: {
     code?: string;
