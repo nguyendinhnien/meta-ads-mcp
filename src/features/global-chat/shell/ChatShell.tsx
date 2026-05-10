@@ -14,6 +14,7 @@ import { AgentChip } from "./AgentChip";
 import { ScopeChips } from "./ScopeChips";
 import type { ChatInputHandle } from "./ChatInput";
 import { useAgentScope, reconcile } from "./../lib/use-agent-scope";
+import { selectScopeGames } from "./../lib/scope-selectors";
 import { useGlobalChat } from "../GlobalChatContext";
 import { useGlobalChatSessions, loadGlobalSessionMessages } from "../global-chat-sessions";
 import { useGlobalChatMessages } from "../use-global-chat-messages";
@@ -63,13 +64,9 @@ export function ChatShell() {
     const ws = keys.workspace;
     if (!ws) return;
     if (scope.workspaceCode !== ws.workspaceCode) return;
-    // workspace.manageGames stores app application_ids; resolve via
-    // keys.apps so reconcile can validate scope.gameSlug. Apps not yet
-    // loaded → treat the workspace as having no game permissions to
-    // be safe; the next render after apps land will reconcile.
-    const gameSlugs = (keys.apps ?? [])
-      .filter((a) => ws.manageGames.includes(a.applicationId))
-      .map((a) => a.appCode);
+    // workspace.manageGames holds GameConfig.appNameID — resolve via
+    // keys.games to get the slug (appName) the BE accepts on the wire.
+    const gameSlugs = selectScopeGames(keys).map((g) => g.slug);
     const repaired = reconcile(scope, {
       workspaceCode: ws.workspaceCode,
       gameSlugs,
@@ -90,7 +87,7 @@ export function ChatShell() {
     // Trigger only on workspace permission changes. `scope` is intentionally
     // omitted: the effect closure captures fresh scope on every render so we
     // always reconcile against the latest state when permissions shift.
-  }, [keys.workspace, keys.apps, setScope]);
+  }, [keys.workspace, keys.games, setScope]);
 
   const {
     upsertPreviewArtifact, activePreviewId, previewArtifacts,

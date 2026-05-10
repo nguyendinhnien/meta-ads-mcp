@@ -4,7 +4,11 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { getListAssetsApi } from "@/lib/api";
-import { generateBaseAgentApiUrl, getAuthToken } from "@/lib/utils";
+import {
+  generateBaseAgentApiUrl,
+  generateBaseChatApiUrl,
+  getAuthToken,
+} from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { resolveErrorMessage } from "@/lib/agent/error-messages";
 import type { ChatMessage, EnforcementBadgeSlot, SubAgent } from "./chat-types";
@@ -484,7 +488,7 @@ export function useGlobalChatMessages({
       // demand right before the first turn of a session and cache the
       // BE-returned id in agentSessionRef. Subsequent turns reuse it.
       if (!agentSessionRef.current) {
-        const regRes = await fetch(`${generateBaseAgentApiUrl()}/sessions`, {
+        const regRes = await fetch(`${generateBaseChatApiUrl()}/sessions`, {
           method: "POST",
           headers,
           body: JSON.stringify({ session_id: sessionId, tab_id: tabId }),
@@ -521,7 +525,7 @@ export function useGlobalChatMessages({
       // fetch + ReadableStream both for compatibility with Bearer auth
       // and to keep the existing line-based parser below.
       const subscribePromise = fetch(
-        `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}?tab_id=${encodeURIComponent(tabId)}`,
+        `${generateBaseChatApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}?tab_id=${encodeURIComponent(tabId)}`,
         {
           method: "GET",
           headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
@@ -529,7 +533,7 @@ export function useGlobalChatMessages({
         },
       );
       const postPromise = fetch(
-        `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}/messages?agent=${snapshot.activeAgentId}`,
+        `${generateBaseChatApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}/messages?agent=${snapshot.activeAgentId}`,
         {
           method: "POST",
           headers,
