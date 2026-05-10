@@ -4,7 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import type { ComposerSpec } from "../preview/ComposerForm";
-import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
+import { PanelRightCloseIcon, PanelRightOpenIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  ResizablePanelGroup,
+  ResizablePanel,
+  ResizableHandle,
+  type ImperativePanelHandle,
+} from "@/components/ui/resizable";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { ChatSidebar } from "./ChatSidebar";
 import { ChatThread } from "./ChatThread";
@@ -56,7 +63,16 @@ export function ChatShell() {
   const [isConfirming, setIsConfirming] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
   const [composerSubmitting, setComposerSubmitting] = useState(false);
+  const [previewCollapsed, setPreviewCollapsed] = useState(false);
   const inputRef = useRef<ChatInputHandle | null>(null);
+  const previewPanelRef = useRef<ImperativePanelHandle | null>(null);
+
+  const togglePreviewPane = useCallback(() => {
+    const panel = previewPanelRef.current;
+    if (!panel) return;
+    if (panel.isCollapsed()) panel.expand();
+    else panel.collapse();
+  }, []);
 
   const { scope, setScope, clearAgent } = useAgentScope();
 
@@ -360,6 +376,11 @@ export function ChatShell() {
     // otherwise the SSE loop keeps mutating messages after the new chat
     // renders, bleeding old chat's state into the new one.
     abort();
+    // Reset chips so a new chat starts with a clean composer scope. Workspace
+    // stays (team-wide) but agent/game/ad/campaign reset to defaults — chips
+    // from the prior chat shouldn't bleed into the new turn.
+    clearAgent();
+    setScope({ gameSlug: null, adAccountIds: [], campaignIds: [] });
     createSession();
     clearPreviewState();
     requestAnimationFrame(() => {
@@ -600,10 +621,32 @@ export function ChatShell() {
                   <ScopeChips />
                 </div>
               }
+              headerExtras={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  onClick={togglePreviewPane}
+                  aria-label={previewCollapsed ? "Show preview pane" : "Hide preview pane"}
+                  title={previewCollapsed ? "Show preview pane" : "Hide preview pane"}
+                >
+                  {previewCollapsed ? <PanelRightOpenIcon /> : <PanelRightCloseIcon />}
+                </Button>
+              }
             />
           </ResizablePanel>
-          <ResizableHandle withHandle />
-          <ResizablePanel defaultSize={40} minSize={25} maxSize={55} className="min-h-0">
+          <ResizableHandle withHandle className={previewCollapsed ? "hidden" : undefined} />
+          <ResizablePanel
+            ref={previewPanelRef}
+            defaultSize={40}
+            minSize={25}
+            maxSize={55}
+            collapsible
+            collapsedSize={0}
+            onCollapse={() => setPreviewCollapsed(true)}
+            onExpand={() => setPreviewCollapsed(false)}
+            className="min-h-0"
+          >
             <ChatPreviewPane
               bundle={bundle}
               isConfirming={isConfirming}

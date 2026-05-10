@@ -33,6 +33,8 @@ import {
 } from "../lib/agent-crud-capability";
 import { useAgentList } from "../lib/use-agent-list";
 import { useAgentScope } from "../lib/use-agent-scope";
+import { useScheduleList } from "../lib/use-schedule-list";
+import { useScheduleLimit } from "../lib/use-schedule-limit";
 import { AgentDetailSheet } from "./AgentDetailSheet";
 import { CreateAgentDialog } from "./CreateAgentDialog";
 import { DeleteAgentDialog } from "./DeleteAgentDialog";
@@ -49,6 +51,8 @@ import type { AgentDescriptor, AgentId } from "@/lib/types/agent-objects";
 export function AgentManagementPage() {
   const { scope, setActiveAgent, clearAgent } = useAgentScope();
   const list = useAgentList();
+  const scheduleList = useScheduleList();
+  const scheduleLimit = useScheduleLimit(scheduleList.items.length);
   const [scheduleAgentId, setScheduleAgentId] = useState<AgentId | undefined>(undefined);
   const [detailAgentId, setDetailAgentId] = useState<AgentId | null>(null);
   const [detailEditMode, setDetailEditMode] = useState(false);
@@ -161,8 +165,13 @@ export function AgentManagementPage() {
                   onEdit={() => openEdit(descriptor.id)}
                   onDelete={() => setDeleteAgentId(descriptor.id)}
                   onSchedule={
-                    descriptor.schedulable
+                    descriptor.schedulable && !scheduleLimit.atLimit
                       ? () => setScheduleAgentId(descriptor.id)
+                      : undefined
+                  }
+                  scheduleDisabledReason={
+                    descriptor.schedulable && scheduleLimit.atLimit
+                      ? `Beta: tối đa ${scheduleLimit.limit} schedule. Đang ở ${scheduleLimit.count}/${scheduleLimit.limit}.`
                       : undefined
                   }
                 />
@@ -177,6 +186,7 @@ export function AgentManagementPage() {
         open={scheduleAgentId != null}
         onClose={() => setScheduleAgentId(undefined)}
         initialAgentId={scheduleAgentId}
+        onCreated={scheduleList.reload}
       />
 
       <AgentDetailSheet
@@ -229,6 +239,7 @@ function AgentCard({
   onEdit,
   onDelete,
   onSchedule,
+  scheduleDisabledReason,
 }: {
   descriptor: AgentDescriptor;
   isActive: boolean;
@@ -237,6 +248,7 @@ function AgentCard({
   onEdit: () => void;
   onDelete: () => void;
   onSchedule?: () => void;
+  scheduleDisabledReason?: string;
 }) {
   // Built-in agents (the four shipped by BE prompt_builder) can't be
   // edited or deleted. Custom agents created via POST /agents may be.
@@ -291,8 +303,12 @@ function AgentCard({
                 <span>Edit</span>
               </DropdownMenuItem>
             )}
-            {onSchedule && (
-              <DropdownMenuItem onSelect={onSchedule}>
+            {descriptor.schedulable && (
+              <DropdownMenuItem
+                onSelect={onSchedule}
+                disabled={!onSchedule}
+                title={scheduleDisabledReason}
+              >
                 <CalendarIcon className="size-3.5 text-muted-foreground" />
                 <span>Schedule…</span>
               </DropdownMenuItem>

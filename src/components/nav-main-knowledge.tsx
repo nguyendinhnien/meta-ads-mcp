@@ -150,7 +150,7 @@ export function NavMainKnowledge() {
 
         <Collapsible
           asChild
-          defaultOpen={isInWiki}
+          defaultOpen
           className="group/collapsible"
         >
           <SidebarMenuItem>

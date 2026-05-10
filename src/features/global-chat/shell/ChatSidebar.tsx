@@ -5,6 +5,8 @@ import Link from "next/link";
 import {
   BookOpenIcon,
   BotIcon,
+  CalendarIcon,
+  ClockIcon,
   MoreHorizontalIcon,
   PencilIcon,
   PinIcon,
@@ -37,6 +39,7 @@ import {
 import { cn } from "@/lib/utils";
 import { ChatSidebarBranding } from "./ChatSidebarBranding";
 import { NavUser } from "@/components/nav-user";
+import { useAutoSessionFlags } from "../lib/use-auto-session-flags";
 import type { SessionMeta } from "../chat-types";
 
 interface Props {
@@ -58,12 +61,23 @@ export function ChatSidebar({
   onTogglePin,
   onRename,
 }: Props) {
+  const [searchQuery, setSearchQuery] = useState("");
+  const q = searchQuery.trim().toLowerCase();
+  const matchesQuery = (s: SessionMeta) =>
+    q === "" || s.title.toLowerCase().includes(q);
+  const autoFlags = useAutoSessionFlags();
+  const handleSelect = (id: string) => {
+    if (autoFlags.unreadAutoIds.has(id)) autoFlags.markRead(id);
+    onSelect(id);
+  };
+
   const pinned = sessions
-    .filter((s) => s.isPinned)
+    .filter((s) => s.isPinned && matchesQuery(s))
     .sort((a, b) => b.updatedAt - a.updatedAt);
   const recents = sessions
-    .filter((s) => !s.isPinned)
+    .filter((s) => !s.isPinned && matchesQuery(s))
     .sort((a, b) => b.updatedAt - a.updatedAt);
+  const showEmptyState = q !== "" && pinned.length === 0 && recents.length === 0;
 
   return (
     <Sidebar variant="inset" collapsible="offcanvas">
@@ -73,8 +87,9 @@ export function ChatSidebar({
           <div className="relative">
             <SearchIcon className="h-3.5 w-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
             <SidebarInput
-              disabled
-              placeholder="Search (v1.1)"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search chats"
               className="h-8 pl-7 text-xs"
             />
           </div>
@@ -88,6 +103,14 @@ export function ChatSidebar({
                 <Link href="/agents">
                   <BotIcon className="h-4 w-4" />
                   <span>Agents</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip="Schedules">
+                <Link href="/schedules">
+                  <CalendarIcon className="h-4 w-4" />
+                  <span>Schedules</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -113,10 +136,12 @@ export function ChatSidebar({
                   key={s.id}
                   session={s}
                   isActive={activeId === s.id}
-                  onSelect={onSelect}
+                  onSelect={handleSelect}
                   onDelete={onDelete}
                   onTogglePin={onTogglePin}
                   onRename={onRename}
+                  isAuto={autoFlags.autoSessionIds.has(s.id)}
+                  isUnreadAuto={autoFlags.unreadAutoIds.has(s.id)}
                 />
               ))}
             </SidebarMenu>
@@ -130,14 +155,21 @@ export function ChatSidebar({
                 key={s.id}
                 session={s}
                 isActive={activeId === s.id}
-                onSelect={onSelect}
+                onSelect={handleSelect}
                 onDelete={onDelete}
                 onTogglePin={onTogglePin}
                 onRename={onRename}
+                isAuto={autoFlags.autoSessionIds.has(s.id)}
+                isUnreadAuto={autoFlags.unreadAutoIds.has(s.id)}
               />
             ))}
           </SidebarMenu>
         </SidebarGroup>
+        {showEmptyState && (
+          <div className="px-4 py-3 text-xs text-muted-foreground">
+            No chats match &ldquo;{searchQuery.trim()}&rdquo;.
+          </div>
+        )}
       </SidebarContent>
 
       <SidebarSeparator />
@@ -156,6 +188,8 @@ interface SessionItemProps {
   onDelete: (id: string) => void;
   onTogglePin: (id: string, pinned: boolean) => void;
   onRename: (id: string, title: string) => void;
+  isAuto?: boolean;
+  isUnreadAuto?: boolean;
 }
 
 function SessionListItem({
@@ -165,6 +199,8 @@ function SessionListItem({
   onDelete,
   onTogglePin,
   onRename,
+  isAuto,
+  isUnreadAuto,
 }: SessionItemProps) {
   const [isRenaming, setIsRenaming] = useState(false);
   const [draft, setDraft] = useState(session.title);
@@ -206,6 +242,20 @@ function SessionListItem({
         tooltip={session.title}
         className="pr-8"
       >
+        <span className="inline-flex w-3 items-center justify-center shrink-0">
+          {isUnreadAuto ? (
+            <span
+              className="size-1.5 rounded-full bg-blue-500"
+              title="Tự động · chưa đọc"
+              aria-label="Auto-generated, unread"
+            />
+          ) : isAuto ? (
+            <ClockIcon
+              className="size-3 text-muted-foreground"
+              aria-label="Auto-generated"
+            />
+          ) : null}
+        </span>
         {isRenaming ? (
           <input
             ref={inputRef}
