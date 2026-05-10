@@ -18,6 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { CampaignListRow as Row } from "../../global-chat-contract";
 import type { CampaignListRowAction } from "./campaign-list-actions";
+import { buildLegacyUrl } from "./legacy-urls";
 import { objectiveLabel } from "./objective-labels";
 import { formatRelativeTime } from "./format-relative-time";
 
@@ -26,6 +27,8 @@ interface Props {
   isSelected: boolean;
   onSelect: () => void;
   onAction: (action: CampaignListRowAction) => void;
+  workspaceCode?: string;
+  adAccountId?: string;
 }
 
 const STATUS_DOT: Record<Row["status"], string> = {
@@ -34,10 +37,6 @@ const STATUS_DOT: Record<Row["status"], string> = {
   ARCHIVED: "bg-zinc-400",
 };
 
-// FB UA accounts default to USD billing; when BE leaves currency blank we
-// fall back to "$" rather than rendering a bare number. Wrong if/when an
-// account is configured for VND/IDR — track via BE populating currency
-// properly and we'll honor whatever they send.
 function currencySymbol(currency?: string) {
   if (currency === "USD" || !currency) return "$";
   if (currency === "VND") return "₫";
@@ -61,10 +60,7 @@ function formatCpi(insights: NonNullable<Row["insights"]>) {
   return `${currencySymbol(insights.currency)}${insights.cpi.toFixed(2)} CPI`;
 }
 
-export function CampaignListRow({ row, isSelected, onSelect, onAction }: Props) {
-  // Hide both insights chips when the 7d window has no activity at all —
-  // showing "0 inst · $0.00 CPI" on a stack of brand-new camps is just
-  // noise. As soon as either metric is non-zero, show what we have.
+export function CampaignListRow({ row, isSelected, onSelect, onAction, workspaceCode, adAccountId }: Props) {
   const installs = row.insights?.installs;
   const cpi = row.insights?.cpi;
   const hasMeaningfulInsights =
@@ -73,6 +69,15 @@ export function CampaignListRow({ row, isSelected, onSelect, onAction }: Props) 
   const cpiLabel = hasMeaningfulInsights && row.insights ? formatCpi(row.insights) : null;
   const objective = objectiveLabel(row.objective);
   const updatedAtRel = formatRelativeTime(row.updated_at);
+
+  const legacyUrls =
+    workspaceCode && adAccountId
+      ? {
+          edit: buildLegacyUrl("edit", { workspaceCode, adAccountId, campaignCode: row.id }),
+          duplicate: buildLegacyUrl("duplicate", { workspaceCode, adAccountId, campaignCode: row.id }),
+        }
+      : null;
+
   return (
     <div
       role="button"
@@ -136,10 +141,34 @@ export function CampaignListRow({ row, isSelected, onSelect, onAction }: Props) 
           <DropdownMenuItem onClick={() => onAction("edit")}>
             <PencilIcon className="mr-2 h-3.5 w-3.5" />
             Edit
+            {legacyUrls && (
+              <a
+                href={legacyUrls.edit}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Open edit in legacy UI"
+                onClick={(e) => e.stopPropagation()}
+                className="ml-auto pl-2 text-muted-foreground hover:text-primary"
+              >
+                <ExternalLinkIcon className="h-3 w-3" />
+              </a>
+            )}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => onAction("duplicate")}>
             <CopyIcon className="mr-2 h-3.5 w-3.5" />
             Duplicate
+            {legacyUrls && (
+              <a
+                href={legacyUrls.duplicate}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Open duplicate in legacy UI"
+                onClick={(e) => e.stopPropagation()}
+                className="ml-auto pl-2 text-muted-foreground hover:text-primary"
+              >
+                <ExternalLinkIcon className="h-3 w-3" />
+              </a>
+            )}
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => onAction("pause")}
