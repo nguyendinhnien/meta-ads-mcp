@@ -98,7 +98,17 @@ export default function ChatMessages({ messages, sessionId, onRetry }: ChatMessa
     };
     onScroll();
     vp.addEventListener("scroll", onScroll, { passive: true });
-    return () => vp.removeEventListener("scroll", onScroll);
+
+    // Re-evaluate atBottom when content height changes (e.g. tool chips
+    // expand/collapse mutate scrollHeight without firing a scroll event).
+    const ro = new ResizeObserver(onScroll);
+    const content = vp.firstElementChild;
+    if (content) ro.observe(content);
+
+    return () => {
+      vp.removeEventListener("scroll", onScroll);
+      ro.disconnect();
+    };
   }, []);
 
   const scrollToBottom = (behavior: ScrollBehavior = "smooth") => {
