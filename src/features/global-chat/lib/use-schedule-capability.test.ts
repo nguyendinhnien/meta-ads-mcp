@@ -3,11 +3,8 @@ import { renderHook } from "@testing-library/react";
 import { useScheduleCapability } from "./use-schedule-capability";
 
 describe("useScheduleCapability", () => {
-  it("returns enabled=false by default (BE Schedule CRUD pending)", () => {
-    // Hardcoded constant — flip when BE ships /v1/schedules. Test
-    // locks the default-off contract so a stray flip in code review
-    // doesn't accidentally enable a non-functional submit button.
+  it("returns enabled=true (BE-04 shipped 2026-05-10)", () => {
     const { result } = renderHook(() => useScheduleCapability());
-    expect(result.current.enabled).toBe(false);
+    expect(result.current.enabled).toBe(true);
   });
 });

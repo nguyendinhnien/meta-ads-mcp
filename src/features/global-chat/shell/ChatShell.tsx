@@ -376,6 +376,11 @@ export function ChatShell() {
     // otherwise the SSE loop keeps mutating messages after the new chat
     // renders, bleeding old chat's state into the new one.
     abort();
+    // Reset chips so a new chat starts with a clean composer scope. Workspace
+    // stays (team-wide) but agent/game/ad/campaign reset to defaults — chips
+    // from the prior chat shouldn't bleed into the new turn.
+    clearAgent();
+    setScope({ gameSlug: null, adAccountIds: [], campaignIds: [] });
     createSession();
     clearPreviewState();
     requestAnimationFrame(() => {
