@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import type { ComposerSpec } from "../preview/ComposerForm";
 import { PanelRightCloseIcon, PanelRightOpenIcon } from "lucide-react";
@@ -118,6 +118,7 @@ export function ChatShell() {
   const [editComposerSeed, setEditComposerSeed] = useState<EditComposerSeed | null>(null);
   const [editComposerError, setEditComposerError] = useState<string | undefined>(undefined);
 
+  const router = useRouter();
   const searchParams = useSearchParams();
   const adAccountId = firstNonBlank(searchParams.get("adAccountId"), keys.workspace?.manageAdAccounts?.[0]?.id);
   const workspaceCode = firstNonBlank(searchParams.get("workspaceCode"), keys.workspace?.workspaceCode);
@@ -130,6 +131,16 @@ export function ChatShell() {
     sessions, activeSessionId, setActiveSessionId,
     createSession, deleteSession, updateSessionTitle, updateSessionTimestamp, pinSession,
   } = useGlobalChatSessions(userKey);
+
+  // ?newChat=1 is set by the Agents page "Use in chat" button so we land on
+  // a fresh session (not the previously active one). Clear the param immediately
+  // so a page reload doesn't keep creating new sessions.
+  useEffect(() => {
+    if (searchParams.get("newChat") !== "1") return;
+    createSession();
+    router.replace("/chat");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Updater form (not value form): an in-flight SSE stream captures this
   // callback at sendMessage call time and reuses it for every preview event
