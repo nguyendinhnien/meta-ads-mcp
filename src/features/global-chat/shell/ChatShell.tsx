@@ -63,18 +63,25 @@ export function ChatShell() {
     const ws = keys.workspace;
     if (!ws) return;
     if (scope.workspaceCode !== ws.workspaceCode) return;
+    // workspace.manageGames stores app application_ids; resolve via
+    // keys.apps so reconcile can validate scope.gameSlug. Apps not yet
+    // loaded → treat the workspace as having no game permissions to
+    // be safe; the next render after apps land will reconcile.
+    const gameSlugs = (keys.apps ?? [])
+      .filter((a) => ws.manageGames.includes(a.applicationId))
+      .map((a) => a.appCode);
     const repaired = reconcile(scope, {
       workspaceCode: ws.workspaceCode,
-      manageGames: ws.manageGames,
+      gameSlugs,
       manageAdAccounts: ws.manageAdAccounts,
     });
     const drifted =
-      repaired.gameId !== scope.gameId ||
+      repaired.gameSlug !== scope.gameSlug ||
       repaired.adAccountIds.join(",") !== scope.adAccountIds.join(",") ||
       repaired.campaignIds.join(",") !== scope.campaignIds.join(",");
     if (drifted) {
       setScope({
-        gameId: repaired.gameId,
+        gameSlug: repaired.gameSlug,
         adAccountIds: repaired.adAccountIds,
         campaignIds: repaired.campaignIds,
       });
@@ -83,7 +90,7 @@ export function ChatShell() {
     // Trigger only on workspace permission changes. `scope` is intentionally
     // omitted: the effect closure captures fresh scope on every render so we
     // always reconcile against the latest state when permissions shift.
-  }, [keys.workspace, setScope]);
+  }, [keys.workspace, keys.apps, setScope]);
 
   const {
     upsertPreviewArtifact, activePreviewId, previewArtifacts,

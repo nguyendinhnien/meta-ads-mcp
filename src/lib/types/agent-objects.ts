@@ -18,7 +18,14 @@ export interface MetricWindow {
 export interface AgentScope {
   activeAgentId: AgentId;
   workspaceCode: string | null;
-  gameId: string | null;
+  /**
+   * App slug (e.g. "cacheta_br"). Per Sprint 7 follow-up 2026-05-10:
+   * we save the slug rather than the opaque numeric application id
+   * because the BE analytics tools accept slug, future external-agent
+   * integrations stay readable, and prompt_builder already exposes
+   * get_app_slug. Resolved from keys.apps in the picker.
+   */
+  gameSlug: string | null;
   adAccountIds: string[];
   campaignIds: string[];
   metricWindow: MetricWindow;
@@ -60,7 +67,7 @@ export const DEFAULT_METRIC_WINDOW: MetricWindow = {
 export const DEFAULT_AGENT_SCOPE: AgentScope = {
   activeAgentId: "generalist",
   workspaceCode: null,
-  gameId: null,
+  gameSlug: null,
   adAccountIds: [],
   campaignIds: [],
   metricWindow: DEFAULT_METRIC_WINDOW,

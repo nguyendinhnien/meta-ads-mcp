@@ -23,7 +23,7 @@ function isValidAgentScope(value: unknown): value is AgentScope {
   if (typeof v.activeAgentId !== "string") return false;
   if (!KNOWN_AGENT_IDS.includes(v.activeAgentId as AgentId)) return false;
   if (v.workspaceCode !== null && typeof v.workspaceCode !== "string") return false;
-  if (v.gameId !== null && typeof v.gameId !== "string") return false;
+  if (v.gameSlug !== null && typeof v.gameSlug !== "string") return false;
   if (!Array.isArray(v.adAccountIds)) return false;
   if (!Array.isArray(v.campaignIds)) return false;
   if (!v.metricWindow || typeof v.metricWindow !== "object") return false;
@@ -55,14 +55,14 @@ function writeStored(scope: AgentScope): void {
 
 /**
  * Cascade-clear policy when patching scope (PRD-02 §UX Requirements):
- * - workspaceCode change → clear gameId/adAccountIds/campaignIds.
+ * - workspaceCode change → clear gameSlug/adAccountIds/campaignIds.
  * - adAccountIds change → clear campaignIds.
- * - gameId change → no cascade (game is a label filter, not a parent).
+ * - gameSlug change → no cascade (game is a label filter, not a parent).
  */
 function applyCascade(prev: AgentScope, patch: Partial<AgentScope>): AgentScope {
   const next: AgentScope = { ...prev, ...patch };
   if ("workspaceCode" in patch && patch.workspaceCode !== prev.workspaceCode) {
-    if (!("gameId" in patch)) next.gameId = null;
+    if (!("gameSlug" in patch)) next.gameSlug = null;
     if (!("adAccountIds" in patch)) next.adAccountIds = [];
     if (!("campaignIds" in patch)) next.campaignIds = [];
   }
@@ -76,7 +76,12 @@ function applyCascade(prev: AgentScope, patch: Partial<AgentScope>): AgentScope 
 
 export interface WorkspacePermissionView {
   workspaceCode: string;
-  manageGames: string[];
+  /**
+   * App slugs the workspace is allowed to operate on. Caller resolves
+   * `keys.workspace.manageGames` (numeric application_ids) into slugs
+   * via `keys.apps` before passing this view in.
+   */
+  gameSlugs: string[];
   manageAdAccounts: Array<{ id: string; name: string; type: "facebook" | "google" }>;
 }
 
@@ -91,14 +96,14 @@ export function reconcile(
   workspace: WorkspacePermissionView,
 ): AgentScope {
   if (scope.workspaceCode !== workspace.workspaceCode) return scope;
-  const validGame = scope.gameId == null || workspace.manageGames.includes(scope.gameId);
+  const validGame = scope.gameSlug == null || workspace.gameSlugs.includes(scope.gameSlug);
   const validAccounts = scope.adAccountIds.every((id) =>
     workspace.manageAdAccounts.some((a) => a.id === id),
   );
   if (validGame && validAccounts) return scope;
   return {
     ...scope,
-    gameId: validGame ? scope.gameId : null,
+    gameSlug: validGame ? scope.gameSlug : null,
     adAccountIds: validAccounts ? scope.adAccountIds : [],
     campaignIds: validAccounts ? scope.campaignIds : [],
   };

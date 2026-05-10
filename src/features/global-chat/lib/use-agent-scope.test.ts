@@ -36,14 +36,14 @@ describe("useAgentScope", () => {
     const { result } = renderHook(() => useAgentScope());
     act(() => result.current.setScope({
       workspaceCode: "old_ws",
-      gameId: "g1",
+      gameSlug: "g1",
       adAccountIds: ["act_1"],
       campaignIds: ["cmp_1"],
     }));
     act(() => result.current.setScope({ workspaceCode: "new_ws" }));
     expect(result.current.scope).toMatchObject({
       workspaceCode: "new_ws",
-      gameId: null,
+      gameSlug: null,
       adAccountIds: [],
       campaignIds: [],
     });
@@ -53,14 +53,14 @@ describe("useAgentScope", () => {
     const { result } = renderHook(() => useAgentScope());
     act(() => result.current.setScope({
       workspaceCode: "ws",
-      gameId: "g1",
+      gameSlug: "g1",
       adAccountIds: ["act_1"],
       campaignIds: ["cmp_1"],
     }));
     act(() => result.current.setScope({ workspaceCode: null }));
     expect(result.current.scope).toMatchObject({
       workspaceCode: null,
-      gameId: null,
+      gameSlug: null,
       adAccountIds: [],
       campaignIds: [],
     });
@@ -76,16 +76,26 @@ describe("useAgentScope", () => {
     expect(result.current.scope.campaignIds).toEqual([]);
   });
 
-  it("setScope({gameId: null}) does NOT cascade", () => {
+  it("setScope({gameSlug: null}) does NOT cascade", () => {
     const { result } = renderHook(() => useAgentScope());
     act(() => result.current.setScope({
-      gameId: "g1",
+      gameSlug: "g1",
       adAccountIds: ["act_1"],
       campaignIds: ["cmp_1"],
     }));
-    act(() => result.current.setScope({ gameId: null }));
+    act(() => result.current.setScope({ gameSlug: null }));
     expect(result.current.scope.adAccountIds).toEqual(["act_1"]);
     expect(result.current.scope.campaignIds).toEqual(["cmp_1"]);
+  });
+
+  it("preserves explicit child fields in the same patch (no overwrite)", () => {
+    const { result } = renderHook(() => useAgentScope());
+    act(() => result.current.setScope({
+      adAccountIds: ["act_1"],
+      campaignIds: ["cmp_1"],
+    }));
+    act(() => result.current.setScope({ adAccountIds: ["act_2"], campaignIds: ["cmp_keep"] }));
+    expect(result.current.scope.campaignIds).toEqual(["cmp_keep"]);
   });
 
   it("corrupt localStorage payload silently resets to DEFAULT", () => {
@@ -110,22 +120,22 @@ describe("useAgentScope", () => {
 describe("reconcile", () => {
   const baseWs = {
     workspaceCode: "ws_a",
-    manageGames: ["pusoy", "tongits"],
+    gameSlugs: ["pusoy", "tongits"],
     manageAdAccounts: [
       { id: "act_1", name: "Meta BRL", type: "facebook" as const },
       { id: "act_2", name: "Google BR", type: "google" as const },
     ],
   };
 
-  it("removes game not in workspace.manageGames", () => {
+  it("removes game slug not in workspace.gameSlugs", () => {
     const scope: AgentScope = {
       ...DEFAULT_AGENT_SCOPE,
       workspaceCode: "ws_a",
-      gameId: "removed_game",
+      gameSlug: "removed_game",
       adAccountIds: ["act_1"],
     };
     const repaired = reconcile(scope, baseWs);
-    expect(repaired.gameId).toBeNull();
+    expect(repaired.gameSlug).toBeNull();
     expect(repaired.adAccountIds).toEqual(["act_1"]);
   });
 
@@ -145,7 +155,7 @@ describe("reconcile", () => {
     const scope: AgentScope = {
       ...DEFAULT_AGENT_SCOPE,
       workspaceCode: "ws_a",
-      gameId: "pusoy",
+      gameSlug: "pusoy",
       adAccountIds: ["act_1"],
       campaignIds: ["cmp_1"],
     };
@@ -157,7 +167,7 @@ describe("reconcile", () => {
     const scope: AgentScope = {
       ...DEFAULT_AGENT_SCOPE,
       workspaceCode: "ws_b",
-      gameId: "removed_game",
+      gameSlug: "removed_game",
     };
     const repaired = reconcile(scope, baseWs);
     expect(repaired).toEqual(scope);

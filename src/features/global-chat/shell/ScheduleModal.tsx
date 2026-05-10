@@ -86,7 +86,7 @@ export function ScheduleModal({ open, onClose, initialAgentId }: Props) {
             <p className="font-medium">{agent?.displayName ?? agentId}</p>
             <p className="text-xs text-muted-foreground">
               Scope: {scope.workspaceCode ?? "Chưa chọn workspace"}
-              {scope.gameId ? ` / ${scope.gameId}` : ""}
+              {scope.gameSlug ? ` / ${scope.gameSlug}` : ""}
               {scope.adAccountIds[0] ? ` / ${scope.adAccountIds[0]}` : ""}
             </p>
             <p className="text-xs text-muted-foreground">

@@ -462,7 +462,7 @@ export function useGlobalChatMessages({
             // on whichever workspace is currently focused.
             workspace_code: snapshot.workspaceCode ?? keys.workspace?.workspaceCode ?? null,
             ad_account_id: snapshot.adAccountIds[0] ?? null,
-            game_id: snapshot.gameId,
+            game_slug: snapshot.gameSlug,
             campaign_ids: snapshot.campaignIds,
             metric_window: snapshot.metricWindow,
             ...contextField,

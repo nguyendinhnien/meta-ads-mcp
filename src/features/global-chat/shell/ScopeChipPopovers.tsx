@@ -39,10 +39,20 @@ export function GameChip() {
   const { scope, setScope } = useAgentScope();
   const { keys } = useKeys();
   const [open, setOpen] = useState(false);
-  const games = keys.workspace?.manageGames ?? [];
 
-  const handlePick = (gameId: string) => {
-    setScope({ gameId: gameId === scope.gameId ? null : gameId });
+  // workspace.manageGames stores opaque numeric application_ids; we render
+  // and persist app slugs (e.g. "cacheta_br") because the analytics tools
+  // accept slug + slug remains stable for external integrations + the
+  // BE prompt_builder already resolves via get_app_slug. Resolve via
+  // keys.apps (the global app catalog loaded at login).
+  const allowedAppIds = new Set(keys.workspace?.manageGames ?? []);
+  const games = (keys.apps ?? []).filter((a) => allowedAppIds.has(a.applicationId));
+  const activeApp = scope.gameSlug
+    ? games.find((a) => a.appCode === scope.gameSlug) ?? null
+    : null;
+
+  const handlePick = (slug: string) => {
+    setScope({ gameSlug: slug === scope.gameSlug ? null : slug });
     setOpen(false);
   };
 
@@ -50,20 +60,25 @@ export function GameChip() {
     <ChipPopover
       open={open}
       onOpenChange={setOpen}
-      filled={scope.gameId != null}
+      filled={scope.gameSlug != null}
       icon={<GamepadIcon className="size-3.5" />}
-      label={scope.gameId ?? "Game"}
+      label={activeApp?.name ?? scope.gameSlug ?? "Game"}
       emptyLabel="Game"
-      onClear={scope.gameId != null ? () => setScope({ gameId: null }) : undefined}
+      onClear={scope.gameSlug != null ? () => setScope({ gameSlug: null }) : undefined}
     >
       <Command>
         <CommandInput placeholder="Tìm game…" />
         <CommandList>
           <CommandEmpty>Không có game nào trong workspace này.</CommandEmpty>
           <CommandGroup>
-            {games.map((g) => (
-              <CommandItem key={g} value={g} onSelect={() => handlePick(g)}>
-                {g}
+            {games.map((app) => (
+              <CommandItem
+                key={app.appCode}
+                value={`${app.name} ${app.appCode}`}
+                onSelect={() => handlePick(app.appCode)}
+              >
+                <span className="flex-1">{app.name}</span>
+                <span className="text-[11px] text-muted-foreground">{app.appCode}</span>
               </CommandItem>
             ))}
           </CommandGroup>
