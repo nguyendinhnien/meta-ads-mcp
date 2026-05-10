@@ -58,12 +58,18 @@ export function ChatSidebar({
   onTogglePin,
   onRename,
 }: Props) {
+  const [searchQuery, setSearchQuery] = useState("");
+  const q = searchQuery.trim().toLowerCase();
+  const matchesQuery = (s: SessionMeta) =>
+    q === "" || s.title.toLowerCase().includes(q);
+
   const pinned = sessions
-    .filter((s) => s.isPinned)
+    .filter((s) => s.isPinned && matchesQuery(s))
     .sort((a, b) => b.updatedAt - a.updatedAt);
   const recents = sessions
-    .filter((s) => !s.isPinned)
+    .filter((s) => !s.isPinned && matchesQuery(s))
     .sort((a, b) => b.updatedAt - a.updatedAt);
+  const showEmptyState = q !== "" && pinned.length === 0 && recents.length === 0;
 
   return (
     <Sidebar variant="inset" collapsible="offcanvas">
@@ -73,8 +79,9 @@ export function ChatSidebar({
           <div className="relative">
             <SearchIcon className="h-3.5 w-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
             <SidebarInput
-              disabled
-              placeholder="Search (v1.1)"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search chats"
               className="h-8 pl-7 text-xs"
             />
           </div>
@@ -138,6 +145,11 @@ export function ChatSidebar({
             ))}
           </SidebarMenu>
         </SidebarGroup>
+        {showEmptyState && (
+          <div className="px-4 py-3 text-xs text-muted-foreground">
+            No chats match &ldquo;{searchQuery.trim()}&rdquo;.
+          </div>
+        )}
       </SidebarContent>
 
       <SidebarSeparator />

@@ -34,13 +34,14 @@ interface Props {
   inputRef?: React.Ref<ChatInputHandle>;
   onOpenComposer?: () => void;
   chipArea?: React.ReactNode;
+  headerExtras?: React.ReactNode;
 }
 
 export function ChatThread({
   title, messages, isStreaming, clarification, composerRedirect, lastUserMessage,
   onSend, onStop, onNewChat, onClearSession, onOpenHelp,
   onClarificationSubmit, onClarificationCancel, onComposerRedirectOpen,
-  onRetry, inputRef, onOpenComposer, chipArea,
+  onRetry, inputRef, onOpenComposer, chipArea, headerExtras,
 }: Props) {
   const isEmpty = messages.length === 0;
   const innerRef = useRef<ChatInputHandle | null>(null);
@@ -65,6 +66,7 @@ export function ChatThread({
         <div className="min-w-0 flex-1 text-sm font-medium truncate" title={title}>
           {title}
         </div>
+        {headerExtras}
       </header>
 
       {isEmpty ? (
