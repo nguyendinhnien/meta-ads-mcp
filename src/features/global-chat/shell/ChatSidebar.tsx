@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   BookOpenIcon,
   BotIcon,
+  CalendarIcon,
   MoreHorizontalIcon,
   PencilIcon,
   PinIcon,
@@ -95,6 +96,14 @@ export function ChatSidebar({
                 <Link href="/agents">
                   <BotIcon className="h-4 w-4" />
                   <span>Agents</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip="Schedules">
+                <Link href="/schedules">
+                  <CalendarIcon className="h-4 w-4" />
+                  <span>Schedules</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
