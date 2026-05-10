@@ -581,7 +581,7 @@ export function ChatShell() {
       />
       <SidebarInset className="h-svh overflow-hidden">
         <ResizablePanelGroup direction="horizontal" className="flex-1 min-h-0">
-          <ResizablePanel defaultSize={60} minSize={40} className="min-h-0">
+          <ResizablePanel defaultSize={75} minSize={40} className="min-h-0">
             <ChatThread
               title={sessions.find((s) => s.id === activeSessionId)?.title ?? "New chat"}
               messages={messages}
@@ -638,8 +638,8 @@ export function ChatShell() {
           <ResizableHandle withHandle className={previewCollapsed ? "hidden" : undefined} />
           <ResizablePanel
             ref={previewPanelRef}
-            defaultSize={40}
-            minSize={25}
+            defaultSize={25}
+            minSize={20}
             maxSize={55}
             collapsible
             collapsedSize={0}

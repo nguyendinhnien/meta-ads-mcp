@@ -26,6 +26,7 @@ import type {
 } from "./global-chat-contract";
 import { useGlobalChat, type ClarificationAnswer } from "./GlobalChatContext";
 import { useAgentScope } from "./lib/use-agent-scope";
+import { useModelSettings } from "./lib/use-model-settings";
 import { loadGlobalSessionMessages, saveGlobalSessionMessages } from "./global-chat-sessions";
 import { firstNonBlank } from "./query-context";
 import { isPreviewEmittingTool } from "./preview-tool-contract";
@@ -327,6 +328,7 @@ export function useGlobalChatMessages({
     setComposerRedirect,
   } = useGlobalChat();
   const { scope: agentScope, clearAgent } = useAgentScope();
+  const { settings: modelSettings } = useModelSettings();
 
   const adAccountId = firstNonBlank(searchParams.get("adAccountId"), keys.workspace?.manageAdAccounts?.[0]?.id);
   const workspaceCode = firstNonBlank(searchParams.get("workspaceCode"), keys.workspace?.workspaceCode);
@@ -542,6 +544,9 @@ export function useGlobalChatMessages({
             // latency vs. the empty bubble. Default-off on BE so
             // pre-opt-in clients still work.
             metadata: { streaming_v2: true },
+            model: modelSettings.model,
+            thinking: modelSettings.thinking,
+            plan: modelSettings.plan,
             game_name: snapshot.gameSlug,
             campaign_ids: snapshot.campaignIds,
             metric_window: snapshot.metricWindow,
