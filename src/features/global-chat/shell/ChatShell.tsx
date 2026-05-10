@@ -585,6 +585,7 @@ export function ChatShell() {
             <ChatThread
               title={sessions.find((s) => s.id === activeSessionId)?.title ?? "New chat"}
               messages={messages}
+              sessionId={activeSessionId}
               isStreaming={isStreaming}
               clarification={clarificationRequest}
               composerRedirect={composerRedirect}

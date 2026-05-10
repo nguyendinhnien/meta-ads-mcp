@@ -136,7 +136,7 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
       {slashMatch ? (
         <SlashCommandMenu filter={slashMatch} onSelect={executeSlash} />
       ) : null}
-      <div className="mx-auto w-full max-w-3xl px-4 py-3">
+      <div className="w-full px-4 py-3">
         <div className="rounded-xl border bg-background shadow-sm">
           <Textarea
             ref={taRef}

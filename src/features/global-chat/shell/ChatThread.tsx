@@ -14,6 +14,7 @@ import type { ClarificationRequest, ComposerRedirect } from "../global-chat-cont
 interface Props {
   title: string;
   messages: ChatMessage[];
+  sessionId?: string;
   isStreaming: boolean;
   clarification: ClarificationRequest | null;
   composerRedirect: ComposerRedirect | null;
@@ -38,7 +39,7 @@ interface Props {
 }
 
 export function ChatThread({
-  title, messages, isStreaming, clarification, composerRedirect, lastUserMessage,
+  title, messages, sessionId, isStreaming, clarification, composerRedirect, lastUserMessage,
   onSend, onStop, onNewChat, onClearSession, onOpenHelp,
   onClarificationSubmit, onClarificationCancel, onComposerRedirectOpen,
   onRetry, inputRef, onOpenComposer, chipArea, headerExtras,
@@ -92,7 +93,7 @@ export function ChatThread({
       ) : (
         <>
           <div className="flex-1 overflow-hidden flex flex-col min-h-0">
-            <ChatMessages messages={messages} onRetry={onRetry} />
+            <ChatMessages messages={messages} sessionId={sessionId} onRetry={onRetry} />
           </div>
           {clarification ? (
             <div className="px-3 pt-2">

@@ -4,21 +4,7 @@ interface ResultFooterProps {
   meta: ResultMeta;
 }
 
-// `next dev` sets NODE_ENV=development; `next build` and CI builds set
-// it to production. Lets us hide diagnostics in deployed environments
-// without introducing yet another NEXT_PUBLIC_* env var.
-const IS_DEV = process.env.NODE_ENV === "development";
-
-/**
- * Per-turn cost / turn-count / duration stamp. Operators don't need
- * this on every reply (visual noise — they care about the agent
- * answer, not token cost). Hidden in deployed builds; rendered in
- * `pnpm dev` so QA + dev can still validate latency / cost
- * regressions. Errors always surface so a failed turn never goes
- * silent.
- */
 export default function ChatResultFooter({ meta }: ResultFooterProps) {
-  if (!IS_DEV && !meta.isError) return null;
 
   const parts: string[] = [];
   if (meta.costUsd != null) parts.push(`$${meta.costUsd.toFixed(2)}`);
