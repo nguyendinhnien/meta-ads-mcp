@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { toast } from "sonner";
 import { getListAssetsApi } from "@/lib/api";
 import { generateBaseAgentApiUrl, getAuthToken } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
@@ -305,7 +306,7 @@ export function useGlobalChatMessages({
     recordClarificationAnswers,
     setComposerRedirect,
   } = useGlobalChat();
-  const { scope: agentScope } = useAgentScope();
+  const { scope: agentScope, clearAgent } = useAgentScope();
 
   const adAccountId = firstNonBlank(searchParams.get("adAccountId"), keys.workspace?.manageAdAccounts?.[0]?.id);
   const workspaceCode = firstNonBlank(searchParams.get("workspaceCode"), keys.workspace?.workspaceCode);
@@ -462,7 +463,10 @@ export function useGlobalChatMessages({
             // on whichever workspace is currently focused.
             workspace_code: snapshot.workspaceCode ?? keys.workspace?.workspaceCode ?? null,
             ad_account_id: snapshot.adAccountIds[0] ?? null,
-            game_slug: snapshot.gameSlug,
+            // BE accepts the slug under field name `game_name` (BE
+            // owner alignment 2026-05-10). Internal FE state still uses
+            // gameSlug for clarity; the wire mapping happens here.
+            game_name: snapshot.gameSlug,
             campaign_ids: snapshot.campaignIds,
             metric_window: snapshot.metricWindow,
             ...contextField,
@@ -572,6 +576,21 @@ export function useGlobalChatMessages({
             const req = event.request as ClarificationRequest;
             setClarificationRequest(req);
             trackMemoryClarification(req);
+            continue;
+          }
+
+          // Non-blocking BE notice — when BE doesn't recognise the
+          // requested agent it still falls back to Generalist on its
+          // own side and emits this notice. We surface a sonner toast
+          // and reset the chip locally so the next turn round-trips
+          // with `agent=generalist`. Stream continues normally.
+          if (event.type === "notice" && event.code === "UNKNOWN_AGENT") {
+            const msg =
+              typeof event.message === "string" && event.message.length > 0
+                ? event.message
+                : "Agent không khả dụng — đã chuyển sang Generalist cho lượt này.";
+            toast(msg);
+            if (snapshot.activeAgentId !== "generalist") clearAgent();
             continue;
           }
 

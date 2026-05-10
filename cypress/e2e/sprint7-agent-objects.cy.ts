@@ -39,7 +39,7 @@ describe("Sprint 7 — Agent objects in chat (post-UX-refresh)", () => {
       expect(req.url).to.include("agent=daily_ua_manager");
       const body = req.body as Record<string, unknown>;
       expect(body.workspace_code).to.eq(workspaceCode);
-      expect(body.game_slug).to.eq("pusoy");
+      expect(body.game_name).to.eq("pusoy");
       expect(body.ad_account_id).to.eq("act_meta_brl_main");
     });
   });
