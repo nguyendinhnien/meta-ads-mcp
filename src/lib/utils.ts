@@ -110,10 +110,18 @@ export const generateBaseApiTrackingUrl = () => {
   return process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API + "/api/v1";
 };
 
-// BE Sprint 7 ship 2026-05-10 — chat-stream lives directly under /api/v2,
-// while mcp-tools and other agent endpoints stay under /api/v2/agent.
-// Helpers below let the call site pick the right shape without each
-// caller hard-coding the version/segment.
+// BE Sprint 7 ship 2026-05-10 — chat session/stream endpoints live at
+// /api/v1/ per BE OpenAPI:
+//   POST  /api/v1/sessions                      (create session)
+//   GET   /api/v1/stream/sessions/{id}          (SSE subscribe)
+//   POST  /api/v1/stream/sessions/{id}/messages (send turn)
+// Agent endpoints (catalog list/get, mcp-tools, capabilities, future
+// CRUD) stay under /api/v2/agent. Two helpers keep the call sites
+// honest about which version they're targeting.
+export const generateBaseChatApiUrl = () => {
+  return `${process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API}/api/v1`;
+};
+
 export const generateBaseAgentApiUrl = () => {
   return `${process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API}/api/v2`;
 };
