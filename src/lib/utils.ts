@@ -110,8 +110,12 @@ export const generateBaseApiTrackingUrl = () => {
   return process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API + "/api/v1";
 };
 
-export const generateBaseAgentApiUrl = (version: "v1" | "v2") => {
-  return `${process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API}/api/${version}/agent`;
+// BE Sprint 7 ship 2026-05-10 — chat-stream lives directly under /api/v2,
+// while mcp-tools and other agent endpoints stay under /api/v2/agent.
+// Helpers below let the call site pick the right shape without each
+// caller hard-coding the version/segment.
+export const generateBaseAgentApiUrl = () => {
+  return `${process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API}/api/v2`;
 };
 
 export const formatUser = (data: any) => {

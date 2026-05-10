@@ -7,8 +7,6 @@ import { WelcomeState } from "./WelcomeState";
 import { ClarificationWidget } from "../preview/shared/widgets/ClarificationWidget";
 import { ComposerRedirectCard } from "../preview/shared/widgets/ComposerRedirectCard";
 import { ChatInput, type ChatInputHandle } from "./ChatInput";
-import { AgentApiVersionBadge } from "./AgentApiVersionBadge";
-import { ReasoningToggle } from "./ReasoningToggle";
 import type { ChatMessage } from "../chat-types";
 import type { ClarificationRequest, ComposerRedirect } from "../global-chat-contract";
 
@@ -34,13 +32,14 @@ interface Props {
   onRetry?: () => void;
   inputRef?: React.Ref<ChatInputHandle>;
   onOpenComposer?: () => void;
+  chipArea?: React.ReactNode;
 }
 
 export function ChatThread({
   title, messages, isStreaming, clarification, composerRedirect, lastUserMessage,
   onSend, onStop, onNewChat, onClearSession, onOpenHelp,
   onClarificationSubmit, onClarificationCancel, onComposerRedirectOpen,
-  onRetry, inputRef, onOpenComposer,
+  onRetry, inputRef, onOpenComposer, chipArea,
 }: Props) {
   const isEmpty = messages.length === 0;
   const innerRef = useRef<ChatInputHandle | null>(null);
@@ -52,8 +51,6 @@ export function ChatThread({
         <div className="min-w-0 flex-1 text-sm font-medium truncate" title={title}>
           {title}
         </div>
-        <ReasoningToggle />
-        <AgentApiVersionBadge />
       </header>
       <div className="flex-1 overflow-hidden flex flex-col min-h-0">
         {isEmpty ? (
@@ -82,6 +79,7 @@ export function ChatThread({
           />
         </div>
       ) : null}
+      {chipArea}
       <ChatInput
         ref={inputRef ?? innerRef}
         isStreaming={isStreaming}

@@ -145,7 +145,13 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
             <SquareIcon className="h-4 w-4" />
           </Button>
         ) : (
-          <Button size="icon" onClick={handleSend} disabled={!input.trim()} aria-label="Send" className="shrink-0 h-10 w-10">
+          <Button
+            size="icon"
+            onClick={handleSend}
+            disabled={!input.trim()}
+            aria-label="Send"
+            className="shrink-0 h-10 w-10"
+          >
             <SendHorizonalIcon className="h-4 w-4" />
           </Button>
         )}

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   BookOpenIcon,
+  BotIcon,
   MoreHorizontalIcon,
   PencilIcon,
   PinIcon,
@@ -83,10 +84,18 @@ export function ChatSidebar({
           </SidebarMenuButton>
           <SidebarMenu className="gap-0">
             <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Knowledge Management">
+              <SidebarMenuButton asChild tooltip="Agents">
+                <Link href="/agents">
+                  <BotIcon className="h-4 w-4" />
+                  <span>Agents</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip="Knowledge Bases">
                 <Link href="/knowledge/principles">
                   <BookOpenIcon className="h-4 w-4" />
-                  <span>Knowledge Management</span>
+                  <span>Knowledge Bases</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>

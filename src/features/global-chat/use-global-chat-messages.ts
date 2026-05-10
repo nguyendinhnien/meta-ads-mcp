@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { toast } from "sonner";
 import { getListAssetsApi } from "@/lib/api";
 import { generateBaseAgentApiUrl, getAuthToken } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
@@ -16,7 +17,6 @@ import type {
   MemoryCaseCitation,
 } from "@/lib/types/memory-citation";
 import type { MemoryRecall } from "@/lib/types/memory-recall";
-import { useReasoningMode, type ReasoningMode } from "./lib/use-reasoning-mode";
 import { CONFIRM_PUBLISH_MESSAGE } from "./chat-commands";
 import type {
   CampaignManagePreviewEvent,
@@ -25,6 +25,7 @@ import type {
   ComposerRedirect,
 } from "./global-chat-contract";
 import { useGlobalChat, type ClarificationAnswer } from "./GlobalChatContext";
+import { useAgentScope } from "./lib/use-agent-scope";
 import { loadGlobalSessionMessages, saveGlobalSessionMessages } from "./global-chat-sessions";
 import { firstNonBlank } from "./query-context";
 import { isPreviewEmittingTool } from "./preview-tool-contract";
@@ -32,6 +33,26 @@ import { selectWorkspaceContextCatalog } from "./preview/composer/catalog-select
 import { summaryLabel } from "./preview/shared/widgets/clarification-value";
 
 const MAX_MESSAGES = 20;
+
+const TAB_ID_STORAGE_KEY = "globalChat.tabId";
+
+/**
+ * Per-browser-tab UUID required by BE V2 turn endpoint (NIE-37 ship
+ * 2026-05-10) to disambiguate concurrent connections of the same
+ * session. Stored in sessionStorage so it survives in-tab navigations
+ * but not duplicated tabs / new tabs.
+ */
+function getOrCreateTabId(): string {
+  if (typeof window === "undefined") return "00000000-0000-0000-0000-000000000000";
+  let id = window.sessionStorage.getItem(TAB_ID_STORAGE_KEY);
+  if (!id) {
+    id = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    window.sessionStorage.setItem(TAB_ID_STORAGE_KEY, id);
+  }
+  return id;
+}
 
 function trimMessages(messages: ChatMessage[]): ChatMessage[] {
   if (messages.length <= MAX_MESSAGES) return messages;
@@ -254,13 +275,10 @@ export function extractComposerRedirectFromToolResult(resultContent: unknown): C
   return null;
 }
 
-// V1 SSE never carries citation arrays; drop them defensively if BE regresses.
 function mergeCitations(
   last: ChatMessage,
   event: { cited_principles?: unknown; cited_cases?: unknown },
-  mode: ReasoningMode,
 ): Partial<Pick<ChatMessage, "citedPrinciples" | "citedCases">> {
-  if (mode !== "v2") return {};
   const patch: Partial<Pick<ChatMessage, "citedPrinciples" | "citedCases">> = {};
   if (Array.isArray(event.cited_principles) && event.cited_principles.length > 0) {
     patch.citedPrinciples = [
@@ -308,7 +326,7 @@ export function useGlobalChatMessages({
     recordClarificationAnswers,
     setComposerRedirect,
   } = useGlobalChat();
-  const { mode: reasoningMode } = useReasoningMode();
+  const { scope: agentScope, clearAgent } = useAgentScope();
 
   const adAccountId = firstNonBlank(searchParams.get("adAccountId"), keys.workspace?.manageAdAccounts?.[0]?.id);
   const workspaceCode = firstNonBlank(searchParams.get("workspaceCode"), keys.workspace?.workspaceCode);
@@ -415,16 +433,28 @@ export function useGlobalChatMessages({
     const history = trimMessages([...messages, userMsg]);
     setMessages(history);
     setIsStreaming(true);
+    // Freeze agent scope at fetch start so chip switches mid-stream don't
+    // change the URL/body of the in-flight request, and so the streaming
+    // assistant message is tagged with the agent that actually answered.
+    const snapshot = agentScope;
 
     const isFirstMessage = messages.length === 0;
     if (isFirstMessage && onTitleUpdate) {
       onTitleUpdate(sessionId, text.slice(0, 40));
     }
 
-    const outgoing = history.slice(0, -1).map(({ role, content }) => ({ role, content }));
+    // BE V2 owns conversation history (server-side session store), so
+    // FE no longer ships `messages: outgoing[]` on the body. Kept the
+    // local `messages` state for client-side rendering of the thread.
 
     setMessages([...history, {
-      role: "assistant", content: "", toolCalls: [], thinkingBlocks: [], subAgents: [], isStreaming: true,
+      role: "assistant",
+      content: "",
+      toolCalls: [],
+      thinkingBlocks: [],
+      subAgents: [],
+      isStreaming: true,
+      respondedByAgentId: snapshot.activeAgentId,
     }]);
 
     abortRef.current = new AbortController();
@@ -437,34 +467,100 @@ export function useGlobalChatMessages({
       // V2 BE Sprint 6 W3 — agent fetches workspace catalog from PHP itself
       // (/v1/workspaces/?position=team + /v1/workspaces/{code}/), so FE drops
       // body.workspace_context and ships only user-driven assets at top-level.
-      // V1 still depends on FE-shipped catalog until that path is retired.
-      const isV2 = reasoningMode === "v2";
-      const contextField = isV2
-        ? (recentAssets.length > 0 ? { assets: recentAssets } : {})
-        : { workspace_context: workspaceContext };
+      const contextField = recentAssets.length > 0 ? { assets: recentAssets } : {};
 
-      const res = await fetch(`${generateBaseAgentApiUrl(reasoningMode)}/chat`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          message: text,
-          messages: outgoing,
-          game: null,
-          ad_account_id: adAccountId,
-          workspace_code: workspaceCode,
-          ...contextField,
-          ...(lastPreviewId ? { last_preview_id: lastPreviewId } : {}),
-          ...(clarificationResponse ? { clarification_response: clarificationResponse } : {}),
-          ...(agentSessionRef.current ? { session_id: agentSessionRef.current } : {}),
-        }),
-        signal: abortRef.current.signal,
+      // BE V2 Sprint 7 contract (NIE-37 ship 2026-05-10): turns are POSTed
+      // to /api/v2/stream/sessions/{session_id}/messages and the response
+      // streams back as SSE on the same connection. Body is V2-strict —
+      // `content` (not `message`), `tab_id` (per-browser-tab UUID), and
+      // optional chip fields game_name/campaign_ids/metric_window. Legacy
+      // top-level workspace_code/ad_account_id/messages history is gone;
+      // BE infers session context from the path session id.
+      const tabId = getOrCreateTabId();
+
+      // Lazy session registration. BE V2 only treats a session_id as
+      // valid once it's been registered via POST /api/v2/sessions
+      // (responds 404 session_not_found otherwise). We register on
+      // demand right before the first turn of a session and cache the
+      // BE-returned id in agentSessionRef. Subsequent turns reuse it.
+      if (!agentSessionRef.current) {
+        const regRes = await fetch(`${generateBaseAgentApiUrl()}/sessions`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ session_id: sessionId, tab_id: tabId }),
+          signal: abortRef.current.signal,
+        });
+        if (regRes.ok) {
+          try {
+            const reg = await regRes.json();
+            const beId =
+              (typeof reg?.session_id === "string" && reg.session_id) ||
+              (typeof reg?.id === "string" && reg.id) ||
+              sessionId;
+            agentSessionRef.current = beId;
+          } catch {
+            agentSessionRef.current = sessionId;
+          }
+        } else {
+          throw new Error(`Session register failed (${regRes.status}).`);
+        }
+      }
+      const turnSessionId = agentSessionRef.current ?? sessionId;
+
+      // BE V2 split the chat round-trip into two channels:
+      //   - GET  /stream/sessions/{id}?tab_id=…   → SSE subscribe (where
+      //     all events flow back). Long-running response, status 200.
+      //   - POST /stream/sessions/{id}/messages?agent=…  → command (BE
+      //     returns 202 immediately and pushes events to the GET stream).
+      // BE owner explicitly green-lit "song song" (BE buffers events
+      // briefly so a subscriber landing right after the command still
+      // catches them), so we fire both fetches in parallel and only
+      // await the GET headers when we're ready to read events. That
+      // saves one round-trip of latency per turn vs sequencing them.
+      // EventSource can't carry an Authorization header, so we use
+      // fetch + ReadableStream both for compatibility with Bearer auth
+      // and to keep the existing line-based parser below.
+      const subscribePromise = fetch(
+        `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}?tab_id=${encodeURIComponent(tabId)}`,
+        {
+          method: "GET",
+          headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+          signal: abortRef.current.signal,
+        },
+      );
+      const postPromise = fetch(
+        `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}/messages?agent=${snapshot.activeAgentId}`,
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            content: text,
+            tab_id: tabId,
+            game_name: snapshot.gameSlug,
+            campaign_ids: snapshot.campaignIds,
+            metric_window: snapshot.metricWindow,
+            ...contextField,
+            ...(lastPreviewId ? { last_preview_id: lastPreviewId } : {}),
+            ...(clarificationResponse ? { clarification_response: clarificationResponse } : {}),
+          }),
+          signal: abortRef.current.signal,
+        },
+      );
+      postPromise.then((postRes) => {
+        if (!postRes.ok && !abortRef.current?.signal.aborted) {
+          console.warn(`[chat] POST /messages returned ${postRes.status}`);
+          abortRef.current?.abort();
+        }
+      }).catch((err) => {
+        if ((err as Error).name === "AbortError") return;
+        console.warn("[chat] POST /messages failed", err);
       });
 
-      if (!res.ok) throw new Error(`Server error (${res.status}).`);
-
-      const reader = res.body?.getReader();
+      const subscribeRes = await subscribePromise;
+      if (!subscribeRes.ok) throw new Error(`SSE subscribe failed (${subscribeRes.status}).`);
+      if (!subscribeRes.body) throw new Error("No SSE stream body.");
+      const reader = subscribeRes.body.getReader();
       const decoder = new TextDecoder();
-      if (!reader) throw new Error("No response stream.");
 
       // Track tool_use id → tool name so we can inspect matching tool_result
       // content for preview bundles (BE workaround, see decomposePreviewBundle).
@@ -482,15 +578,12 @@ export function useGlobalChatMessages({
           default_value: req.default_value,
           default_source_ref: req.default_source_ref,
           field_label: req.field_label,
-          reasoningMode,
           willTrack:
-            reasoningMode === "v2" &&
             req.widget === "memory" &&
             typeof req.default_value === "string" &&
             req.default_value.length > 0,
         });
         if (
-          reasoningMode === "v2" &&
           req.widget === "memory" &&
           typeof req.default_value === "string" &&
           req.default_value.length > 0
@@ -509,7 +602,14 @@ export function useGlobalChatMessages({
       };
 
       let buffer = "";
-      while (true) {
+      // BE V2 keeps the GET /stream subscriber open for the lifetime of
+      // the session — across multiple turns. FE only owns one turn per
+      // sendMessage call, so we close the reader the moment we see
+      // `result` (the per-turn terminal event) and let the next turn
+      // open a fresh subscriber. Without this the textarea sits in
+      // "Đang xử lý…" forever because reader.read() never resolves.
+      let turnComplete = false;
+      while (!turnComplete) {
         const { done, value } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
@@ -522,6 +622,7 @@ export function useGlobalChatMessages({
           if (!jsonStr) continue;
           let event: Record<string, any>;
           try { event = JSON.parse(jsonStr); } catch { continue; }
+          if (event.type === "result") turnComplete = true;
 
           if (event.type === "preview" && event.preview?.kind) {
             const previewEvent = event.preview as CampaignManagePreviewEvent;
@@ -564,6 +665,28 @@ export function useGlobalChatMessages({
             continue;
           }
 
+          // Non-blocking BE error — when BE doesn't recognise the
+          // requested agent it still falls back to Generalist on its
+          // own side and emits {type:"error", code:"UNKNOWN_AGENT",
+          // blocking:false, suggested_agent:"generalist"}. We surface a
+          // sonner toast and reset the chip locally so the next turn
+          // round-trips with `agent=generalist`. Stream continues —
+          // do NOT fall through to the terminal `case "error"` branch
+          // below (it would mark the bubble errored).
+          if (
+            event.type === "error" &&
+            event.code === "UNKNOWN_AGENT" &&
+            event.blocking === false
+          ) {
+            const msg =
+              typeof event.message === "string" && event.message.length > 0
+                ? event.message
+                : "Agent không khả dụng — đã chuyển sang Generalist cho lượt này.";
+            toast(msg);
+            if (snapshot.activeAgentId !== "generalist") clearAgent();
+            continue;
+          }
+
           // Sprint 6 W1 — BE pings a `presence` event between trace_id and
           // the first Claude chunk; flag the in-flight assistant message so
           // ChatMessages can swap the empty bubble for a "đang phân tích"
@@ -601,7 +724,7 @@ export function useGlobalChatMessages({
               if (!last || last.role !== "assistant") return prev;
               return [
                 ...prev.slice(0, -1),
-                { ...last, enforcementBadge: slot, ...mergeCitations(last, event, reasoningMode) },
+                { ...last, enforcementBadge: slot, ...mergeCitations(last, event) },
               ];
             });
             continue;
@@ -620,7 +743,7 @@ export function useGlobalChatMessages({
               if (!last || last.role !== "assistant") return prev;
               return [
                 ...prev.slice(0, -1),
-                { ...last, enforcementBadge: slot, ...mergeCitations(last, event, reasoningMode) },
+                { ...last, enforcementBadge: slot, ...mergeCitations(last, event) },
               ];
             });
             continue;
@@ -756,6 +879,9 @@ export function useGlobalChatMessages({
           });
         }
       }
+      if (turnComplete) {
+        try { await reader.cancel(); } catch { /* ignore */ }
+      }
     } catch (err: unknown) {
       const isAbort = err instanceof Error && err.name === "AbortError";
       if (isAbort) return;
@@ -771,7 +897,7 @@ export function useGlobalChatMessages({
       setIsStreaming(false);
       abortRef.current = null;
     }
-  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, recentAssets, setActivePreviewId, setClarificationRequest, setComposerRedirect, reasoningMode]);
+  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, recentAssets, setActivePreviewId, setClarificationRequest, setComposerRedirect, agentScope]);
 
   const sendConfirmMessage = useCallback(
     (previewId: string) => sendMessage(CONFIRM_PUBLISH_MESSAGE, { lastPreviewId: previewId }),
@@ -822,10 +948,9 @@ export function useGlobalChatMessages({
       console.log("[memory-recall] sendClarificationResponse called", {
         requestId,
         valueKind: value.kind,
-        reasoningMode,
         pendingSize: memoryClarificationPendingRef.current.size,
       });
-      if (value.kind === "memory" && reasoningMode === "v2") {
+      if (value.kind === "memory") {
         const pending = memoryClarificationPendingRef.current.get(requestId);
         console.log("[memory-recall] memory branch entered", {
           requestId,
@@ -879,7 +1004,7 @@ export function useGlobalChatMessages({
           };
       return sendMessage(label, { clarificationResponse: body });
     },
-    [sendMessage, clarificationRequest, recordClarificationAnswers, reasoningMode],
+    [sendMessage, clarificationRequest, recordClarificationAnswers],
   );
 
   const appendMessages = useCallback((msgs: ChatMessage[]) => {
