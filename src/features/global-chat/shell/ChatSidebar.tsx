@@ -6,6 +6,7 @@ import {
   BookOpenIcon,
   BotIcon,
   CalendarIcon,
+  ClockIcon,
   MoreHorizontalIcon,
   PencilIcon,
   PinIcon,
@@ -38,6 +39,7 @@ import {
 import { cn } from "@/lib/utils";
 import { ChatSidebarBranding } from "./ChatSidebarBranding";
 import { NavUser } from "@/components/nav-user";
+import { useAutoSessionFlags } from "../lib/use-auto-session-flags";
 import type { SessionMeta } from "../chat-types";
 
 interface Props {
@@ -63,6 +65,11 @@ export function ChatSidebar({
   const q = searchQuery.trim().toLowerCase();
   const matchesQuery = (s: SessionMeta) =>
     q === "" || s.title.toLowerCase().includes(q);
+  const autoFlags = useAutoSessionFlags();
+  const handleSelect = (id: string) => {
+    if (autoFlags.unreadAutoIds.has(id)) autoFlags.markRead(id);
+    onSelect(id);
+  };
 
   const pinned = sessions
     .filter((s) => s.isPinned && matchesQuery(s))
@@ -129,10 +136,12 @@ export function ChatSidebar({
                   key={s.id}
                   session={s}
                   isActive={activeId === s.id}
-                  onSelect={onSelect}
+                  onSelect={handleSelect}
                   onDelete={onDelete}
                   onTogglePin={onTogglePin}
                   onRename={onRename}
+                  isAuto={autoFlags.autoSessionIds.has(s.id)}
+                  isUnreadAuto={autoFlags.unreadAutoIds.has(s.id)}
                 />
               ))}
             </SidebarMenu>
@@ -146,10 +155,12 @@ export function ChatSidebar({
                 key={s.id}
                 session={s}
                 isActive={activeId === s.id}
-                onSelect={onSelect}
+                onSelect={handleSelect}
                 onDelete={onDelete}
                 onTogglePin={onTogglePin}
                 onRename={onRename}
+                isAuto={autoFlags.autoSessionIds.has(s.id)}
+                isUnreadAuto={autoFlags.unreadAutoIds.has(s.id)}
               />
             ))}
           </SidebarMenu>
@@ -177,6 +188,8 @@ interface SessionItemProps {
   onDelete: (id: string) => void;
   onTogglePin: (id: string, pinned: boolean) => void;
   onRename: (id: string, title: string) => void;
+  isAuto?: boolean;
+  isUnreadAuto?: boolean;
 }
 
 function SessionListItem({
@@ -186,6 +199,8 @@ function SessionListItem({
   onDelete,
   onTogglePin,
   onRename,
+  isAuto,
+  isUnreadAuto,
 }: SessionItemProps) {
   const [isRenaming, setIsRenaming] = useState(false);
   const [draft, setDraft] = useState(session.title);
@@ -227,6 +242,20 @@ function SessionListItem({
         tooltip={session.title}
         className="pr-8"
       >
+        <span className="inline-flex w-3 items-center justify-center shrink-0">
+          {isUnreadAuto ? (
+            <span
+              className="size-1.5 rounded-full bg-blue-500"
+              title="Tự động · chưa đọc"
+              aria-label="Auto-generated, unread"
+            />
+          ) : isAuto ? (
+            <ClockIcon
+              className="size-3 text-muted-foreground"
+              aria-label="Auto-generated"
+            />
+          ) : null}
+        </span>
         {isRenaming ? (
           <input
             ref={inputRef}
