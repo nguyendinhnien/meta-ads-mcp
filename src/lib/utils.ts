@@ -110,8 +110,15 @@ export const generateBaseApiTrackingUrl = () => {
   return process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API + "/api/v1";
 };
 
-export const generateBaseAgentApiUrl = (version: "v1" | "v2") => {
-  return `${process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API}/api/${version}/agent`;
+// BE Sprint 7 ship 2026-05-10 — chip filters + multi-agent picker
+// require the V2 stream router (NIE-37). The V1 mirror still answers
+// 200 but silently drops chip body fields (game_name / campaign_ids
+// / metric_window) and downgrades the agent to generalist regardless
+// of `?agent=<id>`. Always go through /api/v2 for the chat session
+// + stream endpoints. Agent catalog / mcp-tools also live under
+// /api/v2/agent — same helper covers both.
+export const generateBaseAgentApiUrl = () => {
+  return `${process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API}/api/v2`;
 };
 
 export const formatUser = (data: any) => {

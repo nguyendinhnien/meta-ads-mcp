@@ -40,7 +40,7 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
     const lineHeight = parseFloat(cs.lineHeight) || 20;
     const paddingY =
       (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
-    const maxH = lineHeight * 4 + paddingY;
+    const maxH = lineHeight * 6 + paddingY;
     ta.style.height = "auto";
     ta.style.height = `${Math.min(ta.scrollHeight, maxH)}px`;
   }, [input]);
@@ -74,14 +74,17 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
         break;
       case "prefill": {
         const q = getQuickAction(cmd.templateId);
-        if (q) setInput(q.template);
+        if (q) setInput(q.options[0]);
         break;
       }
       case "prefill_with_arg": {
         const q = getQuickAction(cmd.templateId);
         if (!q) break;
         const arg = parsed?.arg ?? "";
-        setInput(arg ? q.template.replace(cmd.argAt, arg) : q.template);
+        // Templates are bracket-free now; the user's arg (if any) is
+        // appended as a continuation of the prompt instead of substituted
+        // into a placeholder slot.
+        setInput(arg ? `${q.options[0]} — ${arg}` : q.options[0]);
         break;
       }
       case "clear_confirm":
@@ -121,11 +124,11 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
   };
 
   return (
-    <div className="border-t p-3 shrink-0 relative">
+    <div className="border-t shrink-0 relative">
       {slashMatch ? (
         <SlashCommandMenu filter={slashMatch} onSelect={executeSlash} />
       ) : null}
-      <div className="flex gap-2 items-end">
+      <div className="mx-auto flex w-full max-w-3xl items-end gap-2 px-4 py-4">
         <Textarea
           ref={taRef}
           value={input}
@@ -137,15 +140,21 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
           // user can't fight the auto-grow, and overflow-y-auto so text past
           // the 4-line cap scrolls inside instead of pushing the send button
           // off-screen.
-          className="resize-none text-sm overflow-y-auto"
-          rows={1}
+          className="min-h-20 resize-none rounded-xl border bg-background px-4 py-3 text-base shadow-sm overflow-y-auto"
+          rows={3}
         />
         {isStreaming ? (
           <Button size="icon" variant="destructive" onClick={onStop} aria-label="Stop" className="shrink-0 h-10 w-10">
             <SquareIcon className="h-4 w-4" />
           </Button>
         ) : (
-          <Button size="icon" onClick={handleSend} disabled={!input.trim()} aria-label="Send" className="shrink-0 h-10 w-10">
+          <Button
+            size="icon"
+            onClick={handleSend}
+            disabled={!input.trim()}
+            aria-label="Send"
+            className="shrink-0 h-10 w-10"
+          >
             <SendHorizonalIcon className="h-4 w-4" />
           </Button>
         )}

@@ -29,6 +29,13 @@ export const VI_LABELS = {
   schema_required_no: "Không",
   schema_empty: "Tool này không nhận tham số.",
 
+  field_output_schema: "Cấu trúc đầu ra",
+  output_schema_indicator_title: "Tool này có tài liệu output schema",
+  nav_integration_label: "Tích hợp MCP",
+  output_schema_raw_show: "Xem schema đầy đủ",
+  output_schema_raw_hide: "Ẩn schema",
+  output_schema_demo: "Demo response",
+
   empty_state_no_data: "Chưa có tool nào.",
   empty_state_no_match: "Không có tool khớp bộ lọc.",
   loading: "Đang tải...",

@@ -55,14 +55,20 @@ function MainComponent() {
 
   const filteredTools = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return tools.filter((t) => {
-      if (selectedGroup !== "all" && t.group !== selectedGroup) return false;
-      if (!q) return true;
-      return (
-        t.name.toLowerCase().includes(q) ||
-        t.description.toLowerCase().includes(q)
-      );
-    });
+    return tools
+      .filter((t) => {
+        if (selectedGroup !== "all" && t.group !== selectedGroup) return false;
+        if (!q) return true;
+        return (
+          t.name.toLowerCase().includes(q) ||
+          t.description.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => {
+        const aHas = a.outputSchema ? 0 : 1;
+        const bHas = b.outputSchema ? 0 : 1;
+        return aHas - bHas;
+      });
   }, [tools, search, selectedGroup]);
 
   return (

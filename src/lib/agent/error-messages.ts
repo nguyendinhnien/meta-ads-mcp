@@ -142,6 +142,14 @@ export const V2_ERROR_MESSAGES: Record<string, ErrorMessageEntry> = {
     message: "Workspace không có quyền cho game/app/page này.",
     retryable: false,
   },
+
+  // Sprint 7 — agent object routing. BE returns this code when the
+  // `?agent=<id>` query param doesn't match a registered specialist.
+  UNKNOWN_AGENT: {
+    message: "Agent này không khả dụng. Anh có thể chuyển sang Generalist hoặc chọn agent khác.",
+    hint: "Specialist agent BE chưa nhận diện — fallback Generalist là an toàn.",
+    retryable: false,
+  },
 };
 
 export function resolveErrorMessage(

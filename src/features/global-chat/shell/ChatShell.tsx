@@ -10,7 +10,11 @@ import { ChatSidebar } from "./ChatSidebar";
 import { ChatThread } from "./ChatThread";
 import { ChatPreviewPane } from "./ChatPreviewPane";
 import { KeyboardHelpModal } from "./KeyboardHelpModal";
+import { AgentChip } from "./AgentChip";
+import { ScopeChips } from "./ScopeChips";
 import type { ChatInputHandle } from "./ChatInput";
+import { useAgentScope, reconcile } from "./../lib/use-agent-scope";
+import { selectScopeGames } from "./../lib/scope-selectors";
 import { useGlobalChat } from "../GlobalChatContext";
 import { useGlobalChatSessions, loadGlobalSessionMessages } from "../global-chat-sessions";
 import { useGlobalChatMessages } from "../use-global-chat-messages";
@@ -53,6 +57,37 @@ export function ChatShell() {
   const [composerOpen, setComposerOpen] = useState(false);
   const [composerSubmitting, setComposerSubmitting] = useState(false);
   const inputRef = useRef<ChatInputHandle | null>(null);
+
+  const { scope, setScope, clearAgent } = useAgentScope();
+
+  useEffect(() => {
+    const ws = keys.workspace;
+    if (!ws) return;
+    if (scope.workspaceCode !== ws.workspaceCode) return;
+    // workspace.manageGames holds GameConfig.appNameID — resolve via
+    // keys.games to get the slug (appName) the BE accepts on the wire.
+    const gameSlugs = selectScopeGames(keys).map((g) => g.slug);
+    const repaired = reconcile(scope, {
+      workspaceCode: ws.workspaceCode,
+      gameSlugs,
+      manageAdAccounts: ws.manageAdAccounts,
+    });
+    const drifted =
+      repaired.gameSlug !== scope.gameSlug ||
+      repaired.adAccountIds.join(",") !== scope.adAccountIds.join(",") ||
+      repaired.campaignIds.join(",") !== scope.campaignIds.join(",");
+    if (drifted) {
+      setScope({
+        gameSlug: repaired.gameSlug,
+        adAccountIds: repaired.adAccountIds,
+        campaignIds: repaired.campaignIds,
+      });
+      toast("Một phần scope đã được reset do quyền workspace thay đổi.");
+    }
+    // Trigger only on workspace permission changes. `scope` is intentionally
+    // omitted: the effect closure captures fresh scope on every render so we
+    // always reconcile against the latest state when permissions shift.
+  }, [keys.workspace, keys.games, setScope]);
 
   const {
     upsertPreviewArtifact, activePreviewId, previewArtifacts,
@@ -559,6 +594,12 @@ export function ChatShell() {
               onRetry={handleRebuild}
               inputRef={inputRef}
               onOpenComposer={() => handleCreateComposer()}
+              chipArea={
+                <div className="flex flex-wrap items-center gap-2 px-3 py-2">
+                  <AgentChip />
+                  <ScopeChips />
+                </div>
+              }
             />
           </ResizablePanel>
           <ResizableHandle withHandle />

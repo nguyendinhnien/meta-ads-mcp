@@ -82,6 +82,11 @@ empty list.
 - `inputSchema` — JSON-Schema-7 shaped object. FE only reads
   `properties` (keyed by param name), `required[]`, and per-param fields:
   `type`, `enum`, `description`. Other JSON Schema keywords are ignored.
+- `outputSchema` — optional JSON-Schema-7 object describing the tool response shape.
+  Wave 1: 5 `mcp__campaign__*` tools. Top-level keys: `type`, `title`, `description?`,
+  `required`, `properties`, `$defs`, `examples`. `properties` values use `$ref` pointers
+  into `$defs` or `{ type: "array", items: { $ref } }`. `examples[0]` is a synthetic
+  sample response payload. `trace_id` is BE runtime metadata — not part of the schema.
 
 ### Acceptance criteria
 
@@ -94,7 +99,8 @@ empty list.
 
 ### Out of scope (future tickets)
 
-- Output schema, examples, “when to use” narrative.
+- “When to use” narrative.
+- Wave 2: `outputSchema` for remaining 14 tools (pending FE Wave 1 sign-off).
 - Other groups beyond analysis + metric.
 - Write endpoints (this is read-only wiki).
 - Per-tenant filtering.

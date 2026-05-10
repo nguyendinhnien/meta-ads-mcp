@@ -17,6 +17,8 @@ import { EnforcementBadge } from "./preview/shared/EnforcementBadge";
 import { ErrorCard } from "./preview/shared/ErrorCard";
 import { QueueRefLink } from "./QueueRefLink";
 import type { ChatMessage } from "./chat-types";
+import { useAgentScope } from "./lib/use-agent-scope";
+import { getAgentById } from "./lib/agent-catalog";
 
 interface ChatMessagesProps {
   messages: ChatMessage[];
@@ -78,6 +80,7 @@ export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
   const atBottomRef = useRef(true);
+  const { scope, clearAgent } = useAgentScope();
 
   // Resolve the Radix scroll viewport lazily — the wrapper only exposes it via
   // data-slot, so we grep the DOM once after mount instead of forking
@@ -179,6 +182,25 @@ export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
                   <QueueRefLink queueRef={msg.metadata.queue_ref} />
                 )}
                 {msg.role === "assistant" && msg.resultMeta && <ChatResultFooter meta={msg.resultMeta} />}
+                {msg.role === "assistant"
+                  && msg.respondedByAgentId
+                  && msg.respondedByAgentId !== scope.activeAgentId && (
+                  <div className="mt-1.5 text-xs italic text-muted-foreground">
+                    Trả lời bởi {getAgentById(msg.respondedByAgentId)?.displayName ?? msg.respondedByAgentId}
+                  </div>
+                )}
+                {msg.role === "assistant"
+                  && msg.errorMeta?.code === "UNKNOWN_AGENT" && (
+                  <div className="mt-2 flex gap-2">
+                    <button
+                      type="button"
+                      className="text-xs underline text-primary hover:text-primary/80"
+                      onClick={clearAgent}
+                    >
+                      Chuyển sang Generalist
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>

@@ -32,7 +32,33 @@ export function loadPreviewState(
     const parsed = JSON.parse(raw) as PersistedPreviewState;
     if (!parsed || typeof parsed !== "object") return null;
     if (!parsed.artifacts || typeof parsed.artifacts !== "object") return null;
-    return parsed;
+
+    // ui_action is a one-shot trigger emitted live by the agent (e.g.
+    // open_duplicate_adset_wizard). It must NOT auto-replay on session
+    // load — without this strip, every reopen of an old chat re-popups
+    // the wizard, which the operator sees as a UX bug. Strip it here;
+    // the rest of the artifact (campaign_diff, list_preview, etc.) is
+    // safe to rehydrate. Same goes for the active id if the active
+    // artifact is ui_action-only — clear it so the pane lands on the
+    // empty/welcome state instead of an orphan trigger.
+    const sanitized: Record<string, CampaignManagePreviewPayload> = {};
+    for (const [id, artifact] of Object.entries(parsed.artifacts)) {
+      if (!artifact || typeof artifact !== "object") continue;
+      const { ui_action: _droppedUiAction, ...rest } = artifact as
+        & CampaignManagePreviewPayload
+        & { ui_action?: unknown };
+      sanitized[id] = rest as CampaignManagePreviewPayload;
+    }
+    let activeId = parsed.activeId;
+    if (activeId) {
+      const original = parsed.artifacts[activeId];
+      const onlyUiAction =
+        original &&
+        typeof original === "object" &&
+        Object.keys(original).every((k) => k === "previewId" || k === "ui_action");
+      if (onlyUiAction) activeId = null;
+    }
+    return { artifacts: sanitized, activeId };
   } catch {
     return null;
   }
