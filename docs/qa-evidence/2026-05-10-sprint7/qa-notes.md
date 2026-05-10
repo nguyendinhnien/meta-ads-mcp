@@ -45,10 +45,9 @@ If a fixture id (`act_meta_brl_main`) needs adjustment to match the test workspa
 
 ## Linear ticket — BE follow-up
 
-Created in project `UA-platforms`:
+Created in project `UA-platforms`: **[NIE-37](https://linear.app/niennd/issue/NIE-37/be-sprint-7-follow-up-agent-context-fields-schedule-crud)** — `[BE] Sprint 7 follow-up — agent context fields + schedule CRUD` (priority: High).
 
-- **Title:** `[BE] Sprint 7 follow-up — agent context fields + schedule CRUD`
-- **Body skeleton (paste into Linear):**
+Body archived for reference:
 
 ```markdown
 ## Sprint 7 FE đã ship
