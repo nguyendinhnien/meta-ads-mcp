@@ -6,6 +6,8 @@ import {
   CalendarIcon,
   CheckCircle2Icon,
   CircleAlertIcon,
+  CodeIcon,
+  Loader2Icon,
   MessageSquareIcon,
   SparklesIcon,
 } from "lucide-react";
@@ -21,6 +23,7 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
+import { useAgentDetail } from "../lib/use-agent-detail";
 import { useAgentScope } from "../lib/use-agent-scope";
 import type { AgentDescriptor, AgentNeedField } from "@/lib/types/agent-objects";
 
@@ -50,6 +53,7 @@ export function AgentDetailSheet({ descriptor, open, onClose, onSchedule }: Prop
   const { scope, setActiveAgent } = useAgentScope();
   const isActive = descriptor != null && scope.activeAgentId === descriptor.id;
   const isDevMode = process.env.NEXT_PUBLIC_DEV_MODE === "true";
+  const detail = useAgentDetail(open && descriptor ? descriptor.id : null);
 
   const handleUseInChat = () => {
     if (!descriptor) return;
@@ -147,6 +151,55 @@ export function AgentDetailSheet({ descriptor, open, onClose, onSchedule }: Prop
                 <p className="rounded-md bg-muted/50 px-3 py-2 text-xs">
                   &ldquo;{descriptor.primaryCta}&rdquo;
                 </p>
+              </Section>
+
+              <Separator />
+              <Section icon={<CodeIcon className="size-3.5" />} title="System prompt">
+                {detail.status === "loading" && (
+                  <p className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+                    <Loader2Icon className="size-3 animate-spin" />
+                    <span>Đang tải prompt từ BE…</span>
+                  </p>
+                )}
+                {detail.status === "unavailable" && (
+                  <p className="text-xs text-muted-foreground">
+                    BE chưa expose endpoint <code className="font-mono">/api/v2/agents/{descriptor.id}</code>.
+                    Tracker Sprint 8: NIE-37 — request BE trả về <code className="font-mono">system_prompt</code>,{" "}
+                    <code className="font-mono">skills[]</code>, <code className="font-mono">presentation_skill</code>.
+                  </p>
+                )}
+                {detail.status === "error" && (
+                  <p className="text-xs text-destructive">
+                    Không tải được. {detail.error}
+                  </p>
+                )}
+                {detail.status === "ready" && detail.data.systemPrompt && (
+                  <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-md border border-border bg-muted/40 px-3 py-2 text-[11px] leading-relaxed">
+                    {detail.data.systemPrompt}
+                  </pre>
+                )}
+                {detail.status === "ready" && !detail.data.systemPrompt && (
+                  <p className="text-xs text-muted-foreground italic">
+                    Endpoint trả về thiếu <code className="font-mono">system_prompt</code>.
+                  </p>
+                )}
+                {detail.status === "ready" && detail.data.skills && detail.data.skills.length > 0 && (
+                  <div className="mt-2 space-y-1 text-[11px] text-muted-foreground">
+                    <p className="font-medium text-foreground/80">Skills loaded:</p>
+                    <ul className="list-inside list-disc">
+                      {detail.data.skills.map((s) => (
+                        <li key={s}>
+                          <code className="font-mono">{s}</code>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {detail.status === "ready" && detail.data.presentationSkill && (
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    Presentation: <code className="font-mono">{detail.data.presentationSkill}</code>
+                  </p>
+                )}
               </Section>
 
               {isDevMode && (
