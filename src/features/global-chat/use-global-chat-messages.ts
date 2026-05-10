@@ -506,7 +506,35 @@ export function useGlobalChatMessages({
         }
       }
       const turnSessionId = agentSessionRef.current ?? sessionId;
-      const res = await fetch(
+
+      // BE V2 split the chat round-trip into two channels:
+      //   - GET  /stream/sessions/{id}?tab_id=…   → SSE subscribe (where
+      //     all events flow back). Long-running response, status 200.
+      //   - POST /stream/sessions/{id}/messages?agent=…  → command (BE
+      //     returns 202 immediately and pushes events to the GET stream).
+      // The two MUST share the same tab_id and the GET MUST be live
+      // before the POST lands or BE drops the events with no subscriber.
+      // EventSource can't carry an Authorization header, so we use
+      // fetch + ReadableStream both for compatibility with Bearer auth
+      // and to keep the existing line-based parser below.
+      const subscribeRes = await fetch(
+        `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}?tab_id=${encodeURIComponent(tabId)}`,
+        {
+          method: "GET",
+          headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+          signal: abortRef.current.signal,
+        },
+      );
+      if (!subscribeRes.ok) throw new Error(`SSE subscribe failed (${subscribeRes.status}).`);
+      if (!subscribeRes.body) throw new Error("No SSE stream body.");
+
+      // Fire the POST in the background. BE returns 202 and pushes
+      // every event onto the GET stream above. Awaiting the POST is
+      // not required for the conversation flow — but we surface a
+      // failure into the SSE error path by aborting the stream if it
+      // bombs (4xx from validation, 5xx from BE), since the user
+      // would otherwise see an empty thinking spinner forever.
+      const postPromise = fetch(
         `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}/messages?agent=${snapshot.activeAgentId}`,
         {
           method: "POST",
@@ -514,25 +542,28 @@ export function useGlobalChatMessages({
           body: JSON.stringify({
             content: text,
             tab_id: tabId,
-            // Optional chip context — BE schema has these as nullable
-            // optionals so we can always send (cleaner than conditional).
             game_name: snapshot.gameSlug,
             campaign_ids: snapshot.campaignIds,
             metric_window: snapshot.metricWindow,
             ...contextField,
             ...(lastPreviewId ? { last_preview_id: lastPreviewId } : {}),
             ...(clarificationResponse ? { clarification_response: clarificationResponse } : {}),
-            ...(agentSessionRef.current ? { session_id: agentSessionRef.current } : {}),
           }),
           signal: abortRef.current.signal,
         },
       );
+      postPromise.then((postRes) => {
+        if (!postRes.ok && !abortRef.current?.signal.aborted) {
+          console.warn(`[chat] POST /messages returned ${postRes.status}`);
+          abortRef.current?.abort();
+        }
+      }).catch((err) => {
+        if ((err as Error).name === "AbortError") return;
+        console.warn("[chat] POST /messages failed", err);
+      });
 
-      if (!res.ok) throw new Error(`Server error (${res.status}).`);
-
-      const reader = res.body?.getReader();
+      const reader = subscribeRes.body.getReader();
       const decoder = new TextDecoder();
-      if (!reader) throw new Error("No response stream.");
 
       // Track tool_use id → tool name so we can inspect matching tool_result
       // content for preview bundles (BE workaround, see decomposePreviewBundle).
