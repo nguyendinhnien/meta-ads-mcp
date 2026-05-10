@@ -605,7 +605,14 @@ export function useGlobalChatMessages({
       };
 
       let buffer = "";
-      while (true) {
+      // BE V2 keeps the GET /stream subscriber open for the lifetime of
+      // the session — across multiple turns. FE only owns one turn per
+      // sendMessage call, so we close the reader the moment we see
+      // `result` (the per-turn terminal event) and let the next turn
+      // open a fresh subscriber. Without this the textarea sits in
+      // "Đang xử lý…" forever because reader.read() never resolves.
+      let turnComplete = false;
+      while (!turnComplete) {
         const { done, value } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
@@ -618,6 +625,7 @@ export function useGlobalChatMessages({
           if (!jsonStr) continue;
           let event: Record<string, any>;
           try { event = JSON.parse(jsonStr); } catch { continue; }
+          if (event.type === "result") turnComplete = true;
 
           if (event.type === "preview" && event.preview?.kind) {
             const previewEvent = event.preview as CampaignManagePreviewEvent;
@@ -873,6 +881,9 @@ export function useGlobalChatMessages({
             }
           });
         }
+      }
+      if (turnComplete) {
+        try { await reader.cancel(); } catch { /* ignore */ }
       }
     } catch (err: unknown) {
       const isAbort = err instanceof Error && err.name === "AbortError";
