@@ -512,12 +512,15 @@ export function useGlobalChatMessages({
       //     all events flow back). Long-running response, status 200.
       //   - POST /stream/sessions/{id}/messages?agent=…  → command (BE
       //     returns 202 immediately and pushes events to the GET stream).
-      // The two MUST share the same tab_id and the GET MUST be live
-      // before the POST lands or BE drops the events with no subscriber.
+      // BE owner explicitly green-lit "song song" (BE buffers events
+      // briefly so a subscriber landing right after the command still
+      // catches them), so we fire both fetches in parallel and only
+      // await the GET headers when we're ready to read events. That
+      // saves one round-trip of latency per turn vs sequencing them.
       // EventSource can't carry an Authorization header, so we use
       // fetch + ReadableStream both for compatibility with Bearer auth
       // and to keep the existing line-based parser below.
-      const subscribeRes = await fetch(
+      const subscribePromise = fetch(
         `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}?tab_id=${encodeURIComponent(tabId)}`,
         {
           method: "GET",
@@ -525,15 +528,6 @@ export function useGlobalChatMessages({
           signal: abortRef.current.signal,
         },
       );
-      if (!subscribeRes.ok) throw new Error(`SSE subscribe failed (${subscribeRes.status}).`);
-      if (!subscribeRes.body) throw new Error("No SSE stream body.");
-
-      // Fire the POST in the background. BE returns 202 and pushes
-      // every event onto the GET stream above. Awaiting the POST is
-      // not required for the conversation flow — but we surface a
-      // failure into the SSE error path by aborting the stream if it
-      // bombs (4xx from validation, 5xx from BE), since the user
-      // would otherwise see an empty thinking spinner forever.
       const postPromise = fetch(
         `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}/messages?agent=${snapshot.activeAgentId}`,
         {
@@ -562,6 +556,9 @@ export function useGlobalChatMessages({
         console.warn("[chat] POST /messages failed", err);
       });
 
+      const subscribeRes = await subscribePromise;
+      if (!subscribeRes.ok) throw new Error(`SSE subscribe failed (${subscribeRes.status}).`);
+      if (!subscribeRes.body) throw new Error("No SSE stream body.");
       const reader = subscribeRes.body.getReader();
       const decoder = new TextDecoder();
 
