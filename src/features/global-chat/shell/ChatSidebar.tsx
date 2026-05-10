@@ -8,6 +8,7 @@ import {
   CalendarIcon,
   ChevronDownIcon,
   ClockIcon,
+  LibraryIcon,
   MoreHorizontalIcon,
   PencilIcon,
   PinIcon,
@@ -29,7 +30,6 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarInput,
   SidebarMenu,
@@ -37,10 +37,12 @@ import {
   SidebarMenuItem,
   SidebarSeparator,
 } from "@/components/ui/sidebar";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { ChatSidebarBranding } from "./ChatSidebarBranding";
 import { NavUser } from "@/components/nav-user";
 import { useAutoSessionFlags } from "../lib/use-auto-session-flags";
+import { ClaudeFilesSection } from "@/features/dashboard/claude-files/components/claude-files-section";
 import type { SessionMeta } from "../chat-types";
 
 interface Props {
@@ -65,6 +67,8 @@ export function ChatSidebar({
   const [searchQuery, setSearchQuery] = useState("");
   const [pinnedOpen, setPinnedOpen] = useState(true);
   const [recentsOpen, setRecentsOpen] = useState(true);
+  const [dataOpen, setDataOpen] = useState(true);
+  const [skillsOpen, setSkillsOpen] = useState(false);
   const q = searchQuery.trim().toLowerCase();
   const matchesQuery = (s: SessionMeta) =>
     q === "" || s.title.toLowerCase().includes(q);
@@ -83,6 +87,7 @@ export function ChatSidebar({
   const showEmptyState = q !== "" && pinned.length === 0 && recents.length === 0;
 
   return (
+    <>
     <Sidebar variant="inset" collapsible="offcanvas">
       <SidebarHeader>
         <ChatSidebarBranding />
@@ -117,15 +122,35 @@ export function ChatSidebar({
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Knowledge Bases" className="gap-3">
-                <Link href="/knowledge/principles">
-                  <BookOpenIcon className="h-5 w-5" />
-                  <span>Knowledge Bases</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
           </SidebarMenu>
+          <div>
+            <button
+              type="button"
+              onClick={() => setDataOpen((v) => !v)}
+              className="flex items-center gap-1 h-6 px-0 text-xs font-normal text-muted-foreground/70 hover:text-muted-foreground w-full"
+            >
+              <ChevronDownIcon className={cn("size-3 shrink-0 transition-transform", !dataOpen && "-rotate-90")} />
+              Data
+            </button>
+            {dataOpen && (
+              <SidebarMenu className="gap-0.5 mt-0.5">
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild tooltip="Knowledge Bases" className="gap-3">
+                    <Link href="/knowledge/principles">
+                      <BookOpenIcon className="h-5 w-5" />
+                      <span>Knowledge Bases</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton onClick={() => setSkillsOpen(true)} tooltip="Skill Management" className="gap-3">
+                    <LibraryIcon className="h-5 w-5" />
+                    <span>Skill Management</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            )}
+          </div>
         </div>
       </SidebarHeader>
 
@@ -199,6 +224,24 @@ export function ChatSidebar({
         <NavUser compact />
       </SidebarFooter>
     </Sidebar>
+
+    <Sheet open={skillsOpen} onOpenChange={setSkillsOpen}>
+      <SheetContent
+        side="right"
+        className="w-screen max-w-none p-0 flex flex-col"
+        style={{ left: 0, maxWidth: "none" }}
+      >
+        <SheetHeader className="px-4 py-3 border-b shrink-0">
+          <SheetTitle className="text-sm font-medium flex items-center gap-2">
+            <LibraryIcon className="size-4" /> Skill Management
+          </SheetTitle>
+        </SheetHeader>
+        <div className="flex-1 min-h-0 overflow-hidden">
+          <ClaudeFilesSection />
+        </div>
+      </SheetContent>
+    </Sheet>
+    </>
   );
 }
 

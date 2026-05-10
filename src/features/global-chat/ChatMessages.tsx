@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowDownIcon, Loader2Icon } from "lucide-react";
+import { ArrowDownIcon, CheckIcon, CopyIcon, Loader2Icon, ThumbsDownIcon, ThumbsUpIcon } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+
+import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -54,6 +56,58 @@ const THINKING_VARIANTS = [
 ];
 const THINKING_ROTATE_MS = 2500;
 
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  const handle = () => {
+    navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  return (
+    <button
+      type="button"
+      title="Copy"
+      onClick={handle}
+      className={cn(
+        "rounded p-1 hover:bg-accent",
+        copied ? "text-emerald-500" : "text-muted-foreground hover:text-foreground",
+      )}
+    >
+      {copied ? <CheckIcon className="h-3.5 w-3.5" /> : <CopyIcon className="h-3.5 w-3.5" />}
+    </button>
+  );
+}
+
+function FeedbackButtons() {
+  const [vote, setVote] = useState<"up" | "down" | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        title="Hữu ích"
+        onClick={() => setVote((v) => (v === "up" ? null : "up"))}
+        className={cn(
+          "rounded p-1 hover:bg-accent",
+          vote === "up" ? "text-emerald-500" : "text-muted-foreground hover:text-foreground",
+        )}
+      >
+        <ThumbsUpIcon className="h-3.5 w-3.5" />
+      </button>
+      <button
+        type="button"
+        title="Không hữu ích"
+        onClick={() => setVote((v) => (v === "down" ? null : "down"))}
+        className={cn(
+          "rounded p-1 hover:bg-accent",
+          vote === "down" ? "text-destructive" : "text-muted-foreground hover:text-foreground",
+        )}
+      >
+        <ThumbsDownIcon className="h-3.5 w-3.5" />
+      </button>
+    </>
+  );
+}
+
 function ThinkingIndicator() {
   const [variantIdx, setVariantIdx] = useState(
     () => Math.floor(Math.random() * THINKING_VARIANTS.length),
@@ -98,7 +152,17 @@ export default function ChatMessages({ messages, sessionId, onRetry }: ChatMessa
     };
     onScroll();
     vp.addEventListener("scroll", onScroll, { passive: true });
-    return () => vp.removeEventListener("scroll", onScroll);
+
+    // Re-evaluate atBottom when content height changes (e.g. tool chips
+    // expand/collapse mutate scrollHeight without firing a scroll event).
+    const ro = new ResizeObserver(onScroll);
+    const content = vp.firstElementChild;
+    if (content) ro.observe(content);
+
+    return () => {
+      vp.removeEventListener("scroll", onScroll);
+      ro.disconnect();
+    };
   }, []);
 
   const scrollToBottom = (behavior: ScrollBehavior = "smooth") => {
@@ -149,7 +213,7 @@ export default function ChatMessages({ messages, sessionId, onRetry }: ChatMessa
         {messages.map((msg, idx) => (
           <div key={idx}>
             {msg.role === "assistant" ? (
-              <div className="flex items-start gap-2">
+              <div className="group/msg flex items-start gap-2">
                 {/* ✦ icon — always left-aligned with the strip/bubble column */}
                 <div className="bg-primary text-primary-foreground flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold">
                   ✦
@@ -195,12 +259,24 @@ export default function ChatMessages({ messages, sessionId, onRetry }: ChatMessa
                       </div>
                     )}
                   </div>
+                  {/* Hover action strip — copy + feedback, hidden until bubble hover */}
+                  {!msg.isStreaming && (
+                    <div className="flex gap-0.5 opacity-0 transition-opacity group-hover/msg:opacity-100">
+                      <CopyButton text={msg.content} />
+                      <FeedbackButtons />
+                    </div>
+                  )}
                 </div>
               </div>
             ) : (
-              <div className="flex justify-end">
-                <div className="max-w-[84%] rounded-lg px-3 py-2 text-sm leading-relaxed bg-primary text-primary-foreground whitespace-pre-line">
-                  {msg.content}
+              <div className="group/msg flex justify-end">
+                <div className="flex flex-col items-end gap-0.5">
+                  <div className="max-w-[84%] rounded-lg px-3 py-2 text-sm leading-relaxed bg-primary text-primary-foreground whitespace-pre-line">
+                    {msg.content}
+                  </div>
+                  <div className="flex gap-0.5 opacity-0 transition-opacity group-hover/msg:opacity-100">
+                    <CopyButton text={msg.content} />
+                  </div>
                 </div>
               </div>
             )}
@@ -211,13 +287,13 @@ export default function ChatMessages({ messages, sessionId, onRetry }: ChatMessa
       {!atBottom ? (
         <Button
           type="button"
-          size="sm"
+          size="icon"
+          variant="secondary"
           onClick={() => scrollToBottom("smooth")}
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 gap-1 rounded-full px-3 shadow-md"
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 h-8 w-8 rounded-full shadow-md"
           aria-label="Cuộn xuống tin nhắn mới nhất"
         >
           <ArrowDownIcon className="h-4 w-4" />
-          Mới nhất
         </Button>
       ) : null}
     </div>

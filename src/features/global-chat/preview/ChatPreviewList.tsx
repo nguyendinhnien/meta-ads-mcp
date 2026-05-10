@@ -82,6 +82,8 @@ export function ChatPreviewList({
                 isSelected={selectedIds.has(row.id)}
                 onSelect={() => onToggleSelect(row.id)}
                 onAction={(action) => onRowAction(row.id, action)}
+                workspaceCode={bundle.list_filters_applied?.workspace_code}
+                adAccountId={bundle.list_filters_applied?.ad_account_id}
               />
             ))}
           </div>
