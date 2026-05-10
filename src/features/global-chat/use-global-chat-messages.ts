@@ -34,6 +34,26 @@ import { summaryLabel } from "./preview/shared/widgets/clarification-value";
 
 const MAX_MESSAGES = 20;
 
+const TAB_ID_STORAGE_KEY = "globalChat.tabId";
+
+/**
+ * Per-browser-tab UUID required by BE V2 turn endpoint (NIE-37 ship
+ * 2026-05-10) to disambiguate concurrent connections of the same
+ * session. Stored in sessionStorage so it survives in-tab navigations
+ * but not duplicated tabs / new tabs.
+ */
+function getOrCreateTabId(): string {
+  if (typeof window === "undefined") return "00000000-0000-0000-0000-000000000000";
+  let id = window.sessionStorage.getItem(TAB_ID_STORAGE_KEY);
+  if (!id) {
+    id = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    window.sessionStorage.setItem(TAB_ID_STORAGE_KEY, id);
+  }
+  return id;
+}
+
 function trimMessages(messages: ChatMessage[]): ChatMessage[] {
   if (messages.length <= MAX_MESSAGES) return messages;
   return messages.slice(messages.length - MAX_MESSAGES);
@@ -423,7 +443,9 @@ export function useGlobalChatMessages({
       onTitleUpdate(sessionId, text.slice(0, 40));
     }
 
-    const outgoing = history.slice(0, -1).map(({ role, content }) => ({ role, content }));
+    // BE V2 owns conversation history (server-side session store), so
+    // FE no longer ships `messages: outgoing[]` on the body. Kept the
+    // local `messages` state for client-side rendering of the thread.
 
     setMessages([...history, {
       role: "assistant",
@@ -447,25 +469,25 @@ export function useGlobalChatMessages({
       // body.workspace_context and ships only user-driven assets at top-level.
       const contextField = recentAssets.length > 0 ? { assets: recentAssets } : {};
 
+      // BE V2 Sprint 7 contract (NIE-37 ship 2026-05-10): turns are POSTed
+      // to /api/v2/stream/sessions/{session_id}/messages and the response
+      // streams back as SSE on the same connection. Body is V2-strict —
+      // `content` (not `message`), `tab_id` (per-browser-tab UUID), and
+      // optional chip fields game_name/campaign_ids/metric_window. Legacy
+      // top-level workspace_code/ad_account_id/messages history is gone;
+      // BE infers session context from the path session id.
+      const tabId = getOrCreateTabId();
+      const turnSessionId = agentSessionRef.current ?? sessionId;
       const res = await fetch(
-        `${generateBaseAgentApiUrl()}/chat/stream?agent=${snapshot.activeAgentId}`,
+        `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}/messages?agent=${snapshot.activeAgentId}`,
         {
           method: "POST",
           headers,
           body: JSON.stringify({
-            message: text,
-            messages: outgoing,
-            game: null,
-            // Workspace context is taken from the active keys-provider as a
-            // fallback when the operator hasn't explicitly scoped one. With
-            // the chip removed (post-redesign 2026-05-10), this is the
-            // typical path: cross-workspace / team-wide chat sessions ride
-            // on whichever workspace is currently focused.
-            workspace_code: snapshot.workspaceCode ?? keys.workspace?.workspaceCode ?? null,
-            ad_account_id: snapshot.adAccountIds[0] ?? null,
-            // BE accepts the slug under field name `game_name` (BE
-            // owner alignment 2026-05-10). Internal FE state still uses
-            // gameSlug for clarity; the wire mapping happens here.
+            content: text,
+            tab_id: tabId,
+            // Optional chip context — BE schema has these as nullable
+            // optionals so we can always send (cleaner than conditional).
             game_name: snapshot.gameSlug,
             campaign_ids: snapshot.campaignIds,
             metric_window: snapshot.metricWindow,
@@ -579,12 +601,19 @@ export function useGlobalChatMessages({
             continue;
           }
 
-          // Non-blocking BE notice — when BE doesn't recognise the
+          // Non-blocking BE error — when BE doesn't recognise the
           // requested agent it still falls back to Generalist on its
-          // own side and emits this notice. We surface a sonner toast
-          // and reset the chip locally so the next turn round-trips
-          // with `agent=generalist`. Stream continues normally.
-          if (event.type === "notice" && event.code === "UNKNOWN_AGENT") {
+          // own side and emits {type:"error", code:"UNKNOWN_AGENT",
+          // blocking:false, suggested_agent:"generalist"}. We surface a
+          // sonner toast and reset the chip locally so the next turn
+          // round-trips with `agent=generalist`. Stream continues —
+          // do NOT fall through to the terminal `case "error"` branch
+          // below (it would mark the bubble errored).
+          if (
+            event.type === "error" &&
+            event.code === "UNKNOWN_AGENT" &&
+            event.blocking === false
+          ) {
             const msg =
               typeof event.message === "string" && event.message.length > 0
                 ? event.message

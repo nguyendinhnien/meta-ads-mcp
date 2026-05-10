@@ -50,7 +50,13 @@ function readStored(): AgentScope {
 function writeStored(scope: AgentScope): void {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(scope));
-  window.dispatchEvent(new Event(CHANGE_EVENT));
+  // Defer the cross-instance broadcast so listeners don't get a
+  // setState pulse while another component is still rendering — React
+  // would warn "Cannot update a component while rendering a different
+  // component" if this fired synchronously inside the state updater.
+  queueMicrotask(() => {
+    window.dispatchEvent(new Event(CHANGE_EVENT));
+  });
 }
 
 /**
