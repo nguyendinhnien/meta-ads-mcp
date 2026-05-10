@@ -4,11 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { getListAssetsApi } from "@/lib/api";
-import {
-  generateBaseAgentApiUrl,
-  generateBaseChatApiUrl,
-  getAuthToken,
-} from "@/lib/utils";
+import { generateBaseAgentApiUrl, getAuthToken } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 import { resolveErrorMessage } from "@/lib/agent/error-messages";
 import type { ChatMessage, EnforcementBadgeSlot, SubAgent } from "./chat-types";
@@ -488,7 +484,7 @@ export function useGlobalChatMessages({
       // demand right before the first turn of a session and cache the
       // BE-returned id in agentSessionRef. Subsequent turns reuse it.
       if (!agentSessionRef.current) {
-        const regRes = await fetch(`${generateBaseChatApiUrl()}/sessions`, {
+        const regRes = await fetch(`${generateBaseAgentApiUrl()}/sessions`, {
           method: "POST",
           headers,
           body: JSON.stringify({ session_id: sessionId, tab_id: tabId }),
@@ -525,7 +521,7 @@ export function useGlobalChatMessages({
       // fetch + ReadableStream both for compatibility with Bearer auth
       // and to keep the existing line-based parser below.
       const subscribePromise = fetch(
-        `${generateBaseChatApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}?tab_id=${encodeURIComponent(tabId)}`,
+        `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}?tab_id=${encodeURIComponent(tabId)}`,
         {
           method: "GET",
           headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
@@ -533,13 +529,19 @@ export function useGlobalChatMessages({
         },
       );
       const postPromise = fetch(
-        `${generateBaseChatApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}/messages?agent=${snapshot.activeAgentId}`,
+        `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}/messages?agent=${snapshot.activeAgentId}`,
         {
           method: "POST",
           headers,
           body: JSON.stringify({
             content: text,
             tab_id: tabId,
+            // Opt into BE V2 streaming pipeline (NIE-37 B2): unlocks
+            // the agent_thinking_started events FE renders as a
+            // skeleton + stage label below, saving 1–2s of perceived
+            // latency vs. the empty bubble. Default-off on BE so
+            // pre-opt-in clients still work.
+            metadata: { streaming_v2: true },
             game_name: snapshot.gameSlug,
             campaign_ids: snapshot.campaignIds,
             metric_window: snapshot.metricWindow,
@@ -697,6 +699,24 @@ export function useGlobalChatMessages({
           // indicator. Fire-and-forget: ignored once content / thinking /
           // tool chunks land (the render guard checks them).
           if (event.type === "presence" && event.status === "thinking") {
+            setMessages((prev) => {
+              const last = prev[prev.length - 1];
+              if (!last || last.role !== "assistant") return prev;
+              if (last.analysisStatus === "thinking") return prev;
+              return [
+                ...prev.slice(0, -1),
+                { ...last, analysisStatus: "thinking" },
+              ];
+            });
+            continue;
+          }
+
+          // NIE-37 B2 — once `metadata.streaming_v2: true` is on the
+          // POST body, BE emits `agent_thinking_started` with a stage
+          // label and ETA. We treat it like the legacy presence event
+          // (flip the bubble into the thinking indicator) so the
+          // operator sees a skeleton within ~200 ms of sending.
+          if (event.type === "agent_thinking_started") {
             setMessages((prev) => {
               const last = prev[prev.length - 1];
               if (!last || last.role !== "assistant") return prev;
