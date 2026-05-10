@@ -1,0 +1,197 @@
+"use client";
+
+import Link from "next/link";
+import {
+  BotIcon,
+  CalendarIcon,
+  CheckCircle2Icon,
+  CircleAlertIcon,
+  MessageSquareIcon,
+  SparklesIcon,
+} from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
+
+import { useAgentScope } from "../lib/use-agent-scope";
+import type { AgentDescriptor, AgentNeedField } from "@/lib/types/agent-objects";
+
+const NEED_LABEL: Record<AgentNeedField, string> = {
+  workspace: "Workspace",
+  game: "Game",
+  adAccount: "Ad Account",
+  campaign: "Campaign",
+  metricWindow: "Metric Window",
+};
+
+interface Props {
+  descriptor: AgentDescriptor | null;
+  open: boolean;
+  onClose: () => void;
+  onSchedule?: () => void;
+}
+
+/**
+ * Slide-in detail panel for an agent. Shows the full description
+ * (purpose, good-for examples, needs, boundary, primary CTA template)
+ * — the card grid shows truncated previews and links to this sheet
+ * for the full picture. "Use in chat" routes back to /chat with the
+ * agent activated.
+ */
+export function AgentDetailSheet({ descriptor, open, onClose, onSchedule }: Props) {
+  const { scope, setActiveAgent } = useAgentScope();
+  const isActive = descriptor != null && scope.activeAgentId === descriptor.id;
+  const isDevMode = process.env.NEXT_PUBLIC_DEV_MODE === "true";
+
+  const handleUseInChat = () => {
+    if (!descriptor) return;
+    setActiveAgent(descriptor.id);
+  };
+
+  return (
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
+      <SheetContent className="w-full max-w-md sm:max-w-lg flex flex-col gap-0 p-0">
+        {descriptor && (
+          <>
+            <SheetHeader className="space-y-3 border-b border-border px-6 py-5">
+              <div className="flex items-center gap-3">
+                <span
+                  className={cn(
+                    "flex size-9 items-center justify-center rounded-full",
+                    isActive ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
+                  )}
+                >
+                  <BotIcon className="size-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <SheetTitle className="text-base">{descriptor.displayName}</SheetTitle>
+                  <SheetDescription className="text-xs">
+                    {descriptor.category}
+                    {isActive && <span className="ml-2 font-medium text-primary">· Active</span>}
+                  </SheetDescription>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button asChild size="sm" variant={isActive ? "outline" : "default"} className="h-8 text-xs">
+                  <Link href="/chat" onClick={handleUseInChat} className="inline-flex items-center gap-1.5">
+                    <MessageSquareIcon className="size-3.5" />
+                    {isActive ? "Đang dùng" : "Use in chat"}
+                  </Link>
+                </Button>
+                {onSchedule && (
+                  <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={onSchedule}>
+                    <CalendarIcon className="size-3.5" />
+                    <span>Schedule</span>
+                  </Button>
+                )}
+              </div>
+            </SheetHeader>
+
+            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5 text-sm">
+              <Section icon={<SparklesIcon className="size-3.5" />} title="Mục đích">
+                <p className="leading-relaxed">{descriptor.purpose}</p>
+              </Section>
+
+              {descriptor.goodFor.length > 0 && (
+                <>
+                  <Separator />
+                  <Section icon={<CheckCircle2Icon className="size-3.5" />} title="Anh có thể nhờ em">
+                    <ul className="space-y-1.5">
+                      {descriptor.goodFor.map((item) => (
+                        <li key={item} className="flex items-start gap-2">
+                          <span aria-hidden className="mt-1.5 size-1 shrink-0 rounded-full bg-muted-foreground/60" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </Section>
+                </>
+              )}
+
+              {descriptor.needs.length > 0 && (
+                <>
+                  <Separator />
+                  <Section title="Em cần">
+                    <div className="flex flex-wrap gap-1.5">
+                      {descriptor.needs.map((need) => (
+                        <span
+                          key={need}
+                          className="inline-flex items-center rounded-full border border-border bg-muted px-2 py-0.5 text-xs"
+                        >
+                          {NEED_LABEL[need]}
+                        </span>
+                      ))}
+                    </div>
+                  </Section>
+                </>
+              )}
+
+              <Separator />
+              <Section icon={<CircleAlertIcon className="size-3.5" />} title="Giới hạn">
+                <p className="rounded-md border border-amber-500/30 bg-amber-50 px-3 py-2 text-xs italic text-amber-800 dark:border-amber-500/20 dark:bg-amber-950/30 dark:text-amber-300">
+                  {descriptor.boundary}
+                </p>
+              </Section>
+
+              <Separator />
+              <Section title="Câu hỏi mẫu">
+                <p className="rounded-md bg-muted/50 px-3 py-2 text-xs">
+                  &ldquo;{descriptor.primaryCta}&rdquo;
+                </p>
+              </Section>
+
+              {isDevMode && (
+                <>
+                  <Separator />
+                  <Section title="Dev info">
+                    <dl className="space-y-1 text-[11px] text-muted-foreground">
+                      <div className="flex gap-2">
+                        <dt className="font-medium">id:</dt>
+                        <dd>
+                          <code className="font-mono">{descriptor.id}</code>
+                        </dd>
+                      </div>
+                      <div className="flex gap-2">
+                        <dt className="font-medium">schedulable:</dt>
+                        <dd>{descriptor.schedulable ? "true" : "false"}</dd>
+                      </div>
+                    </dl>
+                  </Section>
+                </>
+              )}
+            </div>
+          </>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function Section({
+  icon,
+  title,
+  children,
+}: {
+  icon?: React.ReactNode;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="space-y-2">
+      <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        {icon}
+        <span>{title}</span>
+      </h3>
+      {children}
+    </section>
+  );
+}

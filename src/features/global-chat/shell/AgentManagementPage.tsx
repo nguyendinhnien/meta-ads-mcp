@@ -6,6 +6,7 @@ import {
   BotIcon,
   CalendarIcon,
   CheckIcon,
+  EyeIcon,
   MoreHorizontalIcon,
   SearchIcon,
 } from "lucide-react";
@@ -21,8 +22,9 @@ import { Input } from "@/components/ui/input";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 
-import { AGENT_CATALOG } from "../lib/agent-catalog";
+import { AGENT_CATALOG, getAgentById } from "../lib/agent-catalog";
 import { useAgentScope } from "../lib/use-agent-scope";
+import { AgentDetailSheet } from "./AgentDetailSheet";
 import { ScheduleModal } from "./ScheduleModal";
 import type { AgentDescriptor, AgentId } from "@/lib/types/agent-objects";
 
@@ -36,7 +38,9 @@ import type { AgentDescriptor, AgentId } from "@/lib/types/agent-objects";
 export function AgentManagementPage() {
   const { scope, setActiveAgent } = useAgentScope();
   const [scheduleAgentId, setScheduleAgentId] = useState<AgentId | undefined>(undefined);
+  const [detailAgentId, setDetailAgentId] = useState<AgentId | null>(null);
   const [query, setQuery] = useState("");
+  const detailDescriptor = detailAgentId ? getAgentById(detailAgentId) ?? null : null;
 
   const filtered = useMemo(() => {
     if (!query.trim()) return AGENT_CATALOG;
@@ -83,6 +87,7 @@ export function AgentManagementPage() {
                   descriptor={descriptor}
                   isActive={scope.activeAgentId === descriptor.id}
                   onUseInChat={() => setActiveAgent(descriptor.id)}
+                  onView={() => setDetailAgentId(descriptor.id)}
                   onSchedule={
                     descriptor.schedulable
                       ? () => setScheduleAgentId(descriptor.id)
@@ -101,6 +106,20 @@ export function AgentManagementPage() {
         onClose={() => setScheduleAgentId(undefined)}
         initialAgentId={scheduleAgentId}
       />
+
+      <AgentDetailSheet
+        descriptor={detailDescriptor}
+        open={detailAgentId != null}
+        onClose={() => setDetailAgentId(null)}
+        onSchedule={
+          detailDescriptor?.schedulable
+            ? () => {
+                setDetailAgentId(null);
+                setScheduleAgentId(detailDescriptor.id);
+              }
+            : undefined
+        }
+      />
     </div>
   );
 }
@@ -109,11 +128,13 @@ function AgentCard({
   descriptor,
   isActive,
   onUseInChat,
+  onView,
   onSchedule,
 }: {
   descriptor: AgentDescriptor;
   isActive: boolean;
   onUseInChat: () => void;
+  onView: () => void;
   onSchedule?: () => void;
 }) {
   return (
@@ -125,7 +146,17 @@ function AgentCard({
           : "border-border hover:border-primary/30",
       )}
     >
-      <header className="flex items-start justify-between gap-2">
+      {/* Card body is clickable — opens the detail sheet. The footer
+          buttons (Use in chat, kebab) live above this overlay so they
+          remain reachable. */}
+      <button
+        type="button"
+        onClick={onView}
+        className="absolute inset-0 rounded-md focus-visible:outline-2 focus-visible:outline-primary"
+        aria-label={`View detail for ${descriptor.displayName}`}
+      />
+
+      <header className="relative z-10 flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-sm font-medium leading-tight">
             {descriptor.displayName}
@@ -134,28 +165,32 @@ function AgentCard({
             {descriptor.purpose}
           </p>
         </div>
-        {onSchedule && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className="rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-muted group-hover:opacity-100 focus-visible:opacity-100"
-                aria-label={`More actions for ${descriptor.displayName}`}
-              >
-                <MoreHorizontalIcon className="size-4" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className="rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-muted group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
+              aria-label={`More actions for ${descriptor.displayName}`}
+            >
+              <MoreHorizontalIcon className="size-4" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={onView}>
+              <EyeIcon className="size-3.5 text-muted-foreground" />
+              <span>View details</span>
+            </DropdownMenuItem>
+            {onSchedule && (
               <DropdownMenuItem onSelect={onSchedule}>
                 <CalendarIcon className="size-3.5 text-muted-foreground" />
                 <span>Schedule…</span>
               </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </header>
 
-      <footer className="mt-auto flex items-center gap-2 pt-4">
+      <footer className="relative z-10 mt-auto flex items-center gap-2 pt-4">
         <BotIcon className="size-3.5 text-muted-foreground" />
         <span className="text-[11px] text-muted-foreground">{descriptor.category}</span>
         <Button
