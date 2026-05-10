@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowDownIcon, CopyIcon, CornerUpRightIcon, Loader2Icon, ThumbsDownIcon, ThumbsUpIcon } from "lucide-react";
+import { ArrowDownIcon, CheckIcon, CopyIcon, Loader2Icon, ThumbsDownIcon, ThumbsUpIcon } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+
+import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -53,6 +55,58 @@ const THINKING_VARIANTS = [
   "Một chút thôi nhé…",
 ];
 const THINKING_ROTATE_MS = 2500;
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  const handle = () => {
+    navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  return (
+    <button
+      type="button"
+      title="Copy"
+      onClick={handle}
+      className={cn(
+        "rounded p-1 hover:bg-accent",
+        copied ? "text-emerald-500" : "text-muted-foreground hover:text-foreground",
+      )}
+    >
+      {copied ? <CheckIcon className="h-3.5 w-3.5" /> : <CopyIcon className="h-3.5 w-3.5" />}
+    </button>
+  );
+}
+
+function FeedbackButtons() {
+  const [vote, setVote] = useState<"up" | "down" | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        title="Hữu ích"
+        onClick={() => setVote((v) => (v === "up" ? null : "up"))}
+        className={cn(
+          "rounded p-1 hover:bg-accent",
+          vote === "up" ? "text-emerald-500" : "text-muted-foreground hover:text-foreground",
+        )}
+      >
+        <ThumbsUpIcon className="h-3.5 w-3.5" />
+      </button>
+      <button
+        type="button"
+        title="Không hữu ích"
+        onClick={() => setVote((v) => (v === "down" ? null : "down"))}
+        className={cn(
+          "rounded p-1 hover:bg-accent",
+          vote === "down" ? "text-destructive" : "text-muted-foreground hover:text-foreground",
+        )}
+      >
+        <ThumbsDownIcon className="h-3.5 w-3.5" />
+      </button>
+    </>
+  );
+}
 
 function ThinkingIndicator() {
   const [variantIdx, setVariantIdx] = useState(
@@ -208,28 +262,8 @@ export default function ChatMessages({ messages, sessionId, onRetry }: ChatMessa
                   {/* Hover action strip — copy + feedback, hidden until bubble hover */}
                   {!msg.isStreaming && (
                     <div className="flex gap-0.5 opacity-0 transition-opacity group-hover/msg:opacity-100">
-                      <button
-                        type="button"
-                        title="Copy"
-                        onClick={() => navigator.clipboard.writeText(msg.content)}
-                        className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
-                      >
-                        <CopyIcon className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        title="Hữu ích"
-                        className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
-                      >
-                        <ThumbsUpIcon className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        title="Không hữu ích"
-                        className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
-                      >
-                        <ThumbsDownIcon className="h-3.5 w-3.5" />
-                      </button>
+                      <CopyButton text={msg.content} />
+                      <FeedbackButtons />
                     </div>
                   )}
                 </div>
@@ -241,14 +275,7 @@ export default function ChatMessages({ messages, sessionId, onRetry }: ChatMessa
                     {msg.content}
                   </div>
                   <div className="flex gap-0.5 opacity-0 transition-opacity group-hover/msg:opacity-100">
-                    <button
-                      type="button"
-                      title="Copy"
-                      onClick={() => navigator.clipboard.writeText(msg.content)}
-                      className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
-                    >
-                      <CopyIcon className="h-3.5 w-3.5" />
-                    </button>
+                    <CopyButton text={msg.content} />
                   </div>
                 </div>
               </div>
