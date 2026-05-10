@@ -3,37 +3,93 @@
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { useAgentScope } from "../lib/use-agent-scope";
-import { useScheduleCapability } from "../lib/use-schedule-capability";
+import { useKeys } from "@/providers/keys-provider";
+import { createScheduleRequest } from "../lib/schedule-mutations";
+import { isValidIanaTimezone } from "../lib/schedule-serializer";
 import { getAgentById } from "../lib/agent-catalog";
+import {
+  ScheduleFormFields,
+  type ScheduleFormErrors,
+  type ScheduleFormValue,
+} from "./ScheduleFormFields";
 import type { AgentId } from "@/lib/types/agent-objects";
 
 interface Props {
   open: boolean;
   onClose: () => void;
   initialAgentId?: AgentId;
+  onCreated?: () => void;
 }
 
-export function ScheduleModal({ open, onClose, initialAgentId }: Props) {
+/**
+ * Quick-create modal opened from AgentCard.onSchedule. Scope/agent are
+ * implicit from useAgentScope + initialAgentId — see ScheduleWizardModal
+ * for the /schedules page entry where step-1 picks them explicitly.
+ */
+export function ScheduleModal({ open, onClose, initialAgentId, onCreated }: Props) {
   const { scope } = useAgentScope();
-  const { enabled } = useScheduleCapability();
-  const agentId = initialAgentId ?? scope.activeAgentId;
+  const { keys } = useKeys();
+  const agentId = (initialAgentId ?? scope.activeAgentId) as AgentId;
   const agent = getAgentById(agentId);
 
-  const [name, setName] = useState(`${agent?.displayName ?? "Agent"} run`);
-  const [description, setDescription] = useState("");
-  const [active, setActive] = useState(true);
-  const [frequency, setFrequency] = useState<"daily" | "weekly">("daily");
-  const [runTime, setRunTime] = useState("09:00");
-  const [timezone, setTimezone] = useState(scope.metricWindow.timezone);
+  const [value, setValue] = useState<ScheduleFormValue>({
+    name: `${agent?.displayName ?? "Agent"} run`,
+    description: "",
+    active: true,
+    frequency: "daily",
+    runTime: "09:00",
+    timezone: scope.metricWindow.timezone,
+  });
+  const [errors, setErrors] = useState<ScheduleFormErrors>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [topError, setTopError] = useState<string | null>(null);
 
-  const handleSubmit = () => {
-    // Sprint 7 stub — BE Schedule CRUD pending (BE-04).
-    // Sprint 8 will wire `POST /v1/schedules`.
+  const onChange = (patch: Partial<ScheduleFormValue>) =>
+    setValue((v) => ({ ...v, ...patch }));
+
+  const handleSubmit = async () => {
+    const next: ScheduleFormErrors = {};
+    if (!value.name.trim()) next.name = "Tên không được trống";
+    if (!isValidIanaTimezone(value.timezone)) {
+      next.timezone = "Dùng tên IANA, ví dụ Asia/Ho_Chi_Minh";
+    }
+    setErrors(next);
+    if (Object.keys(next).length > 0) return;
+
+    const workspaceCode = keys?.workspace?.workspaceCode;
+    const adAccountId = scope.adAccountIds[0];
+    if (!workspaceCode || !adAccountId) {
+      setTopError("Chọn workspace và ad account ở header trước.");
+      return;
+    }
+
+    setSubmitting(true);
+    setTopError(null);
+    try {
+      await createScheduleRequest({
+        agent_id: agentId,
+        name: value.name,
+        description: value.description || undefined,
+        active: value.active,
+        scope: {
+          workspace_code: workspaceCode,
+          ad_account_id: adAccountId,
+          game_name: scope.gameSlug,
+          campaign_ids: scope.campaignIds,
+          metric_window: { preset: "yesterday", timezone: value.timezone },
+        },
+        frequency: value.frequency,
+        run_time: value.runTime,
+        timezone: value.timezone,
+      });
+      onCreated?.();
+      onClose();
+    } catch (err) {
+      setTopError((err as Error).message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -43,67 +99,30 @@ export function ScheduleModal({ open, onClose, initialAgentId }: Props) {
           <DialogTitle>Lập lịch agent</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-3">
-          <div>
-            <Label>Tên lịch</Label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} />
-          </div>
+        <ScheduleFormFields
+          value={value}
+          onChange={onChange}
+          errors={errors}
+          disabled={submitting}
+        />
 
-          <div>
-            <Label>Ghi chú (optional)</Label>
-            <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} />
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Switch checked={active} onCheckedChange={setActive} />
-            <Label>Active</Label>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label>Tần suất</Label>
-              <select
-                value={frequency}
-                onChange={(e) => setFrequency(e.target.value as "daily" | "weekly")}
-                className="w-full rounded border border-input bg-background px-2 py-1 text-sm"
-              >
-                <option value="daily">Hàng ngày</option>
-                <option value="weekly">Hàng tuần</option>
-              </select>
-            </div>
-            <div>
-              <Label>Giờ chạy</Label>
-              <Input type="time" value={runTime} onChange={(e) => setRunTime(e.target.value)} />
-            </div>
-          </div>
-
-          <div>
-            <Label>Timezone</Label>
-            <Input value={timezone} onChange={(e) => setTimezone(e.target.value)} />
-          </div>
-
-          <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
-            <p className="font-medium">{agent?.displayName ?? agentId}</p>
-            <p className="text-xs text-muted-foreground">
-              Scope: {scope.workspaceCode ?? "Chưa chọn workspace"}
-              {scope.gameSlug ? ` / ${scope.gameSlug}` : ""}
-              {scope.adAccountIds[0] ? ` / ${scope.adAccountIds[0]}` : ""}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              When: {frequency === "daily" ? "Mỗi ngày" : "Mỗi tuần"} lúc {runTime} {timezone}
-            </p>
-            <p className="text-xs text-muted-foreground">Mode: Brief + preview only</p>
-          </div>
+        <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
+          <p className="font-medium">{agent?.displayName ?? agentId}</p>
+          <p className="text-xs text-muted-foreground">
+            Scope: {keys?.workspace?.workspaceCode ?? "Chưa chọn workspace"}
+            {scope.gameSlug ? ` / ${scope.gameSlug}` : ""}
+            {scope.adAccountIds[0] ? ` / ${scope.adAccountIds[0]}` : ""}
+          </p>
         </div>
 
+        {topError && <p className="text-sm text-destructive">{topError}</p>}
+
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>Huỷ</Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={!enabled}
-            title={!enabled ? "Đang chờ BE schedule API (BE-04). Sẽ bật trong Sprint 8." : undefined}
-          >
-            Tạo lịch
+          <Button variant="ghost" onClick={onClose} disabled={submitting}>
+            Huỷ
+          </Button>
+          <Button onClick={handleSubmit} disabled={submitting}>
+            {submitting ? "Đang tạo…" : "Tạo lịch"}
           </Button>
         </DialogFooter>
       </DialogContent>
