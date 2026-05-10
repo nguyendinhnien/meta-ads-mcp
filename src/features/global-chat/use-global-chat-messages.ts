@@ -477,6 +477,34 @@ export function useGlobalChatMessages({
       // top-level workspace_code/ad_account_id/messages history is gone;
       // BE infers session context from the path session id.
       const tabId = getOrCreateTabId();
+
+      // Lazy session registration. BE V2 only treats a session_id as
+      // valid once it's been registered via POST /api/v2/sessions
+      // (responds 404 session_not_found otherwise). We register on
+      // demand right before the first turn of a session and cache the
+      // BE-returned id in agentSessionRef. Subsequent turns reuse it.
+      if (!agentSessionRef.current) {
+        const regRes = await fetch(`${generateBaseAgentApiUrl()}/sessions`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ session_id: sessionId, tab_id: tabId }),
+          signal: abortRef.current.signal,
+        });
+        if (regRes.ok) {
+          try {
+            const reg = await regRes.json();
+            const beId =
+              (typeof reg?.session_id === "string" && reg.session_id) ||
+              (typeof reg?.id === "string" && reg.id) ||
+              sessionId;
+            agentSessionRef.current = beId;
+          } catch {
+            agentSessionRef.current = sessionId;
+          }
+        } else {
+          throw new Error(`Session register failed (${regRes.status}).`);
+        }
+      }
       const turnSessionId = agentSessionRef.current ?? sessionId;
       const res = await fetch(
         `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}/messages?agent=${snapshot.activeAgentId}`,
