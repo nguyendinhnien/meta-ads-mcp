@@ -67,7 +67,9 @@ export function AgentDetailSheet({
 }: Props) {
   const { scope, setActiveAgent } = useAgentScope();
   const isActive = descriptor != null && scope.activeAgentId === descriptor.id;
-  const isDevMode = process.env.NEXT_PUBLIC_DEV_MODE === "true";
+  // `next dev` only — hides agent id + skill diagnostics in deployed
+  // builds without needing a custom NEXT_PUBLIC_* env var.
+  const isDevMode = process.env.NODE_ENV === "development";
   const detail = useAgentDetail(open && descriptor ? descriptor.id : null);
   const [editMode, setEditMode] = useState(initialEditMode);
 
