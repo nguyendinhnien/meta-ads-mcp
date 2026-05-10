@@ -87,7 +87,7 @@ export function ChatSidebarBranding() {
   const toolsHref = `/fb/campaigns/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`;
 
   return (
-    <div className="flex items-start gap-1.5 px-2 py-2">
+    <div className="flex items-start gap-1.5 px-2 py-1">
       <Tooltip delayDuration={300}>
         <TooltipTrigger asChild>
           <Link

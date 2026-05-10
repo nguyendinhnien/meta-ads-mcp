@@ -14,7 +14,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     setInited(true);
   }, [inited]);
 
-  const activeThemeValue = cookies?.active_theme || "claude";
+  const activeThemeValue = cookies?.active_theme || "default";
 
   if (!inited) return;
 

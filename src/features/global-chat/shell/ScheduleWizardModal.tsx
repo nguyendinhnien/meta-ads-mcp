@@ -196,7 +196,7 @@ export function ScheduleWizardModal({ open, onClose, onCreated }: Props) {
               >
                 {workspaceList.length === 0 && (
                   <option value={defaultWorkspaceCode}>
-                    {keys?.workspace?.name ?? defaultWorkspaceCode || "Đang tải…"}
+                    {(keys?.workspace?.name ?? defaultWorkspaceCode) || "Đang tải…"}
                   </option>
                 )}
                 {workspaceList.map((w) => (

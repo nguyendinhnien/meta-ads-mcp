@@ -182,7 +182,7 @@ export function AgentManagementPage() {
       </main>
 
       <ScheduleModal
-        key={scheduleAgentId ?? "default"}
+        key={scheduleAgentId ?? "schedule-modal"}
         open={scheduleAgentId != null}
         onClose={() => setScheduleAgentId(undefined)}
         initialAgentId={scheduleAgentId}
@@ -190,7 +190,7 @@ export function AgentManagementPage() {
       />
 
       <AgentDetailSheet
-        key={detailAgentId ?? "default"}
+        key={detailAgentId ?? "detail-sheet"}
         descriptor={detailDescriptor}
         open={detailAgentId != null}
         initialEditMode={detailEditMode}

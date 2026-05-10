@@ -9,10 +9,8 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 import { markdownComponents } from "./chat-markdown";
-import ChatResultFooter from "./ChatResultFooter";
+import ChatActionsStrip from "./ChatActionsStrip";
 import ChatSubAgents from "./ChatSubAgents";
-import ChatThinkingBlock from "./ChatThinkingBlock";
-import ChatToolCalls from "./ChatToolCalls";
 import { EnforcementBadge } from "./preview/shared/EnforcementBadge";
 import { ErrorCard } from "./preview/shared/ErrorCard";
 import { QueueRefLink } from "./QueueRefLink";
@@ -22,6 +20,7 @@ import { getAgentById } from "./lib/agent-catalog";
 
 interface ChatMessagesProps {
   messages: ChatMessage[];
+  sessionId?: string;
   onRetry?: () => void;
 }
 
@@ -76,7 +75,7 @@ function ThinkingIndicator() {
   );
 }
 
-export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
+export default function ChatMessages({ messages, sessionId, onRetry }: ChatMessagesProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
   const atBottomRef = useRef(true);
@@ -108,6 +107,20 @@ export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
     vp.scrollTo({ top: vp.scrollHeight, behavior });
   };
 
+  // When the session changes (first message ID changes, including initial
+  // mount), reset atBottom and scroll to bottom unconditionally. This fixes
+  // two bugs: (1) the "Mới nhất" button appearing on load even when the user
+  // hasn't scrolled up, and (2) not auto-scrolling when switching sessions.
+  const sessionKeyRef = useRef<string | null>(null);
+  const sessionKey = sessionId ?? "";
+  useEffect(() => {
+    if (sessionKey === sessionKeyRef.current) return;
+    sessionKeyRef.current = sessionKey;
+    atBottomRef.current = true;
+    setAtBottom(true);
+    requestAnimationFrame(() => scrollToBottom("auto"));
+  }, [sessionKey]);
+
   // Auto-follow the stream: scroll to bottom whenever messages mutate
   // (new message OR streaming token appended to the last one), but only if
   // the user is already pinned to the bottom — otherwise we'd yank them
@@ -135,74 +148,62 @@ export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
       <div className="flex flex-col gap-3">
         {messages.map((msg, idx) => (
           <div key={idx}>
-            {msg.role === "assistant" && (
-              <>
-                {SHOW_THINKING_IN_CHAT && msg.thinkingBlocks && msg.thinkingBlocks.length > 0 && (
-                  <ChatThinkingBlock blocks={msg.thinkingBlocks} isStreaming={msg.isStreaming} />
-                )}
-                {SHOW_TOOL_CALLS_IN_CHAT && msg.toolCalls && msg.toolCalls.length > 0 && (
-                  <ChatToolCalls toolCalls={msg.toolCalls} isStreaming={msg.isStreaming} />
-                )}
-                {msg.subAgents && msg.subAgents.length > 0 && <ChatSubAgents subAgents={msg.subAgents} />}
-              </>
-            )}
-
-            <div className={`flex ${msg.role === "user" ? "justify-end" : "items-start gap-2"}`}>
-              {msg.role === "assistant" && (
-                <div className="bg-primary text-primary-foreground mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold">
+            {msg.role === "assistant" ? (
+              <div className="flex items-start gap-2">
+                {/* ✦ icon — always left-aligned with the strip/bubble column */}
+                <div className="bg-primary text-primary-foreground flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold">
                   ✦
                 </div>
-              )}
-              <div
-                className={`max-w-[84%] rounded-lg px-3 py-2 text-sm leading-relaxed ${
-                  msg.role === "user"
-                    ? "bg-primary text-primary-foreground whitespace-pre-line"
-                    : "bg-card border-border text-foreground border"
-                }`}
-              >
-                {msg.role === "assistant" && msg.errorMeta ? (
-                  <ErrorCard errorMeta={msg.errorMeta} onRetry={onRetry} />
-                ) : msg.content ? (
-                  msg.role === "assistant" ? (
-                    <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
-                      {msg.content}
-                    </ReactMarkdown>
-                  ) : (
-                    msg.content
-                  )
-                ) : msg.isStreaming && msg.analysisStatus === "thinking" && !msg.thinkingBlocks?.length ? (
-                  <ThinkingIndicator />
-                ) : (
-                  msg.isStreaming && <Loader2Icon className="text-muted-foreground h-3 w-3 animate-spin" />
-                )}
-                {msg.role === "assistant" && msg.enforcementBadge && (
-                  <EnforcementBadge badge={msg.enforcementBadge} />
-                )}
-                {msg.role === "assistant" && msg.metadata?.queue_ref && (
-                  <QueueRefLink queueRef={msg.metadata.queue_ref} />
-                )}
-                {msg.role === "assistant" && msg.resultMeta && <ChatResultFooter meta={msg.resultMeta} />}
-                {msg.role === "assistant"
-                  && msg.respondedByAgentId
-                  && msg.respondedByAgentId !== scope.activeAgentId && (
-                  <div className="mt-1.5 text-xs italic text-muted-foreground">
-                    Trả lời bởi {getAgentById(msg.respondedByAgentId)?.displayName ?? msg.respondedByAgentId}
+                <div className="flex min-w-0 max-w-[84%] flex-col gap-1">
+                  {/* Actions strip (thinking + tools + cost chip) sits at icon level */}
+                  <ChatActionsStrip
+                    thinkingBlocks={SHOW_THINKING_IN_CHAT ? msg.thinkingBlocks : undefined}
+                    toolCalls={SHOW_TOOL_CALLS_IN_CHAT ? msg.toolCalls : undefined}
+                    isStreaming={msg.isStreaming}
+                    resultMeta={msg.resultMeta}
+                  />
+                  {msg.subAgents && msg.subAgents.length > 0 && <ChatSubAgents subAgents={msg.subAgents} />}
+                  {/* Bubble pushed below the strip */}
+                  <div className="rounded-lg border border-border bg-card px-3 py-2 text-sm leading-relaxed text-foreground">
+                    {msg.errorMeta ? (
+                      <ErrorCard errorMeta={msg.errorMeta} onRetry={onRetry} />
+                    ) : msg.content ? (
+                      <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+                        {msg.content}
+                      </ReactMarkdown>
+                    ) : msg.isStreaming && msg.analysisStatus === "thinking" && !msg.thinkingBlocks?.length ? (
+                      <ThinkingIndicator />
+                    ) : (
+                      msg.isStreaming && <Loader2Icon className="text-muted-foreground h-3 w-3 animate-spin" />
+                    )}
+                    {msg.enforcementBadge && <EnforcementBadge badge={msg.enforcementBadge} />}
+                    {msg.metadata?.queue_ref && <QueueRefLink queueRef={msg.metadata.queue_ref} />}
+                    {msg.respondedByAgentId && msg.respondedByAgentId !== scope.activeAgentId && (
+                      <div className="mt-1.5 text-xs italic text-muted-foreground">
+                        Trả lời bởi {getAgentById(msg.respondedByAgentId)?.displayName ?? msg.respondedByAgentId}
+                      </div>
+                    )}
+                    {msg.errorMeta?.code === "UNKNOWN_AGENT" && (
+                      <div className="mt-2 flex gap-2">
+                        <button
+                          type="button"
+                          className="text-xs underline text-primary hover:text-primary/80"
+                          onClick={clearAgent}
+                        >
+                          Chuyển sang Generalist
+                        </button>
+                      </div>
+                    )}
                   </div>
-                )}
-                {msg.role === "assistant"
-                  && msg.errorMeta?.code === "UNKNOWN_AGENT" && (
-                  <div className="mt-2 flex gap-2">
-                    <button
-                      type="button"
-                      className="text-xs underline text-primary hover:text-primary/80"
-                      onClick={clearAgent}
-                    >
-                      Chuyển sang Generalist
-                    </button>
-                  </div>
-                )}
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="flex justify-end">
+                <div className="max-w-[84%] rounded-lg px-3 py-2 text-sm leading-relaxed bg-primary text-primary-foreground whitespace-pre-line">
+                  {msg.content}
+                </div>
+              </div>
+            )}
           </div>
         ))}
       </div>

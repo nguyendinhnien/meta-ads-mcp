@@ -1,11 +1,12 @@
 "use client";
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { SendHorizonalIcon, SquareIcon } from "lucide-react";
+import { SendHorizonalIcon, SquareIcon, SlashIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { SlashCommandMenu } from "./SlashCommandMenu";
+import { ModelSettingsDropdown } from "./ModelSettingsDropdown";
 import { parseSlashInput, type SlashCommand } from "../lib/slash-commands";
 import { getQuickAction } from "../lib/quick-actions";
 
@@ -123,41 +124,60 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
     }
   };
 
+  const handleSlashTrigger = () => {
+    if (!input && !isStreaming) {
+      setInput("/");
+      requestAnimationFrame(() => taRef.current?.focus());
+    }
+  };
+
   return (
     <div className="border-t shrink-0 relative">
       {slashMatch ? (
         <SlashCommandMenu filter={slashMatch} onSelect={executeSlash} />
       ) : null}
-      <div className="mx-auto flex w-full max-w-3xl items-end gap-2 px-4 py-4">
-        <Textarea
-          ref={taRef}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder={isStreaming ? "Đang xử lý... (Esc để dừng)" : "Hỏi em về UA campaign... (/ để xem commands)"}
-          disabled={isStreaming}
-          // Height is driven by the useEffect above; keep resize-none so the
-          // user can't fight the auto-grow, and overflow-y-auto so text past
-          // the 4-line cap scrolls inside instead of pushing the send button
-          // off-screen.
-          className="min-h-20 resize-none rounded-xl border bg-background px-4 py-3 text-base shadow-sm overflow-y-auto"
-          rows={3}
-        />
-        {isStreaming ? (
-          <Button size="icon" variant="destructive" onClick={onStop} aria-label="Stop" className="shrink-0 h-10 w-10">
-            <SquareIcon className="h-4 w-4" />
-          </Button>
-        ) : (
-          <Button
-            size="icon"
-            onClick={handleSend}
-            disabled={!input.trim()}
-            aria-label="Send"
-            className="shrink-0 h-10 w-10"
-          >
-            <SendHorizonalIcon className="h-4 w-4" />
-          </Button>
-        )}
+      <div className="w-full px-4 py-3">
+        <div className="rounded-xl border bg-background shadow-sm">
+          <Textarea
+            ref={taRef}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={isStreaming ? "Đang xử lý... (Esc để dừng)" : "Hỏi em về UA campaign... (/ để xem commands)"}
+            disabled={isStreaming}
+            className="min-h-20 resize-none border-0 shadow-none rounded-t-xl px-4 py-3 text-base overflow-y-auto focus-visible:ring-0"
+            rows={3}
+          />
+          <div className="flex items-center justify-between border-t px-3 py-2">
+            <div className="flex items-center gap-1">
+              <ModelSettingsDropdown />
+              <button
+                type="button"
+                onClick={handleSlashTrigger}
+                disabled={isStreaming}
+                aria-label="Slash commands"
+                className="inline-flex items-center justify-center rounded-full border border-border bg-muted p-1.5 text-muted-foreground transition-colors hover:bg-muted/70 disabled:opacity-40"
+              >
+                <SlashIcon className="size-3.5" />
+              </button>
+            </div>
+            {isStreaming ? (
+              <Button size="icon" variant="destructive" onClick={onStop} aria-label="Stop" className="h-8 w-8">
+                <SquareIcon className="h-3.5 w-3.5" />
+              </Button>
+            ) : (
+              <Button
+                size="icon"
+                onClick={handleSend}
+                disabled={!input.trim()}
+                aria-label="Send"
+                className="h-8 w-8"
+              >
+                <SendHorizonalIcon className="h-3.5 w-3.5" />
+              </Button>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
