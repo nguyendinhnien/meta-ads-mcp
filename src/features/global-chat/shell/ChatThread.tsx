@@ -22,9 +22,6 @@ interface Props {
   onNewChat: () => void;
   onClearSession: () => void;
   onOpenHelp: () => void;
-  onOpenAgents: () => void;
-  onOpenContext: () => void;
-  onOpenSchedule: () => void;
   onClarificationSubmit: (
     requestId: string,
     label: string,
@@ -41,7 +38,6 @@ interface Props {
 export function ChatThread({
   title, messages, isStreaming, clarification, composerRedirect, lastUserMessage,
   onSend, onStop, onNewChat, onClearSession, onOpenHelp,
-  onOpenAgents, onOpenContext, onOpenSchedule,
   onClarificationSubmit, onClarificationCancel, onComposerRedirectOpen,
   onRetry, inputRef, onOpenComposer, chipArea,
 }: Props) {
@@ -93,9 +89,6 @@ export function ChatThread({
         onNewChat={onNewChat}
         onClearSession={onClearSession}
         onOpenHelp={onOpenHelp}
-        onOpenAgents={onOpenAgents}
-        onOpenContext={onOpenContext}
-        onOpenSchedule={onOpenSchedule}
       />
     </div>
   );

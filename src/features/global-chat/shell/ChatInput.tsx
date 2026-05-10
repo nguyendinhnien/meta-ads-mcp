@@ -1,14 +1,13 @@
 "use client";
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { BotIcon, CalendarIcon, FolderIcon, SendHorizonalIcon, SquareIcon } from "lucide-react";
+import { SendHorizonalIcon, SquareIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { SlashCommandMenu } from "./SlashCommandMenu";
 import { parseSlashInput, type SlashCommand } from "../lib/slash-commands";
 import { getQuickAction } from "../lib/quick-actions";
-import { useAgentScope } from "../lib/use-agent-scope";
 
 export type ChatInputHandle = {
   prefill: (template: string, cursorAt?: string) => void;
@@ -22,23 +21,14 @@ interface Props {
   onNewChat: () => void;
   onClearSession: () => void;
   onOpenHelp: () => void;
-  onOpenAgents: () => void;
-  onOpenContext: () => void;
-  onOpenSchedule: () => void;
   lastUserMessage: string;
 }
 
 export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
-  {
-    isStreaming, onSend, onStop, onNewChat, onClearSession, onOpenHelp,
-    onOpenAgents, onOpenContext, onOpenSchedule, lastUserMessage,
-  }, ref,
+  { isStreaming, onSend, onStop, onNewChat, onClearSession, onOpenHelp, lastUserMessage }, ref,
 ) {
   const [input, setInput] = useState("");
   const taRef = useRef<HTMLTextAreaElement>(null);
-  const { scope } = useAgentScope();
-  const requiresWorkspace = scope.activeAgentId !== "generalist";
-  const blockedByEmptyScope = requiresWorkspace && scope.workspaceCode == null;
 
   // Auto-grow the textarea up to 4 lines, then scroll internally. Resize on
   // every input change (typing, prefill, slash templates) — reset to auto
@@ -108,7 +98,7 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
 
   const handleSend = () => {
     const text = input.trim();
-    if (!text || isStreaming || blockedByEmptyScope) return;
+    if (!text || isStreaming) return;
     onSend(text);
     setInput("");
   };
@@ -135,22 +125,6 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
       {slashMatch ? (
         <SlashCommandMenu filter={slashMatch} onSelect={executeSlash} />
       ) : null}
-      <div className="flex items-center gap-2 px-1 pb-2">
-        <Button type="button" size="sm" variant="ghost" onClick={onOpenAgents}>
-          <BotIcon className="size-3.5 mr-1" /> Agents
-        </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={onOpenContext}>
-          <FolderIcon className="size-3.5 mr-1" /> Context
-        </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={onOpenSchedule}>
-          <CalendarIcon className="size-3.5 mr-1" /> Schedule
-        </Button>
-        {blockedByEmptyScope && (
-          <span className="ml-2 text-xs text-muted-foreground">
-            Chọn workspace để gửi tin
-          </span>
-        )}
-      </div>
       <div className="flex gap-2 items-end">
         <Textarea
           ref={taRef}
@@ -174,7 +148,7 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
           <Button
             size="icon"
             onClick={handleSend}
-            disabled={!input.trim() || blockedByEmptyScope}
+            disabled={!input.trim()}
             aria-label="Send"
             className="shrink-0 h-10 w-10"
           >

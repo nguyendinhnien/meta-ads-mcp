@@ -455,7 +455,12 @@ export function useGlobalChatMessages({
             message: text,
             messages: outgoing,
             game: null,
-            workspace_code: snapshot.workspaceCode,
+            // Workspace context is taken from the active keys-provider as a
+            // fallback when the operator hasn't explicitly scoped one. With
+            // the chip removed (post-redesign 2026-05-10), this is the
+            // typical path: cross-workspace / team-wide chat sessions ride
+            // on whichever workspace is currently focused.
+            workspace_code: snapshot.workspaceCode ?? keys.workspace?.workspaceCode ?? null,
             ad_account_id: snapshot.adAccountIds[0] ?? null,
             game_id: snapshot.gameId,
             campaign_ids: snapshot.campaignIds,
