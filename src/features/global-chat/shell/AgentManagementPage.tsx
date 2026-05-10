@@ -341,7 +341,7 @@ function AgentCard({
           className="ml-auto h-7 text-xs"
           onClick={onUseInChat}
         >
-          <Link href="/chat" className="inline-flex items-center gap-1">
+          <Link href="/chat?newChat=1" className="inline-flex items-center gap-1">
             {isActive && <CheckIcon className="size-3" />}
             <span>{isActive ? "Active" : "Use in chat"}</span>
           </Link>
