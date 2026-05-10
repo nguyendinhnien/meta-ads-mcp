@@ -23,7 +23,7 @@ export const DEFAULT_METRIC_PRESET_BY_AGENT: Record<string, MetricWindowPreset> 
 
 export const DEFAULT_PROMPT_BY_AGENT: Record<string, string> = {
   daily_ua_manager:
-    "Tóm tắt performance UA của ngày hôm qua, focus spend / install / CTR / cost-per-install. Highlight 3 ad set top + 3 ad set kém nhất, đề xuất action cho hôm nay.",
+    "Tóm tắt performance UA của ngày hôm qua, focus spend / install / ROAS / cost-per-install. Highlight 3 ad set top + 3 ad set kém nhất, đề xuất action cho hôm nay.",
   budget_autopilot:
     "Review budget pacing 7 ngày qua. Highlight ad set / campaign chạy lệch budget plan trên 20%, đề xuất tăng/giảm budget cho tuần tới.",
 };
