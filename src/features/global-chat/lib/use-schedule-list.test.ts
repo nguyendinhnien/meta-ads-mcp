@@ -19,6 +19,7 @@ const sampleOut = {
   name: "Brief",
   description: null,
   active: true,
+  prompt: "x",
   scope: {
     workspace_code: "ws",
     ad_account_id: "act",

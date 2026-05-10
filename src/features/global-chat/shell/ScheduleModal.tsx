@@ -14,6 +14,11 @@ import {
   type ScheduleFormValue,
 } from "./ScheduleFormFields";
 import type { AgentId } from "@/lib/types/agent-objects";
+import {
+  DEFAULT_METRIC_PRESET_BY_AGENT,
+  DEFAULT_PROMPT_BY_AGENT,
+  FALLBACK_DEFAULT_PROMPT,
+} from "@/lib/types/schedule";
 
 interface Props {
   open: boolean;
@@ -37,6 +42,8 @@ export function ScheduleModal({ open, onClose, initialAgentId, onCreated }: Prop
     name: `${agent?.displayName ?? "Agent"} run`,
     description: "",
     active: true,
+    prompt: DEFAULT_PROMPT_BY_AGENT[agentId] ?? FALLBACK_DEFAULT_PROMPT,
+    preset: DEFAULT_METRIC_PRESET_BY_AGENT[agentId] ?? "yesterday",
     frequency: "daily",
     runTime: "09:00",
     timezone: scope.metricWindow.timezone,
@@ -51,6 +58,7 @@ export function ScheduleModal({ open, onClose, initialAgentId, onCreated }: Prop
   const handleSubmit = async () => {
     const next: ScheduleFormErrors = {};
     if (!value.name.trim()) next.name = "Tên không được trống";
+    if (!value.prompt.trim()) next.prompt = "Prompt không được trống";
     if (!isValidIanaTimezone(value.timezone)) {
       next.timezone = "Dùng tên IANA, ví dụ Asia/Ho_Chi_Minh";
     }
@@ -72,12 +80,13 @@ export function ScheduleModal({ open, onClose, initialAgentId, onCreated }: Prop
         name: value.name,
         description: value.description || undefined,
         active: value.active,
+        prompt: value.prompt,
         scope: {
           workspace_code: workspaceCode,
           ad_account_id: adAccountId,
           game_name: scope.gameSlug,
           campaign_ids: scope.campaignIds,
-          metric_window: { preset: "yesterday", timezone: value.timezone },
+          metric_window: { preset: value.preset, timezone: value.timezone },
         },
         frequency: value.frequency,
         run_time: value.runTime,

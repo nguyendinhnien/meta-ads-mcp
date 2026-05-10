@@ -12,6 +12,7 @@ const baseCreate: ScheduleCreate = {
   name: "Brief sáng",
   description: "",
   active: true,
+  prompt: "Brief content",
   scope: {
     workspace_code: "ws_a",
     ad_account_id: "act_1",
@@ -56,6 +57,7 @@ describe("schedule-serializer", () => {
       name: "x",
       description: null,
       active: true,
+      prompt: "Hello",
       scope: baseCreate.scope,
       frequency: "daily",
       run_time: "09:00",
@@ -68,6 +70,7 @@ describe("schedule-serializer", () => {
     };
     const desc = fromBackendOut(out);
     expect(desc.id).toBe("abc");
+    expect(desc.prompt).toBe("Hello");
     expect(desc.lastRunAt).toBeNull();
     expect(desc.nextRunAt).toBeInstanceOf(Date);
     expect(desc.scope.workspaceCode).toBe("ws_a");

@@ -54,6 +54,8 @@ describe("ScheduleWizardModal", () => {
     expect(body.agent_id).toBe("daily_ua_manager");
     expect(body.scope.workspace_code).toBe("ws_a");
     expect(body.scope.ad_account_id).toBe("act_1");
+    expect(body.prompt).toMatch(/.+/);
+    expect(body.scope.metric_window.preset).toBe("yesterday");
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
   });
 });

@@ -31,6 +31,8 @@ function toFormValue(s: ScheduleDescriptor): ScheduleFormValue {
     name: s.name,
     description: s.description ?? "",
     active: s.active,
+    prompt: s.prompt,
+    preset: s.scope.metricWindow.preset,
     frequency: s.frequency,
     runTime: s.runTime,
     timezone: s.timezone,
@@ -42,9 +44,11 @@ function diff(initial: ScheduleFormValue, current: ScheduleFormValue): ScheduleP
   if (initial.name !== current.name) out.name = current.name;
   if (initial.description !== current.description) out.description = current.description;
   if (initial.active !== current.active) out.active = current.active;
+  if (initial.prompt !== current.prompt) out.prompt = current.prompt;
   if (initial.frequency !== current.frequency) out.frequency = current.frequency;
   if (initial.runTime !== current.runTime) out.run_time = current.runTime;
   if (initial.timezone !== current.timezone) out.timezone = current.timezone;
+  // preset is part of scope.metric_window — locked post-create per spec.
   return out;
 }
 
@@ -77,6 +81,7 @@ export function ScheduleEditModal({ schedule, open, onClose, onSaved }: Props) {
   const handleSave = async () => {
     const nextErrors: ScheduleFormErrors = {};
     if (!value.name.trim()) nextErrors.name = "Tên không được trống";
+    if (!value.prompt.trim()) nextErrors.prompt = "Prompt không được trống";
     if (!isValidIanaTimezone(value.timezone)) {
       nextErrors.timezone = "Dùng tên IANA, ví dụ Asia/Ho_Chi_Minh";
     }
@@ -142,6 +147,7 @@ export function ScheduleEditModal({ schedule, open, onClose, onSaved }: Props) {
           }
           errors={errors}
           disabled={submitting}
+          lockedFields={["preset"]}
         />
 
         {topError && <p className="text-sm text-destructive">{topError}</p>}

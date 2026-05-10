@@ -45,6 +45,7 @@ export function fromBackendOut(raw: ScheduleOut): ScheduleDescriptor {
     name: raw.name,
     description: raw.description,
     active: raw.active,
+    prompt: raw.prompt ?? "",
     scope: {
       workspaceCode: raw.scope.workspace_code,
       adAccountId: raw.scope.ad_account_id,
