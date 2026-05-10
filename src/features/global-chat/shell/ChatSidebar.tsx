@@ -67,6 +67,7 @@ export function ChatSidebar({
   const [searchQuery, setSearchQuery] = useState("");
   const [pinnedOpen, setPinnedOpen] = useState(true);
   const [recentsOpen, setRecentsOpen] = useState(true);
+  const [dataOpen, setDataOpen] = useState(true);
   const [skillsOpen, setSkillsOpen] = useState(false);
   const q = searchQuery.trim().toLowerCase();
   const matchesQuery = (s: SessionMeta) =>
@@ -121,21 +122,35 @@ export function ChatSidebar({
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Knowledge Bases" className="gap-3">
-                <Link href="/knowledge/principles">
-                  <BookOpenIcon className="h-5 w-5" />
-                  <span>Knowledge Bases</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton onClick={() => setSkillsOpen(true)} tooltip="Skill Management" className="gap-3">
-                <LibraryIcon className="h-5 w-5" />
-                <span>Skill Management</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
           </SidebarMenu>
+          <div>
+            <button
+              type="button"
+              onClick={() => setDataOpen((v) => !v)}
+              className="flex items-center gap-1 h-6 px-2 text-xs font-normal text-muted-foreground/70 hover:text-muted-foreground w-full"
+            >
+              <ChevronDownIcon className={cn("size-3 shrink-0 transition-transform", !dataOpen && "-rotate-90")} />
+              Data
+            </button>
+            {dataOpen && (
+              <SidebarMenu className="gap-0.5 mt-0.5">
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild tooltip="Knowledge Bases" className="gap-3">
+                    <Link href="/knowledge/principles">
+                      <BookOpenIcon className="h-5 w-5" />
+                      <span>Knowledge Bases</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton onClick={() => setSkillsOpen(true)} tooltip="Skill Management" className="gap-3">
+                    <LibraryIcon className="h-5 w-5" />
+                    <span>Skill Management</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            )}
+          </div>
         </div>
       </SidebarHeader>
 
