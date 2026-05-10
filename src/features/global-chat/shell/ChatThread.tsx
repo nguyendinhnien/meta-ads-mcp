@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import ChatMessages from "../ChatMessages";
 import { WelcomeState } from "./WelcomeState";
+import { WelcomeQuickChips } from "./WelcomeQuickChips";
 import { ClarificationWidget } from "../preview/shared/widgets/ClarificationWidget";
 import { ComposerRedirectCard } from "../preview/shared/widgets/ComposerRedirectCard";
 import { ChatInput, type ChatInputHandle } from "./ChatInput";
@@ -44,6 +45,19 @@ export function ChatThread({
   const isEmpty = messages.length === 0;
   const innerRef = useRef<ChatInputHandle | null>(null);
 
+  const composer = (
+    <ChatInput
+      ref={inputRef ?? innerRef}
+      isStreaming={isStreaming}
+      lastUserMessage={lastUserMessage}
+      onSend={onSend}
+      onStop={onStop}
+      onNewChat={onNewChat}
+      onClearSession={onClearSession}
+      onOpenHelp={onOpenHelp}
+    />
+  );
+
   return (
     <div className="flex flex-col h-full min-h-0">
       <header className="flex items-center gap-2 border-b px-3 py-2 shrink-0">
@@ -52,44 +66,52 @@ export function ChatThread({
           {title}
         </div>
       </header>
-      <div className="flex-1 overflow-hidden flex flex-col min-h-0">
-        {isEmpty ? (
-          <WelcomeState onOpenComposer={onOpenComposer} onPick={(template, cursorAt) => {
-            const handle = (inputRef as React.MutableRefObject<ChatInputHandle | null>)?.current
-              ?? innerRef.current;
-            handle?.prefill(template, cursorAt);
-          }} />
-        ) : (
-          <ChatMessages messages={messages} onRetry={onRetry} />
-        )}
-      </div>
-      {clarification ? (
-        <div className="px-3 pt-2">
-          <ClarificationWidget
-            request={clarification}
-            onSubmit={onClarificationSubmit}
-            onCancel={onClarificationCancel}
-          />
+
+      {isEmpty ? (
+        // Welcome layout — group every element (headline, chip strip,
+        // composer, quick action chips) as one vertically-centered stack.
+        // Composer sits in the middle, NOT pinned to the viewport bottom,
+        // so the user's eye lands on the input directly.
+        <div className="flex flex-1 flex-col items-center justify-center gap-5 overflow-y-auto px-6 py-6">
+          <WelcomeState />
+          <div className="flex w-full max-w-3xl flex-col gap-2">
+            {chipArea}
+            {composer}
+            <WelcomeQuickChips
+              onOpenComposer={onOpenComposer}
+              onPick={(template) => {
+                const handle = (inputRef as React.MutableRefObject<ChatInputHandle | null>)?.current
+                  ?? innerRef.current;
+                handle?.prefill(template);
+              }}
+            />
+          </div>
         </div>
-      ) : composerRedirect ? (
-        <div className="px-3 pt-2">
-          <ComposerRedirectCard
-            data={composerRedirect}
-            onOpen={onComposerRedirectOpen}
-          />
-        </div>
-      ) : null}
-      {chipArea}
-      <ChatInput
-        ref={inputRef ?? innerRef}
-        isStreaming={isStreaming}
-        lastUserMessage={lastUserMessage}
-        onSend={onSend}
-        onStop={onStop}
-        onNewChat={onNewChat}
-        onClearSession={onClearSession}
-        onOpenHelp={onOpenHelp}
-      />
+      ) : (
+        <>
+          <div className="flex-1 overflow-hidden flex flex-col min-h-0">
+            <ChatMessages messages={messages} onRetry={onRetry} />
+          </div>
+          {clarification ? (
+            <div className="px-3 pt-2">
+              <ClarificationWidget
+                request={clarification}
+                onSubmit={onClarificationSubmit}
+                onCancel={onClarificationCancel}
+              />
+            </div>
+          ) : composerRedirect ? (
+            <div className="px-3 pt-2">
+              <ComposerRedirectCard
+                data={composerRedirect}
+                onOpen={onComposerRedirectOpen}
+              />
+            </div>
+          ) : null}
+          {chipArea}
+          {composer}
+        </>
+      )}
     </div>
   );
 }
