@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import {
   BotIcon,
   CalendarIcon,
@@ -9,6 +10,7 @@ import {
   CodeIcon,
   Loader2Icon,
   MessageSquareIcon,
+  PencilIcon,
   SparklesIcon,
 } from "lucide-react";
 
@@ -23,8 +25,11 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
+import { AGENT_CRUD_DISABLED_TOOLTIP, AGENT_CRUD_ENABLED } from "../lib/agent-crud-capability";
+import { updateAgentRequest, type AgentMutationInput } from "../lib/agent-mutations";
 import { useAgentDetail } from "../lib/use-agent-detail";
 import { useAgentScope } from "../lib/use-agent-scope";
+import { AgentForm } from "./AgentForm";
 import type { AgentDescriptor, AgentNeedField } from "@/lib/types/agent-objects";
 
 const NEED_LABEL: Record<AgentNeedField, string> = {
@@ -40,6 +45,9 @@ interface Props {
   open: boolean;
   onClose: () => void;
   onSchedule?: () => void;
+  onUpdated?: (next: AgentDescriptor) => void;
+  /** Open the sheet directly in edit mode (for kebab → "Edit"). */
+  initialEditMode?: boolean;
 }
 
 /**
@@ -49,15 +57,36 @@ interface Props {
  * for the full picture. "Use in chat" routes back to /chat with the
  * agent activated.
  */
-export function AgentDetailSheet({ descriptor, open, onClose, onSchedule }: Props) {
+export function AgentDetailSheet({
+  descriptor,
+  open,
+  onClose,
+  onSchedule,
+  onUpdated,
+  initialEditMode = false,
+}: Props) {
   const { scope, setActiveAgent } = useAgentScope();
   const isActive = descriptor != null && scope.activeAgentId === descriptor.id;
   const isDevMode = process.env.NEXT_PUBLIC_DEV_MODE === "true";
   const detail = useAgentDetail(open && descriptor ? descriptor.id : null);
+  const [editMode, setEditMode] = useState(initialEditMode);
+
+  // Reset edit mode whenever the sheet opens or the descriptor changes
+  // so reopening starts in the requested initial mode.
+  useEffect(() => {
+    if (open) setEditMode(initialEditMode);
+  }, [open, initialEditMode, descriptor?.id]);
 
   const handleUseInChat = () => {
     if (!descriptor) return;
     setActiveAgent(descriptor.id);
+  };
+
+  const handleEditSubmit = async (input: AgentMutationInput) => {
+    if (!descriptor) return;
+    const next = await updateAgentRequest(descriptor.id, input);
+    onUpdated?.(next);
+    setEditMode(false);
   };
 
   return (
@@ -91,17 +120,59 @@ export function AgentDetailSheet({ descriptor, open, onClose, onSchedule }: Prop
                     {isActive ? "Đang dùng" : "Use in chat"}
                   </Link>
                 </Button>
-                {onSchedule && (
+                {onSchedule && !editMode && (
                   <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={onSchedule}>
                     <CalendarIcon className="size-3.5" />
                     <span>Schedule</span>
+                  </Button>
+                )}
+                {!editMode && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-8 text-xs"
+                    onClick={() => setEditMode(true)}
+                    disabled={!AGENT_CRUD_ENABLED}
+                    title={!AGENT_CRUD_ENABLED ? AGENT_CRUD_DISABLED_TOOLTIP : undefined}
+                  >
+                    <PencilIcon className="size-3.5" />
+                    <span>Edit</span>
                   </Button>
                 )}
               </div>
             </SheetHeader>
 
             <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5 text-sm">
-              <Section icon={<SparklesIcon className="size-3.5" />} title="Mục đích">
+              {editMode ? (
+                <AgentForm
+                  initial={descriptor}
+                  submitLabel="Lưu"
+                  onSubmit={handleEditSubmit}
+                  onCancel={() => setEditMode(false)}
+                />
+              ) : (
+                <ViewSections descriptor={descriptor} detail={detail} isDevMode={isDevMode} />
+              )}
+            </div>
+          </>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function ViewSections({
+  descriptor,
+  detail,
+  isDevMode,
+}: {
+  descriptor: AgentDescriptor;
+  detail: ReturnType<typeof useAgentDetail>;
+  isDevMode: boolean;
+}) {
+  return (
+    <>
+      <Section icon={<SparklesIcon className="size-3.5" />} title="Mục đích">
                 <p className="leading-relaxed">{descriptor.purpose}</p>
               </Section>
 
@@ -202,30 +273,32 @@ export function AgentDetailSheet({ descriptor, open, onClose, onSchedule }: Prop
                 )}
               </Section>
 
-              {isDevMode && (
-                <>
-                  <Separator />
-                  <Section title="Dev info">
-                    <dl className="space-y-1 text-[11px] text-muted-foreground">
-                      <div className="flex gap-2">
-                        <dt className="font-medium">id:</dt>
-                        <dd>
-                          <code className="font-mono">{descriptor.id}</code>
-                        </dd>
-                      </div>
-                      <div className="flex gap-2">
-                        <dt className="font-medium">schedulable:</dt>
-                        <dd>{descriptor.schedulable ? "true" : "false"}</dd>
-                      </div>
-                    </dl>
-                  </Section>
-                </>
+      {isDevMode && (
+        <>
+          <Separator />
+          <Section title="Dev info">
+            <dl className="space-y-1 text-[11px] text-muted-foreground">
+              <div className="flex gap-2">
+                <dt className="font-medium">id:</dt>
+                <dd>
+                  <code className="font-mono">{descriptor.id}</code>
+                </dd>
+              </div>
+              <div className="flex gap-2">
+                <dt className="font-medium">schedulable:</dt>
+                <dd>{descriptor.schedulable ? "true" : "false"}</dd>
+              </div>
+              {descriptor.isCustom && (
+                <div className="flex gap-2">
+                  <dt className="font-medium">custom:</dt>
+                  <dd>true</dd>
+                </div>
               )}
-            </div>
-          </>
-        )}
-      </SheetContent>
-    </Sheet>
+            </dl>
+          </Section>
+        </>
+      )}
+    </>
   );
 }
 

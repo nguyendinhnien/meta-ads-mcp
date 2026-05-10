@@ -107,13 +107,17 @@ describe("useAgentScope", () => {
     warn.mockRestore();
   });
 
-  it("agentId not in catalog resets to generalist", () => {
+  it("preserves arbitrary agentId so BE custom agents survive reload", () => {
+    // Post Sprint 7 follow-up 2026-05-10: AgentId widened to plain string
+    // to support BE-managed custom agents. Catalog-level reset (when the
+    // saved id is no longer present in keys.apps / GET /api/v2/agents)
+    // happens in AgentManagementPage / ChatShell — NOT in this hook.
     window.localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ ...DEFAULT_AGENT_SCOPE, activeAgentId: "made_up_agent" }),
+      JSON.stringify({ ...DEFAULT_AGENT_SCOPE, activeAgentId: "custom_agent_42" }),
     );
     const { result } = renderHook(() => useAgentScope());
-    expect(result.current.scope.activeAgentId).toBe("generalist");
+    expect(result.current.scope.activeAgentId).toBe("custom_agent_42");
   });
 });
 

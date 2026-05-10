@@ -10,18 +10,15 @@ import {
 export const STORAGE_KEY = "globalChat.agentScope";
 const CHANGE_EVENT = "globalChat.agentScope:change";
 
-const KNOWN_AGENT_IDS: AgentId[] = [
-  "daily_ua_manager",
-  "budget_autopilot",
-  "creative_testing",
-  "generalist",
-];
-
+// `activeAgentId` is now a free-form string (post-CRUD widening 2026-
+// 05-10) so users can pick BE-managed custom agents alongside the four
+// built-ins. We accept any non-empty string here and let
+// AgentManagementPage / ChatShell reset to "generalist" if the catalog
+// no longer contains the saved id (defensive).
 function isValidAgentScope(value: unknown): value is AgentScope {
   if (!value || typeof value !== "object") return false;
   const v = value as Record<string, unknown>;
-  if (typeof v.activeAgentId !== "string") return false;
-  if (!KNOWN_AGENT_IDS.includes(v.activeAgentId as AgentId)) return false;
+  if (typeof v.activeAgentId !== "string" || v.activeAgentId.length === 0) return false;
   if (v.workspaceCode !== null && typeof v.workspaceCode !== "string") return false;
   if (v.gameSlug !== null && typeof v.gameSlug !== "string") return false;
   if (!Array.isArray(v.adAccountIds)) return false;
