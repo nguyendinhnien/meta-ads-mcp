@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
 
 import { useAgentScope } from "../lib/use-agent-scope";
+import { selectScopeAdAccounts, selectScopeGames } from "../lib/scope-selectors";
 
 /**
  * Refined-minimalism scope chips. Each scope dimension owns a tiny popover
@@ -40,15 +41,9 @@ export function GameChip() {
   const { keys } = useKeys();
   const [open, setOpen] = useState(false);
 
-  // workspace.manageGames stores opaque numeric application_ids; we render
-  // and persist app slugs (e.g. "cacheta_br") because the analytics tools
-  // accept slug + slug remains stable for external integrations + the
-  // BE prompt_builder already resolves via get_app_slug. Resolve via
-  // keys.apps (the global app catalog loaded at login).
-  const allowedAppIds = new Set(keys.workspace?.manageGames ?? []);
-  const games = (keys.apps ?? []).filter((a) => allowedAppIds.has(a.applicationId));
-  const activeApp = scope.gameSlug
-    ? games.find((a) => a.appCode === scope.gameSlug) ?? null
+  const games = selectScopeGames(keys);
+  const activeGame = scope.gameSlug
+    ? games.find((g) => g.slug === scope.gameSlug) ?? null
     : null;
 
   const handlePick = (slug: string) => {
@@ -62,7 +57,7 @@ export function GameChip() {
       onOpenChange={setOpen}
       filled={scope.gameSlug != null}
       icon={<GamepadIcon className="size-3.5" />}
-      label={activeApp?.name ?? scope.gameSlug ?? "Game"}
+      label={activeGame?.name ?? scope.gameSlug ?? "Game"}
       emptyLabel="Game"
       onClear={scope.gameSlug != null ? () => setScope({ gameSlug: null }) : undefined}
     >
@@ -71,14 +66,13 @@ export function GameChip() {
         <CommandList>
           <CommandEmpty>Không có game nào trong workspace này.</CommandEmpty>
           <CommandGroup>
-            {games.map((app) => (
+            {games.map((game) => (
               <CommandItem
-                key={app.appCode}
-                value={`${app.name} ${app.appCode}`}
-                onSelect={() => handlePick(app.appCode)}
+                key={game.slug}
+                value={game.slug}
+                onSelect={() => handlePick(game.slug)}
               >
-                <span className="flex-1">{app.name}</span>
-                <span className="text-[11px] text-muted-foreground">{app.appCode}</span>
+                <span className="flex-1">{game.name}</span>
               </CommandItem>
             ))}
           </CommandGroup>
@@ -92,7 +86,7 @@ export function AdAccountChip() {
   const { scope, setScope } = useAgentScope();
   const { keys } = useKeys();
   const [open, setOpen] = useState(false);
-  const accounts = keys.workspace?.manageAdAccounts ?? [];
+  const accounts = selectScopeAdAccounts(keys);
   const activeId = scope.adAccountIds[0] ?? null;
   const activeAccount = accounts.find((a) => a.id === activeId) ?? null;
 
