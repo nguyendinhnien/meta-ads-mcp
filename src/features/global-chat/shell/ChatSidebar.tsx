@@ -127,7 +127,7 @@ export function ChatSidebar({
             <button
               type="button"
               onClick={() => setDataOpen((v) => !v)}
-              className="flex items-center gap-1 h-6 px-2 text-xs font-normal text-muted-foreground/70 hover:text-muted-foreground w-full"
+              className="flex items-center gap-1 h-6 px-0 text-xs font-normal text-muted-foreground/70 hover:text-muted-foreground w-full"
             >
               <ChevronDownIcon className={cn("size-3 shrink-0 transition-transform", !dataOpen && "-rotate-90")} />
               Data
