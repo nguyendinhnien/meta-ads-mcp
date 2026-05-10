@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowDownIcon, Loader2Icon } from "lucide-react";
+import { ArrowDownIcon, CopyIcon, CornerUpRightIcon, Loader2Icon, ThumbsDownIcon, ThumbsUpIcon } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -159,7 +159,7 @@ export default function ChatMessages({ messages, sessionId, onRetry }: ChatMessa
         {messages.map((msg, idx) => (
           <div key={idx}>
             {msg.role === "assistant" ? (
-              <div className="flex items-start gap-2">
+              <div className="group/msg flex items-start gap-2">
                 {/* ✦ icon — always left-aligned with the strip/bubble column */}
                 <div className="bg-primary text-primary-foreground flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold">
                   ✦
@@ -205,12 +205,51 @@ export default function ChatMessages({ messages, sessionId, onRetry }: ChatMessa
                       </div>
                     )}
                   </div>
+                  {/* Hover action strip — copy + feedback, hidden until bubble hover */}
+                  {!msg.isStreaming && (
+                    <div className="flex gap-0.5 opacity-0 transition-opacity group-hover/msg:opacity-100">
+                      <button
+                        type="button"
+                        title="Copy"
+                        onClick={() => navigator.clipboard.writeText(msg.content)}
+                        className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                      >
+                        <CopyIcon className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Hữu ích"
+                        className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                      >
+                        <ThumbsUpIcon className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Không hữu ích"
+                        className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                      >
+                        <ThumbsDownIcon className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             ) : (
-              <div className="flex justify-end">
-                <div className="max-w-[84%] rounded-lg px-3 py-2 text-sm leading-relaxed bg-primary text-primary-foreground whitespace-pre-line">
-                  {msg.content}
+              <div className="group/msg flex justify-end">
+                <div className="flex flex-col items-end gap-0.5">
+                  <div className="max-w-[84%] rounded-lg px-3 py-2 text-sm leading-relaxed bg-primary text-primary-foreground whitespace-pre-line">
+                    {msg.content}
+                  </div>
+                  <div className="flex gap-0.5 opacity-0 transition-opacity group-hover/msg:opacity-100">
+                    <button
+                      type="button"
+                      title="Copy"
+                      onClick={() => navigator.clipboard.writeText(msg.content)}
+                      className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                    >
+                      <CopyIcon className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
@@ -221,13 +260,13 @@ export default function ChatMessages({ messages, sessionId, onRetry }: ChatMessa
       {!atBottom ? (
         <Button
           type="button"
-          size="sm"
+          size="icon"
+          variant="secondary"
           onClick={() => scrollToBottom("smooth")}
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 gap-1 rounded-full px-3 shadow-md"
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 h-8 w-8 rounded-full shadow-md"
           aria-label="Cuộn xuống tin nhắn mới nhất"
         >
           <ArrowDownIcon className="h-4 w-4" />
-          Mới nhất
         </Button>
       ) : null}
     </div>
