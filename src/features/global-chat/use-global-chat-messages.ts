@@ -462,7 +462,14 @@ export function useGlobalChatMessages({
   ) => {
     const lastPreviewId = options?.lastPreviewId;
     const clarificationResponse = options?.clarificationResponse;
-    if (isStreaming) return;
+    if (isStreaming) {
+      // Clarification responses are user intent that must reach the BE even
+      // while the current agent turn is still streaming (raise_clarification
+      // is hoisted mid-stream). Abort the running fetch so its finally block
+      // doesn't clobber the new stream's state.
+      if (!clarificationResponse) return;
+      abortRef.current?.abort();
+    }
 
     // Stale composer-redirect card from a previous turn auto-dismisses the
     // moment the user sends a new message — same lifecycle as clarification.
@@ -496,7 +503,8 @@ export function useGlobalChatMessages({
       respondedByAgentId: snapshot.activeAgentId,
     }]);
 
-    abortRef.current = new AbortController();
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     try {
       const accessToken = getAuthToken();
@@ -527,7 +535,7 @@ export function useGlobalChatMessages({
           method: "POST",
           headers,
           body: JSON.stringify({ session_id: sessionId, tab_id: tabId }),
-          signal: abortRef.current.signal,
+          signal: controller.signal,
         });
         if (regRes.ok) {
           try {
@@ -564,7 +572,7 @@ export function useGlobalChatMessages({
         {
           method: "GET",
           headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
-          signal: abortRef.current.signal,
+          signal: controller.signal,
         },
       );
       const postPromise = fetch(
@@ -591,13 +599,13 @@ export function useGlobalChatMessages({
             ...(lastPreviewId ? { last_preview_id: lastPreviewId } : {}),
             ...(clarificationResponse ? { clarification_response: clarificationResponse } : {}),
           }),
-          signal: abortRef.current.signal,
+          signal: controller.signal,
         },
       );
       postPromise.then((postRes) => {
-        if (!postRes.ok && !abortRef.current?.signal.aborted) {
+        if (!postRes.ok && !controller.signal.aborted) {
           console.warn(`[chat] POST /messages returned ${postRes.status}`);
-          abortRef.current?.abort();
+          controller.abort();
         }
       }).catch((err) => {
         if ((err as Error).name === "AbortError") return;
@@ -1016,8 +1024,13 @@ export function useGlobalChatMessages({
         return [...prev, { role: "assistant", content: message }];
       });
     } finally {
-      setIsStreaming(false);
-      abortRef.current = null;
+      // Only clear streaming state if this invocation still owns the ref.
+      // A clarification response mid-stream replaces abortRef before this
+      // finally runs, so the old stream must not clobber the new one.
+      if (abortRef.current === controller) {
+        setIsStreaming(false);
+        abortRef.current = null;
+      }
     }
   }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, recentAssets, setActivePreviewId, setClarificationRequest, setComposerRedirect, agentScope]);
 
