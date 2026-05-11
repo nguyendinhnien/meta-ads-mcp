@@ -13,7 +13,8 @@ Add a "Smart Dashboard" nav item to the global chat sidebar that opens a dedicat
 
 | File | Purpose |
 |------|---------|
-| `src/app/(private)/smart-dashboard/page.tsx` | Next.js server-component wrapper; renders `SmartDashboardPage` |
+| `src/app/(private)/smart-dashboard/layout.tsx` | Client component — `ChatGlobalShell` wrapper + auth redirect (mirrors `/agents/layout.tsx`) |
+| `src/app/(private)/smart-dashboard/page.tsx` | Thin server component; renders `SmartDashboardPage` |
 | `src/features/smart-dashboard/SmartDashboardPage.tsx` | Client component — owns filter + date-range state, composes FilterBar + UAOverallSection |
 
 ### Modified files
@@ -54,7 +55,7 @@ Uses `SidebarMenuButton asChild` + Next.js `Link` — same pattern as Agents and
 
 **Layout:**
 ```
-<ChatGlobalShell>        ← provided by page.tsx wrapping the layout
+<ChatGlobalShell>        ← provided by layout.tsx (same pattern as /agents)
   <div className="p-6 overflow-auto">
     <h1>Smart Dashboard</h1>
     <FilterBar filters={filters} dateRange={dateRange} onChange={...} />
