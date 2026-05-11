@@ -7,11 +7,17 @@ import {
   INITIAL_COMPOSER_STATE,
   composerReducer,
   isStep1Valid,
+  isStep1ValidWithCatalog,
   isStep2Valid,
   isStep3Valid,
   toComposerSpec,
   type ComposerRestructureMode,
 } from "./composer/composer-state";
+import {
+  clearComposerAssets,
+  loadComposerAssets,
+  saveComposerAssets,
+} from "./composer/composer-asset-storage";
 import { StepAdsets } from "./composer/steps/StepAdsets";
 import { StepCampaignBasics } from "./composer/steps/StepCampaignBasics";
 import { StepCreatives } from "./composer/steps/StepCreatives";
@@ -29,6 +35,16 @@ interface Props {
   // market via validSavedAudiences — same rule the clarification widget
   // applies for options_source=audiences.
   audiences: Array<{ id: string; name: string; active?: boolean; targeting?: unknown }>;
+  // Cross-workspace pickers (Sprint 6 W3). Both lists drive the Step 1
+  // dropdowns; an empty workspaces array hides the picker (legacy
+  // single-workspace mode), an empty adAccounts list disables the ad
+  // account dropdown until a workspace is picked.
+  workspaces?: Array<{ workspaceCode: string; name: string }>;
+  adAccounts?: Array<{ id: string; name: string }>;
+  // Notifies parent (ChatShell) when the composer's scope changes so it
+  // can re-feed useComposerCatalog and refresh apps/pages/games/countries
+  // /audiences for the newly picked workspace + ad account.
+  onScopeChange?: (scope: { workspace_code: string; ad_account_id: string }) => void;
   submitting?: boolean;
   audiencesLoading?: boolean;
   adsetBudgetLimit?: number;
@@ -43,9 +59,20 @@ interface Props {
   title?: string;
   submitLabel?: string;
   cancelLabel?: string;
+  // Opaque key (typically `${userKey}:${sessionId}`) that scopes the
+  // sessionStorage entry where creative thumbnails are persisted so the
+  // user can close + re-open the composer mid-flow without losing them.
+  // Omit for ephemeral mounts (tests, isolated previews).
+  persistenceKey?: string;
 }
 
 export type ComposerSpec = {
+  // Cross-workspace scope (Sprint 6 W3). FE-internal; transits state →
+  // spec → submit body where buildComposerCreateBody lifts it to
+  // top-level (per BE NIE-34 contract). Optional for legacy compat;
+  // strict-required at validation step once catalog ready.
+  workspace_code?: string;
+  ad_account_id?: string;
   game_id: string;
   country_codes: string[];
   objective: string;
@@ -95,20 +122,42 @@ const groupKey = (bi: number, ai: number, groupId: string) => `${slotKey(bi, ai)
 
 export function ComposerForm({
   games, countries, apps, pages, audiences,
+  workspaces, adAccounts,
+  onScopeChange,
   submitting, audiencesLoading, adsetBudgetLimit,
   onSubmit, onCancel,
   initialValues,
   title = "Create campaign",
   submitLabel = "Build preview",
   cancelLabel = "Cancel",
+  persistenceKey,
 }: Props) {
   const [state, dispatch] = useReducer(composerReducer, INITIAL_COMPOSER_STATE);
 
   // Local store for full AssetConfig metadata (thumbnails) keyed per slot.
   // composer-state only carries codes; this parallel map keeps thumbnails
   // alive across step navigation so the picker shows them when revisited.
-  const [assetsBySlot, setAssetsBySlot] = useState<Record<string, AssetConfig[]>>({});
-  const [sharedAssets, setSharedAssets] = useState<AssetConfig[]>([]);
+  // Lazy-init from sessionStorage so close → re-open within the same session
+  // restores the thumbnails the user already picked.
+  const [assetsBySlot, setAssetsBySlot] = useState<Record<string, AssetConfig[]>>(
+    () => loadComposerAssets(persistenceKey)?.assetsBySlot ?? {},
+  );
+  const [sharedAssets, setSharedAssets] = useState<AssetConfig[]>(
+    () => loadComposerAssets(persistenceKey)?.sharedAssets ?? [],
+  );
+
+  useEffect(() => {
+    saveComposerAssets(persistenceKey, { sharedAssets, assetsBySlot });
+  }, [persistenceKey, sharedAssets, assetsBySlot]);
+
+  // Notify parent of scope changes so ChatShell's useComposerCatalog
+  // re-fetches when the user picks a new workspace / ad account.
+  useEffect(() => {
+    onScopeChange?.({
+      workspace_code: state.workspace_code,
+      ad_account_id: state.ad_account_id,
+    });
+  }, [state.workspace_code, state.ad_account_id, onScopeChange]);
 
   // Seed once when initialValues lands (agent prefill). Re-run only if the
   // prefill object identity changes — the parent passes a stable ref.
@@ -144,6 +193,21 @@ export function ComposerForm({
 
   const prefilledCount = initialValues?.creative_pack_ids?.length ?? 0;
 
+  // Catalog-aware Step 1 gate. Uses the strict membership check once both
+  // apps and pages have arrived; falls back to the field-set predicate while
+  // either list is still empty so the user isn't blocked during the initial
+  // catalog fetch. The mismatch warning + auto-clear in StepCampaignBasics
+  // handles the "prefill points to inaccessible code" case in concert.
+  const catalogReady = apps.length > 0 && pages.length > 0;
+  const step1Ok = catalogReady
+    ? isStep1ValidWithCatalog(state, {
+        apps,
+        pages,
+        workspaces: workspaces ?? undefined,
+        adAccounts: adAccounts ?? undefined,
+      })
+    : isStep1Valid(state);
+
   const steps: CompactStepConfig[] = useMemo(
     () => [
       {
@@ -157,12 +221,24 @@ export function ComposerForm({
             countries={countries}
             apps={apps}
             pages={pages}
+            workspaces={workspaces}
+            adAccounts={adAccounts}
           />
         ),
-        validate: () =>
-          isStep1Valid(state)
-            ? true
-            : { isValid: false, errors: ["Platform, App và Page là bắt buộc."] },
+        validate: () => {
+          if (step1Ok) return true;
+          // Empty fields take priority — "App not in catalog" only makes
+          // sense once the user has actually picked something.
+          const fieldsMissing = !isStep1Valid(state);
+          return {
+            isValid: false,
+            errors: [
+              fieldsMissing
+                ? "Platform, App và Page là bắt buộc."
+                : "App hoặc fanpage không khả dụng. Hãy chọn lại.",
+            ],
+          };
+        },
       },
       {
         id: "adsets",
@@ -222,12 +298,15 @@ export function ComposerForm({
         ),
       },
     ],
-    [state, games, countries, apps, pages, audiences, audiencesLoading, assetsBySlot, sharedAssets, submitting, prefilledCount],
+    [state, games, countries, apps, pages, audiences, audiencesLoading, assetsBySlot, sharedAssets, submitting, prefilledCount, step1Ok, catalogReady, workspaces, adAccounts],
   );
 
   const handleSubmit = () => {
-    if (!isStep1Valid(state) || !isStep2Valid(state) || !isStep3Valid(state)) return;
+    if (!step1Ok || !isStep2Valid(state) || !isStep3Valid(state)) return;
     onSubmit(toComposerSpec(state));
+    // Drop the persisted thumbnails so the next campaign in this session
+    // starts blank instead of inheriting the just-submitted picks.
+    clearComposerAssets(persistenceKey);
   };
 
   return (

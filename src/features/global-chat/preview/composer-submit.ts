@@ -36,6 +36,12 @@ export type ComposerCreateRequest = {
   session_id: string;
   intent: ComposerIntent;
   spec: ComposerSpec;
+  // Cross-workspace scope, NIE-34 / Sprint 6 W3. BE handler reads these
+  // top-level fields with priority over session-level defaults so a
+  // composer mounted from agent redirect targeting a sister workspace
+  // can submit against the right ad account.
+  workspace_code?: string;
+  ad_account_id?: string;
 };
 
 export function deriveComposerIntent(spec: ComposerSpec, labels: ComposerLabels = {}): ComposerIntent {
@@ -70,10 +76,16 @@ export function buildComposerCreateBody(
   spec: ComposerSpec,
   labels: ComposerLabels = {},
 ): ComposerCreateRequest {
+  // Lift cross-workspace scope from spec → body top-level so BE picks them
+  // up via the dedicated fields rather than fishing inside `spec` (which
+  // is reserved for the campaign payload itself).
+  const { workspace_code, ad_account_id, ...specWithoutScope } = spec;
   return {
     session_id: sessionId,
-    intent: deriveComposerIntent(spec, labels),
-    spec,
+    intent: deriveComposerIntent(specWithoutScope as ComposerSpec, labels),
+    spec: specWithoutScope as ComposerSpec,
+    ...(workspace_code ? { workspace_code } : {}),
+    ...(ad_account_id ? { ad_account_id } : {}),
   };
 }
 
@@ -121,6 +133,9 @@ export type ComposerEditRequest = {
     action: "update" | "remove";
     fields?: CampaignManageAdFields;
   }>;
+  // Cross-workspace scope, NIE-34. Same semantic as ComposerCreateRequest.
+  workspace_code?: string;
+  ad_account_id?: string;
 };
 
 export async function submitComposerEdit(

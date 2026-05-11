@@ -4,12 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   BookOpenIcon,
+  BotIcon,
+  CalendarIcon,
+  ChevronDownIcon,
+  ClockIcon,
+  LibraryIcon,
   MoreHorizontalIcon,
   PencilIcon,
   PinIcon,
   PinOffIcon,
-  PlusIcon,
   SearchIcon,
+  SquarePenIcon,
   Trash2Icon,
 } from "lucide-react";
 
@@ -25,7 +30,6 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarInput,
   SidebarMenu,
@@ -33,9 +37,12 @@ import {
   SidebarMenuItem,
   SidebarSeparator,
 } from "@/components/ui/sidebar";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { ChatSidebarBranding } from "./ChatSidebarBranding";
 import { NavUser } from "@/components/nav-user";
+import { useAutoSessionFlags } from "../lib/use-auto-session-flags";
+import { ClaudeFilesSection } from "@/features/dashboard/claude-files/components/claude-files-section";
 import type { SessionMeta } from "../chat-types";
 
 interface Props {
@@ -57,78 +64,158 @@ export function ChatSidebar({
   onTogglePin,
   onRename,
 }: Props) {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [pinnedOpen, setPinnedOpen] = useState(true);
+  const [recentsOpen, setRecentsOpen] = useState(true);
+  const [dataOpen, setDataOpen] = useState(true);
+  const [skillsOpen, setSkillsOpen] = useState(false);
+  const q = searchQuery.trim().toLowerCase();
+  const matchesQuery = (s: SessionMeta) =>
+    q === "" || s.title.toLowerCase().includes(q);
+  const autoFlags = useAutoSessionFlags();
+  const handleSelect = (id: string) => {
+    if (autoFlags.unreadAutoIds.has(id)) autoFlags.markRead(id);
+    onSelect(id);
+  };
+
   const pinned = sessions
-    .filter((s) => s.isPinned)
+    .filter((s) => s.isPinned && matchesQuery(s))
     .sort((a, b) => b.updatedAt - a.updatedAt);
   const recents = sessions
-    .filter((s) => !s.isPinned)
+    .filter((s) => !s.isPinned && matchesQuery(s))
     .sort((a, b) => b.updatedAt - a.updatedAt);
+  const showEmptyState = q !== "" && pinned.length === 0 && recents.length === 0;
 
   return (
+    <>
     <Sidebar variant="inset" collapsible="offcanvas">
       <SidebarHeader>
         <ChatSidebarBranding />
-        <div className="px-2 space-y-2">
+        <div className="px-2 space-y-1">
           <div className="relative">
-            <SearchIcon className="h-3.5 w-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <SearchIcon className="h-4 w-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
             <SidebarInput
-              disabled
-              placeholder="Search (v1.1)"
-              className="h-8 pl-7 text-xs"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search chats"
+              className="h-9 pl-8 text-sm"
             />
           </div>
-          <SidebarMenuButton onClick={onNew} className="justify-start gap-2">
-            <PlusIcon className="h-4 w-4" />
+          <SidebarMenuButton onClick={onNew} className="justify-start gap-3 font-medium">
+            <SquarePenIcon className="h-5 w-5" />
             <span>New Chat</span>
           </SidebarMenuButton>
-          <SidebarMenu className="gap-0">
+          <SidebarMenu className="gap-0.5">
             <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Knowledge Management">
-                <Link href="/knowledge/principles">
-                  <BookOpenIcon className="h-4 w-4" />
-                  <span>Knowledge Management</span>
+              <SidebarMenuButton asChild tooltip="Agents" className="gap-3">
+                <Link href="/agents">
+                  <BotIcon className="h-5 w-5" />
+                  <span>Agents</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip="Schedules" className="gap-3">
+                <Link href="/schedules">
+                  <CalendarIcon className="h-5 w-5" />
+                  <span>Schedules</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
+          <div>
+            <button
+              type="button"
+              onClick={() => setDataOpen((v) => !v)}
+              className="flex items-center gap-1 h-6 px-0 text-xs font-normal text-muted-foreground/70 hover:text-muted-foreground w-full"
+            >
+              <ChevronDownIcon className={cn("size-3 shrink-0 transition-transform", !dataOpen && "-rotate-90")} />
+              Data
+            </button>
+            {dataOpen && (
+              <SidebarMenu className="gap-0.5 mt-0.5">
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild tooltip="Knowledge Bases" className="gap-3">
+                    <Link href="/knowledge/principles">
+                      <BookOpenIcon className="h-5 w-5" />
+                      <span>Knowledge Bases</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton onClick={() => setSkillsOpen(true)} tooltip="Skill Management" className="gap-3">
+                    <LibraryIcon className="h-5 w-5" />
+                    <span>Skill Management</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            )}
+          </div>
         </div>
       </SidebarHeader>
 
       <SidebarContent>
         {pinned.length > 0 && (
-          <SidebarGroup>
-            <SidebarGroupLabel>📌 Pinned</SidebarGroupLabel>
+          <SidebarGroup className="py-1 px-4">
+            <button
+              type="button"
+              onClick={() => setPinnedOpen((v) => !v)}
+              className="flex items-center gap-1 h-6 px-0 text-xs font-normal text-muted-foreground/70 hover:text-muted-foreground w-full"
+            >
+              <ChevronDownIcon className={cn("size-3 shrink-0 transition-transform", !pinnedOpen && "-rotate-90")} />
+              📌 Pinned
+            </button>
+            {pinnedOpen && (
+              <SidebarMenu>
+                {pinned.map((s) => (
+                  <SessionListItem
+                    key={s.id}
+                    session={s}
+                    isActive={activeId === s.id}
+                    onSelect={handleSelect}
+                    onDelete={onDelete}
+                    onTogglePin={onTogglePin}
+                    onRename={onRename}
+                    isAuto={autoFlags.autoSessionIds.has(s.id)}
+                    isUnreadAuto={autoFlags.unreadAutoIds.has(s.id)}
+                  />
+                ))}
+              </SidebarMenu>
+            )}
+          </SidebarGroup>
+        )}
+        <SidebarGroup className="py-1 px-4">
+          <button
+            type="button"
+            onClick={() => setRecentsOpen((v) => !v)}
+            className="flex items-center gap-1 h-6 px-0 text-xs font-normal text-muted-foreground/70 hover:text-muted-foreground w-full"
+          >
+            <ChevronDownIcon className={cn("size-3 shrink-0 transition-transform", !recentsOpen && "-rotate-90")} />
+            Recents
+          </button>
+          {recentsOpen && (
             <SidebarMenu>
-              {pinned.map((s) => (
+              {recents.map((s) => (
                 <SessionListItem
                   key={s.id}
                   session={s}
                   isActive={activeId === s.id}
-                  onSelect={onSelect}
+                  onSelect={handleSelect}
                   onDelete={onDelete}
                   onTogglePin={onTogglePin}
                   onRename={onRename}
+                  isAuto={autoFlags.autoSessionIds.has(s.id)}
+                  isUnreadAuto={autoFlags.unreadAutoIds.has(s.id)}
                 />
               ))}
             </SidebarMenu>
-          </SidebarGroup>
-        )}
-        <SidebarGroup>
-          <SidebarGroupLabel>Recents</SidebarGroupLabel>
-          <SidebarMenu>
-            {recents.map((s) => (
-              <SessionListItem
-                key={s.id}
-                session={s}
-                isActive={activeId === s.id}
-                onSelect={onSelect}
-                onDelete={onDelete}
-                onTogglePin={onTogglePin}
-                onRename={onRename}
-              />
-            ))}
-          </SidebarMenu>
+          )}
         </SidebarGroup>
+        {showEmptyState && (
+          <div className="px-4 py-3 text-xs text-muted-foreground">
+            No chats match &ldquo;{searchQuery.trim()}&rdquo;.
+          </div>
+        )}
       </SidebarContent>
 
       <SidebarSeparator />
@@ -137,6 +224,24 @@ export function ChatSidebar({
         <NavUser compact />
       </SidebarFooter>
     </Sidebar>
+
+    <Sheet open={skillsOpen} onOpenChange={setSkillsOpen}>
+      <SheetContent
+        side="right"
+        className="w-screen max-w-none p-0 flex flex-col"
+        style={{ left: 0, maxWidth: "none" }}
+      >
+        <SheetHeader className="px-4 py-3 border-b shrink-0">
+          <SheetTitle className="text-sm font-medium flex items-center gap-2">
+            <LibraryIcon className="size-4" /> Skill Management
+          </SheetTitle>
+        </SheetHeader>
+        <div className="flex-1 min-h-0 overflow-hidden">
+          <ClaudeFilesSection />
+        </div>
+      </SheetContent>
+    </Sheet>
+    </>
   );
 }
 
@@ -147,6 +252,8 @@ interface SessionItemProps {
   onDelete: (id: string) => void;
   onTogglePin: (id: string, pinned: boolean) => void;
   onRename: (id: string, title: string) => void;
+  isAuto?: boolean;
+  isUnreadAuto?: boolean;
 }
 
 function SessionListItem({
@@ -156,6 +263,8 @@ function SessionListItem({
   onDelete,
   onTogglePin,
   onRename,
+  isAuto,
+  isUnreadAuto,
 }: SessionItemProps) {
   const [isRenaming, setIsRenaming] = useState(false);
   const [draft, setDraft] = useState(session.title);
@@ -194,9 +303,16 @@ function SessionListItem({
       <SidebarMenuButton
         onClick={() => !isRenaming && onSelect(session.id)}
         isActive={isActive}
+        size="sm"
         tooltip={session.title}
-        className="pr-8"
+        className="text-sm pr-8"
       >
+        {isUnreadAuto && (
+          <span className="size-1.5 rounded-full bg-blue-500 shrink-0" title="Tự động · chưa đọc" aria-label="Auto-generated, unread" />
+        )}
+        {isAuto && !isUnreadAuto && (
+          <ClockIcon className="size-3 shrink-0 text-muted-foreground" aria-label="Auto-generated" />
+        )}
         {isRenaming ? (
           <input
             ref={inputRef}

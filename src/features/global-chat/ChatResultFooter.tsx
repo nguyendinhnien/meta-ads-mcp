@@ -5,6 +5,7 @@ interface ResultFooterProps {
 }
 
 export default function ChatResultFooter({ meta }: ResultFooterProps) {
+
   const parts: string[] = [];
   if (meta.costUsd != null) parts.push(`$${meta.costUsd.toFixed(2)}`);
   if (meta.turns != null) parts.push(`${meta.turns} turn${meta.turns !== 1 ? "s" : ""}`);

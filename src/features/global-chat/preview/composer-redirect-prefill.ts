@@ -11,6 +11,8 @@ export function mapRedirectPrefillToComposerSpec(
   raw: ComposerRedirectPrefilled,
 ): Partial<ComposerSpec> {
   const out: Partial<ComposerSpec> = {};
+  if (raw.workspace_code) out.workspace_code = raw.workspace_code;
+  if (raw.ad_account_id) out.ad_account_id = raw.ad_account_id;
   if (raw.game_id) out.game_id = raw.game_id;
   if (raw.country_codes?.length) out.country_codes = raw.country_codes;
   if (raw.optimization_goal) out.optimization_goal = raw.optimization_goal;

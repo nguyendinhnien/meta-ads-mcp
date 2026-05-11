@@ -9,14 +9,19 @@ describe("QUICK_ACTIONS", () => {
     ]);
   });
 
-  it("each entry has required fields", () => {
+  it("each entry has 3 popover options + agent + label/icon", () => {
     for (const action of QUICK_ACTIONS) {
       expect(action.id).toBeTruthy();
       expect(action.icon).toBeTruthy();
       expect(action.label).toBeTruthy();
-      expect(action.template).toBeTruthy();
-      expect(action.cursorAt).toBeTruthy();
-      expect(action.template).toContain(action.cursorAt);
+      expect(action.agent).toBeTruthy();
+      expect(action.options).toHaveLength(3);
+      for (const option of action.options) {
+        expect(option.length).toBeGreaterThan(0);
+        // Bracket-free contract — no [foo] placeholders, options are
+        // submit-ready prompts the user picks from.
+        expect(option).not.toMatch(/\[/);
+      }
     }
   });
 

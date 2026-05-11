@@ -26,9 +26,17 @@ interface Props {
   countries: Array<{ code: string; name: string }>;
   apps: Array<{ code: string; name: string; platform?: string; haveEvent?: number }>;
   pages: Array<{ code: string; name: string }>;
+  // Cross-workspace pickers (Sprint 6 W3). Optional — when omitted, the
+  // pickers don't render and the form falls back to the legacy single-
+  // workspace flow driven by the parent's session scope.
+  workspaces?: Array<{ workspaceCode: string; name: string }>;
+  adAccounts?: Array<{ id: string; name: string }>;
 }
 
-export function StepCampaignBasics({ state, dispatch, games, countries, apps, pages }: Props) {
+export function StepCampaignBasics({
+  state, dispatch, games, countries, apps, pages,
+  workspaces, adAccounts,
+}: Props) {
   const [openMarketsSelect, setOpenMarketsSelect] = useState(false);
   // Non-MAI goals require event tracking — same rule as legacy
   // campaign-creator/update-campaign.tsx (line 811).
@@ -70,16 +78,30 @@ export function StepCampaignBasics({ state, dispatch, games, countries, apps, pa
   const effectiveAppCode = appStillVisible ? state.app_code : "";
   const pageStillVisible = pages.some((page) => page.code === state.page_code);
   const effectivePageCode = pageStillVisible ? state.page_code : "";
+  // Track when an agent prefilled code (app/page) survived seedFromSpec but
+  // turned out to be inaccessible once the catalog finished loading. We
+  // record the flag BEFORE the clearing dispatch so the warning persists
+  // after state.app_code has been reset to "".
+  const [appPrefillMismatched, setAppPrefillMismatched] = useState(false);
+  const [pagePrefillMismatched, setPagePrefillMismatched] = useState(false);
   useEffect(() => {
     if (state.app_code && state.platform && apps.length > 0 && !appStillVisible) {
+      setAppPrefillMismatched(true);
       dispatch({ type: "set_field", field: "app_code", value: "" });
     }
   }, [appStillVisible, apps.length, dispatch, state.app_code, state.platform]);
   useEffect(() => {
+    if (appStillVisible && state.app_code) setAppPrefillMismatched(false);
+  }, [appStillVisible, state.app_code]);
+  useEffect(() => {
     if (state.page_code && pages.length > 0 && !pageStillVisible) {
+      setPagePrefillMismatched(true);
       dispatch({ type: "set_field", field: "page_code", value: "" });
     }
   }, [dispatch, pageStillVisible, pages.length, state.page_code]);
+  useEffect(() => {
+    if (pageStillVisible && state.page_code) setPagePrefillMismatched(false);
+  }, [pageStillVisible, state.page_code]);
   const handlePlatformChange = (platform: string) => {
     dispatch({ type: "set_field", field: "platform", value: platform });
     if (state.app_code) {
@@ -94,8 +116,60 @@ export function StepCampaignBasics({ state, dispatch, games, countries, apps, pa
     }
   };
 
+  const showWorkspacePicker = Array.isArray(workspaces) && workspaces.length > 0;
+  const showAdAccountPicker = Array.isArray(adAccounts);
+
   return (
     <div className="space-y-2 text-xs">
+      {showWorkspacePicker ? (
+        <div>
+          <Label htmlFor="composer-workspace">Workspace *</Label>
+          <select
+            id="composer-workspace"
+            value={state.workspace_code}
+            onChange={(e) =>
+              dispatch({ type: "set_field", field: "workspace_code", value: e.target.value })
+            }
+            className="w-full h-8 rounded-md border px-2 text-sm"
+          >
+            <option value="">Select workspace…</option>
+            {workspaces!.map((w) => (
+              <option key={w.workspaceCode} value={w.workspaceCode}>
+                {w.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
+
+      {showAdAccountPicker ? (
+        <div>
+          <Label htmlFor="composer-adaccount">Ad Account *</Label>
+          <select
+            id="composer-adaccount"
+            value={state.ad_account_id}
+            onChange={(e) =>
+              dispatch({ type: "set_field", field: "ad_account_id", value: e.target.value })
+            }
+            disabled={!state.workspace_code || (adAccounts?.length ?? 0) === 0}
+            className="w-full h-8 rounded-md border px-2 text-sm disabled:opacity-50"
+          >
+            <option value="">
+              {!state.workspace_code
+                ? "Select workspace first"
+                : (adAccounts?.length ?? 0) === 0
+                  ? "No FB ad account available"
+                  : "Select ad account…"}
+            </option>
+            {(adAccounts ?? []).map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
+
       <div>
         <Label htmlFor="composer-game">Game</Label>
         <select
@@ -150,6 +224,16 @@ export function StepCampaignBasics({ state, dispatch, games, countries, apps, pa
                 </CommandGroup>
               </CommandList>
             </Command>
+            <div className="border-t p-2">
+              <Button
+                type="button"
+                size="sm"
+                className="w-full"
+                onClick={() => setOpenMarketsSelect(false)}
+              >
+                Xong{state.markets.length > 0 ? ` (${state.markets.length})` : ""}
+              </Button>
+            </div>
           </PopoverContent>
         </Popover>
         {selectedCountries.length > 0 ? (
@@ -219,6 +303,11 @@ export function StepCampaignBasics({ state, dispatch, games, countries, apps, pa
             </option>
           ))}
         </select>
+        {appPrefillMismatched ? (
+          <p role="alert" className="mt-1 text-[11px] text-destructive">
+            Agent đề xuất app này nhưng workspace của bạn không có quyền truy cập. Vui lòng chọn app khác.
+          </p>
+        ) : null}
       </div>
 
       <div>
@@ -235,6 +324,11 @@ export function StepCampaignBasics({ state, dispatch, games, countries, apps, pa
           </option>
           {pages.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}
         </select>
+        {pagePrefillMismatched ? (
+          <p role="alert" className="mt-1 text-[11px] text-destructive">
+            Fanpage được agent đề xuất không khả dụng. Chọn fanpage khác.
+          </p>
+        ) : null}
       </div>
 
       <div>

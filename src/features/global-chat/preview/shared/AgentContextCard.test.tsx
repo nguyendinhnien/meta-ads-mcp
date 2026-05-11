@@ -24,7 +24,13 @@ describe("AgentContextCard", () => {
   });
 
   it("renders 'Context' title without intent + drops source badge + summary", () => {
-    render(<AgentContextCard context={{ tools: [{ name: "mcp__x__y" }] }} />);
+    render(
+      <AgentContextCard
+        context={{
+          principles: [{ principle_id: "P-1", principle_text_excerpt: "x", domain: "budget" }],
+        }}
+      />,
+    );
     expect(screen.getByText("Context")).toBeInTheDocument();
     expect(screen.queryByText(/composer_form/)).not.toBeInTheDocument();
   });
@@ -37,37 +43,6 @@ describe("AgentContextCard", () => {
     expect(screen.queryByText(/Optimization goal = APP_INSTALLS/)).not.toBeInTheDocument();
     fireEvent.click(chip);
     expect(screen.getByText(/Optimization goal = APP_INSTALLS/)).toBeInTheDocument();
-  });
-
-  it("tools chip shows count + reveals short tool names (mcp prefix stripped)", () => {
-    render(
-      <AgentContextCard
-        intent={makeIntent()}
-        context={{
-          tools: [
-            { name: "mcp__campaign__resolve_game", result: "game_id=103" },
-            { name: "mcp__campaign__list_audiences" },
-          ],
-        }}
-      />,
-    );
-    const chip = screen.getByRole("button", { name: /2 tools/i });
-    fireEvent.click(chip);
-    expect(screen.getByText("resolve_game")).toBeInTheDocument();
-    expect(screen.getByText("list_audiences")).toBeInTheDocument();
-    // Full name stays as title attribute for hover disclosure.
-    expect(screen.getByTitle("mcp__campaign__resolve_game")).toBeInTheDocument();
-  });
-
-  it("thinking chip shows count + reveals when expanded", () => {
-    render(
-      <AgentContextCard
-        intent={makeIntent()}
-        context={{ thinkingBlocks: ["User wants to create a campaign for BR market."] }}
-      />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: /1 thinking/i }));
-    expect(screen.getByText(/User wants to create/)).toBeInTheDocument();
   });
 
   it("renders ambiguities pill when present", () => {

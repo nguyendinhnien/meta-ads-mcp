@@ -1,16 +1,27 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import type { ComposerSpec } from "../preview/ComposerForm";
-import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
+import { PanelRightCloseIcon, PanelRightOpenIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  ResizablePanelGroup,
+  ResizablePanel,
+  ResizableHandle,
+  type ImperativePanelHandle,
+} from "@/components/ui/resizable";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { ChatSidebar } from "./ChatSidebar";
 import { ChatThread } from "./ChatThread";
 import { ChatPreviewPane } from "./ChatPreviewPane";
 import { KeyboardHelpModal } from "./KeyboardHelpModal";
+import { AgentChip } from "./AgentChip";
+import { ScopeChips } from "./ScopeChips";
 import type { ChatInputHandle } from "./ChatInput";
+import { useAgentScope, reconcile } from "./../lib/use-agent-scope";
+import { selectScopeGames } from "./../lib/scope-selectors";
 import { useGlobalChat } from "../GlobalChatContext";
 import { useGlobalChatSessions, loadGlobalSessionMessages } from "../global-chat-sessions";
 import { useGlobalChatMessages } from "../use-global-chat-messages";
@@ -52,7 +63,47 @@ export function ChatShell() {
   const [isConfirming, setIsConfirming] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
   const [composerSubmitting, setComposerSubmitting] = useState(false);
+  const [previewCollapsed, setPreviewCollapsed] = useState(false);
   const inputRef = useRef<ChatInputHandle | null>(null);
+  const previewPanelRef = useRef<ImperativePanelHandle | null>(null);
+
+  const togglePreviewPane = useCallback(() => {
+    const panel = previewPanelRef.current;
+    if (!panel) return;
+    if (panel.isCollapsed()) panel.expand();
+    else panel.collapse();
+  }, []);
+
+  const { scope, setScope, clearAgent } = useAgentScope();
+
+  useEffect(() => {
+    const ws = keys.workspace;
+    if (!ws) return;
+    if (scope.workspaceCode !== ws.workspaceCode) return;
+    // workspace.manageGames holds GameConfig.appNameID — resolve via
+    // keys.games to get the slug (appName) the BE accepts on the wire.
+    const gameSlugs = selectScopeGames(keys).map((g) => g.slug);
+    const repaired = reconcile(scope, {
+      workspaceCode: ws.workspaceCode,
+      gameSlugs,
+      manageAdAccounts: ws.manageAdAccounts,
+    });
+    const drifted =
+      repaired.gameSlug !== scope.gameSlug ||
+      repaired.adAccountIds.join(",") !== scope.adAccountIds.join(",") ||
+      repaired.campaignIds.join(",") !== scope.campaignIds.join(",");
+    if (drifted) {
+      setScope({
+        gameSlug: repaired.gameSlug,
+        adAccountIds: repaired.adAccountIds,
+        campaignIds: repaired.campaignIds,
+      });
+      toast("Một phần scope đã được reset do quyền workspace thay đổi.");
+    }
+    // Trigger only on workspace permission changes. `scope` is intentionally
+    // omitted: the effect closure captures fresh scope on every render so we
+    // always reconcile against the latest state when permissions shift.
+  }, [keys.workspace, keys.games, setScope]);
 
   const {
     upsertPreviewArtifact, activePreviewId, previewArtifacts,
@@ -67,6 +118,7 @@ export function ChatShell() {
   const [editComposerSeed, setEditComposerSeed] = useState<EditComposerSeed | null>(null);
   const [editComposerError, setEditComposerError] = useState<string | undefined>(undefined);
 
+  const router = useRouter();
   const searchParams = useSearchParams();
   const adAccountId = firstNonBlank(searchParams.get("adAccountId"), keys.workspace?.manageAdAccounts?.[0]?.id);
   const workspaceCode = firstNonBlank(searchParams.get("workspaceCode"), keys.workspace?.workspaceCode);
@@ -79,6 +131,16 @@ export function ChatShell() {
     sessions, activeSessionId, setActiveSessionId,
     createSession, deleteSession, updateSessionTitle, updateSessionTimestamp, pinSession,
   } = useGlobalChatSessions(userKey);
+
+  // ?newChat=1 is set by the Agents page "Use in chat" button so we land on
+  // a fresh session (not the previously active one). Clear the param immediately
+  // so a page reload doesn't keep creating new sessions.
+  useEffect(() => {
+    if (searchParams.get("newChat") !== "1") return;
+    createSession();
+    router.replace("/chat");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Updater form (not value form): an in-flight SSE stream captures this
   // callback at sendMessage call time and reuses it for every preview event
@@ -325,6 +387,11 @@ export function ChatShell() {
     // otherwise the SSE loop keeps mutating messages after the new chat
     // renders, bleeding old chat's state into the new one.
     abort();
+    // Reset chips so a new chat starts with a clean composer scope. Workspace
+    // stays (team-wide) but agent/game/ad/campaign reset to defaults — chips
+    // from the prior chat shouldn't bleed into the new turn.
+    clearAgent();
+    setScope({ gameSlug: null, adAccountIds: [], campaignIds: [] });
     createSession();
     clearPreviewState();
     requestAnimationFrame(() => {
@@ -480,12 +547,34 @@ export function ChatShell() {
     const cents = Number(raw ?? 300_00);
     return Number.isFinite(cents) && cents > 0 ? cents / 100 : 300;
   }, [keys.limits]);
+  // Composer-driven scope. Initialized from the session defaults but can be
+  // overridden by the user via the Step 1 picker (Sprint 6 W3 cross-
+  // workspace flow). useComposerCatalog re-runs when this state changes,
+  // so apps/pages/games/countries/audiences refresh for the picked scope.
+  const [composerScope, setComposerScope] = useState<{
+    workspace_code: string;
+    ad_account_id: string;
+  }>(() => ({ workspace_code: workspaceCode || "", ad_account_id: adAccountId || "" }));
+  const composerScopeWs = composerScope.workspace_code || workspaceCode;
+  const composerScopeAd = composerScope.ad_account_id || adAccountId;
   const {
     audiences: composerAudiences,
     apps: composerApps,
     pages: composerPages,
     audiencesLoading: composerAudiencesLoading,
-  } = useComposerCatalog(workspaceCode, adAccountId);
+    adAccounts: composerAdAccounts,
+    workspaces: composerWorkspaces,
+  } = useComposerCatalog(composerScopeWs, composerScopeAd);
+  const handleComposerScopeChange = useCallback(
+    (next: { workspace_code: string; ad_account_id: string }) => {
+      setComposerScope((prev) =>
+        prev.workspace_code === next.workspace_code && prev.ad_account_id === next.ad_account_id
+          ? prev
+          : next,
+      );
+    },
+    [],
+  );
 
   useKeyboardShortcut({ key: "k", meta: true }, handleNewChat);
   useKeyboardShortcut({ key: "/", meta: true }, () => setHelpOpen((v) => !v));
@@ -503,10 +592,11 @@ export function ChatShell() {
       />
       <SidebarInset className="h-svh overflow-hidden">
         <ResizablePanelGroup direction="horizontal" className="flex-1 min-h-0">
-          <ResizablePanel defaultSize={60} minSize={40} className="min-h-0">
+          <ResizablePanel defaultSize={75} minSize={40} className="min-h-0">
             <ChatThread
               title={sessions.find((s) => s.id === activeSessionId)?.title ?? "New chat"}
               messages={messages}
+              sessionId={activeSessionId}
               isStreaming={isStreaming}
               clarification={clarificationRequest}
               composerRedirect={composerRedirect}
@@ -537,10 +627,38 @@ export function ChatShell() {
               onRetry={handleRebuild}
               inputRef={inputRef}
               onOpenComposer={() => handleCreateComposer()}
+              chipArea={
+                <div className="flex flex-wrap items-center gap-2 px-3 py-2">
+                  <AgentChip />
+                  <ScopeChips />
+                </div>
+              }
+              headerExtras={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  onClick={togglePreviewPane}
+                  aria-label={previewCollapsed ? "Show preview pane" : "Hide preview pane"}
+                  title={previewCollapsed ? "Show preview pane" : "Hide preview pane"}
+                >
+                  {previewCollapsed ? <PanelRightOpenIcon /> : <PanelRightCloseIcon />}
+                </Button>
+              }
             />
           </ResizablePanel>
-          <ResizableHandle withHandle />
-          <ResizablePanel defaultSize={40} minSize={25} maxSize={55} className="min-h-0">
+          <ResizableHandle withHandle className={previewCollapsed ? "hidden" : undefined} />
+          <ResizablePanel
+            ref={previewPanelRef}
+            defaultSize={25}
+            minSize={20}
+            maxSize={55}
+            collapsible
+            collapsedSize={0}
+            onCollapse={() => setPreviewCollapsed(true)}
+            onExpand={() => setPreviewCollapsed(false)}
+            className="min-h-0"
+          >
             <ChatPreviewPane
               bundle={bundle}
               isConfirming={isConfirming}
@@ -560,6 +678,12 @@ export function ChatShell() {
               pages={composerPages}
               audiences={composerAudiences}
               composerAdsetBudgetLimit={composerAdsetBudgetLimit}
+              composerPersistenceKey={
+                userKey && activeSessionId ? `${userKey}:${activeSessionId}` : undefined
+              }
+              composerWorkspaces={composerWorkspaces}
+              composerAdAccounts={composerAdAccounts}
+              onComposerScopeChange={handleComposerScopeChange}
               composerPrefill={composerPrefill}
               editComposerSeed={editComposerSeed}
               editComposerError={editComposerError}

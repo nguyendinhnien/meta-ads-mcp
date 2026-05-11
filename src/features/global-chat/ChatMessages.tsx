@@ -1,25 +1,28 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowDownIcon, Loader2Icon } from "lucide-react";
+import { ArrowDownIcon, CheckIcon, CopyIcon, Loader2Icon, ThumbsDownIcon, ThumbsUpIcon } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+
+import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 import { markdownComponents } from "./chat-markdown";
-import ChatResultFooter from "./ChatResultFooter";
+import ChatActionsStrip from "./ChatActionsStrip";
 import ChatSubAgents from "./ChatSubAgents";
-import ChatThinkingBlock from "./ChatThinkingBlock";
-import ChatToolCalls from "./ChatToolCalls";
 import { EnforcementBadge } from "./preview/shared/EnforcementBadge";
 import { ErrorCard } from "./preview/shared/ErrorCard";
 import { QueueRefLink } from "./QueueRefLink";
 import type { ChatMessage } from "./chat-types";
+import { useAgentScope } from "./lib/use-agent-scope";
+import { getAgentById } from "./lib/agent-catalog";
 
 interface ChatMessagesProps {
   messages: ChatMessage[];
+  sessionId?: string;
   onRetry?: () => void;
 }
 
@@ -27,17 +30,8 @@ interface ChatMessagesProps {
 // jump button and keeps the stream auto-following new tokens.
 const BOTTOM_THRESHOLD = 80;
 
-// Flip either of these to `true` if you need the reasoning / tool-call
-// expandos back in the chat thread. They're hidden by default because the
-// preview pane's Context card + IntentReceipt already surface the same
-// info more usefully — these chat-side chips mostly add noise. The
-// "đang phân tích" reassurance during BE warmup is now handled via the
-// `presence` SSE event + analysisStatus indicator below, so we no longer
-// need to flip thinking on for perceived TTFT either. Kept as named
-// constants (not deleted) so a future feature flag or dev tool can wire
-// them up without re-plumbing the rendering path.
-const SHOW_THINKING_IN_CHAT = false;
-const SHOW_TOOL_CALLS_IN_CHAT = false;
+const SHOW_THINKING_IN_CHAT = true;
+const SHOW_TOOL_CALLS_IN_CHAT = true;
 
 // Pool of "đang phân tích" reassurance lines shown inside the empty
 // assistant bubble between the BE `presence` event and the first content /
@@ -62,6 +56,58 @@ const THINKING_VARIANTS = [
 ];
 const THINKING_ROTATE_MS = 2500;
 
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  const handle = () => {
+    navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  return (
+    <button
+      type="button"
+      title="Copy"
+      onClick={handle}
+      className={cn(
+        "rounded p-1 hover:bg-accent",
+        copied ? "text-emerald-500" : "text-muted-foreground hover:text-foreground",
+      )}
+    >
+      {copied ? <CheckIcon className="h-3.5 w-3.5" /> : <CopyIcon className="h-3.5 w-3.5" />}
+    </button>
+  );
+}
+
+function FeedbackButtons() {
+  const [vote, setVote] = useState<"up" | "down" | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        title="Hữu ích"
+        onClick={() => setVote((v) => (v === "up" ? null : "up"))}
+        className={cn(
+          "rounded p-1 hover:bg-accent",
+          vote === "up" ? "text-emerald-500" : "text-muted-foreground hover:text-foreground",
+        )}
+      >
+        <ThumbsUpIcon className="h-3.5 w-3.5" />
+      </button>
+      <button
+        type="button"
+        title="Không hữu ích"
+        onClick={() => setVote((v) => (v === "down" ? null : "down"))}
+        className={cn(
+          "rounded p-1 hover:bg-accent",
+          vote === "down" ? "text-destructive" : "text-muted-foreground hover:text-foreground",
+        )}
+      >
+        <ThumbsDownIcon className="h-3.5 w-3.5" />
+      </button>
+    </>
+  );
+}
+
 function ThinkingIndicator() {
   const [variantIdx, setVariantIdx] = useState(
     () => Math.floor(Math.random() * THINKING_VARIANTS.length),
@@ -83,10 +129,11 @@ function ThinkingIndicator() {
   );
 }
 
-export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
+export default function ChatMessages({ messages, sessionId, onRetry }: ChatMessagesProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
   const atBottomRef = useRef(true);
+  const { scope, clearAgent } = useAgentScope();
 
   // Resolve the Radix scroll viewport lazily — the wrapper only exposes it via
   // data-slot, so we grep the DOM once after mount instead of forking
@@ -105,7 +152,17 @@ export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
     };
     onScroll();
     vp.addEventListener("scroll", onScroll, { passive: true });
-    return () => vp.removeEventListener("scroll", onScroll);
+
+    // Re-evaluate atBottom when content height changes (e.g. tool chips
+    // expand/collapse mutate scrollHeight without firing a scroll event).
+    const ro = new ResizeObserver(onScroll);
+    const content = vp.firstElementChild;
+    if (content) ro.observe(content);
+
+    return () => {
+      vp.removeEventListener("scroll", onScroll);
+      ro.disconnect();
+    };
   }, []);
 
   const scrollToBottom = (behavior: ScrollBehavior = "smooth") => {
@@ -113,6 +170,20 @@ export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
     if (!vp) return;
     vp.scrollTo({ top: vp.scrollHeight, behavior });
   };
+
+  // When the session changes (first message ID changes, including initial
+  // mount), reset atBottom and scroll to bottom unconditionally. This fixes
+  // two bugs: (1) the "Mới nhất" button appearing on load even when the user
+  // hasn't scrolled up, and (2) not auto-scrolling when switching sessions.
+  const sessionKeyRef = useRef<string | null>(null);
+  const sessionKey = sessionId ?? "";
+  useEffect(() => {
+    if (sessionKey === sessionKeyRef.current) return;
+    sessionKeyRef.current = sessionKey;
+    atBottomRef.current = true;
+    setAtBottom(true);
+    requestAnimationFrame(() => scrollToBottom("auto"));
+  }, [sessionKey]);
 
   // Auto-follow the stream: scroll to bottom whenever messages mutate
   // (new message OR streaming token appended to the last one), but only if
@@ -141,55 +212,74 @@ export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
       <div className="flex flex-col gap-3">
         {messages.map((msg, idx) => (
           <div key={idx}>
-            {msg.role === "assistant" && (
-              <>
-                {SHOW_THINKING_IN_CHAT && msg.thinkingBlocks && msg.thinkingBlocks.length > 0 && (
-                  <ChatThinkingBlock blocks={msg.thinkingBlocks} isStreaming={msg.isStreaming} />
-                )}
-                {SHOW_TOOL_CALLS_IN_CHAT && msg.toolCalls && msg.toolCalls.length > 0 && (
-                  <ChatToolCalls toolCalls={msg.toolCalls} isStreaming={msg.isStreaming} />
-                )}
-                {msg.subAgents && msg.subAgents.length > 0 && <ChatSubAgents subAgents={msg.subAgents} />}
-              </>
-            )}
-
-            <div className={`flex ${msg.role === "user" ? "justify-end" : "items-start gap-2"}`}>
-              {msg.role === "assistant" && (
-                <div className="bg-primary text-primary-foreground mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold">
+            {msg.role === "assistant" ? (
+              <div className="group/msg flex items-start gap-2">
+                {/* ✦ icon — always left-aligned with the strip/bubble column */}
+                <div className="bg-primary text-primary-foreground flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold">
                   ✦
                 </div>
-              )}
-              <div
-                className={`max-w-[84%] rounded-lg px-3 py-2 text-sm leading-relaxed ${
-                  msg.role === "user"
-                    ? "bg-primary text-primary-foreground whitespace-pre-line"
-                    : "bg-card border-border text-foreground border"
-                }`}
-              >
-                {msg.role === "assistant" && msg.errorMeta ? (
-                  <ErrorCard errorMeta={msg.errorMeta} onRetry={onRetry} />
-                ) : msg.content ? (
-                  msg.role === "assistant" ? (
-                    <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
-                      {msg.content}
-                    </ReactMarkdown>
-                  ) : (
-                    msg.content
-                  )
-                ) : msg.isStreaming && msg.analysisStatus === "thinking" && !msg.thinkingBlocks?.length ? (
-                  <ThinkingIndicator />
-                ) : (
-                  msg.isStreaming && <Loader2Icon className="text-muted-foreground h-3 w-3 animate-spin" />
-                )}
-                {msg.role === "assistant" && msg.enforcementBadge && (
-                  <EnforcementBadge badge={msg.enforcementBadge} />
-                )}
-                {msg.role === "assistant" && msg.metadata?.queue_ref && (
-                  <QueueRefLink queueRef={msg.metadata.queue_ref} />
-                )}
-                {msg.role === "assistant" && msg.resultMeta && <ChatResultFooter meta={msg.resultMeta} />}
+                <div className="flex min-w-0 max-w-[84%] flex-col gap-1">
+                  {/* Actions strip (thinking + tools + cost chip) sits at icon level */}
+                  <ChatActionsStrip
+                    thinkingBlocks={SHOW_THINKING_IN_CHAT ? msg.thinkingBlocks : undefined}
+                    toolCalls={SHOW_TOOL_CALLS_IN_CHAT ? msg.toolCalls : undefined}
+                    isStreaming={msg.isStreaming}
+                    resultMeta={msg.resultMeta}
+                  />
+                  {msg.subAgents && msg.subAgents.length > 0 && <ChatSubAgents subAgents={msg.subAgents} />}
+                  {/* Bubble pushed below the strip */}
+                  <div className="rounded-lg border border-border bg-card px-3 py-2 text-sm leading-relaxed text-foreground">
+                    {msg.errorMeta ? (
+                      <ErrorCard errorMeta={msg.errorMeta} onRetry={onRetry} />
+                    ) : msg.content ? (
+                      <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+                        {msg.content}
+                      </ReactMarkdown>
+                    ) : msg.isStreaming && msg.analysisStatus === "thinking" && !msg.thinkingBlocks?.length ? (
+                      <ThinkingIndicator />
+                    ) : (
+                      msg.isStreaming && <Loader2Icon className="text-muted-foreground h-3 w-3 animate-spin" />
+                    )}
+                    {msg.enforcementBadge && <EnforcementBadge badge={msg.enforcementBadge} />}
+                    {msg.metadata?.queue_ref && <QueueRefLink queueRef={msg.metadata.queue_ref} />}
+                    {msg.respondedByAgentId && msg.respondedByAgentId !== scope.activeAgentId && (
+                      <div className="mt-1.5 text-xs italic text-muted-foreground">
+                        Trả lời bởi {getAgentById(msg.respondedByAgentId)?.displayName ?? msg.respondedByAgentId}
+                      </div>
+                    )}
+                    {msg.errorMeta?.code === "UNKNOWN_AGENT" && (
+                      <div className="mt-2 flex gap-2">
+                        <button
+                          type="button"
+                          className="text-xs underline text-primary hover:text-primary/80"
+                          onClick={clearAgent}
+                        >
+                          Chuyển sang Generalist
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  {/* Hover action strip — copy + feedback, hidden until bubble hover */}
+                  {!msg.isStreaming && (
+                    <div className="flex gap-0.5 opacity-0 transition-opacity group-hover/msg:opacity-100">
+                      <CopyButton text={msg.content} />
+                      <FeedbackButtons />
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="group/msg flex justify-end">
+                <div className="flex flex-col items-end gap-0.5">
+                  <div className="max-w-[84%] rounded-lg px-3 py-2 text-sm leading-relaxed bg-primary text-primary-foreground whitespace-pre-line">
+                    {msg.content}
+                  </div>
+                  <div className="flex gap-0.5 opacity-0 transition-opacity group-hover/msg:opacity-100">
+                    <CopyButton text={msg.content} />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -197,13 +287,13 @@ export default function ChatMessages({ messages, onRetry }: ChatMessagesProps) {
       {!atBottom ? (
         <Button
           type="button"
-          size="sm"
+          size="icon"
+          variant="secondary"
           onClick={() => scrollToBottom("smooth")}
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 gap-1 rounded-full px-3 shadow-md"
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 h-8 w-8 rounded-full shadow-md"
           aria-label="Cuộn xuống tin nhắn mới nhất"
         >
           <ArrowDownIcon className="h-4 w-4" />
-          Mới nhất
         </Button>
       ) : null}
     </div>
