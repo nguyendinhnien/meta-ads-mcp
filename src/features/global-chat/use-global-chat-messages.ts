@@ -28,6 +28,7 @@ import { useGlobalChat, type ClarificationAnswer } from "./GlobalChatContext";
 import { useAgentScope } from "./lib/use-agent-scope";
 import { useModelSettings } from "./lib/use-model-settings";
 import { loadGlobalSessionMessages, saveGlobalSessionMessages } from "./global-chat-sessions";
+import { fetchEventSource } from "@microsoft/fetch-event-source";
 import { firstNonBlank } from "./query-context";
 import { isPreviewEmittingTool } from "./preview-tool-contract";
 import { selectWorkspaceContextCatalog } from "./preview/composer/catalog-selectors";
@@ -406,7 +407,6 @@ export function useGlobalChatMessages({
   const [messages, setMessages] = useState<ChatMessage[]>(() => loadGlobalSessionMessages(userKey, sessionId));
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
-  const readerRef = useRef<ReadableStreamDefaultReader<Uint8Array> | null>(null);
   const internalAgentSessionRef = useRef<string | null>(null);
   const agentSessionRef = externalAgentSessionIdRef ?? internalAgentSessionRef;
 
@@ -587,68 +587,16 @@ export function useGlobalChatMessages({
       //     returns 202 immediately and pushes events to the GET stream).
       // BE owner explicitly green-lit "song song" (BE buffers events
       // briefly so a subscriber landing right after the command still
-      // catches them), so we fire both fetches in parallel and only
-      // await the GET headers when we're ready to read events. That
-      // saves one round-trip of latency per turn vs sequencing them.
-      // EventSource can't carry an Authorization header, so we use
-      // fetch + ReadableStream both for compatibility with Bearer auth
-      // and to keep the existing line-based parser below.
-      const subscribePromise = fetch(
-        `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}?tab_id=${encodeURIComponent(tabId)}`,
-        {
-          method: "GET",
-          headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
-          signal: controller.signal,
-        },
-      );
-      const postPromise = fetch(
-        `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}/messages?agent=${snapshot.activeAgentId}`,
-        {
-          method: "POST",
-          headers,
-          body: JSON.stringify({
-            content: text,
-            tab_id: tabId,
-            // Opt into BE V2 streaming pipeline (NIE-37 B2): unlocks
-            // the agent_thinking_started events FE renders as a
-            // skeleton + stage label below, saving 1–2s of perceived
-            // latency vs. the empty bubble. Default-off on BE so
-            // pre-opt-in clients still work.
-            metadata: { streaming_v2: true },
-            model: modelSettings.model,
-            thinking: modelSettings.thinking,
-            plan: modelSettings.plan,
-            game_name: snapshot.gameSlug,
-            campaign_ids: snapshot.campaignIds,
-            metric_window: snapshot.metricWindow,
-            ...contextField,
-            ...(lastPreviewId ? { last_preview_id: lastPreviewId } : {}),
-            ...(clarificationResponse ? { clarification_response: clarificationResponse } : {}),
-          }),
-          signal: controller.signal,
-        },
-      );
-      postPromise.then((postRes) => {
-        if (!postRes.ok && !controller.signal.aborted) {
-          console.warn(`[chat] POST /messages returned ${postRes.status}`);
-          controller.abort();
-        }
-      }).catch((err) => {
-        if ((err as Error).name === "AbortError") return;
-        console.warn("[chat] POST /messages failed", err);
-      });
-
-      const subscribeRes = await subscribePromise;
-      if (!subscribeRes.ok) throw new Error(`SSE subscribe failed (${subscribeRes.status}).`);
-      if (!subscribeRes.body) throw new Error("No SSE stream body.");
-      const reader = subscribeRes.body.getReader();
-      readerRef.current = reader;
-      const decoder = new TextDecoder();
-
+      // catches them), so we open the SSE subscription first and fire
+      // POST right after. The subscriber is aborted on the per-turn
+      // result event so the hook can finish this sendMessage call.
+      // EventSource can't carry an Authorization header, so use
+      // fetch-event-source for the SSE channel while keeping POST /messages
+      // as a normal fetch command.
       // Track tool_use id → tool name so we can inspect matching tool_result
       // content for preview bundles (BE workaround, see decomposePreviewBundle).
       const toolNameById = new Map<string, string>();
-
+      let turnComplete = false;
       // Inspect any incoming clarification (whether delivered as a top-level
       // SSE clarification_request event OR hoisted out of a tool_result of
       // mcp__campaign__raise_clarification) and stash a snapshot in the
@@ -684,34 +632,14 @@ export function useGlobalChatMessages({
         }
       };
 
-      let buffer = "";
-      // BE V2 keeps the GET /stream subscriber open for the lifetime of
-      // the session — across multiple turns. FE only owns one turn per
-      // sendMessage call, so we close the reader the moment we see
-      // `result` (the per-turn terminal event) and let the next turn
-      // open a fresh subscriber. Without this the textarea sits in
-      // "Đang xử lý…" forever because reader.read() never resolves.
-      let turnComplete = false;
-      while (!turnComplete) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n");
-        buffer = lines.pop() ?? "";
-
-        for (const line of lines) {
-          if (!line.startsWith("data: ")) continue;
-          const jsonStr = line.slice(6).trim();
-          if (!jsonStr) continue;
-          let event: Record<string, any>;
-          try { event = JSON.parse(jsonStr); } catch { continue; }
-          if (event.type === "result") turnComplete = true;
+      const handleStreamEvent = (event: Record<string, any>) => {
+        if (event.type === "result") turnComplete = true;
 
           if (event.type === "preview" && event.preview?.kind) {
             const previewEvent = event.preview as CampaignManagePreviewEvent;
             setActivePreviewId(previewEvent.preview_id);
             onPreview?.(previewEvent);
-            continue;
+            return;
           }
 
           if (event.type === "preview" && event.preview?.ui_action) {
@@ -738,14 +666,14 @@ export function useGlobalChatMessages({
             };
             setActivePreviewId(previewEvent.preview_id);
             onPreview?.(previewEvent);
-            continue;
+            return;
           }
 
           if (event.type === "clarification_request" && event.request) {
             const req = event.request as ClarificationRequest;
             setClarificationRequest(req);
             trackMemoryClarification(req);
-            continue;
+            return;
           }
 
           // Non-blocking BE error — when BE doesn't recognise the
@@ -767,7 +695,7 @@ export function useGlobalChatMessages({
                 : "Agent không khả dụng — đã chuyển sang Generalist cho lượt này.";
             toast(msg);
             if (snapshot.activeAgentId !== "generalist") clearAgent();
-            continue;
+            return;
           }
 
           // Sprint 6 W1 — BE pings a `presence` event between trace_id and
@@ -785,7 +713,7 @@ export function useGlobalChatMessages({
                 { ...last, analysisStatus: "thinking" },
               ];
             });
-            continue;
+            return;
           }
 
           // NIE-37 B2 — once `metadata.streaming_v2: true` is on the
@@ -803,7 +731,7 @@ export function useGlobalChatMessages({
                 { ...last, analysisStatus: "thinking" },
               ];
             });
-            continue;
+            return;
           }
 
           // PRD-13 — enforcement chip events from Python BE _reasoning_wire.
@@ -828,7 +756,7 @@ export function useGlobalChatMessages({
                 { ...last, enforcementBadge: slot, ...mergeCitations(last, event) },
               ];
             });
-            continue;
+            return;
           }
           if (event.type === "decision_event" && event.escalation_flag === true) {
             const escalation = event as unknown as DecisionEventEscalationEvent;
@@ -847,7 +775,7 @@ export function useGlobalChatMessages({
                 { ...last, enforcementBadge: slot, ...mergeCitations(last, event) },
               ];
             });
-            continue;
+            return;
           }
 
           // PRD-06 Phase 1: BE emits `message_added` with role=assistant +
@@ -866,7 +794,7 @@ export function useGlobalChatMessages({
                 ];
               });
             }
-            continue;
+            return;
           }
 
           // Track tool_use name keyed by id so we can inspect tool_result later.
@@ -1034,11 +962,72 @@ export function useGlobalChatMessages({
               default: return prev;
             }
           });
+        if (turnComplete && !controller.signal.aborted) {
+          controller.abort();
         }
-      }
-      if (turnComplete) {
-        try { await reader.cancel(); } catch { /* ignore */ }
-      }
+      };
+
+      const subscribePromise = fetchEventSource(
+        `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}?tab_id=${encodeURIComponent(tabId)}`,
+        {
+          method: "GET",
+          headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+          signal: controller.signal,
+          openWhenHidden: true,
+          fetch: globalThis.fetch,
+          async onopen(response) {
+            if (!response.ok) throw new Error(`SSE subscribe failed (${response.status}).`);
+          },
+          onmessage(message) {
+            const jsonStr = message.data.trim();
+            if (!jsonStr) return;
+            let event: Record<string, any>;
+            try { event = JSON.parse(jsonStr); } catch { return; }
+            handleStreamEvent(event);
+          },
+          onerror(err) {
+            throw err;
+          },
+        },
+      );
+      const postPromise = fetch(
+        `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}/messages?agent=${snapshot.activeAgentId}`,
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            content: text,
+            tab_id: tabId,
+            // Opt into BE V2 streaming pipeline (NIE-37 B2): unlocks
+            // the agent_thinking_started events FE renders as a
+            // skeleton + stage label below, saving 1–2s of perceived
+            // latency vs. the empty bubble. Default-off on BE so
+            // pre-opt-in clients still work.
+            metadata: { streaming_v2: true },
+            model: modelSettings.model,
+            thinking: modelSettings.thinking,
+            plan: modelSettings.plan,
+            game_name: snapshot.gameSlug,
+            campaign_ids: snapshot.campaignIds,
+            metric_window: snapshot.metricWindow,
+            ...contextField,
+            ...(lastPreviewId ? { last_preview_id: lastPreviewId } : {}),
+            ...(clarificationResponse ? { clarification_response: clarificationResponse } : {}),
+          }),
+          signal: controller.signal,
+        },
+      );
+      postPromise.then((postRes) => {
+        if (!postRes.ok && !controller.signal.aborted) {
+          console.warn(`[chat] POST /messages returned ${postRes.status}`);
+          controller.abort();
+        }
+      }).catch((err) => {
+        if ((err as Error).name === "AbortError") return;
+        console.warn("[chat] POST /messages failed", err);
+      });
+
+      await subscribePromise;
     } catch (err: unknown) {
       const isAbort = err instanceof Error && err.name === "AbortError";
       if (isAbort) {
@@ -1062,7 +1051,6 @@ export function useGlobalChatMessages({
     } finally {
       setIsStreaming(false);
       abortRef.current = null;
-      readerRef.current = null;
     }
   }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, recentAssets, setActivePreviewId, setClarificationRequest, setComposerRedirect, agentScope]);
 
