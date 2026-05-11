@@ -8,6 +8,7 @@ import {
   CalendarIcon,
   ChevronDownIcon,
   ClockIcon,
+  LayoutDashboardIcon,
   LibraryIcon,
   MoreHorizontalIcon,
   PencilIcon,
@@ -101,6 +102,12 @@ export function ChatSidebar({
               className="h-9 pl-8 text-sm"
             />
           </div>
+          <SidebarMenuButton asChild tooltip="Smart Dashboard" className="justify-start gap-3 font-medium">
+            <Link href="/smart-dashboard">
+              <LayoutDashboardIcon className="h-5 w-5" />
+              <span>Smart Dashboard</span>
+            </Link>
+          </SidebarMenuButton>
           <SidebarMenuButton onClick={onNew} className="justify-start gap-3 font-medium">
             <SquarePenIcon className="h-5 w-5" />
             <span>New Chat</span>
