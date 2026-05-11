@@ -52,7 +52,7 @@ export function AgentSwitcherDropdown({ trigger }: Props) {
         ))}
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild className="text-sm">
-          <Link href="/agents" className="flex items-center gap-2">
+          <Link href="/v2/agents" className="flex items-center gap-2">
             <SettingsIcon className="size-3.5 text-muted-foreground" />
             <span>Manage agents…</span>
           </Link>

@@ -138,7 +138,7 @@ export function ChatShell() {
   useEffect(() => {
     if (searchParams.get("newChat") !== "1") return;
     createSession();
-    router.replace("/chat");
+    router.replace("/v2/chat");
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
