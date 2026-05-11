@@ -52,6 +52,8 @@ export const GalleryAsset = ({
   handleClose,
   defaultAssetsSelected,
   assetCodes = [],
+  workspaceCode: workspaceCodeProp,
+  adAccountId: adAccountIdProp,
 }: {
   tags: TagConfig[];
   setTags: React.Dispatch<React.SetStateAction<TagConfig[]>>;
@@ -63,6 +65,8 @@ export const GalleryAsset = ({
   handleClose?: (open: boolean) => void;
   defaultAssetsSelected?: AssetConfig[];
   assetCodes?: string[];
+  workspaceCode?: string;
+  adAccountId?: string;
 }) => {
   const { keys } = useKeys();
 
@@ -83,8 +87,8 @@ export const GalleryAsset = ({
   }, [searchParams]); */
 
   const page = parseInt(params.get("page") ?? "1");
-  const workspaceCode = params.get("workspaceCode") ?? "";
-  const adAccountId = params.get("adAccountId") ?? "";
+  const workspaceCode = workspaceCodeProp ?? params.get("workspaceCode") ?? "";
+  const adAccountId = adAccountIdProp ?? params.get("adAccountId") ?? "";
   const search = params.get("search") ?? "";
   const tag = params.get("tag") ?? "";
   const from = params.get("from") ?? "";

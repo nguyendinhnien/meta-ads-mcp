@@ -10,6 +10,8 @@ interface AssetPickerFieldProps {
   value: AssetConfig[];
   onChange: (next: AssetConfig[]) => void;
   disabled?: boolean;
+  workspaceCode?: string;
+  adAccountId?: string;
 }
 
 function thumbUrlFor(asset: AssetConfig): string {
@@ -19,7 +21,7 @@ function thumbUrlFor(asset: AssetConfig): string {
   return asset.thumbPathFull || "";
 }
 
-export function AssetPickerField({ value, onChange, disabled }: AssetPickerFieldProps) {
+export function AssetPickerField({ value, onChange, disabled, workspaceCode, adAccountId }: AssetPickerFieldProps) {
   const [open, setOpen] = useState(false);
 
   const removeOne = (code: string) => {
@@ -90,6 +92,8 @@ export function AssetPickerField({ value, onChange, disabled }: AssetPickerField
         open={open}
         setOpen={setOpen}
         defaultAssetsSelected={value}
+        workspaceCode={workspaceCode}
+        adAccountId={adAccountId}
         // gate: AssetComponent's click handler only enters multi-select mode when
         // BOTH handleAddAd + handleSelectAd are defined. Without this no-op,
         // clicking an asset opens the edit modal instead of toggling selection.
