@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   BookOpenIcon,
   BotIcon,
@@ -65,6 +66,7 @@ export function ChatSidebar({
   onTogglePin,
   onRename,
 }: Props) {
+  const pathname = usePathname();
   const [searchQuery, setSearchQuery] = useState("");
   const [pinnedOpen, setPinnedOpen] = useState(true);
   const [recentsOpen, setRecentsOpen] = useState(true);
@@ -102,7 +104,7 @@ export function ChatSidebar({
               className="h-9 pl-8 text-sm"
             />
           </div>
-          <SidebarMenuButton asChild tooltip="Smart Dashboard" className="justify-start gap-3 font-medium">
+          <SidebarMenuButton asChild tooltip="Smart Dashboard" className="justify-start gap-3 font-medium" isActive={pathname === "/smart-dashboard"}>
             <Link href="/smart-dashboard">
               <LayoutDashboardIcon className="h-5 w-5" />
               <span>Smart Dashboard</span>
