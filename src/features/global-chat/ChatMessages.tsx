@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowDownIcon, CheckIcon, CopyIcon, Loader2Icon, ThumbsDownIcon, ThumbsUpIcon } from "lucide-react";
+import { ArrowDownIcon, CheckIcon, CopyIcon, ExternalLinkIcon, Loader2Icon, ThumbsDownIcon, ThumbsUpIcon } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -242,6 +242,17 @@ export default function ChatMessages({ messages, sessionId, onRetry }: ChatMessa
                     )}
                     {msg.enforcementBadge && <EnforcementBadge badge={msg.enforcementBadge} />}
                     {msg.metadata?.queue_ref && <QueueRefLink queueRef={msg.metadata.queue_ref} />}
+                    {msg.metadata?.campaign_manage_url && (
+                      <a
+                        href={msg.metadata.campaign_manage_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-2 flex items-center gap-1 text-xs text-primary hover:underline w-fit"
+                      >
+                        <ExternalLinkIcon className="h-3 w-3" />
+                        Mở trong Campaign Manage
+                      </a>
+                    )}
                     {msg.respondedByAgentId && msg.respondedByAgentId !== scope.activeAgentId && (
                       <div className="mt-1.5 text-xs italic text-muted-foreground">
                         Trả lời bởi {getAgentById(msg.respondedByAgentId)?.displayName ?? msg.respondedByAgentId}

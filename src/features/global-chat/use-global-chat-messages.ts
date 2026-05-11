@@ -67,6 +67,26 @@ function trimMessages(messages: ChatMessage[]): ChatMessage[] {
  * the preview events a proper BE emitter would produce, so the preview pane
  * renders immediately without waiting for BE to ship the event bridge.
  */
+function extractCampaignCodeFromContent(content: unknown): string | undefined {
+  const blocks = Array.isArray(content) ? content : [content];
+  for (const block of blocks) {
+    const textField = (block as { text?: unknown })?.text;
+    let obj: Record<string, unknown> | null = null;
+    if (typeof textField === "string") {
+      try { obj = JSON.parse(textField); } catch { /* skip */ }
+    } else if (textField && typeof textField === "object" && !Array.isArray(textField)) {
+      obj = textField as Record<string, unknown>;
+    }
+    if (!obj) continue;
+    if (typeof obj.campaign_code === "string" && obj.campaign_code) return obj.campaign_code;
+    const ref = obj.campaign_ref as Record<string, unknown> | undefined;
+    if (typeof ref?.campaign_code === "string" && ref.campaign_code) return ref.campaign_code as string;
+    const camp = obj.campaign as Record<string, unknown> | undefined;
+    if (typeof camp?.campaign_code === "string" && camp.campaign_code) return camp.campaign_code as string;
+  }
+  return undefined;
+}
+
 export function decomposePreviewBundle(resultContent: unknown): CampaignManagePreviewEvent[] {
   const blocks = Array.isArray(resultContent) ? resultContent : [resultContent];
   for (const block of blocks) {
@@ -154,6 +174,19 @@ export function decomposePreviewBundle(resultContent: unknown): CampaignManagePr
     // these alongside the legacy fields; without synthesizing the event the
     // FE falls back to V1 and EditableFieldsGroups/intent/preview_state
     // never render.
+    const campaignRef = parsed.campaign_ref as Record<string, unknown> | undefined;
+    const campaignPlatformId =
+      typeof parsed.campaign_platform_id === "string" && parsed.campaign_platform_id
+        ? parsed.campaign_platform_id
+        : typeof campaignRef?.campaign_platform_id === "string"
+          ? campaignRef.campaign_platform_id as string
+          : undefined;
+    const campaignCode =
+      typeof parsed.campaign_code === "string" && parsed.campaign_code
+        ? parsed.campaign_code
+        : typeof campaignRef?.campaign_code === "string"
+          ? campaignRef.campaign_code as string
+          : undefined;
     const hasV2Meta =
       parsed.editable_fields !== undefined ||
       parsed.agent_intent !== undefined ||
@@ -161,7 +194,9 @@ export function decomposePreviewBundle(resultContent: unknown): CampaignManagePr
       parsed.preview_state !== undefined ||
       parsed.revision !== undefined ||
       parsed.parent_preview_id !== undefined ||
-      uiAction !== undefined;
+      uiAction !== undefined ||
+      campaignPlatformId !== undefined ||
+      campaignCode !== undefined;
     if (hasV2Meta) {
       type MetaEvent = Extract<CampaignManagePreviewEvent, { kind: "artifact_meta" }>;
       const meta: MetaEvent = {
@@ -174,6 +209,8 @@ export function decomposePreviewBundle(resultContent: unknown): CampaignManagePr
         ...(parsed.agent_intent !== undefined ? { agent_intent: parsed.agent_intent as MetaEvent["agent_intent"] } : {}),
         ...(parsed.editable_fields !== undefined ? { editable_fields: parsed.editable_fields as MetaEvent["editable_fields"] } : {}),
         ...(uiAction !== undefined ? { ui_action: uiAction as MetaEvent["ui_action"] } : {}),
+        ...(campaignPlatformId !== undefined ? { campaign_platform_id: campaignPlatformId } : {}),
+        ...(campaignCode !== undefined ? { campaign_code: campaignCode } : {}),
       };
       events.push(meta);
     }
@@ -812,6 +849,62 @@ export function useGlobalChatMessages({
               for (const pe of synthesized) {
                 setActivePreviewId(pe.preview_id);
                 onPreview?.(pe);
+              }
+              {
+                const metaEvent = synthesized.find((e) => e.kind === "artifact_meta" && "campaign_code" in e);
+                const campaignCode =
+                  (metaEvent && "campaign_code" in metaEvent ? (metaEvent as { campaign_code?: string }).campaign_code : undefined) ??
+                  extractCampaignCodeFromContent(event.content);
+                const wsCode = searchParams.get("workspaceCode") ?? "";
+                const adAccId = searchParams.get("adAccountId") ?? "";
+                if (campaignCode && wsCode && adAccId) {
+                  const url = `/fb/campaign-manage/?campaignCode=${campaignCode}&workspaceCode=${wsCode}&adAccountId=${adAccId}`;
+                  setMessages((prev) => {
+                    const last = prev[prev.length - 1];
+                    if (!last || last.role !== "assistant") return prev;
+                    return [...prev.slice(0, -1), { ...last, metadata: { ...(last.metadata ?? {}), campaign_manage_url: url } }];
+                  });
+                }
+              }
+            } else if (toolName === "mcp__campaign__chat_first_get_campaign") {
+              const campaignCode = extractCampaignCodeFromContent(event.content);
+              const wsCode = searchParams.get("workspaceCode") ?? "";
+              const adAccId = searchParams.get("adAccountId") ?? "";
+              if (campaignCode && wsCode && adAccId) {
+                const url = `/fb/campaign-manage/?campaignCode=${campaignCode}&workspaceCode=${wsCode}&adAccountId=${adAccId}`;
+                setMessages((prev) => {
+                  const last = prev[prev.length - 1];
+                  if (!last || last.role !== "assistant") return prev;
+                  return [...prev.slice(0, -1), { ...last, metadata: { ...(last.metadata ?? {}), campaign_manage_url: url } }];
+                });
+              }
+            } else if (onPreview && lastPreviewId) {
+              // Confirm/publish tools return a flat result without preview_id,
+              // so decomposePreviewBundle bails early and returns []. Instead,
+              // extract queue_group_id directly (top-level or under queue_result
+              // key) and synthesize the event using lastPreviewId as the bundle.
+              const blocks = Array.isArray(event.content) ? event.content : [event.content];
+              for (const block of blocks) {
+                const text = typeof block === "string" ? block : (block as { text?: string })?.text;
+                if (typeof text !== "string") continue;
+                let parsed: Record<string, unknown>;
+                try { parsed = JSON.parse(text); } catch { continue; }
+                const qr =
+                  parsed.queue_result && typeof parsed.queue_result === "object"
+                    ? (parsed.queue_result as Record<string, unknown>)
+                    : parsed;
+                const queueGroupId = typeof qr.queue_group_id === "number" ? qr.queue_group_id : null;
+                if (queueGroupId !== null) {
+                  onPreview({
+                    kind: "queue_result",
+                    preview_id: lastPreviewId,
+                    queue_group_id: queueGroupId,
+                    stats: (qr.stats as Record<string, unknown>) ?? {},
+                    approval_state: (qr.approval_state as string) ?? "auto",
+                    data: qr.data as Record<string, unknown> | undefined,
+                  });
+                }
+                break;
               }
             }
             // BE workaround: mcp__campaign__raise_clarification returns the
