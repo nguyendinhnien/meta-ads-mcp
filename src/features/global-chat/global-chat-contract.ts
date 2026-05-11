@@ -243,6 +243,8 @@ export type ArtifactKind = "create_preview" | "edit_preview" | "duplicate_previe
 // compact; spend / ctr are exposed for future expanded views.
 export type CampaignListRow = {
   id: string;
+  /** Internal campaign slug — used to build Campaign Manage deeplinks. */
+  campaign_code?: string;
   name: string;
   status: "ACTIVE" | "PAUSED" | "ARCHIVED";
   objective?: string;
@@ -340,6 +342,8 @@ export type CampaignManageArtifactMetaEvent = {
   agent_intent?: AgentIntent;
   editable_fields?: Record<FieldPath, EditableFieldSpec>;
   ui_action?: CampaignManageUiAction;
+  campaign_platform_id?: string;
+  campaign_code?: string;
 };
 
 export type CampaignManageUiAction = {
@@ -377,6 +381,8 @@ export type CampaignManagePreviewEvent =
 export type CampaignManagePreviewPayload = {
   type: "campaign_manage";
   previewId: string;
+  campaign_platform_id?: string;
+  campaign_code?: string;
   // legacy bundle pieces (unchanged)
   riskSummary?: CampaignManageRiskSummaryEvent;
   campaignDiff?: CampaignManageCampaignDiffEvent;
@@ -445,6 +451,8 @@ export function mergeCampaignManagePreview(
         ...(incoming.agent_intent !== undefined ? { agent_intent: incoming.agent_intent } : {}),
         ...(incoming.editable_fields !== undefined ? { editable_fields: incoming.editable_fields } : {}),
         ...(incoming.ui_action !== undefined ? { ui_action: incoming.ui_action } : {}),
+        ...(incoming.campaign_platform_id !== undefined ? { campaign_platform_id: incoming.campaign_platform_id } : {}),
+        ...(incoming.campaign_code !== undefined ? { campaign_code: incoming.campaign_code } : {}),
       };
     case "list_preview":
       return {

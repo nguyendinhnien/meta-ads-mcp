@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 
 function useLocalStorage<T>(key: string, initialValue: T) {
 	// State to store the current value
@@ -15,27 +15,28 @@ function useLocalStorage<T>(key: string, initialValue: T) {
 		}
 	});
 
-	// Function to set the value in both state and local storage
-	const setValue = (value: T | ((val: T) => T)) => {
+	// Stable setter — uses functional update so it doesn't close over storedValue
+	// and avoids re-creating the reference on every render (which would cause
+	// consumers listing setValue in effect deps to loop).
+	const setValue = useCallback((value: T | ((val: T) => T)) => {
 		try {
-      const valueToStore = value instanceof Function ? value(storedValue) : value;
-      const serializedValue = JSON.stringify(valueToStore);
-
-      // Check if the value exceeds localStorage quota (approx 5MB per domain)
       const quotaLimit = 5 * 1024 * 1024; // 5MB in bytes
-      if (serializedValue.length > quotaLimit) {
-        alert(
-          `localStorage quota exceeded: attempted to store ${serializedValue.length} bytes (limit is ${quotaLimit} bytes)`,
-        );
-        return;
-      }
-
-      setStoredValue(valueToStore);
-      window.localStorage.setItem(key, serializedValue);
+      setStoredValue((prev) => {
+        const valueToStore = value instanceof Function ? value(prev) : value;
+        const serializedValue = JSON.stringify(valueToStore);
+        if (serializedValue.length > quotaLimit) {
+          alert(
+            `localStorage quota exceeded: attempted to store ${serializedValue.length} bytes (limit is ${quotaLimit} bytes)`,
+          );
+          return prev;
+        }
+        window.localStorage.setItem(key, serializedValue);
+        return valueToStore;
+      });
     } catch (error) {
       console.error(`Error setting localStorage key "${key}":`, error);
     }
-	};
+	}, [key]);
 
 	// Effect to update local storage when key or value changes
 	useEffect(() => {

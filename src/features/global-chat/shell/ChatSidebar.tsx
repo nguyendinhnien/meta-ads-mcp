@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   BookOpenIcon,
   BotIcon,
   CalendarIcon,
   ChevronDownIcon,
   ClockIcon,
+  LayoutDashboardIcon,
   LibraryIcon,
   MoreHorizontalIcon,
   PencilIcon,
@@ -64,6 +66,11 @@ export function ChatSidebar({
   onTogglePin,
   onRename,
 }: Props) {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const workspaceCode = searchParams?.get("workspaceCode") ?? "";
+  const adAccountId = searchParams?.get("adAccountId") ?? "";
+  const navQuery = `?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`;
   const [searchQuery, setSearchQuery] = useState("");
   const [pinnedOpen, setPinnedOpen] = useState(true);
   const [recentsOpen, setRecentsOpen] = useState(true);
@@ -101,22 +108,43 @@ export function ChatSidebar({
               className="h-9 pl-8 text-sm"
             />
           </div>
+          <SidebarMenuButton
+            asChild
+            tooltip="Smart Dashboard"
+            className={cn("justify-start gap-3 font-medium", pathname.startsWith("/v2/smart-dashboard") && "bg-primary/10 text-primary font-semibold")}
+            isActive={pathname.startsWith("/v2/smart-dashboard")}
+          >
+            <Link href={`/v2/smart-dashboard${navQuery}`}>
+              <LayoutDashboardIcon className="h-5 w-5" />
+              <span>Smart Dashboard</span>
+            </Link>
+          </SidebarMenuButton>
           <SidebarMenuButton onClick={onNew} className="justify-start gap-3 font-medium">
             <SquarePenIcon className="h-5 w-5" />
             <span>New Chat</span>
           </SidebarMenuButton>
           <SidebarMenu className="gap-0.5">
             <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Agents" className="gap-3">
-                <Link href="/agents">
+              <SidebarMenuButton
+                asChild
+                tooltip="Agents"
+                className={cn("gap-3", pathname.startsWith("/v2/agents") && "bg-primary/10 text-primary font-semibold")}
+                isActive={pathname.startsWith("/v2/agents")}
+              >
+                <Link href={`/v2/agents${navQuery}`}>
                   <BotIcon className="h-5 w-5" />
                   <span>Agents</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Schedules" className="gap-3">
-                <Link href="/schedules">
+              <SidebarMenuButton
+                asChild
+                tooltip="Schedules"
+                className={cn("gap-3", pathname.startsWith("/v2/schedules") && "bg-primary/10 text-primary font-semibold")}
+                isActive={pathname.startsWith("/v2/schedules")}
+              >
+                <Link href={`/v2/schedules${navQuery}`}>
                   <CalendarIcon className="h-5 w-5" />
                   <span>Schedules</span>
                 </Link>

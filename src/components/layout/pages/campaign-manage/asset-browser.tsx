@@ -26,6 +26,8 @@ export const AssetBrowser = ({
   handleAddAds,
   defaultAssetsSelected = [],
   assetCodes = [],
+  workspaceCode: workspaceCodeProp,
+  adAccountId: adAccountIdProp,
 }: {
   open: boolean;
   setOpen: (open: boolean) => void;
@@ -34,6 +36,8 @@ export const AssetBrowser = ({
   selectAdset?: any;
   defaultAssetsSelected?: AssetConfig[];
   assetCodes?: string[];
+  workspaceCode?: string;
+  adAccountId?: string;
 }) => {
   const [tags, setTags] = useState<TagConfig[]>([]);
   const [listAssetSelected, setListAssetSelected] = useState<AssetConfig[]>([]);
@@ -45,8 +49,8 @@ export const AssetBrowser = ({
     setParams(new URLSearchParams(searchParams));
   }, [searchParams]); */
 
-  const workspaceCode = params.get("workspaceCode") ?? "";
-  const adAccountId = params.get("adAccountId") ?? "";
+  const workspaceCode = workspaceCodeProp ?? params.get("workspaceCode") ?? "";
+  const adAccountId = adAccountIdProp ?? params.get("adAccountId") ?? "";
   // const assetCodes = (params.get("assetCodes") ?? "").split(",").filter(code => code !== "");
 
 
@@ -117,6 +121,8 @@ export const AssetBrowser = ({
             handleAddAds={handleAddAds}
             handleSelectAsset={handleAssetSelected}
             defaultAssetsSelected={defaultAssetsSelected}
+            workspaceCode={workspaceCode || undefined}
+            adAccountId={adAccountId || undefined}
             isBrowser
             handleClose={setOpen}
             assetCodes={assetCodes}

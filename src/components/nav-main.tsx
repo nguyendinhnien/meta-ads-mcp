@@ -132,9 +132,9 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
           <SidebarMenuButton
             asChild
             tooltip="UA Companion"
-            isActive={pathname.startsWith("/chat")}
+            isActive={pathname.startsWith("/v2")}
           >
-            <Link href={`/chat?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}>
+            <Link href={`/v2?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}>
               <SparklesIcon />
               <span>UA Companion</span>
             </Link>

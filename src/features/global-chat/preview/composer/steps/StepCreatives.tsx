@@ -26,6 +26,11 @@ interface Props {
   // Hint shown when agent prefill carried codes (stripped of metadata) so the
   // user knows to re-pick to materialize thumbnails.
   prefilledCount?: number;
+  // Forwarded to AssetPickerField so AssetBrowser can use the composer's
+  // selected scope instead of reading from URL params (which don't carry
+  // adAccountId in the global-chat context).
+  workspaceCode?: string;
+  adAccountId?: string;
 }
 
 const slotKey = (bi: number, ai: number) => `${bi}_${ai}`;
@@ -40,6 +45,8 @@ export function StepCreatives({
   submitting,
   prefilledCount,
   dispatch,
+  workspaceCode,
+  adAccountId,
 }: Props) {
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(() => new Set());
   const M = state.daily_budgets.length;
@@ -83,6 +90,8 @@ export function StepCreatives({
           value={sharedAssets}
           onChange={setSharedAssets}
           disabled={submitting}
+          workspaceCode={workspaceCode}
+          adAccountId={adAccountId}
         />
       ) : (
         <div className="space-y-3">
@@ -221,6 +230,8 @@ export function StepCreatives({
                           value={assetsBySlot[groupKey(bi, ai, group.id)] ?? []}
                           onChange={(assets) => setGroupAssets(bi, ai, group.id, assets)}
                           disabled={submitting}
+                          workspaceCode={workspaceCode}
+                          adAccountId={adAccountId}
                         />
                       </div>
                     ))}
