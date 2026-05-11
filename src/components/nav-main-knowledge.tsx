@@ -35,7 +35,7 @@ export function NavMainKnowledge() {
   const isInKnowledge = pathname.startsWith("/knowledge");
   const workspaceCode = searchParams?.get("workspaceCode") ?? "";
   const adAccountId = searchParams?.get("adAccountId") ?? "";
-  const chatHref = `/chat?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`;
+  const chatHref = `/v2?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`;
 
   const counts = useKnowledgeCounts();
   const showPrinciplesPending =

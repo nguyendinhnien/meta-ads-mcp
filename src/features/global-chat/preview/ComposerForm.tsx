@@ -132,6 +132,8 @@ export function ComposerForm({
   cancelLabel = "Cancel",
   persistenceKey,
 }: Props) {
+  const EXCLUDED_WORKSPACES = ["governance", "kb_governance"];
+  const filteredWorkspaces = workspaces?.filter((w) => !EXCLUDED_WORKSPACES.includes(w.name.toLowerCase()));
   const [state, dispatch] = useReducer(composerReducer, INITIAL_COMPOSER_STATE);
 
   // Local store for full AssetConfig metadata (thumbnails) keyed per slot.
@@ -158,6 +160,13 @@ export function ComposerForm({
       ad_account_id: state.ad_account_id,
     });
   }, [state.workspace_code, state.ad_account_id, onScopeChange]);
+
+  // Auto-select first workspace when the list arrives and nothing is picked yet.
+  useEffect(() => {
+    if (filteredWorkspaces && filteredWorkspaces.length > 0 && !state.workspace_code) {
+      dispatch({ type: "set_field", field: "workspace_code", value: filteredWorkspaces[0].workspaceCode });
+    }
+  }, [filteredWorkspaces, state.workspace_code]);
 
   // Seed once when initialValues lands (agent prefill). Re-run only if the
   // prefill object identity changes — the parent passes a stable ref.
@@ -203,7 +212,7 @@ export function ComposerForm({
     ? isStep1ValidWithCatalog(state, {
         apps,
         pages,
-        workspaces: workspaces ?? undefined,
+        workspaces: filteredWorkspaces ?? undefined,
         adAccounts: adAccounts ?? undefined,
       })
     : isStep1Valid(state);
@@ -221,7 +230,7 @@ export function ComposerForm({
             countries={countries}
             apps={apps}
             pages={pages}
-            workspaces={workspaces}
+            workspaces={filteredWorkspaces}
             adAccounts={adAccounts}
           />
         ),
@@ -298,7 +307,7 @@ export function ComposerForm({
         ),
       },
     ],
-    [state, games, countries, apps, pages, audiences, audiencesLoading, assetsBySlot, sharedAssets, submitting, prefilledCount, step1Ok, catalogReady, workspaces, adAccounts],
+    [state, games, countries, apps, pages, audiences, audiencesLoading, assetsBySlot, sharedAssets, submitting, prefilledCount, step1Ok, catalogReady, filteredWorkspaces, adAccounts],
   );
 
   const handleSubmit = () => {

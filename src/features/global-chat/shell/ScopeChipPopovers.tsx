@@ -176,7 +176,7 @@ function ChipPopover({
         className={cn(
           "inline-flex items-center rounded-full transition-colors",
           filled
-            ? "border border-border bg-muted text-foreground"
+            ? "border border-primary/50 bg-primary/10 text-primary font-medium"
             : "border border-dashed border-muted-foreground/40 text-muted-foreground hover:border-primary hover:text-primary",
         )}
       >
@@ -194,7 +194,7 @@ function ChipPopover({
           <button
             type="button"
             onClick={onClear}
-            className="rounded-full p-1 hover:bg-foreground/10"
+            className="rounded-full p-1 hover:bg-primary/20"
             aria-label={`Clear ${emptyLabel}`}
           >
             <XIcon className="size-3" />

@@ -105,43 +105,24 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
           return;
         }
         const list: unknown[] = Array.isArray(res.saved_audiences) ? res.saved_audiences : [];
-        setAudiences(
-          list
-            .map((item): ComposerAudience | null => {
-              const a = item as { id?: string; name?: string; active?: boolean; targeting?: unknown };
-              return a?.id && a?.name
-                ? { id: a.id, name: a.name, active: a.active, targeting: a.targeting }
-                : null;
-            })
-            .filter((a): a is ComposerAudience => a !== null),
-        );
-        // Also persist the raw catalog (with targeting) into keys so
-        // clarification widgets with `options_source: "audiences"` can
-        // resolve the list + validate against country filters — the
-        // composer-scoped {id, name} projection isn't enough for that.
-        //
-        // IMPORTANT: useLocalStorage re-creates setKeys on every render,
-        // which invalidates this effect's deps. Guard by content-equality
-        // so the update is a no-op when the catalog didn't change —
-        // otherwise we loop (setKeys → new setKeys ref → effect fires →
-        // fetch → setKeys → …) and the composer form stays stuck.
-        const nextAudiences = list
-          .map((item) => {
-            const a = item as {
-              id?: string;
-              name?: string;
-              active?: boolean;
-              targeting?: unknown;
-            };
-            if (!a?.id || !a?.name) return null;
-            return { id: a.id, name: a.name, active: a.active, targeting: a.targeting };
+        const parsed = list
+          .map((item): ComposerAudience | null => {
+            const a = item as { id?: string; name?: string; active?: boolean; targeting?: unknown };
+            return a?.id && a?.name
+              ? { id: a.id, name: a.name, active: a.active, targeting: a.targeting }
+              : null;
           })
-          .filter((a): a is NonNullable<typeof a> => a !== null);
+          .filter((a): a is ComposerAudience => a !== null);
+        setAudiences(parsed);
+        // Also persist into keys so clarification widgets with
+        // `options_source: "audiences"` can resolve + validate against
+        // country filters — the {id,name} projection alone isn't enough.
+        // Content-equality guard avoids a needless localStorage write.
         setKeys((prev) => {
           const prevSerialized = JSON.stringify(prev.audiences ?? []);
-          const nextSerialized = JSON.stringify(nextAudiences);
+          const nextSerialized = JSON.stringify(parsed);
           if (prevSerialized === nextSerialized) return prev;
-          return { ...prev, audiences: nextAudiences };
+          return { ...prev, audiences: parsed };
         });
       })
       .catch(() => {
@@ -154,8 +135,10 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
     return () => {
       cancelled = true;
     };
+    // setKeys is intentionally excluded — it's a stable setter (useCallback
+    // in useLocalStorage) and the fetch must only re-run on scope changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspaceCode, adAccountId, setKeys]);
+  }, [workspaceCode, adAccountId]);
 
   const apps = useMemo<ComposerApp[]>(() => {
     return selectComposerApps(keys, workspaceCode);

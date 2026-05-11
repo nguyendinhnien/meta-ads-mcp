@@ -36,7 +36,7 @@ export function ChatGlobalShell({ children }: Props) {
 
   const goToChat = (sessionId?: string) => {
     if (sessionId) setActiveSessionId(sessionId);
-    router.push(sessionId ? `/chat?session=${encodeURIComponent(sessionId)}` : "/chat");
+    router.push(sessionId ? `/v2/chat?session=${encodeURIComponent(sessionId)}` : "/v2/chat");
   };
 
   return (

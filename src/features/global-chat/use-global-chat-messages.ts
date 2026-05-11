@@ -36,6 +36,17 @@ import { summaryLabel } from "./preview/shared/widgets/clarification-value";
 const MAX_MESSAGES = 20;
 
 const TAB_ID_STORAGE_KEY = "globalChat.tabId";
+const CLARIFICATION_RESPONSE_RETRY_DELAY_MS = 400;
+
+type PendingClarificationResponse = {
+  text: string;
+  clarificationResponse: {
+    request_id: string;
+    value?: ClarificationResponseValue;
+    values?: Array<{ question_id: string; value: ClarificationResponseValue }>;
+    choice?: string;
+  };
+};
 
 /**
  * Per-browser-tab UUID required by BE V2 turn endpoint (NIE-37 ship
@@ -67,6 +78,26 @@ function trimMessages(messages: ChatMessage[]): ChatMessage[] {
  * the preview events a proper BE emitter would produce, so the preview pane
  * renders immediately without waiting for BE to ship the event bridge.
  */
+function extractCampaignCodeFromContent(content: unknown): string | undefined {
+  const blocks = Array.isArray(content) ? content : [content];
+  for (const block of blocks) {
+    const textField = (block as { text?: unknown })?.text;
+    let obj: Record<string, unknown> | null = null;
+    if (typeof textField === "string") {
+      try { obj = JSON.parse(textField); } catch { /* skip */ }
+    } else if (textField && typeof textField === "object" && !Array.isArray(textField)) {
+      obj = textField as Record<string, unknown>;
+    }
+    if (!obj) continue;
+    if (typeof obj.campaign_code === "string" && obj.campaign_code) return obj.campaign_code;
+    const ref = obj.campaign_ref as Record<string, unknown> | undefined;
+    if (typeof ref?.campaign_code === "string" && ref.campaign_code) return ref.campaign_code as string;
+    const camp = obj.campaign as Record<string, unknown> | undefined;
+    if (typeof camp?.campaign_code === "string" && camp.campaign_code) return camp.campaign_code as string;
+  }
+  return undefined;
+}
+
 export function decomposePreviewBundle(resultContent: unknown): CampaignManagePreviewEvent[] {
   const blocks = Array.isArray(resultContent) ? resultContent : [resultContent];
   for (const block of blocks) {
@@ -154,6 +185,19 @@ export function decomposePreviewBundle(resultContent: unknown): CampaignManagePr
     // these alongside the legacy fields; without synthesizing the event the
     // FE falls back to V1 and EditableFieldsGroups/intent/preview_state
     // never render.
+    const campaignRef = parsed.campaign_ref as Record<string, unknown> | undefined;
+    const campaignPlatformId =
+      typeof parsed.campaign_platform_id === "string" && parsed.campaign_platform_id
+        ? parsed.campaign_platform_id
+        : typeof campaignRef?.campaign_platform_id === "string"
+          ? campaignRef.campaign_platform_id as string
+          : undefined;
+    const campaignCode =
+      typeof parsed.campaign_code === "string" && parsed.campaign_code
+        ? parsed.campaign_code
+        : typeof campaignRef?.campaign_code === "string"
+          ? campaignRef.campaign_code as string
+          : undefined;
     const hasV2Meta =
       parsed.editable_fields !== undefined ||
       parsed.agent_intent !== undefined ||
@@ -161,7 +205,9 @@ export function decomposePreviewBundle(resultContent: unknown): CampaignManagePr
       parsed.preview_state !== undefined ||
       parsed.revision !== undefined ||
       parsed.parent_preview_id !== undefined ||
-      uiAction !== undefined;
+      uiAction !== undefined ||
+      campaignPlatformId !== undefined ||
+      campaignCode !== undefined;
     if (hasV2Meta) {
       type MetaEvent = Extract<CampaignManagePreviewEvent, { kind: "artifact_meta" }>;
       const meta: MetaEvent = {
@@ -174,6 +220,8 @@ export function decomposePreviewBundle(resultContent: unknown): CampaignManagePr
         ...(parsed.agent_intent !== undefined ? { agent_intent: parsed.agent_intent as MetaEvent["agent_intent"] } : {}),
         ...(parsed.editable_fields !== undefined ? { editable_fields: parsed.editable_fields as MetaEvent["editable_fields"] } : {}),
         ...(uiAction !== undefined ? { ui_action: uiAction as MetaEvent["ui_action"] } : {}),
+        ...(campaignPlatformId !== undefined ? { campaign_platform_id: campaignPlatformId } : {}),
+        ...(campaignCode !== undefined ? { campaign_code: campaignCode } : {}),
       };
       events.push(meta);
     }
@@ -358,6 +406,7 @@ export function useGlobalChatMessages({
   const [messages, setMessages] = useState<ChatMessage[]>(() => loadGlobalSessionMessages(userKey, sessionId));
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const readerRef = useRef<ReadableStreamDefaultReader<Uint8Array> | null>(null);
   const internalAgentSessionRef = useRef<string | null>(null);
   const agentSessionRef = externalAgentSessionIdRef ?? internalAgentSessionRef;
 
@@ -374,6 +423,12 @@ export function useGlobalChatMessages({
       default_source_ref?: string | null;
     }>(),
   );
+
+  // Holds a clarification response the user submitted while the agent's
+  // turn was still running (is_active=True → 409 on concurrent POST).
+  // Drained by a useEffect that fires once isStreaming flips to false.
+  const pendingClarificationRef = useRef<PendingClarificationResponse | null>(null);
+  const pendingClarificationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Skip the persist effect on the commit that just switched sessions.
   // Without this, the persist effect reads the PREVIOUS session's messages
@@ -425,7 +480,16 @@ export function useGlobalChatMessages({
   ) => {
     const lastPreviewId = options?.lastPreviewId;
     const clarificationResponse = options?.clarificationResponse;
-    if (isStreaming) return;
+    if (isStreaming) {
+      if (clarificationResponse) {
+        // Agent is still active (is_active=True) — a concurrent POST would
+        // return 409. Queue the response; the drain useEffect fires it via
+        // the normal sendMessage path once this turn's result event lands.
+        pendingClarificationRef.current = { text, clarificationResponse };
+        setClarificationRequest(null);
+      }
+      return;
+    }
 
     // Stale composer-redirect card from a previous turn auto-dismisses the
     // moment the user sends a new message — same lifecycle as clarification.
@@ -459,7 +523,8 @@ export function useGlobalChatMessages({
       respondedByAgentId: snapshot.activeAgentId,
     }]);
 
-    abortRef.current = new AbortController();
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     try {
       const accessToken = getAuthToken();
@@ -476,21 +541,27 @@ export function useGlobalChatMessages({
       // streams back as SSE on the same connection. Body is V2-strict —
       // `content` (not `message`), `tab_id` (per-browser-tab UUID), and
       // optional chip fields game_name/campaign_ids/metric_window. Legacy
-      // top-level workspace_code/ad_account_id/messages history is gone;
-      // BE infers session context from the path session id.
+      // messages history is gone; BE infers tenant context from the DB session
+      // bound during POST/PATCH /sessions.
       const tabId = getOrCreateTabId();
 
-      // Lazy session registration. BE V2 only treats a session_id as
-      // valid once it's been registered via POST /api/v2/sessions
-      // (responds 404 session_not_found otherwise). We register on
-      // demand right before the first turn of a session and cache the
-      // BE-returned id in agentSessionRef. Subsequent turns reuse it.
+      // Lazy session registration. BE V2 stores workspace/ad-account on the
+      // session row and uses that tenant context when resolving later
+      // clarification_response payloads, so bind the current URL/default scope
+      // at creation time. Without this, answers to raise_clarification can
+      // fail with 403 clarification_tenant_mismatch even though the request_id
+      // is valid.
       if (!agentSessionRef.current) {
         const regRes = await fetch(`${generateBaseAgentApiUrl()}/sessions`, {
           method: "POST",
           headers,
-          body: JSON.stringify({ session_id: sessionId, tab_id: tabId }),
-          signal: abortRef.current.signal,
+          body: JSON.stringify({
+            session_id: sessionId,
+            tab_id: tabId,
+            ...(workspaceCode ? { workspace_code: workspaceCode } : {}),
+            ...(adAccountId ? { ad_account_id: adAccountId } : {}),
+          }),
+          signal: controller.signal,
         });
         if (regRes.ok) {
           try {
@@ -527,7 +598,7 @@ export function useGlobalChatMessages({
         {
           method: "GET",
           headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
-          signal: abortRef.current.signal,
+          signal: controller.signal,
         },
       );
       const postPromise = fetch(
@@ -554,13 +625,13 @@ export function useGlobalChatMessages({
             ...(lastPreviewId ? { last_preview_id: lastPreviewId } : {}),
             ...(clarificationResponse ? { clarification_response: clarificationResponse } : {}),
           }),
-          signal: abortRef.current.signal,
+          signal: controller.signal,
         },
       );
       postPromise.then((postRes) => {
-        if (!postRes.ok && !abortRef.current?.signal.aborted) {
+        if (!postRes.ok && !controller.signal.aborted) {
           console.warn(`[chat] POST /messages returned ${postRes.status}`);
-          abortRef.current?.abort();
+          controller.abort();
         }
       }).catch((err) => {
         if ((err as Error).name === "AbortError") return;
@@ -571,6 +642,7 @@ export function useGlobalChatMessages({
       if (!subscribeRes.ok) throw new Error(`SSE subscribe failed (${subscribeRes.status}).`);
       if (!subscribeRes.body) throw new Error("No SSE stream body.");
       const reader = subscribeRes.body.getReader();
+      readerRef.current = reader;
       const decoder = new TextDecoder();
 
       // Track tool_use id → tool name so we can inspect matching tool_result
@@ -813,6 +885,62 @@ export function useGlobalChatMessages({
                 setActivePreviewId(pe.preview_id);
                 onPreview?.(pe);
               }
+              {
+                const metaEvent = synthesized.find((e) => e.kind === "artifact_meta" && "campaign_code" in e);
+                const campaignCode =
+                  (metaEvent && "campaign_code" in metaEvent ? (metaEvent as { campaign_code?: string }).campaign_code : undefined) ??
+                  extractCampaignCodeFromContent(event.content);
+                const wsCode = searchParams.get("workspaceCode") ?? "";
+                const adAccId = searchParams.get("adAccountId") ?? "";
+                if (campaignCode && wsCode && adAccId) {
+                  const url = `/fb/campaign-manage/?campaignCode=${campaignCode}&workspaceCode=${wsCode}&adAccountId=${adAccId}`;
+                  setMessages((prev) => {
+                    const last = prev[prev.length - 1];
+                    if (!last || last.role !== "assistant") return prev;
+                    return [...prev.slice(0, -1), { ...last, metadata: { ...(last.metadata ?? {}), campaign_manage_url: url } }];
+                  });
+                }
+              }
+            } else if (toolName === "mcp__campaign__chat_first_get_campaign") {
+              const campaignCode = extractCampaignCodeFromContent(event.content);
+              const wsCode = searchParams.get("workspaceCode") ?? "";
+              const adAccId = searchParams.get("adAccountId") ?? "";
+              if (campaignCode && wsCode && adAccId) {
+                const url = `/fb/campaign-manage/?campaignCode=${campaignCode}&workspaceCode=${wsCode}&adAccountId=${adAccId}`;
+                setMessages((prev) => {
+                  const last = prev[prev.length - 1];
+                  if (!last || last.role !== "assistant") return prev;
+                  return [...prev.slice(0, -1), { ...last, metadata: { ...(last.metadata ?? {}), campaign_manage_url: url } }];
+                });
+              }
+            } else if (onPreview && lastPreviewId) {
+              // Confirm/publish tools return a flat result without preview_id,
+              // so decomposePreviewBundle bails early and returns []. Instead,
+              // extract queue_group_id directly (top-level or under queue_result
+              // key) and synthesize the event using lastPreviewId as the bundle.
+              const blocks = Array.isArray(event.content) ? event.content : [event.content];
+              for (const block of blocks) {
+                const text = typeof block === "string" ? block : (block as { text?: string })?.text;
+                if (typeof text !== "string") continue;
+                let parsed: Record<string, unknown>;
+                try { parsed = JSON.parse(text); } catch { continue; }
+                const qr =
+                  parsed.queue_result && typeof parsed.queue_result === "object"
+                    ? (parsed.queue_result as Record<string, unknown>)
+                    : parsed;
+                const queueGroupId = typeof qr.queue_group_id === "number" ? qr.queue_group_id : null;
+                if (queueGroupId !== null) {
+                  onPreview({
+                    kind: "queue_result",
+                    preview_id: lastPreviewId,
+                    queue_group_id: queueGroupId,
+                    stats: (qr.stats as Record<string, unknown>) ?? {},
+                    approval_state: (qr.approval_state as string) ?? "auto",
+                    data: qr.data as Record<string, unknown> | undefined,
+                  });
+                }
+                break;
+              }
             }
             // BE workaround: mcp__campaign__raise_clarification returns the
             // clarification payload inside tool_result text content instead of
@@ -913,7 +1041,16 @@ export function useGlobalChatMessages({
       }
     } catch (err: unknown) {
       const isAbort = err instanceof Error && err.name === "AbortError";
-      if (isAbort) return;
+      if (isAbort) {
+        setMessages((prev) => {
+          const last = prev[prev.length - 1];
+          if (last?.role === "assistant" && last.isStreaming) {
+            return [...prev.slice(0, -1), { ...last, isStreaming: false }];
+          }
+          return prev;
+        });
+        return;
+      }
       const message = err instanceof Error ? err.message : "Connection failed. Please try again.";
       setMessages((prev) => {
         const last = prev[prev.length - 1];
@@ -925,8 +1062,51 @@ export function useGlobalChatMessages({
     } finally {
       setIsStreaming(false);
       abortRef.current = null;
+      readerRef.current = null;
     }
   }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, recentAssets, setActivePreviewId, setClarificationRequest, setComposerRedirect, agentScope]);
+
+  // Keep a stable ref so the drain effect below can call the latest
+  // sendMessage without adding it to the effect dep array (which would
+  // cause spurious fires on every messages change).
+  const sendMessageRef = useRef(sendMessage);
+  useLayoutEffect(() => { sendMessageRef.current = sendMessage; }, [sendMessage]);
+
+  const scheduleClarificationSend = useCallback((pending: PendingClarificationResponse) => {
+    if (pendingClarificationTimerRef.current) {
+      clearTimeout(pendingClarificationTimerRef.current);
+    }
+    pendingClarificationRef.current = pending;
+    pendingClarificationTimerRef.current = setTimeout(() => {
+      pendingClarificationTimerRef.current = null;
+      const queued = pendingClarificationRef.current;
+      if (!queued) return;
+      pendingClarificationRef.current = null;
+      sendMessageRef.current(queued.text, { clarificationResponse: queued.clarificationResponse });
+    }, CLARIFICATION_RESPONSE_RETRY_DELAY_MS);
+  }, []);
+
+  useEffect(() => () => {
+    if (pendingClarificationTimerRef.current) {
+      clearTimeout(pendingClarificationTimerRef.current);
+      pendingClarificationTimerRef.current = null;
+    }
+  }, []);
+
+  // Drain a queued clarification response once the current turn ends.
+  // When the user clicks a clarification option while the agent is still
+  // active (is_active=True), sendMessage queues the payload here and returns
+  // early. This effect fires when isStreaming flips to false (result event
+  // received, reader exited). A short delay lets BE finish clearing is_active
+  // after emitting the result SSE event — without it the POST races the task
+  // finalizer and still returns 409.
+  useEffect(() => {
+    if (isStreaming) return;
+    const pending = pendingClarificationRef.current;
+    if (!pending) return;
+    pendingClarificationRef.current = null;
+    scheduleClarificationSend(pending);
+  }, [isStreaming, scheduleClarificationSend]);
 
   const sendConfirmMessage = useCallback(
     (previewId: string) => sendMessage(CONFIRM_PUBLISH_MESSAGE, { lastPreviewId: previewId }),
@@ -1031,9 +1211,13 @@ export function useGlobalChatMessages({
               ? { choice: value.choice_ids[0] }
               : {}),
           };
-      return sendMessage(label, { clarificationResponse: body });
+      if (isStreaming) {
+        return sendMessage(label, { clarificationResponse: body });
+      }
+      scheduleClarificationSend({ text: label, clarificationResponse: body });
+      return undefined;
     },
-    [sendMessage, clarificationRequest, recordClarificationAnswers],
+    [sendMessage, clarificationRequest, recordClarificationAnswers, isStreaming, scheduleClarificationSend],
   );
 
   const appendMessages = useCallback((msgs: ChatMessage[]) => {

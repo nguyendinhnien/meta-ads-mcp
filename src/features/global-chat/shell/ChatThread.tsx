@@ -75,8 +75,10 @@ export function ChatThread({
         // composer, quick action chips) as one vertically-centered stack.
         // Composer sits in the middle, NOT pinned to the viewport bottom,
         // so the user's eye lands on the input directly.
-        <div className="flex flex-1 flex-col items-center justify-center gap-5 overflow-y-auto px-6 py-6">
-          <WelcomeState />
+        <div className="flex flex-1 flex-col items-center overflow-y-auto px-6">
+          <div className="flex-[2] flex items-end justify-center pb-4 w-full">
+            <WelcomeState />
+          </div>
           <div className="flex w-full max-w-3xl flex-col gap-2">
             {chipArea}
             {composer}
@@ -89,6 +91,7 @@ export function ChatThread({
               }}
             />
           </div>
+          <div className="flex-[3]" />
         </div>
       ) : (
         <>
