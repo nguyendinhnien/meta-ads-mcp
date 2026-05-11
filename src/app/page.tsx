@@ -136,33 +136,26 @@ function MainComponent() {
   }
 
   return (
-    <div className="grid min-h-screen grid-rows-[20px_1fr_20px] items-center justify-items-center gap-16 p-8 pb-20 font-[family-name:var(--font-geist-sans)] sm:p-20">
-      <main className="row-start-2 flex flex-col justify-center items-center gap-8 sm:items-center text-center sm:text-left">
+    <div className="grid min-h-screen grid-rows-[20px_1fr_20px] items-center justify-items-center p-4 pb-8 font-[family-name:var(--font-geist-sans)] sm:p-8">
+      <main className="row-start-2 flex flex-col justify-center items-center gap-4 text-center">
         <div className="w-full flex justify-center">
           <Image
             className="rounded-full dark:invert"
             src="/assets/images/zps_icon_square_bg_white2.jpg"
             alt="ZPS logo"
-            width={180}
-            height={180}
+            width={120}
+            height={120}
             priority
           />
         </div>
-        {/* <ol className="list-inside list-decimal text-center font-[family-name:var(--font-geist-mono)] text-sm sm:text-left">
-          <li className="mb-2">Welcome to UA-Booster</li>
-          <li>Choose your App</li>
-        </ol> */}
         <div className="text-xl font-bold text-center">
           <BlurText
             text="Welcome to UA Booster"
             delay={150}
             animateBy="words"
             direction="top"
-            className="text-2xl mb-8 text-center"
+            className="text-2xl text-center"
           />
-        </div>
-        <div>
-          <WorkspaceSwitcher />
         </div>
 
         <Button asChild className={cn("bg-foreground text-background flex h-10 items-center justify-center gap-2 rounded-full border border-solid border-transparent px-4 text-sm transition-colors hover:bg-[#383838] sm:h-12 sm:px-5 sm:text-base dark:hover:bg-[#ccc]")}>
@@ -170,6 +163,10 @@ function MainComponent() {
             Open UA Companion
           </Link>
         </Button>
+
+        <div>
+          <WorkspaceSwitcher />
+        </div>
 
         <div className="w-full flex flex-row justify-center items-center gap-4">
 
