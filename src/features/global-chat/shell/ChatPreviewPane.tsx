@@ -366,6 +366,8 @@ export function ChatPreviewPane({
                 for (const id of ids) handleRowActionWithStash(id, actionKind);
               }}
               onClear={clearListRowSelection}
+              workspaceCode={workspaceCode}
+              adAccountId={adAccountId}
             />
           </div>
         ) : null

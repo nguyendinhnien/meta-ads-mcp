@@ -97,6 +97,7 @@ export type ChatMessage = {
   /** Arbitrary metadata from BE message_added event (PRD-06). */
   metadata?: {
     queue_ref?: QueueRef;
+    campaign_manage_url?: string;
   };
   /** PRD-13 enforcement chip — populated by SSE decision_attempt/decision_event handlers. */
   enforcementBadge?: EnforcementBadgeSlot;

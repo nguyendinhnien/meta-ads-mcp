@@ -138,7 +138,7 @@ export function ChatShell() {
   useEffect(() => {
     if (searchParams.get("newChat") !== "1") return;
     createSession();
-    router.replace("/chat");
+    router.replace("/v2/chat");
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -244,7 +244,11 @@ export function ChatShell() {
     body: Omit<ComposerEditRequest, "session_id" | "intent">,
   ) => {
     if (!editComposerSeed) return;
-    if (!workspaceCode || !adAccountId) {
+    // Prefer workspace/ad account from the redirect seed (cross-workspace EDIT)
+    // and fall back to URL query params for same-workspace edits.
+    const editWs = editComposerSeed.workspaceCode || workspaceCode;
+    const editAd = editComposerSeed.adAccountId || adAccountId;
+    if (!editWs || !editAd) {
       toast.error("Composer cần workspace + ad account trong URL query.");
       return;
     }
@@ -252,17 +256,25 @@ export function ChatShell() {
     setEditComposerError(undefined);
     try {
       const accessToken = getAuthToken();
-      if (!agentSessionIdRef.current) {
+      // BE's EDIT endpoint validates workspace_code from the session record,
+      // not the request body. The main chat session may lack workspace context
+      // (cross-workspace chat flow), so create a dedicated session for EDIT
+      // when the seed carries an explicit workspace from composer_redirect.
+      let editSessionId = agentSessionIdRef.current;
+      if (!editSessionId || editComposerSeed.workspaceCode) {
         const session = await createChatSession(
-          { workspace_code: workspaceCode, ad_account_id: adAccountId },
+          { workspace_code: editWs, ad_account_id: editAd },
           { accessToken },
         );
-        agentSessionIdRef.current = session.session_id;
+        editSessionId = session.session_id;
+        if (!agentSessionIdRef.current) agentSessionIdRef.current = editSessionId;
       }
       const fullBody: ComposerEditRequest = {
-        session_id: agentSessionIdRef.current,
+        session_id: editSessionId,
         intent: { summary: editComposerSeed.intent.summary, assumptions: [] },
         ...body,
+        workspace_code: editWs,
+        ad_account_id: editAd,
       };
       const raw = await submitComposerEdit(fullBody, { accessToken });
       const payload = artifactOutToPayload(raw);
@@ -671,7 +683,7 @@ export function ChatShell() {
               composerOpen={composerOpen}
               composerSubmitting={composerSubmitting}
               composerAudiencesLoading={composerAudiencesLoading}
-              agentActive={isStreaming}
+              agentActive={isStreaming && !clarificationRequest}
               games={composerGames}
               countries={composerCountries}
               apps={composerApps}

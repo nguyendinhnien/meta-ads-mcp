@@ -117,7 +117,7 @@ export function AgentDetailSheet({
 
               <div className="flex flex-wrap items-center gap-2">
                 <Button asChild size="sm" variant={isActive ? "outline" : "default"} className="h-8 text-xs">
-                  <Link href="/chat" onClick={handleUseInChat} className="inline-flex items-center gap-1.5">
+                  <Link href="/v2/chat" onClick={handleUseInChat} className="inline-flex items-center gap-1.5">
                     <MessageSquareIcon className="size-3.5" />
                     {isActive ? "Đang dùng" : "Use in chat"}
                   </Link>
