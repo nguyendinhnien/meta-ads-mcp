@@ -268,7 +268,8 @@ function CampaignSection({ state, onChange }: CampaignSectionProps) {
               type="number"
               min={0}
               step={1}
-              value={state.campaign.daily_budget}
+              value={state.campaign.daily_budget || ""}
+              onFocus={(e) => e.target.select()}
               onChange={(e) => onChange("daily_budget", Number(e.target.value))}
               className="text-xs"
               aria-label="Campaign daily budget"
@@ -321,7 +322,8 @@ function AdsetCard({ index, adset, state, audiences, audiencesLoading, onChange 
             type="number"
             min={0}
             step={1}
-            value={cur.daily_budget}
+            value={cur.daily_budget || ""}
+            onFocus={(e) => e.target.select()}
             onChange={(e) => onChange("daily_budget", Number(e.target.value))}
             className="h-8 text-xs tabular-nums"
             aria-label={`Adset ${index} daily budget`}
