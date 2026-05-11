@@ -395,6 +395,10 @@ export function useGlobalChatMessages({
   const [messages, setMessages] = useState<ChatMessage[]>(() => loadGlobalSessionMessages(userKey, sessionId));
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  // Holds the active SSE reader so the pending-clarification path can cancel
+  // it — this breaks the deadlock where stream A waits forever for a
+  // clarification response that FE can't send while isStreaming is true.
+  const readerRef = useRef<ReadableStreamDefaultReader<Uint8Array> | null>(null);
   const internalAgentSessionRef = useRef<string | null>(null);
   const agentSessionRef = externalAgentSessionIdRef ?? internalAgentSessionRef;
 
@@ -494,12 +498,29 @@ export function useGlobalChatMessages({
     const lastPreviewId = options?.lastPreviewId;
     const clarificationResponse = options?.clarificationResponse;
     if (isStreaming) {
-      // Queue clarification responses rather than aborting the running stream.
-      // Aborting races with stream B's new GET subscriber and the BE routes
-      // events to the dying connection, leaving stream B stuck forever.
-      // The drain useEffect fires as soon as isStreaming flips to false.
       if (clarificationResponse) {
+        // Queue the response and cancel the current SSE reader. Aborting the
+        // fetch races with stream B's new GET subscriber (BE sends events to
+        // the dying connection → stuck forever). reader.cancel() closes the
+        // response body gracefully: the pending read() resolves with
+        // {done:true}, the while-loop exits, finally sets isStreaming=false,
+        // and the drain useEffect fires to start stream B on a clean session.
         pendingClarificationRef.current = { text, options: { clarificationResponse } };
+        // Also mark the current streaming message as complete so it doesn't
+        // stay stuck in isStreaming=true after the reader is cancelled.
+        setMessages((prev) => {
+          const last = prev[prev.length - 1];
+          if (last?.role !== "assistant" || !last.isStreaming) return prev;
+          return [
+            ...prev.slice(0, -1),
+            {
+              ...last,
+              isStreaming: false,
+              toolCalls: last.toolCalls?.map((t) => (t.isRunning ? { ...t, isRunning: false } : t)),
+            },
+          ];
+        });
+        readerRef.current?.cancel().catch(() => {});
       }
       return;
     }
@@ -649,6 +670,7 @@ export function useGlobalChatMessages({
       if (!subscribeRes.ok) throw new Error(`SSE subscribe failed (${subscribeRes.status}).`);
       if (!subscribeRes.body) throw new Error("No SSE stream body.");
       const reader = subscribeRes.body.getReader();
+      readerRef.current = reader;
       const decoder = new TextDecoder();
 
       // Track tool_use id → tool name so we can inspect matching tool_result
@@ -1059,6 +1081,7 @@ export function useGlobalChatMessages({
     } finally {
       setIsStreaming(false);
       abortRef.current = null;
+      readerRef.current = null;
     }
   }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, recentAssets, setActivePreviewId, setClarificationRequest, setComposerRedirect, agentScope]);
 
