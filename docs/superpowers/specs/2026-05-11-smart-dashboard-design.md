@@ -57,12 +57,17 @@ Uses `SidebarMenuButton asChild` + Next.js `Link` — same pattern as Agents and
 ```
 <ChatGlobalShell>        ← provided by layout.tsx (same pattern as /agents)
   <div className="p-6 overflow-auto">
-    <h1>Smart Dashboard</h1>
+    <div className="flex items-center justify-between">
+      <h1>Smart Dashboard</h1>
+      <Link href="/dashboard/overview">   ← "Full Dashboard" button (ExternalLinkIcon or ArrowUpRightIcon)
+    </div>
     <FilterBar filters={filters} dateRange={dateRange} onChange={...} />
     <UAOverallSection filters={filters} dateRange={dateRange} />
   </div>
 </ChatGlobalShell>
 ```
+
+The "Full Dashboard" button sits in the header row, right-aligned. Uses a ghost/outline button with an external-link icon, navigates to `/dashboard/overview`.
 
 No tabs, no SectionNavigator, no creative/breakdown sections — UA Overall only.
 
