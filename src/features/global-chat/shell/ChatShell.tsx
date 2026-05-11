@@ -683,7 +683,7 @@ export function ChatShell() {
               composerOpen={composerOpen}
               composerSubmitting={composerSubmitting}
               composerAudiencesLoading={composerAudiencesLoading}
-              agentActive={isStreaming}
+              agentActive={isStreaming && !clarificationRequest}
               games={composerGames}
               countries={composerCountries}
               apps={composerApps}
