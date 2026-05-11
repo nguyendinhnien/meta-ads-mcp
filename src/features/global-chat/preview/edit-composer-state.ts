@@ -46,6 +46,11 @@ export type EditComposerSeed = {
   campaignRef: ComposerRedirectCampaignRef;
   intent: { summary: string; reason: string };
   state: EditComposerState;
+  // Cross-workspace scope lifted from composer_redirect.prefilled so the
+  // edit submit can target the right workspace even when it differs from the
+  // session's URL query params.
+  workspaceCode?: string;
+  adAccountId?: string;
 };
 
 // BE Sprint 6 W2 dispatch promised the snapshot in the `current_state.{
@@ -158,6 +163,8 @@ export function mapRedirectToEditSeed(redirect: ComposerRedirect): EditComposerS
   return {
     campaignRef: redirect.campaign_ref,
     intent: { summary: redirect.intent_summary, reason: redirect.reason },
+    workspaceCode: redirect.prefilled.workspace_code,
+    adAccountId: redirect.prefilled.ad_account_id,
     state: {
       original: cs,
       campaign: {
