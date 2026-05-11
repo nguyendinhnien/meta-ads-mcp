@@ -36,6 +36,17 @@ import { summaryLabel } from "./preview/shared/widgets/clarification-value";
 const MAX_MESSAGES = 20;
 
 const TAB_ID_STORAGE_KEY = "globalChat.tabId";
+const CLARIFICATION_RESPONSE_RETRY_DELAY_MS = 400;
+
+type PendingClarificationResponse = {
+  text: string;
+  clarificationResponse: {
+    request_id: string;
+    value?: ClarificationResponseValue;
+    values?: Array<{ question_id: string; value: ClarificationResponseValue }>;
+    choice?: string;
+  };
+};
 
 /**
  * Per-browser-tab UUID required by BE V2 turn endpoint (NIE-37 ship
@@ -395,12 +406,10 @@ export function useGlobalChatMessages({
   const [messages, setMessages] = useState<ChatMessage[]>(() => loadGlobalSessionMessages(userKey, sessionId));
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
-  // Holds the active SSE reader so the pending-clarification path can cancel
-  // it — this breaks the deadlock where stream A waits forever for a
-  // clarification response that FE can't send while isStreaming is true.
   const readerRef = useRef<ReadableStreamDefaultReader<Uint8Array> | null>(null);
   const internalAgentSessionRef = useRef<string | null>(null);
   const agentSessionRef = externalAgentSessionIdRef ?? internalAgentSessionRef;
+  const ensuredSessionContextRef = useRef<string | null>(null);
 
   // PRD-09 §10 — pending memory clarifications waiting for operator response.
   // Populated when SSE delivers `clarification_request` with widget=memory
@@ -416,22 +425,11 @@ export function useGlobalChatMessages({
     }>(),
   );
 
-  // Clarification responses submitted while a stream is active are queued
-  // here and drained by a useEffect once isStreaming flips to false. This
-  // avoids aborting the running SSE subscriber — an abort races with stream
-  // B's new GET subscriber and the BE ends up routing events to the dying
-  // connection, leaving stream B stuck forever.
-  const pendingClarificationRef = useRef<{
-    text: string;
-    options: {
-      clarificationResponse: {
-        request_id: string;
-        value?: ClarificationResponseValue;
-        values?: Array<{ question_id: string; value: ClarificationResponseValue }>;
-        choice?: string;
-      };
-    };
-  } | null>(null);
+  // Holds a clarification response the user submitted while the agent's
+  // turn was still running (is_active=True → 409 on concurrent POST).
+  // Drained by a useEffect that fires once isStreaming flips to false.
+  const pendingClarificationRef = useRef<PendingClarificationResponse | null>(null);
+  const pendingClarificationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Skip the persist effect on the commit that just switched sessions.
   // Without this, the persist effect reads the PREVIOUS session's messages
@@ -449,6 +447,7 @@ export function useGlobalChatMessages({
     setMessages(loadGlobalSessionMessages(userKey, sessionId));
     justSwitchedRef.current = true;
     agentSessionRef.current = null;
+    ensuredSessionContextRef.current = null;
   }, [sessionId, userKey]);
 
   useEffect(() => {
@@ -460,20 +459,6 @@ export function useGlobalChatMessages({
       saveGlobalSessionMessages(userKey, sessionId, messages);
     }
   }, [isStreaming, sessionId, userKey, messages]);
-
-  // Drain any pending clarification response the moment the current stream ends.
-  // sendMessage is stable enough for this dep list — it only changes when its
-  // own inputs (isStreaming, messages, …) change, so the effect re-runs at
-  // most once per turn.
-  useEffect(() => {
-    if (isStreaming || !pendingClarificationRef.current) return;
-    const pending = pendingClarificationRef.current;
-    pendingClarificationRef.current = null;
-    sendMessage(pending.text, pending.options);
-    // sendMessage changes identity when isStreaming changes, which is exactly
-    // when we want to fire — listing it here is intentional.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isStreaming]);
 
   const clearSession = useCallback(() => {
     saveGlobalSessionMessages(userKey, sessionId, []);
@@ -499,28 +484,11 @@ export function useGlobalChatMessages({
     const clarificationResponse = options?.clarificationResponse;
     if (isStreaming) {
       if (clarificationResponse) {
-        // Queue the response and cancel the current SSE reader. Aborting the
-        // fetch races with stream B's new GET subscriber (BE sends events to
-        // the dying connection → stuck forever). reader.cancel() closes the
-        // response body gracefully: the pending read() resolves with
-        // {done:true}, the while-loop exits, finally sets isStreaming=false,
-        // and the drain useEffect fires to start stream B on a clean session.
-        pendingClarificationRef.current = { text, options: { clarificationResponse } };
-        // Also mark the current streaming message as complete so it doesn't
-        // stay stuck in isStreaming=true after the reader is cancelled.
-        setMessages((prev) => {
-          const last = prev[prev.length - 1];
-          if (last?.role !== "assistant" || !last.isStreaming) return prev;
-          return [
-            ...prev.slice(0, -1),
-            {
-              ...last,
-              isStreaming: false,
-              toolCalls: last.toolCalls?.map((t) => (t.isRunning ? { ...t, isRunning: false } : t)),
-            },
-          ];
-        });
-        readerRef.current?.cancel().catch(() => {});
+        // Agent is still active (is_active=True) — a concurrent POST would
+        // return 409. Queue the response; the drain useEffect fires it via
+        // the normal sendMessage path once this turn's result event lands.
+        pendingClarificationRef.current = { text, clarificationResponse };
+        setClarificationRequest(null);
       }
       return;
     }
@@ -575,20 +543,49 @@ export function useGlobalChatMessages({
       // streams back as SSE on the same connection. Body is V2-strict —
       // `content` (not `message`), `tab_id` (per-browser-tab UUID), and
       // optional chip fields game_name/campaign_ids/metric_window. Legacy
-      // top-level workspace_code/ad_account_id/messages history is gone;
-      // BE infers session context from the path session id.
+      // messages history is gone; BE infers tenant context from the DB session
+      // bound during POST/PATCH /sessions.
       const tabId = getOrCreateTabId();
+      const sessionContextKey = (targetSessionId: string) =>
+        `${targetSessionId}|${workspaceCode}|${adAccountId}`;
+      const ensureRegisteredSessionContext = async (targetSessionId: string) => {
+        if (!workspaceCode || !adAccountId) return;
+        const key = sessionContextKey(targetSessionId);
+        if (ensuredSessionContextRef.current === key) return;
+        const contextRes = await fetch(
+          `${generateBaseAgentApiUrl()}/sessions/${encodeURIComponent(targetSessionId)}`,
+          {
+            method: "PATCH",
+            headers,
+            body: JSON.stringify({
+              workspace_code: workspaceCode,
+              ad_account_id: adAccountId,
+            }),
+            signal: controller.signal,
+          },
+        );
+        if (!contextRes.ok) {
+          throw new Error(`Session context bind failed (${contextRes.status}).`);
+        }
+        ensuredSessionContextRef.current = key;
+      };
 
-      // Lazy session registration. BE V2 only treats a session_id as
-      // valid once it's been registered via POST /api/v2/sessions
-      // (responds 404 session_not_found otherwise). We register on
-      // demand right before the first turn of a session and cache the
-      // BE-returned id in agentSessionRef. Subsequent turns reuse it.
+      // Lazy session registration. BE V2 stores workspace/ad-account on the
+      // session row and uses that tenant context when resolving later
+      // clarification_response payloads, so bind the current URL/default scope
+      // at creation time. Without this, answers to raise_clarification can
+      // fail with 403 clarification_tenant_mismatch even though the request_id
+      // is valid.
       if (!agentSessionRef.current) {
         const regRes = await fetch(`${generateBaseAgentApiUrl()}/sessions`, {
           method: "POST",
           headers,
-          body: JSON.stringify({ session_id: sessionId, tab_id: tabId }),
+          body: JSON.stringify({
+            session_id: sessionId,
+            tab_id: tabId,
+            ...(workspaceCode ? { workspace_code: workspaceCode } : {}),
+            ...(adAccountId ? { ad_account_id: adAccountId } : {}),
+          }),
           signal: controller.signal,
         });
         if (regRes.ok) {
@@ -599,12 +596,20 @@ export function useGlobalChatMessages({
               (typeof reg?.id === "string" && reg.id) ||
               sessionId;
             agentSessionRef.current = beId;
+            if (workspaceCode && adAccountId) {
+              ensuredSessionContextRef.current = sessionContextKey(beId);
+            }
           } catch {
             agentSessionRef.current = sessionId;
+            if (workspaceCode && adAccountId) {
+              ensuredSessionContextRef.current = sessionContextKey(sessionId);
+            }
           }
         } else {
           throw new Error(`Session register failed (${regRes.status}).`);
         }
+      } else {
+        await ensureRegisteredSessionContext(agentSessionRef.current);
       }
       const turnSessionId = agentSessionRef.current ?? sessionId;
 
@@ -1069,7 +1074,16 @@ export function useGlobalChatMessages({
       }
     } catch (err: unknown) {
       const isAbort = err instanceof Error && err.name === "AbortError";
-      if (isAbort) return;
+      if (isAbort) {
+        setMessages((prev) => {
+          const last = prev[prev.length - 1];
+          if (last?.role === "assistant" && last.isStreaming) {
+            return [...prev.slice(0, -1), { ...last, isStreaming: false }];
+          }
+          return prev;
+        });
+        return;
+      }
       const message = err instanceof Error ? err.message : "Connection failed. Please try again.";
       setMessages((prev) => {
         const last = prev[prev.length - 1];
@@ -1084,6 +1098,48 @@ export function useGlobalChatMessages({
       readerRef.current = null;
     }
   }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, recentAssets, setActivePreviewId, setClarificationRequest, setComposerRedirect, agentScope]);
+
+  // Keep a stable ref so the drain effect below can call the latest
+  // sendMessage without adding it to the effect dep array (which would
+  // cause spurious fires on every messages change).
+  const sendMessageRef = useRef(sendMessage);
+  useLayoutEffect(() => { sendMessageRef.current = sendMessage; }, [sendMessage]);
+
+  const scheduleClarificationSend = useCallback((pending: PendingClarificationResponse) => {
+    if (pendingClarificationTimerRef.current) {
+      clearTimeout(pendingClarificationTimerRef.current);
+    }
+    pendingClarificationRef.current = pending;
+    pendingClarificationTimerRef.current = setTimeout(() => {
+      pendingClarificationTimerRef.current = null;
+      const queued = pendingClarificationRef.current;
+      if (!queued) return;
+      pendingClarificationRef.current = null;
+      sendMessageRef.current(queued.text, { clarificationResponse: queued.clarificationResponse });
+    }, CLARIFICATION_RESPONSE_RETRY_DELAY_MS);
+  }, []);
+
+  useEffect(() => () => {
+    if (pendingClarificationTimerRef.current) {
+      clearTimeout(pendingClarificationTimerRef.current);
+      pendingClarificationTimerRef.current = null;
+    }
+  }, []);
+
+  // Drain a queued clarification response once the current turn ends.
+  // When the user clicks a clarification option while the agent is still
+  // active (is_active=True), sendMessage queues the payload here and returns
+  // early. This effect fires when isStreaming flips to false (result event
+  // received, reader exited). A short delay lets BE finish clearing is_active
+  // after emitting the result SSE event — without it the POST races the task
+  // finalizer and still returns 409.
+  useEffect(() => {
+    if (isStreaming) return;
+    const pending = pendingClarificationRef.current;
+    if (!pending) return;
+    pendingClarificationRef.current = null;
+    scheduleClarificationSend(pending);
+  }, [isStreaming, scheduleClarificationSend]);
 
   const sendConfirmMessage = useCallback(
     (previewId: string) => sendMessage(CONFIRM_PUBLISH_MESSAGE, { lastPreviewId: previewId }),
@@ -1188,9 +1244,13 @@ export function useGlobalChatMessages({
               ? { choice: value.choice_ids[0] }
               : {}),
           };
-      return sendMessage(label, { clarificationResponse: body });
+      if (isStreaming) {
+        return sendMessage(label, { clarificationResponse: body });
+      }
+      scheduleClarificationSend({ text: label, clarificationResponse: body });
+      return undefined;
     },
-    [sendMessage, clarificationRequest, recordClarificationAnswers],
+    [sendMessage, clarificationRequest, recordClarificationAnswers, isStreaming, scheduleClarificationSend],
   );
 
   const appendMessages = useCallback((msgs: ChatMessage[]) => {
