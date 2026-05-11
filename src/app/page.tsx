@@ -165,6 +165,12 @@ function MainComponent() {
           <WorkspaceSwitcher />
         </div>
 
+        <Button asChild className={cn("bg-foreground text-background flex h-10 items-center justify-center gap-2 rounded-full border border-solid border-transparent px-4 text-sm transition-colors hover:bg-[#383838] sm:h-12 sm:px-5 sm:text-base dark:hover:bg-[#ccc]")}>
+          <Link href="/smart-dashboard">
+            Open UA Companion
+          </Link>
+        </Button>
+
         <div className="w-full flex flex-row justify-center items-center gap-4">
 
           {(workspaceCode && primaryFacebookAdAccount != "") ? <Button asChild className={cn("bg-foreground text-background flex h-10 items-center justify-center gap-2 rounded-full border border-solid border-transparent px-4 text-sm transition-colors hover:bg-[#383838] sm:h-12 sm:px-5 sm:text-base dark:hover:bg-[#ccc]")}>
@@ -206,14 +212,6 @@ function MainComponent() {
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>}
-
-          {workspaceCode && primaryFacebookAdAccount ? (
-            <Button asChild className={cn("bg-foreground text-background flex h-10 items-center justify-center gap-2 rounded-full border border-solid border-transparent px-4 text-sm transition-colors hover:bg-[#383838] sm:h-12 sm:px-5 sm:text-base dark:hover:bg-[#ccc]")}>
-              <Link href={`/chat?workspaceCode=${workspaceCode}&adAccountId=${primaryFacebookAdAccount}`}>
-                Open UA Companion
-              </Link>
-            </Button>
-          ) : null}
 
           {FeaturesConst.creatorMachine &&
             <Link
