@@ -155,7 +155,12 @@ export default function ChatMessages({ messages, sessionId, onRetry }: ChatMessa
 
     // Re-evaluate atBottom when content height changes (e.g. tool chips
     // expand/collapse mutate scrollHeight without firing a scroll event).
-    const ro = new ResizeObserver(onScroll);
+    // Also auto-scroll when pinned so expanding bubbles are not clipped by
+    // the chat input box.
+    const ro = new ResizeObserver(() => {
+      onScroll();
+      if (atBottomRef.current) vp.scrollTo({ top: vp.scrollHeight, behavior: "auto" });
+    });
     const content = vp.firstElementChild;
     if (content) ro.observe(content);
 
@@ -209,7 +214,7 @@ export default function ChatMessages({ messages, sessionId, onRetry }: ChatMessa
   return (
     <div ref={rootRef} className="relative min-h-0 flex-1">
       <ScrollArea className="h-full p-3">
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 pb-6">
         {messages.map((msg, idx) => (
           <div key={idx}>
             {msg.role === "assistant" ? (
@@ -218,7 +223,7 @@ export default function ChatMessages({ messages, sessionId, onRetry }: ChatMessa
                 <div className="bg-primary text-primary-foreground flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold">
                   ✦
                 </div>
-                <div className="flex min-w-0 max-w-[84%] flex-col gap-1">
+                <div className="flex min-w-0 max-w-[92%] flex-col gap-1">
                   {/* Actions strip (thinking + tools + cost chip) sits at icon level */}
                   <ChatActionsStrip
                     thinkingBlocks={SHOW_THINKING_IN_CHAT ? msg.thinkingBlocks : undefined}
@@ -281,8 +286,8 @@ export default function ChatMessages({ messages, sessionId, onRetry }: ChatMessa
               </div>
             ) : (
               <div className="group/msg flex justify-end">
-                <div className="flex flex-col items-end gap-0.5">
-                  <div className="max-w-[84%] rounded-lg px-3 py-2 text-sm leading-relaxed bg-primary text-primary-foreground whitespace-pre-line">
+                <div className="flex flex-col items-end gap-0.5 w-fit max-w-[96%]">
+                  <div className="rounded-lg px-3 py-2 text-sm leading-relaxed bg-primary text-primary-foreground whitespace-pre-line break-words">
                     {msg.content}
                   </div>
                   <div className="flex gap-0.5 opacity-0 transition-opacity group-hover/msg:opacity-100">

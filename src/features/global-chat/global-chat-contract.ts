@@ -243,6 +243,8 @@ export type ArtifactKind = "create_preview" | "edit_preview" | "duplicate_previe
 // compact; spend / ctr are exposed for future expanded views.
 export type CampaignListRow = {
   id: string;
+  /** Internal campaign slug — used to build Campaign Manage deeplinks. */
+  campaign_code?: string;
   name: string;
   status: "ACTIVE" | "PAUSED" | "ARCHIVED";
   objective?: string;
