@@ -256,15 +256,21 @@ export function ChatShell() {
     setEditComposerError(undefined);
     try {
       const accessToken = getAuthToken();
-      if (!agentSessionIdRef.current) {
+      // BE's EDIT endpoint validates workspace_code from the session record,
+      // not the request body. The main chat session may lack workspace context
+      // (cross-workspace chat flow), so create a dedicated session for EDIT
+      // when the seed carries an explicit workspace from composer_redirect.
+      let editSessionId = agentSessionIdRef.current;
+      if (!editSessionId || editComposerSeed.workspaceCode) {
         const session = await createChatSession(
           { workspace_code: editWs, ad_account_id: editAd },
           { accessToken },
         );
-        agentSessionIdRef.current = session.session_id;
+        editSessionId = session.session_id;
+        if (!agentSessionIdRef.current) agentSessionIdRef.current = editSessionId;
       }
       const fullBody: ComposerEditRequest = {
-        session_id: agentSessionIdRef.current,
+        session_id: editSessionId,
         intent: { summary: editComposerSeed.intent.summary, assumptions: [] },
         ...body,
         workspace_code: editWs,
