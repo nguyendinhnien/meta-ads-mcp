@@ -75,19 +75,23 @@ export function ChatThread({
         // composer, quick action chips) as one vertically-centered stack.
         // Composer sits in the middle, NOT pinned to the viewport bottom,
         // so the user's eye lands on the input directly.
-        <div className="flex flex-1 flex-col items-center justify-center gap-5 overflow-y-auto px-6 py-6">
-          <WelcomeState />
-          <div className="flex w-full max-w-3xl flex-col gap-2">
-            {chipArea}
-            {composer}
-            <WelcomeQuickChips
-              onOpenComposer={onOpenComposer}
-              onPick={(template) => {
-                const handle = (inputRef as React.MutableRefObject<ChatInputHandle | null>)?.current
-                  ?? innerRef.current;
-                handle?.prefill(template);
-              }}
-            />
+        <div className="flex flex-1 flex-col items-center overflow-y-auto px-6">
+          <div className="flex flex-1 items-end justify-center pb-5 w-full">
+            <WelcomeState />
+          </div>
+          <div className="flex flex-1 flex-col items-center w-full">
+            <div className="flex w-full max-w-3xl flex-col gap-2">
+              {chipArea}
+              {composer}
+              <WelcomeQuickChips
+                onOpenComposer={onOpenComposer}
+                onPick={(template) => {
+                  const handle = (inputRef as React.MutableRefObject<ChatInputHandle | null>)?.current
+                    ?? innerRef.current;
+                  handle?.prefill(template);
+                }}
+              />
+            </div>
           </div>
         </div>
       ) : (
