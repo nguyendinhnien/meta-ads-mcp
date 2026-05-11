@@ -412,6 +412,23 @@ export function useGlobalChatMessages({
     }>(),
   );
 
+  // Clarification responses submitted while a stream is active are queued
+  // here and drained by a useEffect once isStreaming flips to false. This
+  // avoids aborting the running SSE subscriber — an abort races with stream
+  // B's new GET subscriber and the BE ends up routing events to the dying
+  // connection, leaving stream B stuck forever.
+  const pendingClarificationRef = useRef<{
+    text: string;
+    options: {
+      clarificationResponse: {
+        request_id: string;
+        value?: ClarificationResponseValue;
+        values?: Array<{ question_id: string; value: ClarificationResponseValue }>;
+        choice?: string;
+      };
+    };
+  } | null>(null);
+
   // Skip the persist effect on the commit that just switched sessions.
   // Without this, the persist effect reads the PREVIOUS session's messages
   // state (setMessages scheduled by the load effect hasn't committed yet)
@@ -440,6 +457,20 @@ export function useGlobalChatMessages({
     }
   }, [isStreaming, sessionId, userKey, messages]);
 
+  // Drain any pending clarification response the moment the current stream ends.
+  // sendMessage is stable enough for this dep list — it only changes when its
+  // own inputs (isStreaming, messages, …) change, so the effect re-runs at
+  // most once per turn.
+  useEffect(() => {
+    if (isStreaming || !pendingClarificationRef.current) return;
+    const pending = pendingClarificationRef.current;
+    pendingClarificationRef.current = null;
+    sendMessage(pending.text, pending.options);
+    // sendMessage changes identity when isStreaming changes, which is exactly
+    // when we want to fire — listing it here is intentional.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isStreaming]);
+
   const clearSession = useCallback(() => {
     saveGlobalSessionMessages(userKey, sessionId, []);
     setMessages([]);
@@ -463,12 +494,14 @@ export function useGlobalChatMessages({
     const lastPreviewId = options?.lastPreviewId;
     const clarificationResponse = options?.clarificationResponse;
     if (isStreaming) {
-      // Clarification responses are user intent that must reach the BE even
-      // while the current agent turn is still streaming (raise_clarification
-      // is hoisted mid-stream). Abort the running fetch so its finally block
-      // doesn't clobber the new stream's state.
-      if (!clarificationResponse) return;
-      abortRef.current?.abort();
+      // Queue clarification responses rather than aborting the running stream.
+      // Aborting races with stream B's new GET subscriber and the BE routes
+      // events to the dying connection, leaving stream B stuck forever.
+      // The drain useEffect fires as soon as isStreaming flips to false.
+      if (clarificationResponse) {
+        pendingClarificationRef.current = { text, options: { clarificationResponse } };
+      }
+      return;
     }
 
     // Stale composer-redirect card from a previous turn auto-dismisses the
@@ -1024,13 +1057,8 @@ export function useGlobalChatMessages({
         return [...prev, { role: "assistant", content: message }];
       });
     } finally {
-      // Only clear streaming state if this invocation still owns the ref.
-      // A clarification response mid-stream replaces abortRef before this
-      // finally runs, so the old stream must not clobber the new one.
-      if (abortRef.current === controller) {
-        setIsStreaming(false);
-        abortRef.current = null;
-      }
+      setIsStreaming(false);
+      abortRef.current = null;
     }
   }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, recentAssets, setActivePreviewId, setClarificationRequest, setComposerRedirect, agentScope]);
 
