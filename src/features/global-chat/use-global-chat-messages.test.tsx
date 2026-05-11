@@ -203,4 +203,72 @@ describe("useGlobalChatMessages", () => {
     );
     expect(postCall).toBeTruthy();
   });
+
+  test("renders assistant content when BE emits assistant_text event", async () => {
+    fetchEventSourceMock.mockImplementationOnce(async (_input, init) => {
+      await init?.onopen?.(new Response(null, {
+        status: 200,
+        headers: { "content-type": "text/event-stream" },
+      }));
+      init?.onmessage?.({
+        id: "",
+        event: "",
+        data: '{"type":"assistant_text","content":"Daily review summary"}',
+      });
+      init?.onmessage?.({
+        id: "",
+        event: "",
+        data: '{"type":"result","session_id":"be_session"}',
+      });
+    });
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({
+        sessionId: "ui_session",
+        userKey: "user_1",
+      }),
+    );
+
+    await act(async () => {
+      await result.current.sendMessage("daily review");
+    });
+
+    const last = result.current.messages[result.current.messages.length - 1];
+    expect(last?.role).toBe("assistant");
+    expect(last?.content).toContain("Daily review summary");
+  });
+
+  test("falls back to result.output text when streaming text chunks are missing", async () => {
+    fetchEventSourceMock.mockImplementationOnce(async (_input, init) => {
+      await init?.onopen?.(new Response(null, {
+        status: 200,
+        headers: { "content-type": "text/event-stream" },
+      }));
+      init?.onmessage?.({
+        id: "",
+        event: "",
+        data: JSON.stringify({
+          type: "result",
+          session_id: "be_session",
+          output: "\"**Scope:** tongits\\\\n- Spend: **$100**\"",
+        }),
+      });
+    });
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({
+        sessionId: "ui_session",
+        userKey: "user_1",
+      }),
+    );
+
+    await act(async () => {
+      await result.current.sendMessage("daily review");
+    });
+
+    const last = result.current.messages[result.current.messages.length - 1];
+    expect(last?.role).toBe("assistant");
+    expect(last?.content).toContain("**Scope:** tongits");
+    expect(last?.content).toContain("\n- Spend: **$100**");
+  });
 });
