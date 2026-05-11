@@ -409,7 +409,6 @@ export function useGlobalChatMessages({
   const readerRef = useRef<ReadableStreamDefaultReader<Uint8Array> | null>(null);
   const internalAgentSessionRef = useRef<string | null>(null);
   const agentSessionRef = externalAgentSessionIdRef ?? internalAgentSessionRef;
-  const ensuredSessionContextRef = useRef<string | null>(null);
 
   // PRD-09 §10 — pending memory clarifications waiting for operator response.
   // Populated when SSE delivers `clarification_request` with widget=memory
@@ -447,7 +446,6 @@ export function useGlobalChatMessages({
     setMessages(loadGlobalSessionMessages(userKey, sessionId));
     justSwitchedRef.current = true;
     agentSessionRef.current = null;
-    ensuredSessionContextRef.current = null;
   }, [sessionId, userKey]);
 
   useEffect(() => {
@@ -546,29 +544,6 @@ export function useGlobalChatMessages({
       // messages history is gone; BE infers tenant context from the DB session
       // bound during POST/PATCH /sessions.
       const tabId = getOrCreateTabId();
-      const sessionContextKey = (targetSessionId: string) =>
-        `${targetSessionId}|${workspaceCode}|${adAccountId}`;
-      const ensureRegisteredSessionContext = async (targetSessionId: string) => {
-        if (!workspaceCode || !adAccountId) return;
-        const key = sessionContextKey(targetSessionId);
-        if (ensuredSessionContextRef.current === key) return;
-        const contextRes = await fetch(
-          `${generateBaseAgentApiUrl()}/sessions/${encodeURIComponent(targetSessionId)}`,
-          {
-            method: "PATCH",
-            headers,
-            body: JSON.stringify({
-              workspace_code: workspaceCode,
-              ad_account_id: adAccountId,
-            }),
-            signal: controller.signal,
-          },
-        );
-        if (!contextRes.ok) {
-          throw new Error(`Session context bind failed (${contextRes.status}).`);
-        }
-        ensuredSessionContextRef.current = key;
-      };
 
       // Lazy session registration. BE V2 stores workspace/ad-account on the
       // session row and uses that tenant context when resolving later
@@ -596,20 +571,12 @@ export function useGlobalChatMessages({
               (typeof reg?.id === "string" && reg.id) ||
               sessionId;
             agentSessionRef.current = beId;
-            if (workspaceCode && adAccountId) {
-              ensuredSessionContextRef.current = sessionContextKey(beId);
-            }
           } catch {
             agentSessionRef.current = sessionId;
-            if (workspaceCode && adAccountId) {
-              ensuredSessionContextRef.current = sessionContextKey(sessionId);
-            }
           }
         } else {
           throw new Error(`Session register failed (${regRes.status}).`);
         }
-      } else {
-        await ensureRegisteredSessionContext(agentSessionRef.current);
       }
       const turnSessionId = agentSessionRef.current ?? sessionId;
 
