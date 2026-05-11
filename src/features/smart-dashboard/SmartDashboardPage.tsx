@@ -35,7 +35,7 @@ export function SmartDashboardPage() {
   };
 
   const handleRefresh = () => {
-    setDateRange({ ...dateRange });
+    setDateRange((prev) => (prev ? { ...prev } : undefined));
   };
 
   return (

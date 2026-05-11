@@ -285,6 +285,8 @@ export function ComposerForm({
             setSharedAssets={handleSetSharedAssets}
             submitting={submitting}
             prefilledCount={prefilledCount}
+            workspaceCode={state.workspace_code || undefined}
+            adAccountId={state.ad_account_id || undefined}
           />
         ),
         validate: () =>
