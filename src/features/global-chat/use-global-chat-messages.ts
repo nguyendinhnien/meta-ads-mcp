@@ -39,6 +39,29 @@ const MAX_MESSAGES = 20;
 const TAB_ID_STORAGE_KEY = "globalChat.tabId";
 const CLARIFICATION_RESPONSE_RETRY_DELAY_MS = 400;
 
+const SSE_RETRY_DELAY_MS = 1000;
+
+function isTransientSseError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  if (err.name === "AbortError") return false;
+  const msg = err.message.toLowerCase();
+  return (
+    msg.includes("load failed") ||
+    msg.includes("failed to fetch") ||
+    msg.includes("network connection was lost") ||
+    msg.includes("networkerror") ||
+    msg.includes("terminated")
+  );
+}
+
+function isFatalSseSubscribeError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  const match = err.message.match(/SSE subscribe failed \((\d{3})\)/);
+  if (!match) return false;
+  const status = Number(match[1]);
+  return status >= 400 && status < 500 && status !== 429;
+}
+
 type PendingClarificationResponse = {
   text: string;
   clarificationResponse: {
@@ -633,7 +656,7 @@ export function useGlobalChatMessages({
       };
 
       const handleStreamEvent = (event: Record<string, any>) => {
-        if (event.type === "result") turnComplete = true;
+        if (event.type === "result" || (event.type === "error" && event.blocking !== false)) turnComplete = true;
 
           if (event.type === "preview" && event.preview?.kind) {
             const previewEvent = event.preview as CampaignManagePreviewEvent;
@@ -986,6 +1009,9 @@ export function useGlobalChatMessages({
             handleStreamEvent(event);
           },
           onerror(err) {
+            if (controller.signal.aborted || turnComplete) return;
+            if (isFatalSseSubscribeError(err)) throw err;
+            if (isTransientSseError(err)) return SSE_RETRY_DELAY_MS;
             throw err;
           },
         },
