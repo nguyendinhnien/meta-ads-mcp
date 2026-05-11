@@ -244,7 +244,11 @@ export function ChatShell() {
     body: Omit<ComposerEditRequest, "session_id" | "intent">,
   ) => {
     if (!editComposerSeed) return;
-    if (!workspaceCode || !adAccountId) {
+    // Prefer workspace/ad account from the redirect seed (cross-workspace EDIT)
+    // and fall back to URL query params for same-workspace edits.
+    const editWs = editComposerSeed.workspaceCode || workspaceCode;
+    const editAd = editComposerSeed.adAccountId || adAccountId;
+    if (!editWs || !editAd) {
       toast.error("Composer cần workspace + ad account trong URL query.");
       return;
     }
@@ -254,7 +258,7 @@ export function ChatShell() {
       const accessToken = getAuthToken();
       if (!agentSessionIdRef.current) {
         const session = await createChatSession(
-          { workspace_code: workspaceCode, ad_account_id: adAccountId },
+          { workspace_code: editWs, ad_account_id: editAd },
           { accessToken },
         );
         agentSessionIdRef.current = session.session_id;
@@ -263,6 +267,8 @@ export function ChatShell() {
         session_id: agentSessionIdRef.current,
         intent: { summary: editComposerSeed.intent.summary, assumptions: [] },
         ...body,
+        workspace_code: editWs,
+        ad_account_id: editAd,
       };
       const raw = await submitComposerEdit(fullBody, { accessToken });
       const payload = artifactOutToPayload(raw);
