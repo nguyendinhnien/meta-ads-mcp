@@ -46,8 +46,6 @@ import { NavUser } from "@/components/nav-user";
 import { useAutoSessionFlags } from "../lib/use-auto-session-flags";
 import { ClaudeFilesSection } from "@/features/dashboard/claude-files/components/claude-files-section";
 import type { SessionMeta } from "../chat-types";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 
 interface Props {
   sessions: SessionMeta[];
@@ -69,17 +67,6 @@ export function ChatSidebar({
   onRename,
 }: Props) {
   const pathname = usePathname();
-  const {
-    selectedWorkspaceCode: workspaceCode,
-    selectedAdAccountId: adAccountId,
-    workspaceOptions,
-    adAccountOptionsByWorkspace,
-    setScope,
-  } = useV2Scope();
-  const navQuery =
-    workspaceCode && adAccountId
-      ? `?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`
-      : "";
   const [searchQuery, setSearchQuery] = useState("");
   const [pinnedOpen, setPinnedOpen] = useState(true);
   const [recentsOpen, setRecentsOpen] = useState(true);
@@ -107,44 +94,6 @@ export function ChatSidebar({
     <Sidebar variant="inset" collapsible="offcanvas">
       <SidebarHeader>
         <ChatSidebarBranding />
-        <div className="space-y-1 px-2">
-          <Select
-            value={workspaceCode || undefined}
-            onValueChange={(nextWorkspaceCode) =>
-              setScope(nextWorkspaceCode, adAccountOptionsByWorkspace[nextWorkspaceCode]?.[0]?.adAccountId)
-            }
-          >
-            <SelectTrigger className="h-8 text-xs">
-              <SelectValue placeholder="Select workspace" />
-            </SelectTrigger>
-            <SelectContent>
-              {workspaceOptions.map((workspace) => (
-                <SelectItem key={workspace.workspaceCode} value={workspace.workspaceCode}>
-                  {workspace.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <Select
-            value={adAccountId || undefined}
-            onValueChange={(nextAdAccountId) => {
-              if (!workspaceCode) return;
-              setScope(workspaceCode, nextAdAccountId);
-            }}
-          >
-            <SelectTrigger className="h-8 text-xs">
-              <SelectValue placeholder="Select ad account" />
-            </SelectTrigger>
-            <SelectContent>
-              {(adAccountOptionsByWorkspace[workspaceCode] ?? []).map((adAccount) => (
-                <SelectItem key={adAccount.adAccountId} value={adAccount.adAccountId}>
-                  {adAccount.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
         <div className="px-2 space-y-1">
           <div className="relative">
             <SearchIcon className="h-4 w-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
@@ -161,7 +110,7 @@ export function ChatSidebar({
             className={cn("justify-start gap-3 font-medium", pathname.startsWith("/v2/smart-dashboard") && "bg-primary/10 text-primary font-semibold")}
             isActive={pathname.startsWith("/v2/smart-dashboard")}
           >
-            <Link href={`/v2/smart-dashboard${navQuery}`}>
+            <Link href="/v2/smart-dashboard">
               <LayoutDashboardIcon className="h-5 w-5" />
               <span>Smart Dashboard</span>
             </Link>
@@ -178,7 +127,7 @@ export function ChatSidebar({
                 className={cn("gap-3", pathname.startsWith("/v2/agents") && "bg-primary/10 text-primary font-semibold")}
                 isActive={pathname.startsWith("/v2/agents")}
               >
-                <Link href={`/v2/agents${navQuery}`}>
+                <Link href="/v2/agents">
                   <BotIcon className="h-5 w-5" />
                   <span>Agents</span>
                 </Link>
@@ -191,7 +140,7 @@ export function ChatSidebar({
                 className={cn("gap-3", pathname.startsWith("/v2/schedules") && "bg-primary/10 text-primary font-semibold")}
                 isActive={pathname.startsWith("/v2/schedules")}
               >
-                <Link href={`/v2/schedules${navQuery}`}>
+                <Link href="/v2/schedules">
                   <CalendarIcon className="h-5 w-5" />
                   <span>Schedules</span>
                 </Link>

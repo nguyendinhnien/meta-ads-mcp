@@ -6,7 +6,7 @@ import {
   ChevronRightIcon,
   LibraryIcon,
 } from "lucide-react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 import LoadingIndicator from "@/components/custom/loading-indicator";
 import { Badge } from "@/components/ui/badge";
@@ -31,11 +31,8 @@ import {
 
 export function NavMainKnowledge() {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const isInKnowledge = pathname.startsWith("/knowledge");
-  const workspaceCode = searchParams?.get("workspaceCode") ?? "";
-  const adAccountId = searchParams?.get("adAccountId") ?? "";
-  const chatHref = `/v2?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`;
+  const chatHref = "/v2";
 
   const counts = useKnowledgeCounts();
   const showPrinciplesPending =

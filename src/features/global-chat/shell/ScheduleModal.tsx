@@ -37,13 +37,17 @@ export function ScheduleModal({ open, onClose, initialAgentId, onCreated }: Prop
   const {
     selectedWorkspaceCode: workspaceCode,
     selectedAdAccountId: selectedAdAccountId,
+    resolveWorkspaceLabel,
+    resolveAdAccountLabel,
   } = useV2Scope();
   const scopedAdAccountId = scope.adAccountIds[0] || selectedAdAccountId;
+  const workspaceLabel = workspaceCode ? resolveWorkspaceLabel(workspaceCode) : "Chưa chọn workspace";
+  const adAccountLabel = scopedAdAccountId ? resolveAdAccountLabel(scopedAdAccountId) : "";
   const agentId = (initialAgentId ?? scope.activeAgentId) as AgentId;
   const agent = getAgentById(agentId);
-  const scopeText = `${workspaceCode || "Chưa chọn workspace"}${
+  const scopeText = `${workspaceLabel}${
     scope.gameSlug ? ` / ${scope.gameSlug}` : ""
-  }${scopedAdAccountId ? ` / ${scopedAdAccountId}` : ""}`;
+  }${adAccountLabel ? ` / ${adAccountLabel}` : ""}`;
 
   const [value, setValue] = useState<ScheduleFormValue>({
     name: `${agent?.displayName ?? "Agent"} run`,

@@ -33,22 +33,22 @@ const KPICard = ({ label, value, lastPeriod, changePct, delay = 0 }: KPICardProp
 
   return (
     <div
-      className="border-border bg-card hover:border-primary/30 group rounded-lg border p-4 transition-all duration-300"
+      className="border-border bg-card hover:border-primary/30 group rounded-lg border p-3 transition-all duration-300"
       style={{ animationDelay: `${delay}ms` }}
     >
-      <div className="mb-2 flex items-start justify-between">
+      <div className="mb-1.5 flex items-start justify-between">
         <span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">{label}</span>
         <button className="opacity-0 transition-opacity group-hover:opacity-100">
-          <ArrowRightIcon className="text-muted-foreground hover:text-primary h-4 w-4" />
+          <ArrowRightIcon className="text-muted-foreground hover:text-primary h-3.5 w-3.5" />
         </button>
       </div>
 
-      <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
-        <span className="font-mono text-lg font-semibold tracking-tight">{formatValue(value)}</span>
+      <div className="flex flex-wrap items-end gap-x-2 gap-y-1">
+        <span className="font-mono text-base font-semibold tracking-tight">{formatValue(value)}</span>
 
         <div
           className={cn(
-            "flex items-center gap-1 pb-1 text-xs font-medium",
+            "flex items-center gap-1 pb-0.5 text-[11px] font-medium",
             effectivePositive ? "text-emerald-600 dark:text-emerald-400" : "text-red-500 dark:text-red-400",
           )}
         >

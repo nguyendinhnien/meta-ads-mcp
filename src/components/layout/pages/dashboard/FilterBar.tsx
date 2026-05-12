@@ -29,7 +29,7 @@ interface FilterBarProps {
 
 const FilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateRangeChange }: FilterBarProps) => {
   const { keys } = useKeys();
-  const { gameOptions: scopedGames } = useV2Scope();
+  const { allGameOptions } = useV2Scope();
   const workspace = keys.workspace;
   const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [showCustomCalendar, setShowCustomCalendar] = useState(false);
@@ -124,10 +124,10 @@ const FilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateRangeC
 
   // Get filtered games from keys provider (same as GameSelector)
   const gameOptions = useMemo(() => {
-    if (scopedGames.length > 0) {
+    if (allGameOptions.length > 0) {
       return [
         { value: "All", label: "All" },
-        ...scopedGames.map((game) => ({
+        ...allGameOptions.map((game) => ({
           value: game.app_name,
           label: `${game.game_id} - ${game.app_name}`,
         })),
@@ -151,7 +151,7 @@ const FilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateRangeC
       }));
 
     return [{ value: "All", label: "All" }, ...filtered];
-  }, [scopedGames, keys.games, keys.userInfo?.manageGames, keys.workspace?.manageGames]);
+  }, [allGameOptions, keys.games, keys.userInfo?.manageGames, keys.workspace?.manageGames]);
 
   useEffect(() => {
     const validGameValues = gameOptions.map((o) => (typeof o === "string" ? o : o.value));

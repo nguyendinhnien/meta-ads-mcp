@@ -13,6 +13,7 @@ vi.mock("@/features/v2-scope/use-v2-scope", () => ({
     selectedAdAccountId: "act_1",
     workspaceOptions: [{ workspaceCode: "ws_a", label: "Workspace A" }],
     adAccountOptionsByWorkspace: { ws_a: [{ adAccountId: "act_1", label: "act_1" }] },
+    resolveAdAccountLabel: (adAccountId: string) => adAccountId,
     setScope: vi.fn(),
   }),
 }));

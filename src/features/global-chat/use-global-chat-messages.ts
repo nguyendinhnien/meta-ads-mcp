@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { getListAssetsApi } from "@/lib/api";
 import { generateBaseAgentApiUrl, getAuthToken } from "@/lib/utils";
@@ -33,6 +32,7 @@ import { firstNonBlank } from "./query-context";
 import { isPreviewEmittingTool } from "./preview-tool-contract";
 import { selectWorkspaceContextCatalog } from "./preview/composer/catalog-selectors";
 import { summaryLabel } from "./preview/shared/widgets/clarification-value";
+import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 
 const MAX_MESSAGES = 20;
 
@@ -442,8 +442,11 @@ export function useGlobalChatMessages({
   onPreview,
   externalAgentSessionIdRef,
 }: UseGlobalChatMessagesOptions) {
-  const searchParams = useSearchParams();
   const { keys } = useKeys();
+  const {
+    selectedWorkspaceCode: selectedWorkspaceCode,
+    selectedAdAccountId: selectedAdAccountId,
+  } = useV2Scope();
   const {
     setActivePreviewId,
     setClarificationRequest,
@@ -454,8 +457,8 @@ export function useGlobalChatMessages({
   const { scope: agentScope, clearAgent } = useAgentScope();
   const { settings: modelSettings } = useModelSettings();
 
-  const adAccountId = firstNonBlank(searchParams.get("adAccountId"), keys.workspace?.manageAdAccounts?.[0]?.id);
-  const workspaceCode = firstNonBlank(searchParams.get("workspaceCode"), keys.workspace?.workspaceCode);
+  const adAccountId = firstNonBlank(selectedAdAccountId, keys.workspace?.manageAdAccounts?.[0]?.id);
+  const workspaceCode = firstNonBlank(selectedWorkspaceCode, keys.workspace?.workspaceCode);
 
   const [recentAssets, setRecentAssets] = useState<Array<{ code: string; name: string; type: string }>>([]);
   useEffect(() => {
@@ -893,10 +896,8 @@ export function useGlobalChatMessages({
                 const campaignCode =
                   (metaEvent && "campaign_code" in metaEvent ? (metaEvent as { campaign_code?: string }).campaign_code : undefined) ??
                   extractCampaignCodeFromContent(event.content);
-                const wsCode = searchParams.get("workspaceCode") ?? "";
-                const adAccId = searchParams.get("adAccountId") ?? "";
-                if (campaignCode && wsCode && adAccId) {
-                  const url = `/fb/campaign-manage/?campaignCode=${campaignCode}&workspaceCode=${wsCode}&adAccountId=${adAccId}`;
+                if (campaignCode && workspaceCode && adAccountId) {
+                  const url = `/fb/campaign-manage/?campaignCode=${campaignCode}&workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`;
                   setMessages((prev) => {
                     const last = prev[prev.length - 1];
                     if (!last || last.role !== "assistant") return prev;
@@ -906,10 +907,8 @@ export function useGlobalChatMessages({
               }
             } else if (toolName === "mcp__campaign__chat_first_get_campaign") {
               const campaignCode = extractCampaignCodeFromContent(event.content);
-              const wsCode = searchParams.get("workspaceCode") ?? "";
-              const adAccId = searchParams.get("adAccountId") ?? "";
-              if (campaignCode && wsCode && adAccId) {
-                const url = `/fb/campaign-manage/?campaignCode=${campaignCode}&workspaceCode=${wsCode}&adAccountId=${adAccId}`;
+              if (campaignCode && workspaceCode && adAccountId) {
+                const url = `/fb/campaign-manage/?campaignCode=${campaignCode}&workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`;
                 setMessages((prev) => {
                   const last = prev[prev.length - 1];
                   if (!last || last.role !== "assistant") return prev;

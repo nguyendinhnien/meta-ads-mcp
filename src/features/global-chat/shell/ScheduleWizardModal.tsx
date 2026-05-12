@@ -39,6 +39,7 @@ export function ScheduleWizardModal({ open, onClose, onCreated }: Props) {
     selectedAdAccountId,
     workspaceOptions,
     adAccountOptionsByWorkspace,
+    resolveAdAccountLabel,
     setScope: setV2Scope,
   } = useV2Scope();
 
@@ -71,8 +72,9 @@ export function ScheduleWizardModal({ open, onClose, onCreated }: Props) {
   const workspaceName =
     workspaceOptions.find((w) => w.workspaceCode === workspaceCode)?.label ?? workspaceCode;
   const adAccountId = scope.adAccountIds[0] || selectedAdAccountId;
+  const adAccountLabel = adAccountId ? resolveAdAccountLabel(adAccountId) : "Chưa chọn ad account";
   const scopeText = `${workspaceName}${scope.gameSlug ? ` / ${scope.gameSlug}` : ""} / ${
-    adAccountId ?? "Chưa chọn ad account"
+    adAccountLabel
   }`;
   const canAdvance = Boolean(workspaceCode && adAccountId);
 

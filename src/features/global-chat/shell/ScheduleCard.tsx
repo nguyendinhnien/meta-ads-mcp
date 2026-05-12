@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 
 import { formatRelative } from "../lib/schedule-serializer";
 import type { ScheduleDescriptor } from "@/lib/types/schedule";
@@ -39,6 +40,7 @@ export function ScheduleCard({
   togglePending,
   runNowPending,
 }: Props) {
+  const { resolveWorkspaceLabel, resolveAdAccountLabel } = useV2Scope();
   const badge =
     AGENT_BADGE[schedule.agentId] ?? {
       label: agentDisplayName,
@@ -47,6 +49,9 @@ export function ScheduleCard({
   const lastRunUrl = schedule.inboxSessionId
     ? `/chat?session=${encodeURIComponent(schedule.inboxSessionId)}`
     : null;
+
+  const workspaceLabel = resolveWorkspaceLabel(schedule.scope.workspaceCode);
+  const adAccountLabel = resolveAdAccountLabel(schedule.scope.adAccountId);
 
   return (
     <div
@@ -99,9 +104,9 @@ export function ScheduleCard({
       </div>
 
       <div className="text-xs text-muted-foreground truncate">
-        {schedule.scope.workspaceCode}
+        {workspaceLabel}
         {schedule.scope.gameName ? ` · ${schedule.scope.gameName}` : ""}
-        {` · ${schedule.scope.adAccountId}`}
+        {` · ${adAccountLabel}`}
       </div>
 
       <div className="flex items-center justify-between border-t border-border pt-2 text-xs text-muted-foreground">

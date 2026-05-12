@@ -18,6 +18,7 @@ import {
 } from "./ScheduleFormFields";
 import { getAgentById } from "../lib/agent-catalog";
 import type { ScheduleDescriptor, SchedulePatch } from "@/lib/types/schedule";
+import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 
 interface Props {
   schedule: ScheduleDescriptor | null;
@@ -53,6 +54,7 @@ function diff(initial: ScheduleFormValue, current: ScheduleFormValue): ScheduleP
 }
 
 export function ScheduleEditModal({ schedule, open, onClose, onSaved }: Props) {
+  const { resolveWorkspaceLabel, resolveAdAccountLabel } = useV2Scope();
   const initialFormValue = schedule ? toFormValue(schedule) : null;
   const [value, setValue] = useState<ScheduleFormValue | null>(initialFormValue);
   const [errors, setErrors] = useState<ScheduleFormErrors>({});
@@ -77,9 +79,11 @@ export function ScheduleEditModal({ schedule, open, onClose, onSaved }: Props) {
 
   const agentName = getAgentById(schedule.agentId)?.displayName ?? schedule.agentId;
   const initial = toFormValue(schedule);
-  const scopeText = `${schedule.scope.workspaceCode}${
+  const workspaceLabel = resolveWorkspaceLabel(schedule.scope.workspaceCode);
+  const adAccountLabel = resolveAdAccountLabel(schedule.scope.adAccountId);
+  const scopeText = `${workspaceLabel}${
     schedule.scope.gameName ? ` / ${schedule.scope.gameName}` : ""
-  } / ${schedule.scope.adAccountId}`;
+  } / ${adAccountLabel}`;
 
   const handleSave = async () => {
     const nextErrors: ScheduleFormErrors = {};

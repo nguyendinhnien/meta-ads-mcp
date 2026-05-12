@@ -19,6 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import { type DashboardFilters, buildUaDashboardRequest, useDashboardApi } from "@/lib/hooks/use-api-dashboard";
+import { useDashboardApiV2 } from "@/lib/hooks/use-api-dashboard-v2";
 import type { UaDashboardChartData, UaDashboardResponseDto } from "@/lib/type-dashboard";
 
 import { useKeys } from "@/providers/keys-provider";
@@ -87,11 +88,15 @@ const CustomTooltipWithActions = ({ active, payload, label, formatter }: any) =>
 interface UAOverallSectionProps {
   filters: DashboardFilters;
   dateRange: DateRange | undefined;
+  apiVariant?: "legacy" | "v2";
 }
 
-const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
+const UAOverallSection = ({ filters, dateRange, apiVariant = "legacy" }: UAOverallSectionProps) => {
   const { keys } = useKeys();
-  const { getUaOverallApi } = useDashboardApi();
+  const legacyApi = useDashboardApi();
+  const v2Api = useDashboardApiV2();
+  const getUaOverallApi =
+    apiVariant === "v2" ? v2Api.getUaOverallApi : legacyApi.getUaOverallApi;
   const [conversionMetric, setConversionMetric] = useState<"cv" | "arpd" | "arppd">("cv");
   const [data, setData] = useState<UaDashboardResponseDto | null>(null);
   const [loading, setLoading] = useState(true);
@@ -259,25 +264,25 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
   }
 
   return (
-    <section id="ua-overall" className="mb-8 scroll-mt-20">
-      <h2 className="text-foreground/90 mb-4 text-lg font-semibold">UA Overall</h2>
+    <section id="ua-overall" className="mb-6 scroll-mt-20">
+      <h2 className="text-foreground/90 mb-3 text-base font-semibold">UA Overall</h2>
 
       {/* KPI Cards */}
-      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div className="mb-4 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
         {filteredKpis.map((metric, index) => (
           <KPICard key={metric.label} {...metric} delay={index * 50} />
         ))}
       </div>
 
       {/* Charts Grid */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Spending & CPD Chart */}
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Spending & CPD by Date</CardTitle>
+          <CardHeader className="pb-1">
+            <CardTitle className="text-xs font-semibold">Spending & CPD</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className={chartData.length === 0 ? "h-30" : "h-70"}>
+          <CardContent className="pt-0">
+            <div className={chartData.length === 0 ? "h-28" : "h-52"}>
               {chartData.length === 0 ? (
                 <ChartEmptyState />
               ) : (
@@ -350,11 +355,11 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
 
         {/* ROAS Chart */}
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">ROAS by Date</CardTitle>
+          <CardHeader className="pb-1">
+            <CardTitle className="text-xs font-semibold">ROAS</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className={chartData.length === 0 ? "h-30" : "h-70"}>
+          <CardContent className="pt-0">
+            <div className={chartData.length === 0 ? "h-28" : "h-52"}>
               {chartData.length === 0 ? (
                 <ChartEmptyState />
               ) : (
@@ -426,12 +431,12 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
         </Card>
 
         {/* Conversion Metrics Chart */}
-        <Card className="lg:col-span-2">
-          <CardHeader className="pb-2">
+        <Card>
+          <CardHeader className="pb-1">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium">{currentConfig.label} by Date</CardTitle>
+              <CardTitle className="text-xs font-semibold">{currentConfig.label}</CardTitle>
               <Select value={conversionMetric} onValueChange={(v: "cv" | "arpd" | "arppd") => setConversionMetric(v)}>
-                <SelectTrigger className="h-8 w-[160px]">
+                <SelectTrigger className="h-7 w-[132px] text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -442,8 +447,8 @@ const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
               </Select>
             </div>
           </CardHeader>
-          <CardContent>
-            <div className={chartData.length === 0 ? "h-30" : "h-70"}>
+          <CardContent className="pt-0">
+            <div className={chartData.length === 0 ? "h-28" : "h-52"}>
               {chartData.length === 0 ? (
                 <ChartEmptyState />
               ) : (
