@@ -1,17 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { ArrowLeftIcon, SparklesIcon } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams, useRouter } from "next/navigation";
-import { toast } from "sonner";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { useKeys } from "@/providers/keys-provider";
-import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
-import { WorkspaceConfig } from "@/lib/types";
 import { useAgentInfo } from "../lib/use-agent-info";
+import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 
 function normalizeEnv(env: string): string {
   if (env === "production") return "prod";
@@ -25,66 +20,22 @@ function metaTextClass(env: string): string {
     : "text-muted-foreground/60";
 }
 
-// Mounted in the /chat sidebar header. Two responsibilities:
-// 1. Bootstrap workspace state from URL into keys (fetch list, sync active workspace).
-//    /chat may be the first page after login, so downstream components need
-//    keys.workspace populated even if no human-facing UI triggers it here.
-// 2. Render the "UA Companion" branding row.
-//
-// Workspace/ad-account switching is intentionally hidden inside /chat — users
-// pick those on /fb (or other tool pages) before opening the chat.
+// Mounted in the /chat sidebar header. Workspace/ad-account source of truth
+// is now shared /v2 scope provider (cross-workspace aware).
 export function ChatSidebarBranding() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const workspaceCode = searchParams.get("workspaceCode") ?? "";
-  const { setKeys } = useKeys();
-  const { getListWorkspaces } = useApiWorkspace();
-
-  const [inited, setInited] = useState(false);
-
-  useEffect(() => {
-    if (!inited) setInited(true);
-  }, [inited]);
-
-  useEffect(() => {
-    if (!inited) return;
-    const fetchList = async () => {
-      const responseData = await getListWorkspaces({ position: "team", limit: 9999 });
-      const list: WorkspaceConfig[] = responseData?.workspaces
-        ? responseData.workspaces.filter((w: WorkspaceConfig) => w.isActive)
-        : [];
-      list.sort((a, b) => (a.name === b.name ? 0 : a.name < b.name ? -1 : 1));
-
-      if (workspaceCode === "") {
-        const ws = list[0];
-        if (ws) {
-          setKeys((prev) => ({ ...prev, workspace: ws }));
-          const url = new URL(window.location.href);
-          url.searchParams.set("workspaceCode", ws.workspaceCode);
-          window.history.pushState({}, "", url.toString());
-        } else {
-          toast.error("No workspace found");
-          router.push("/");
-        }
-      } else {
-        const ws = list.find((w) => w.workspaceCode === workspaceCode);
-        if (ws) {
-          setKeys((prev) => ({ ...prev, workspace: ws }));
-        } else {
-          toast.error("No workspace found");
-          router.push("/");
-        }
-      }
-    };
-    const id = setTimeout(fetchList, 1000);
-    return () => clearTimeout(id);
-  }, [inited, workspaceCode]);
+  const {
+    selectedWorkspaceCode: workspaceCode,
+    selectedAdAccountId: adAccountId,
+  } = useV2Scope();
 
   const env = process.env.NEXT_PUBLIC_ENVIRONMENT ?? "";
   const agentInfo = useAgentInfo();
   const agentVersion = agentInfo ? agentInfo.version.split("+")[0] : null;
-  const adAccountId = searchParams.get("adAccountId") ?? "";
-  const toolsHref = `/fb/campaigns/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`;
+  const toolsQuery =
+    workspaceCode && adAccountId
+      ? `?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`
+      : "";
+  const toolsHref = `/fb/campaigns${toolsQuery}`;
 
   return (
     <div className="flex items-start gap-1.5 px-2 py-1">

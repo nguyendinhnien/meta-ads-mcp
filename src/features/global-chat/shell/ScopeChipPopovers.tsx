@@ -20,6 +20,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { useKeys } from "@/providers/keys-provider";
+import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 
 import { useAgentScope } from "../lib/use-agent-scope";
 import { selectScopeAdAccounts, selectScopeGames } from "../lib/scope-selectors";
@@ -32,16 +33,18 @@ import { selectScopeAdAccounts, selectScopeGames } from "../lib/scope-selectors"
  * action is in-flow and reachable by keyboard.
  *
  * Workspace chip is intentionally absent: workspace context is taken from
- * the active keys-provider workspace (team-wide) and shipped on the body
- * automatically. Per follow-up UX feedback (2026-05-10): "logic context
- * không cần workspace do mình đã sử dụng team-wide / cross workspace".
+ * shared /v2 scope provider (team-wide / cross-workspace) and shipped on
+ * the body automatically.
  */
 export function GameChip() {
   const { scope, setScope } = useAgentScope();
   const { keys } = useKeys();
+  const { gameOptions, hasCrossWorkspaceScope } = useV2Scope();
   const [open, setOpen] = useState(false);
 
-  const games = selectScopeGames(keys);
+  const games = hasCrossWorkspaceScope
+    ? gameOptions.map((g) => ({ slug: g.app_name, name: g.app_name }))
+    : selectScopeGames(keys);
   const activeGame = scope.gameSlug
     ? games.find((g) => g.slug === scope.gameSlug) ?? null
     : null;
@@ -85,8 +88,19 @@ export function GameChip() {
 export function AdAccountChip() {
   const { scope, setScope } = useAgentScope();
   const { keys } = useKeys();
+  const {
+    hasCrossWorkspaceScope,
+    selectedWorkspaceCode,
+    adAccountOptionsByWorkspace,
+  } = useV2Scope();
   const [open, setOpen] = useState(false);
-  const accounts = selectScopeAdAccounts(keys);
+  const accounts = hasCrossWorkspaceScope
+    ? (adAccountOptionsByWorkspace[selectedWorkspaceCode] ?? []).map((a) => ({
+      id: a.adAccountId,
+      name: a.label,
+      type: "",
+    }))
+    : selectScopeAdAccounts(keys);
   const activeId = scope.adAccountIds[0] ?? null;
   const activeAccount = accounts.find((a) => a.id === activeId) ?? null;
 

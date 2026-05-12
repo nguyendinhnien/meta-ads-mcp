@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useAgentScope } from "../lib/use-agent-scope";
-import { useKeys } from "@/providers/keys-provider";
 import { createScheduleRequest } from "../lib/schedule-mutations";
 import { isValidIanaTimezone } from "../lib/schedule-serializer";
 import { getAgentById } from "../lib/agent-catalog";
@@ -19,6 +18,7 @@ import {
   DEFAULT_PROMPT_BY_AGENT,
   FALLBACK_DEFAULT_PROMPT,
 } from "@/lib/types/schedule";
+import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 
 interface Props {
   open: boolean;
@@ -34,7 +34,11 @@ interface Props {
  */
 export function ScheduleModal({ open, onClose, initialAgentId, onCreated }: Props) {
   const { scope } = useAgentScope();
-  const { keys } = useKeys();
+  const {
+    selectedWorkspaceCode: workspaceCode,
+    selectedAdAccountId: selectedAdAccountId,
+  } = useV2Scope();
+  const scopedAdAccountId = scope.adAccountIds[0] || selectedAdAccountId;
   const agentId = (initialAgentId ?? scope.activeAgentId) as AgentId;
   const agent = getAgentById(agentId);
 
@@ -65,9 +69,7 @@ export function ScheduleModal({ open, onClose, initialAgentId, onCreated }: Prop
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
-    const workspaceCode = keys?.workspace?.workspaceCode;
-    const adAccountId = scope.adAccountIds[0];
-    if (!workspaceCode || !adAccountId) {
+    if (!workspaceCode || !scopedAdAccountId) {
       setTopError("Chọn workspace và ad account ở header trước.");
       return;
     }
@@ -83,7 +85,7 @@ export function ScheduleModal({ open, onClose, initialAgentId, onCreated }: Prop
         prompt: value.prompt,
         scope: {
           workspace_code: workspaceCode,
-          ad_account_id: adAccountId,
+          ad_account_id: scopedAdAccountId,
           game_name: scope.gameSlug,
           campaign_ids: scope.campaignIds,
           metric_window: { preset: value.preset, timezone: value.timezone },
@@ -118,9 +120,9 @@ export function ScheduleModal({ open, onClose, initialAgentId, onCreated }: Prop
         <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
           <p className="font-medium">{agent?.displayName ?? agentId}</p>
           <p className="text-xs text-muted-foreground">
-            Scope: {keys?.workspace?.workspaceCode ?? "Chưa chọn workspace"}
+            Scope: {workspaceCode || "Chưa chọn workspace"}
             {scope.gameSlug ? ` / ${scope.gameSlug}` : ""}
-            {scope.adAccountIds[0] ? ` / ${scope.adAccountIds[0]}` : ""}
+            {scopedAdAccountId ? ` / ${scopedAdAccountId}` : ""}
           </p>
         </div>
 

@@ -7,6 +7,15 @@ const fetchMock = vi.fn();
 vi.mock("@/providers/keys-provider", () => ({
   useKeys: () => ({ keys: { workspace: { workspaceCode: "ws_a" } } }),
 }));
+vi.mock("@/features/v2-scope/use-v2-scope", () => ({
+  useV2Scope: () => ({
+    selectedWorkspaceCode: "ws_a",
+    selectedAdAccountId: "act_1",
+    workspaceOptions: [{ workspaceCode: "ws_a", label: "Workspace A" }],
+    adAccountOptionsByWorkspace: { ws_a: [{ adAccountId: "act_1", label: "act_1" }] },
+    setScope: vi.fn(),
+  }),
+}));
 
 vi.mock("../lib/use-agent-scope", () => ({
   useAgentScope: () => ({
