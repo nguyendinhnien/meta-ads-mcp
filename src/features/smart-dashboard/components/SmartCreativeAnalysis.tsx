@@ -1,4 +1,5 @@
 import React, { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import {
   ArrowDownIcon,
@@ -8,9 +9,12 @@ import {
   ChevronDownIcon,
   EllipsisIcon,
   ExternalLinkIcon,
+  Loader2Icon,
   Maximize2Icon,
+  MessageSquareIcon,
   PencilIcon,
   PlusIcon,
+  SparklesIcon,
   SettingsIcon,
   TrendingDownIcon,
   TrendingUpIcon,
@@ -50,6 +54,14 @@ import { cn } from "@/lib/utils";
 
 import { useKeys } from "@/providers/keys-provider";
 import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
+import { useAgentScope } from "@/features/global-chat/lib/use-agent-scope";
+import {
+  buildInsightCacheKey,
+  buildInsightPrompt,
+  type InsightCacheEntry,
+  type InsightStatus,
+  useCardInsightRuntime,
+} from "@/features/smart-dashboard/hooks/use-card-insight";
 
 import { BulkEdit } from "@/components/layout/pages/campaigns/bulk-edit";
 
@@ -84,6 +96,11 @@ function normalizeFilterValue(value?: string | string[]): string {
   if (!value) return "all";
   if (Array.isArray(value)) return value.join(",");
   return value;
+}
+
+function toIsoDate(value: Date | undefined): string {
+  if (!value) return "";
+  return value.toISOString().slice(0, 10);
 }
 
 // Helper: Generate a storage key per (instanceId + viewType + metricPreset only - NOT page)
@@ -140,6 +157,8 @@ interface PerformanceDetailsProps {
 }
 
 const CREATIVE_VIEW_LS_KEY = "creative_analysis_view_v1";
+const INSIGHT_AGENT_ID = "daily_ua_manager";
+const INSIGHT_TOP_ROWS = 10;
 
 type SortOrder = "asc" | "desc" | null;
 
@@ -255,6 +274,7 @@ const CreativeAnalysis = ({
   scopeAdAccountId,
   workspaceNameByCode = {},
 }: PerformanceDetailsProps) => {
+  const router = useRouter();
   const { getUaPerformanceDetailApi, getUaPerformanceDailyApi, getUaPerformanceGroupApi } = useDashboardApi();
   const { keys } = useKeys();
   const {
@@ -262,7 +282,10 @@ const CreativeAnalysis = ({
     selectedAdAccountId: selectedAdAccountId,
     workspaceOptions,
     adAccountOptionsByWorkspace,
+    setScope,
   } = useV2Scope();
+  const { setActiveAgent } = useAgentScope();
+  const { run: runInsightStream, abort: abortInsightStream } = useCardInsightRuntime();
   const workspaceCode =
     scopeWorkspaceCode ||
     selectedWorkspaceCode ||
@@ -273,6 +296,11 @@ const CreativeAnalysis = ({
     selectedAdAccountId ||
     keys.workspace?.manageAdAccounts?.[0]?.id ||
     "";
+
+  const [insightStatus, setInsightStatus] = useState<InsightStatus>("idle");
+  const [insightContent, setInsightContent] = useState("");
+  const [insightError, setInsightError] = useState("");
+  const [insightUpdatedAt, setInsightUpdatedAt] = useState("");
   const limitBudgetCampaignInput =
     (Number(keys?.limits?.find((l) => l.code === "campaign_budget")?.maxValue) ?? 20000) / 100;
 
@@ -378,6 +406,67 @@ const CreativeAnalysis = ({
   useEffect(() => {
     setTitleDraft(displayName);
   }, [displayName]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(buildInsightCacheKey(instanceId));
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as InsightCacheEntry;
+      if (parsed.status !== "success" && parsed.status !== "error") return;
+      setInsightStatus(parsed.status);
+      setInsightContent(parsed.content ?? "");
+      setInsightError(parsed.error ?? "");
+      setInsightUpdatedAt(parsed.updatedAt ?? "");
+    } catch {
+      setInsightStatus("idle");
+      setInsightContent("");
+      setInsightError("");
+      setInsightUpdatedAt("");
+    }
+  }, [instanceId]);
+
+  useEffect(() => {
+    if (insightStatus !== "success" && insightStatus !== "error") return;
+    const payload: InsightCacheEntry = {
+      status: insightStatus,
+      content: insightContent,
+      error: insightError || undefined,
+      updatedAt: insightUpdatedAt || new Date().toISOString(),
+      snapshot: {
+        workspaceCode,
+        adAccountId,
+        viewType,
+        metricPreset,
+        filters,
+        dateFrom: toIsoDate(dateRange?.from),
+        dateTo: toIsoDate(dateRange?.to),
+      },
+    };
+    try {
+      localStorage.setItem(buildInsightCacheKey(instanceId), JSON.stringify(payload));
+    } catch {
+      // ignore localStorage quota errors
+    }
+  }, [
+    adAccountId,
+    dateRange?.from,
+    dateRange?.to,
+    filters,
+    insightContent,
+    insightError,
+    insightStatus,
+    insightUpdatedAt,
+    instanceId,
+    metricPreset,
+    viewType,
+    workspaceCode,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      abortInsightStream();
+    };
+  }, [abortInsightStream]);
 
   const handleSaveTitle = useCallback(() => {
     const trimmed = titleDraft.trim();
@@ -751,6 +840,79 @@ const CreativeAnalysis = ({
     // Groups always appear first, then remaining page items
     return [...groupItems, ...nonGroupItems];
   }, [filteredData, customGroups, groupedMemberIds]);
+
+  const insightTopRows = useMemo(
+    () =>
+      normalViewData
+        .filter((item) => !String(item.id).startsWith("group_"))
+        .slice(0, INSIGHT_TOP_ROWS),
+    [normalViewData],
+  );
+  const insightDisabledReason =
+    insightTopRows.length === 0 ? "Không đủ data để phân tích" : "";
+  const isInsightDisabled = insightDisabledReason.length > 0;
+
+  const runInsight = useCallback(async () => {
+    if (!workspaceCode || !adAccountId) {
+      toast.error("Missing workspace or ad account context.");
+      return;
+    }
+
+    const prompt = buildInsightPrompt({
+      workspaceCode,
+      adAccountId,
+      filters,
+      dateRange,
+      viewType,
+      metricPreset,
+      rows: insightTopRows,
+      topN: INSIGHT_TOP_ROWS,
+    });
+
+    setScope(workspaceCode, adAccountId);
+    setActiveAgent(INSIGHT_AGENT_ID);
+    setInsightStatus("loading");
+    setInsightError("");
+
+    try {
+      const result = await runInsightStream({
+        workspaceCode,
+        adAccountId,
+        prompt,
+      });
+      setInsightContent(result);
+      setInsightStatus("success");
+      setInsightUpdatedAt(new Date().toISOString());
+    } catch (error) {
+      const message =
+        error instanceof Error && error.message
+          ? error.message
+          : "Insight failed. Please retry.";
+      setInsightStatus("error");
+      setInsightError(message);
+      setInsightUpdatedAt(new Date().toISOString());
+      toast.error(message);
+    }
+  }, [
+    adAccountId,
+    dateRange,
+    filters,
+    insightTopRows,
+    metricPreset,
+    runInsightStream,
+    setActiveAgent,
+    setScope,
+    viewType,
+    workspaceCode,
+  ]);
+
+  const openInsightInChat = useCallback(() => {
+    if (workspaceCode && adAccountId) {
+      setScope(workspaceCode, adAccountId);
+    }
+    setActiveAgent(INSIGHT_AGENT_ID);
+    router.push(`/v2/chat?newChat=1&agent=${INSIGHT_AGENT_ID}`);
+  }, [adAccountId, router, setActiveAgent, setScope, workspaceCode]);
 
   // 🔥 PURE TRANSFORMATION: Expanded view data (all loaded + groups)
   const expandedViewData = useMemo(() => {
@@ -1529,6 +1691,27 @@ const CreativeAnalysis = ({
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1.5"
+                      onClick={runInsight}
+                      disabled={isInsightDisabled}
+                      title={insightDisabledReason || "Generate insight"}
+                    >
+                      {insightStatus === "loading" ? (
+                        <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <SparklesIcon className="h-3.5 w-3.5" />
+                      )}
+                      Insight
+                    </Button>
+                    {isInsightDisabled && (
+                      <span className="text-muted-foreground text-xs">{insightDisabledReason}</span>
+                    )}
+                  </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <input
@@ -1815,6 +1998,45 @@ const CreativeAnalysis = ({
                   </Collapsible>
                 </Card>
               </div>
+
+              {insightStatus !== "idle" && (
+                <div className="rounded-md border border-border/60 bg-muted/30 p-3">
+                  <div className="mb-2 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <SparklesIcon className="h-4 w-4 text-amber-500" />
+                      <p className="text-sm font-semibold">Insight</p>
+                      {insightUpdatedAt && (
+                        <span className="text-muted-foreground text-xs">
+                          {new Date(insightUpdatedAt).toLocaleString()}
+                        </span>
+                      )}
+                    </div>
+                    <Button type="button" variant="ghost" size="sm" className="h-7 gap-1.5" onClick={openInsightInChat}>
+                      <MessageSquareIcon className="h-3.5 w-3.5" />
+                      Open in Chat
+                    </Button>
+                  </div>
+
+                  {insightStatus === "loading" && (
+                    <div className="text-muted-foreground flex items-center gap-2 text-sm">
+                      <Loader2Icon className="h-4 w-4 animate-spin" />
+                    </div>
+                  )}
+
+                  {insightStatus === "success" && (
+                    <p className="whitespace-pre-wrap text-sm leading-6">{insightContent}</p>
+                  )}
+
+                  {insightStatus === "error" && (
+                    <div className="flex flex-wrap items-center gap-3">
+                      <p className="text-destructive text-sm">{insightError || "Insight failed."}</p>
+                      <Button type="button" variant="outline" size="sm" className="h-7" onClick={runInsight}>
+                        Retry
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Row Grouping Manager */}
               <RowGroupingManager

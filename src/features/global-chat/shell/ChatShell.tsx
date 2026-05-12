@@ -56,6 +56,7 @@ import {
   type CampaignListRowAction,
 } from "../preview/list/campaign-list-actions";
 import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
+import { parseChatBootstrapParams } from "./chat-bootstrap";
 
 export function ChatShell() {
   const { keys } = useKeys();
@@ -74,7 +75,7 @@ export function ChatShell() {
     else panel.collapse();
   }, []);
 
-  const { scope, setScope, clearAgent } = useAgentScope();
+  const { scope, setScope, clearAgent, setActiveAgent } = useAgentScope();
   const searchParams = useSearchParams();
   const {
     selectedWorkspaceCode: workspaceCode,
@@ -159,11 +160,19 @@ export function ChatShell() {
   } = useGlobalChatSessions(userKey);
 
   // ?newChat=1 is set by the Agents page "Use in chat" button so we land on
-  // a fresh session (not the previously active one). Clear the param immediately
-  // so a page reload doesn't keep creating new sessions.
+  // a fresh session (not the previously active one). We also allow
+  // ?agent=<slug> bootstrap so external routes (e.g. Smart Dashboard Insight)
+  // can force a specialist before opening the new chat.
   useEffect(() => {
-    if (searchParams.get("newChat") !== "1") return;
-    createSession();
+    const bootstrap = parseChatBootstrapParams(new URLSearchParams(searchParams.toString()));
+    if (!bootstrap.newChat && !bootstrap.agentId) return;
+
+    if (bootstrap.agentId) {
+      setActiveAgent(bootstrap.agentId);
+    }
+    if (bootstrap.newChat) {
+      createSession();
+    }
     router.replace("/v2/chat");
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

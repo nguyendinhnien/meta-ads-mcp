@@ -1,11 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import SmartCreativeAnalysis from "./SmartCreativeAnalysis";
 
 const getUaPerformanceDetailApiMock = vi.fn();
 const getUaPerformanceDailyApiMock = vi.fn();
 const getUaPerformanceGroupApiMock = vi.fn();
+const runInsightMock = vi.fn();
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+  }),
+}));
 
 vi.mock("@/providers/keys-provider", () => ({
   useKeys: () => ({
@@ -29,8 +36,27 @@ vi.mock("@/features/v2-scope/use-v2-scope", () => ({
     adAccountOptionsByWorkspace: {
       workspace_1: [{ adAccountId: "act_1", label: "act_1" }],
     },
+    setScope: vi.fn(),
   }),
 }));
+
+vi.mock("@/features/global-chat/lib/use-agent-scope", () => ({
+  useAgentScope: () => ({
+    setActiveAgent: vi.fn(),
+  }),
+}));
+
+vi.mock("@/features/smart-dashboard/hooks/use-card-insight", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./../hooks/use-card-insight")>();
+  return {
+    ...actual,
+    useCardInsightRuntime: () => ({
+      run: runInsightMock,
+      abort: vi.fn(),
+      isRunning: false,
+    }),
+  };
+});
 
 vi.mock("@/lib/hooks/use-api-dashboard", () => ({
   buildUaDashboardRequest: vi.fn(() => ({})),
@@ -88,6 +114,7 @@ vi.mock("@/components/layout/pages/dashboard/PerformanceDetails.table", () => ({
 describe("SmartCreativeAnalysis (legacy clone)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    runInsightMock.mockResolvedValue("Insight content");
     getUaPerformanceDetailApiMock.mockResolvedValue({
       metadata: { total: 1, page: 1, page_size: 10, total_pages: 1 },
       items: [
@@ -122,7 +149,44 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     expect(screen.getByText("ROAS-view")).toBeInTheDocument();
     expect(screen.getByTitle("Edit name")).toBeInTheDocument();
     expect(screen.getByTitle("Card actions")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /insight/i })).toBeInTheDocument();
 
     await waitFor(() => expect(getUaPerformanceDetailApiMock).toHaveBeenCalled());
+  });
+
+  it("runs insight action from header button", async () => {
+    render(
+      <SmartCreativeAnalysis
+        filters={{ game: "", geo: "", platform: "", channel: "" }}
+        dateRange={undefined}
+      />,
+    );
+
+    const insightButton = screen.getByRole("button", { name: /insight/i });
+    await waitFor(() => expect(insightButton).not.toBeDisabled());
+    fireEvent.click(insightButton);
+
+    await waitFor(() => expect(runInsightMock).toHaveBeenCalled());
+  });
+
+  it("disables insight button with hint when no data", async () => {
+    getUaPerformanceDetailApiMock.mockResolvedValueOnce({
+      metadata: { total: 0, page: 1, page_size: 10, total_pages: 1 },
+      items: [],
+    });
+
+    render(
+      <SmartCreativeAnalysis
+        filters={{ game: "", geo: "", platform: "", channel: "" }}
+        dateRange={undefined}
+      />,
+    );
+
+    await waitFor(() => expect(getUaPerformanceDetailApiMock).toHaveBeenCalled());
+
+    const insightButton = screen.getByRole("button", { name: /insight/i });
+    expect(insightButton).toBeDisabled();
+    expect(insightButton).toHaveAttribute("title", "Không đủ data để phân tích");
+    expect(screen.getByText("Không đủ data để phân tích")).toBeInTheDocument();
   });
 });
