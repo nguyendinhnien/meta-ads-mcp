@@ -18,6 +18,34 @@ interface AgentChatMessagesProps {
   messages: ChatMessage[];
 }
 
+function normalizeAssistantMarkdown(content: string): string {
+  const trimmed = content.trim();
+  const isWrappedByQuotes = trimmed.startsWith("\"") && trimmed.endsWith("\"");
+  const hasEscapedNewlines = content.includes("\\n");
+  const looksMarkdownLike = trimmed.includes("**") || trimmed.includes("|---") || trimmed.includes("---");
+
+  let normalized = content;
+
+  // Some backend responses arrive as a JSON-string literal (quoted + escaped).
+  // Decode once so markdown tables/headers render correctly.
+  if ((isWrappedByQuotes && (hasEscapedNewlines || looksMarkdownLike)) || hasEscapedNewlines) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (typeof parsed === "string") {
+        normalized = parsed;
+      }
+    } catch {
+      // Keep original content when it's not a valid JSON string.
+    }
+  }
+
+  if (!normalized.includes("\n") && normalized.includes("\\n")) {
+    normalized = normalized.replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n");
+  }
+
+  return normalized;
+}
+
 export default function AgentChatMessages({ messages }: AgentChatMessagesProps) {
 
   if (messages.length === 0) {
@@ -67,7 +95,7 @@ export default function AgentChatMessages({ messages }: AgentChatMessagesProps) 
                 {msg.content ? (
                   msg.role === "assistant" ? (
                     <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
-                      {msg.content}
+                      {normalizeAssistantMarkdown(msg.content)}
                     </ReactMarkdown>
                   ) : (
                     msg.content

@@ -62,6 +62,58 @@ function isFatalSseSubscribeError(err: unknown): boolean {
   return status >= 400 && status < 500 && status !== 429;
 }
 
+function extractSseText(raw: unknown): string | null {
+  if (typeof raw === "string") return raw;
+  if (Array.isArray(raw)) {
+    const chunks: string[] = [];
+    for (const item of raw) {
+      if (typeof item === "string") {
+        chunks.push(item);
+        continue;
+      }
+      if (!item || typeof item !== "object") continue;
+      const block = item as Record<string, unknown>;
+      if (typeof block.text === "string") chunks.push(block.text);
+      else if (typeof block.content === "string") chunks.push(block.content);
+      else if (typeof block.message === "string") chunks.push(block.message);
+    }
+    const merged = chunks.join("");
+    return merged.length > 0 ? merged : null;
+  }
+  if (raw && typeof raw === "object") {
+    const obj = raw as Record<string, unknown>;
+    const value = firstNonBlank(
+      typeof obj.text === "string" ? obj.text : null,
+      typeof obj.content === "string" ? obj.content : null,
+      typeof obj.message === "string" ? obj.message : null,
+      typeof obj.output === "string" ? obj.output : null,
+    );
+    return value ?? null;
+  }
+  return null;
+}
+
+function normalizeAssistantText(raw: string): string {
+  const trimmed = raw.trim();
+  const wrappedByQuotes = trimmed.startsWith("\"") && trimmed.endsWith("\"");
+  const hasEscapedNewlines = trimmed.includes("\\n");
+  const looksLikeMarkdown = trimmed.includes("**") || trimmed.includes("|---") || trimmed.includes("---");
+
+  let normalized = raw;
+  if (wrappedByQuotes && (hasEscapedNewlines || looksLikeMarkdown)) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (typeof parsed === "string") normalized = parsed;
+    } catch {
+      // Keep the original text when it's not a JSON string literal.
+    }
+  }
+  if (!normalized.includes("\n") && normalized.includes("\\n")) {
+    normalized = normalized.replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n");
+  }
+  return normalized;
+}
+
 type PendingClarificationResponse = {
   text: string;
   clarificationResponse: {
@@ -920,8 +972,11 @@ export function useGlobalChatMessages({
 
             switch (event.type) {
               case "text":
+              case "assistant_text":
               case "stream_delta": {
-                const chunk = (event.content ?? "") as string;
+                const rawChunk = extractSseText(event.content ?? event.text ?? event.output ?? event.message);
+                if (!rawChunk) return prev;
+                const chunk = normalizeAssistantText(rawChunk);
                 // BE's final text event carries `finalized: true` — replace the
                 // streaming buffer with the canonical text rather than append,
                 // otherwise the final message duplicates deltas already
@@ -978,7 +1033,20 @@ export function useGlobalChatMessages({
               case "result": {
                 if (event.session_id) agentSessionRef.current = event.session_id as string;
                 const finalTools = last.toolCalls?.map((t) => (t.isRunning ? { ...t, isRunning: false } : t));
-                const completed = { ...last, isStreaming: false, toolCalls: finalTools, resultMeta: { costUsd: event.cost_usd as number | undefined, turns: event.turns as number | undefined, durationMs: event.duration_ms as number | undefined, isError: event.is_error as boolean | undefined, sessionId: event.session_id as string | undefined } };
+                const resultFallback = extractSseText(event.output ?? event.content ?? event.text ?? event.message);
+                const completed = {
+                  ...last,
+                  content: last.content || (resultFallback ? normalizeAssistantText(resultFallback) : ""),
+                  isStreaming: false,
+                  toolCalls: finalTools,
+                  resultMeta: {
+                    costUsd: event.cost_usd as number | undefined,
+                    turns: event.turns as number | undefined,
+                    durationMs: event.duration_ms as number | undefined,
+                    isError: event.is_error as boolean | undefined,
+                    sessionId: event.session_id as string | undefined,
+                  },
+                };
                 onTimestampUpdate?.(sessionId);
                 return [...rest, completed];
               }
