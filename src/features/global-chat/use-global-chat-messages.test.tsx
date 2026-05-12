@@ -85,10 +85,12 @@ describe("useGlobalChatMessages", () => {
     sessionStorage.clear();
     searchParams = new URLSearchParams("workspaceCode=workspace_1&adAccountId=act_1");
     fetchEventSourceMock.mockImplementation(async (_input, init) => {
-      await init?.onopen?.(new Response(null, {
-        status: 200,
-        headers: { "content-type": "text/event-stream" },
-      }));
+      await init?.onopen?.(
+        new Response(null, {
+          status: 200,
+          headers: { "content-type": "text/event-stream" },
+        }),
+      );
       init?.onmessage?.({
         id: "",
         event: "",
@@ -98,10 +100,12 @@ describe("useGlobalChatMessages", () => {
     vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
       const url = String(input);
       if (init?.method === "POST" && url.endsWith("/sessions")) {
-        return Promise.resolve(new Response(JSON.stringify({ session_id: "be_session" }), {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        }));
+        return Promise.resolve(
+          new Response(JSON.stringify({ session_id: "be_session" }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+        );
       }
       return Promise.resolve(new Response(null, { status: 202 }));
     });
@@ -126,11 +130,10 @@ describe("useGlobalChatMessages", () => {
     externalAgentSessionIdRef.current = "be_session";
 
     act(() => {
-      result.current.sendClarificationResponse(
-        "req_choice",
-        "Facebook",
-        { kind: "choice", choice_ids: ["facebook"] },
-      );
+      result.current.sendClarificationResponse("req_choice", "Facebook", {
+        kind: "choice",
+        choice_ids: ["facebook"],
+      });
     });
 
     expect(fetch).not.toHaveBeenCalled();
@@ -146,9 +149,13 @@ describe("useGlobalChatMessages", () => {
 
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetchEventSourceMock).toHaveBeenCalledTimes(1);
-    const [, postInit] = vi.mocked(fetch).mock.calls.find(([url, init]) =>
-      String(url).includes("/stream/sessions/be_session/messages") && init?.method === "POST",
-    ) ?? [];
+    const [, postInit] =
+      vi
+        .mocked(fetch)
+        .mock.calls.find(
+          ([url, init]) =>
+            String(url).includes("/stream/sessions/be_session/messages") && init?.method === "POST",
+        ) ?? [];
     const body = JSON.parse(postInit?.body as string);
     expect(body.clarification_response).toEqual({
       request_id: "req_choice",
@@ -169,7 +176,8 @@ describe("useGlobalChatMessages", () => {
       await result.current.sendMessage("Tạo campaign giúp anh");
     });
 
-    const [, sessionInit] = vi.mocked(fetch).mock.calls.find(([url]) => String(url).endsWith("/sessions")) ?? [];
+    const [, sessionInit] =
+      vi.mocked(fetch).mock.calls.find(([url]) => String(url).endsWith("/sessions")) ?? [];
     const body = JSON.parse(sessionInit?.body as string);
     expect(body).toMatchObject({
       session_id: "ui_session",
@@ -198,18 +206,23 @@ describe("useGlobalChatMessages", () => {
       headers: { Authorization: "Bearer token" },
     });
 
-    const postCall = vi.mocked(fetch).mock.calls.find(([url, init]) =>
-      String(url).includes("/stream/sessions/be_session/messages") && init?.method === "POST",
-    );
+    const postCall = vi
+      .mocked(fetch)
+      .mock.calls.find(
+        ([url, init]) =>
+          String(url).includes("/stream/sessions/be_session/messages") && init?.method === "POST",
+      );
     expect(postCall).toBeTruthy();
   });
 
   test("renders assistant content when BE emits assistant_text event", async () => {
     fetchEventSourceMock.mockImplementationOnce(async (_input, init) => {
-      await init?.onopen?.(new Response(null, {
-        status: 200,
-        headers: { "content-type": "text/event-stream" },
-      }));
+      await init?.onopen?.(
+        new Response(null, {
+          status: 200,
+          headers: { "content-type": "text/event-stream" },
+        }),
+      );
       init?.onmessage?.({
         id: "",
         event: "",
@@ -240,17 +253,19 @@ describe("useGlobalChatMessages", () => {
 
   test("falls back to result.output text when streaming text chunks are missing", async () => {
     fetchEventSourceMock.mockImplementationOnce(async (_input, init) => {
-      await init?.onopen?.(new Response(null, {
-        status: 200,
-        headers: { "content-type": "text/event-stream" },
-      }));
+      await init?.onopen?.(
+        new Response(null, {
+          status: 200,
+          headers: { "content-type": "text/event-stream" },
+        }),
+      );
       init?.onmessage?.({
         id: "",
         event: "",
         data: JSON.stringify({
           type: "result",
           session_id: "be_session",
-          output: "\"**Scope:** tongits\\\\n- Spend: **$100**\"",
+          output: '"**Scope:** tongits\\\\n- Spend: **$100**"',
         }),
       });
     });
