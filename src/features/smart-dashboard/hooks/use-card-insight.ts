@@ -89,7 +89,7 @@ export function buildInsightPrompt(input: BuildInsightPromptInput): string {
     `AdAccount: ${input.adAccountId}`,
     `View type: ${input.viewType}`,
     `Metric preset: ${input.metricPreset}`,
-    `Filters: game=${input.filters.game || "all"}, geo=${input.filters.geo || "all"}, platform=${input.filters.platform || "all"}, channel=${input.filters.channel || "all"}`,
+    `Filters: game=${input.filters.game || "all"}, geo=${input.filters.geo || "all"}, platform=${input.filters.platform || "all"}`,
     `Date range: ${from || "-"} to ${to || "-"}`,
     `Top ${rows.length} rows:`,
     rowLines,
