@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { MoreHorizontalIcon, PencilIcon } from "lucide-react";
+import { MoreHorizontalIcon, PencilIcon, PlayIcon } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -20,7 +20,9 @@ interface Props {
   agentDisplayName: string;
   onEdit: (id: string) => void;
   onToggleActive: (id: string, next: boolean) => void;
+  onRunNow: (id: string) => void;
   togglePending?: boolean;
+  runNowPending?: boolean;
 }
 
 const AGENT_BADGE: Record<string, { label: string; cls: string }> = {
@@ -33,7 +35,9 @@ export function ScheduleCard({
   agentDisplayName,
   onEdit,
   onToggleActive,
+  onRunNow,
   togglePending,
+  runNowPending,
 }: Props) {
   const badge =
     AGENT_BADGE[schedule.agentId] ?? {
@@ -71,6 +75,13 @@ export function ScheduleCard({
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-32">
+              <DropdownMenuItem
+                disabled={runNowPending}
+                onClick={() => onRunNow(schedule.id)}
+              >
+                <PlayIcon className="size-3.5" />
+                {runNowPending ? "Running..." : "Run now"}
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onEdit(schedule.id)}>
                 <PencilIcon className="size-3.5" /> Edit
               </DropdownMenuItem>

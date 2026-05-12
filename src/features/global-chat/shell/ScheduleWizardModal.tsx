@@ -71,6 +71,9 @@ export function ScheduleWizardModal({ open, onClose, onCreated }: Props) {
   const workspaceName =
     workspaceOptions.find((w) => w.workspaceCode === workspaceCode)?.label ?? workspaceCode;
   const adAccountId = scope.adAccountIds[0] || selectedAdAccountId;
+  const scopeText = `${workspaceName}${scope.gameSlug ? ` / ${scope.gameSlug}` : ""} / ${
+    adAccountId ?? "Chưa chọn ad account"
+  }`;
   const canAdvance = Boolean(workspaceCode && adAccountId);
 
   const handleAgentChange = (id: AgentId) => {
@@ -137,7 +140,7 @@ export function ScheduleWizardModal({ open, onClose, onCreated }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="w-[min(96vw,920px)] max-w-4xl max-h-[88vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
             Lập lịch — {step === 1 ? "Bước 1: Agent + Scope" : "Bước 2: Chi tiết lịch"}
@@ -209,22 +212,21 @@ export function ScheduleWizardModal({ open, onClose, onCreated }: Props) {
         )}
 
         {step === 2 && (
-          <>
-            <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
+          <div className="grid gap-4 md:grid-cols-[250px_minmax(0,1fr)]">
+            <div className="rounded-md border border-border bg-muted/40 p-3 text-sm md:sticky md:top-0">
               <p className="font-medium">{getAgentById(agentId)?.displayName ?? agentId}</p>
-              <p className="text-xs text-muted-foreground">
-                Scope: {workspaceName}
-                {scope.gameSlug ? ` / ${scope.gameSlug}` : ""}
-                {` / ${adAccountId}`}
+              <p className="text-xs text-muted-foreground truncate" title={`Scope: ${scopeText}`}>
+                Scope: {scopeText}
               </p>
             </div>
+
             <ScheduleFormFields
               value={value}
               onChange={handleFormChange}
               errors={errors}
               disabled={submitting}
             />
-          </>
+          </div>
         )}
 
         {topError && <p className="text-sm text-destructive">{topError}</p>}

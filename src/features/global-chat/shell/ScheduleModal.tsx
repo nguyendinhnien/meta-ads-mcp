@@ -41,6 +41,9 @@ export function ScheduleModal({ open, onClose, initialAgentId, onCreated }: Prop
   const scopedAdAccountId = scope.adAccountIds[0] || selectedAdAccountId;
   const agentId = (initialAgentId ?? scope.activeAgentId) as AgentId;
   const agent = getAgentById(agentId);
+  const scopeText = `${workspaceCode || "Chưa chọn workspace"}${
+    scope.gameSlug ? ` / ${scope.gameSlug}` : ""
+  }${scopedAdAccountId ? ` / ${scopedAdAccountId}` : ""}`;
 
   const [value, setValue] = useState<ScheduleFormValue>({
     name: `${agent?.displayName ?? "Agent"} run`,
@@ -105,25 +108,24 @@ export function ScheduleModal({ open, onClose, initialAgentId, onCreated }: Prop
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="w-[min(96vw,920px)] max-w-4xl max-h-[88vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Lập lịch agent</DialogTitle>
         </DialogHeader>
 
-        <ScheduleFormFields
-          value={value}
-          onChange={onChange}
-          errors={errors}
-          disabled={submitting}
-        />
-
-        <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
-          <p className="font-medium">{agent?.displayName ?? agentId}</p>
-          <p className="text-xs text-muted-foreground">
-            Scope: {workspaceCode || "Chưa chọn workspace"}
-            {scope.gameSlug ? ` / ${scope.gameSlug}` : ""}
-            {scopedAdAccountId ? ` / ${scopedAdAccountId}` : ""}
-          </p>
+        <div className="grid gap-4 md:grid-cols-[250px_minmax(0,1fr)]">
+          <div className="rounded-md border border-border bg-muted/40 p-3 text-sm md:sticky md:top-0">
+            <p className="font-medium">{agent?.displayName ?? agentId}</p>
+            <p className="text-xs text-muted-foreground truncate" title={`Scope: ${scopeText}`}>
+              Scope: {scopeText}
+            </p>
+          </div>
+          <ScheduleFormFields
+            value={value}
+            onChange={onChange}
+            errors={errors}
+            disabled={submitting}
+          />
         </div>
 
         {topError && <p className="text-sm text-destructive">{topError}</p>}

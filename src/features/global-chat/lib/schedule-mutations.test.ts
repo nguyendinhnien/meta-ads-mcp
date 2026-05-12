@@ -3,6 +3,7 @@ import {
   createScheduleRequest,
   deleteScheduleRequest,
   patchScheduleRequest,
+  runNowScheduleRequest,
 } from "./schedule-mutations";
 
 const fetchMock = vi.fn();
@@ -76,5 +77,35 @@ describe("schedule-mutations", () => {
   it("deleteScheduleRequest treats 404 as throw", async () => {
     fetchMock.mockResolvedValue({ ok: false, status: 404 });
     await expect(deleteScheduleRequest("sched_1")).rejects.toThrow(/404/);
+  });
+
+  it("runNowScheduleRequest POSTs to /run-now and returns body", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        fired: true,
+        schedule: { id: "sched_1", agent_id: "daily_ua_manager" },
+      }),
+    });
+
+    const out = await runNowScheduleRequest("sched_1");
+    expect(out.fired).toBe(true);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toMatch(/\/agent\/schedules\/sched_1\/run-now$/);
+    expect(init.method).toBe("POST");
+  });
+
+  it("runNowScheduleRequest maps 404 to schedule_not_found", async () => {
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 404,
+      json: async () => ({ detail: "schedule_not_found" }),
+    });
+
+    await expect(runNowScheduleRequest("sched_404")).rejects.toThrow(
+      /schedule_not_found/,
+    );
   });
 });

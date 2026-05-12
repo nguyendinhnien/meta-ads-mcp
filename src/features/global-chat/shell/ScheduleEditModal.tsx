@@ -77,6 +77,9 @@ export function ScheduleEditModal({ schedule, open, onClose, onSaved }: Props) {
 
   const agentName = getAgentById(schedule.agentId)?.displayName ?? schedule.agentId;
   const initial = toFormValue(schedule);
+  const scopeText = `${schedule.scope.workspaceCode}${
+    schedule.scope.gameName ? ` / ${schedule.scope.gameName}` : ""
+  } / ${schedule.scope.adAccountId}`;
 
   const handleSave = async () => {
     const nextErrors: ScheduleFormErrors = {};
@@ -123,34 +126,36 @@ export function ScheduleEditModal({ schedule, open, onClose, onSaved }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="w-[min(96vw,920px)] max-w-4xl max-h-[88vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Chỉnh sửa lịch</DialogTitle>
         </DialogHeader>
 
-        <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
-          <p className="font-medium">{agentName}</p>
-          <p className="text-xs text-muted-foreground">
-            Scope: {schedule.scope.workspaceCode}
-            {schedule.scope.gameName ? ` / ${schedule.scope.gameName}` : ""}
-            {` / ${schedule.scope.adAccountId}`}
-          </p>
-          <p className="text-[11px] text-muted-foreground italic">
-            Scope khoá sau khi tạo. Tạo lịch mới nếu cần đổi scope.
-          </p>
+        <div className="grid gap-4 md:grid-cols-[250px_minmax(0,1fr)]">
+          <div className="rounded-md border border-border bg-muted/40 p-3 text-sm md:sticky md:top-0">
+            <p className="font-medium">{agentName}</p>
+            <p className="text-xs text-muted-foreground truncate" title={`Scope: ${scopeText}`}>
+              Scope: {scopeText}
+            </p>
+            <p className="text-[11px] text-muted-foreground italic">
+              Scope khoá sau khi tạo. Tạo lịch mới nếu cần đổi scope.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <ScheduleFormFields
+              value={value}
+              onChange={(patch) =>
+                setValue((v) => ({ ...(v as ScheduleFormValue), ...patch }))
+              }
+              errors={errors}
+              disabled={submitting}
+              lockedFields={["preset"]}
+            />
+
+            {topError && <p className="text-sm text-destructive">{topError}</p>}
+          </div>
         </div>
-
-        <ScheduleFormFields
-          value={value}
-          onChange={(patch) =>
-            setValue((v) => ({ ...(v as ScheduleFormValue), ...patch }))
-          }
-          errors={errors}
-          disabled={submitting}
-          lockedFields={["preset"]}
-        />
-
-        {topError && <p className="text-sm text-destructive">{topError}</p>}
 
         <DialogFooter className="!justify-between">
           {confirmDelete ? (
