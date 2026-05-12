@@ -1,0 +1,2104 @@
+import React, { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import {
+  ArrowDownIcon,
+  ArrowUpDownIcon,
+  ArrowUpIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  EllipsisIcon,
+  ExternalLinkIcon,
+  Maximize2Icon,
+  PencilIcon,
+  PlusIcon,
+  SettingsIcon,
+  TrendingDownIcon,
+  TrendingUpIcon,
+  XIcon,
+} from "lucide-react";
+import type { DateRange } from "react-day-picker";
+import { toast } from "sonner";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+
+import {
+  type DashboardFilters,
+  buildUaDashboardRequest,
+  buildUaPerformanceRequest,
+  useDashboardApi,
+} from "@/lib/hooks/use-api-dashboard";
+import { useApiQueue } from "@/lib/hooks/use-api-queue";
+import type {
+  UaDashboardPerformanceDailyResponseDto,
+  UaDashboardPerformanceDetailResponseDto,
+  UaPerformanceEntityDto,
+} from "@/lib/type-dashboard";
+import { cn } from "@/lib/utils";
+
+import { useKeys } from "@/providers/keys-provider";
+import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
+
+import { BulkEdit } from "@/components/layout/pages/campaigns/bulk-edit";
+
+import { getActionsForDate, hasActionsForDate } from "@/components/layout/pages/dashboard/utils/action-utils";
+import { formatPageCurrency, formatPageNumber, formatPagePercentage } from "@/components/layout/pages/dashboard/utils/format-utils";
+
+import { AdjustCreativeDialog } from "@/components/layout/pages/dashboard/AdjustCreativeDialog";
+import { BreakdownDialog } from "@/components/layout/pages/dashboard/CreativeAnalysis.breakdown";
+import PaginationComponent from "@/components/layout/pages/dashboard/PaginationComponent";
+import {
+  CPI_ALL_COLS,
+  ColumnPicker,
+  CpiMetricCells,
+  CpiMetricHeaders,
+  DEFAULT_CPI_VISIBLE,
+  DEFAULT_ROAS_VISIBLE,
+  ROAS_ALL_COLS,
+  ResizableNameHeader,
+  RoasMetricCells,
+  RoasMetricHeaders,
+  RowExpandedButton,
+  type SortState,
+  TruncatedText,
+} from "@/components/layout/pages/dashboard/PerformanceDetails.table";
+import { GroupDetailsDialog, GroupedRow, RowGroupingManager } from "@/components/layout/pages/dashboard/RowGroupingManager";
+import { loadLS, saveLS } from "@/components/layout/pages/dashboard/local-storage";
+
+type MetricPreset = "cpi" | "roas";
+type ViewType = "ad" | "adset" | "campaign";
+
+function normalizeFilterValue(value?: string | string[]): string {
+  if (!value) return "all";
+  if (Array.isArray(value)) return value.join(",");
+  return value;
+}
+
+// Helper: Generate a storage key per (instanceId + viewType + metricPreset only - NOT page)
+function generateGroupStorageKey(viewType: ViewType, instanceId: string) {
+  // Persist groups by instance + level only (not by metric preset)
+  return ["creative_groups", instanceId, viewType].join("::");
+}
+
+const DateCellWithAction = ({ date }: { date: string }) => {
+  const hasActions = hasActionsForDate(date);
+  const actions = getActionsForDate(date);
+
+  if (!hasActions) return <span>{date}</span>;
+
+  return (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="flex cursor-help items-center gap-1">
+            {date}
+            <div className="relative h-3 w-3">
+              <div className="bg-primary absolute top-0 left-0 h-full w-[1px]" />
+              <div className="bg-primary absolute top-[2px] left-[1px] h-[6px] w-[7px] rounded-sm" />
+            </div>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="right" className="max-w-xs">
+          <div className="text-primary mb-1 text-xs font-medium">UA Actions</div>
+          {actions.map((action, idx) => (
+            <div key={idx} className="text-xs">
+              • {action.action}
+            </div>
+          ))}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+};
+
+interface PerformanceDetailsProps {
+  filters: DashboardFilters;
+  dateRange: DateRange | undefined;
+  instanceId?: string;
+  displayName?: string;
+  onClone?: (instanceId: string) => void;
+  onDelete?: (instanceId: string) => void;
+  onRename?: (instanceId: string, nextName: string) => void;
+  onScopeChange?: (instanceId: string, workspaceCode: string, adAccountId: string) => void;
+  canDelete?: boolean;
+  canClone?: boolean;
+  scopeWorkspaceCode?: string;
+  scopeAdAccountId?: string;
+  workspaceNameByCode?: Record<string, string>;
+}
+
+const CREATIVE_VIEW_LS_KEY = "creative_analysis_view_v1";
+
+type SortOrder = "asc" | "desc" | null;
+
+// Hook for managing sort state with localStorage by instanceId
+const useSortState = (storageKey: string, instanceId: string): [SortState, (column: string) => void] => {
+  const [sortState, setSortState] = useState<SortState>({ column: "spend_roas", order: "desc" });
+
+  // Load from localStorage on mount
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem(storageKey + "_" + instanceId);
+      if (saved) {
+        try {
+          setSortState(JSON.parse(saved));
+        } catch {
+          setSortState({ column: "spend_roas", order: "desc" });
+        }
+      }
+    }
+  }, [storageKey, instanceId]);
+
+  const handleSort = (column: string) => {
+    setSortState((prev) => {
+      let newOrder: SortOrder = null;
+
+      // If clicking the same column, cycle through: desc -> asc -> null
+      if (prev.column === column) {
+        if (prev.order === "desc") {
+          newOrder = "asc";
+        } else if (prev.order === "asc") {
+          newOrder = null;
+        } else {
+          newOrder = "desc";
+        }
+      } else {
+        // Clicking a new column, start with descending
+        newOrder = "desc";
+      }
+
+      const newState = { column: newOrder ? column : null, order: newOrder };
+
+      // Save to localStorage
+      if (typeof window !== "undefined") {
+        localStorage.setItem(storageKey + "_" + instanceId, JSON.stringify(newState));
+      }
+
+      return newState;
+    });
+  };
+
+  return [sortState, handleSort];
+};
+
+// Sortable column header component
+const SortableColumnHeader = ({
+  label,
+  column,
+  sortState,
+  onSort,
+  className,
+  style,
+}: {
+  label: string;
+  column: string;
+  sortState: SortState;
+  onSort: (column: string) => void;
+  className?: string;
+  style?: React.CSSProperties;
+}) => {
+  const isActive = sortState.column === column;
+
+  return (
+    <TableHead
+      onClick={() => onSort(column)}
+      className={cn("hover:bg-muted cursor-pointer transition-colors select-none", className)}
+      style={style}
+    >
+      <div className="flex items-center gap-2">
+        <span>{label}</span>
+        {!isActive && <ArrowUpDownIcon className="text-muted-foreground h-4 w-4" />}
+        {isActive && sortState.order === "asc" && <ArrowUpIcon className="text-primary h-4 w-4" />}
+        {isActive && sortState.order === "desc" && <ArrowDownIcon className="text-primary h-4 w-4" />}
+      </div>
+    </TableHead>
+  );
+};
+
+export const formatCurrency = (num: number | null | undefined) => {
+  if (num == undefined && num == null) return "-";
+  return formatPageCurrency(num);
+};
+export const formatPercent = (num: number | null | undefined) => {
+  if (num == undefined && num == null) return "-";
+  return formatPagePercentage(num);
+};
+export const formatNumber = (num: number | null | undefined) => {
+  if (num == undefined && num == null) return "-";
+  return formatPageNumber(num);
+};
+
+const CreativeAnalysis = ({
+  filters,
+  dateRange,
+  instanceId = "default",
+  displayName = "Custom Analysis",
+  onClone,
+  onDelete,
+  onRename,
+  onScopeChange,
+  canDelete = false,
+  canClone = true,
+  scopeWorkspaceCode,
+  scopeAdAccountId,
+  workspaceNameByCode = {},
+}: PerformanceDetailsProps) => {
+  const { getUaPerformanceDetailApi, getUaPerformanceDailyApi, getUaPerformanceGroupApi } = useDashboardApi();
+  const { keys } = useKeys();
+  const {
+    selectedWorkspaceCode: selectedWorkspaceCode,
+    selectedAdAccountId: selectedAdAccountId,
+    workspaceOptions,
+    adAccountOptionsByWorkspace,
+  } = useV2Scope();
+  const workspaceCode =
+    scopeWorkspaceCode ||
+    selectedWorkspaceCode ||
+    keys.workspace?.workspaceCode ||
+    "";
+  const adAccountId =
+    scopeAdAccountId ||
+    selectedAdAccountId ||
+    keys.workspace?.manageAdAccounts?.[0]?.id ||
+    "";
+  const limitBudgetCampaignInput =
+    (Number(keys?.limits?.find((l) => l.code === "campaign_budget")?.maxValue) ?? 20000) / 100;
+
+  const { doCreateQueueBulkFacebook, isLoading: isLoadingQueue } = useApiQueue();
+
+  const [metricPreset, setMetricPreset] = useState<MetricPreset>("roas");
+  const [viewType, setViewType] = useState<ViewType>("campaign");
+  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
+
+  // Column visibility per instanceId, persisted to localStorage
+  const roasColsKey = `ca_roas_cols_${instanceId}`;
+  const cpiColsKey = `ca_cpi_cols_${instanceId}`;
+  const [roasVisibleCols, setRoasVisibleCols] = useState<Set<string>>(() => {
+    try {
+      const s = localStorage.getItem(roasColsKey);
+      return s ? new Set(JSON.parse(s)) : new Set(DEFAULT_ROAS_VISIBLE);
+    } catch {
+      return new Set(DEFAULT_ROAS_VISIBLE);
+    }
+  });
+  const [cpiVisibleCols, setCpiVisibleCols] = useState<Set<string>>(() => {
+    try {
+      const s = localStorage.getItem(cpiColsKey);
+      return s ? new Set(JSON.parse(s)) : new Set(DEFAULT_CPI_VISIBLE);
+    } catch {
+      return new Set(DEFAULT_CPI_VISIBLE);
+    }
+  });
+  const updateRoasCols = (cols: Set<string>) => {
+    setRoasVisibleCols(cols);
+    try {
+      localStorage.setItem(roasColsKey, JSON.stringify([...cols]));
+    } catch {}
+  };
+  const updateCpiCols = (cols: Set<string>) => {
+    setCpiVisibleCols(cols);
+    try {
+      localStorage.setItem(cpiColsKey, JSON.stringify([...cols]));
+    } catch {}
+  };
+
+  // Per-instance name column width
+
+  // Per-column name widths — each column has its own independent width
+  const nameWidthsKey = `creative_name_widths_${viewType}`;
+  const NAME_COL_DEFAULTS = { name: 180, status: 120 };
+  const [nameColWidths, setNameColWidths] = useState<Record<string, number>>(() => {
+    try {
+      const s = localStorage.getItem(nameWidthsKey);
+      return s ? { ...NAME_COL_DEFAULTS, ...JSON.parse(s) } : { ...NAME_COL_DEFAULTS };
+    } catch {
+      return { ...NAME_COL_DEFAULTS };
+    }
+  });
+  const updateNameColWidth = (col: string, w: number) => {
+    setNameColWidths((prev) => {
+      const next = { ...prev, [col]: w };
+      try {
+        localStorage.setItem(nameWidthsKey, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  // Sort state with localStorage by instanceId
+  const [sortState, handleSort] = useSortState("creative_analysis_sort", instanceId);
+
+  // Row grouping state - scoped by (instanceId, viewType)
+  const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
+  const [groupsByScope, setGroupsByScope] = useState<Record<string, GroupedRow[]>>({});
+  const [viewingGroup, setViewingGroup] = useState<GroupedRow | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // Scope key for groups
+  const scopeKey = useMemo(() => {
+    return `${instanceId}_${viewType}`;
+  }, [instanceId, viewType]);
+
+  // Get active groups for current scope
+  const customGroups = useMemo(() => {
+    return groupsByScope[scopeKey] || [];
+  }, [groupsByScope, scopeKey]);
+
+  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<UaDashboardPerformanceDetailResponseDto | null>(null);
+
+  const [loadingDaily, setLoadingDaily] = useState(true);
+  const [dataDaily, setDataDaily] = useState<UaDashboardPerformanceDailyResponseDto | null>(null);
+
+  const [searchName, setSearchName] = useState("");
+  const [searchNameSubmitted, setSearchNameSubmitted] = useState("");
+
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const [isRestored, setIsRestored] = useState(false);
+
+  // Adjust Creative Dialog state
+  const [adjustDialogOpen, setAdjustDialogOpen] = useState(false);
+  const [isRenamingTitle, setIsRenamingTitle] = useState(false);
+  const [titleDraft, setTitleDraft] = useState(displayName);
+
+  useEffect(() => {
+    setTitleDraft(displayName);
+  }, [displayName]);
+
+  const handleSaveTitle = useCallback(() => {
+    const trimmed = titleDraft.trim();
+    if (!trimmed) {
+      toast.error("Card name cannot be empty");
+      return;
+    }
+    onRename?.(instanceId, trimmed);
+    setIsRenamingTitle(false);
+  }, [instanceId, onRename, titleDraft]);
+
+  const workspaceFilterOptions = useMemo(() => {
+    if (workspaceOptions.length > 0) {
+      return workspaceOptions.map((workspace) => ({
+        workspaceCode: workspace.workspaceCode,
+        label: workspaceNameByCode[workspace.workspaceCode] || workspace.label || workspace.workspaceCode,
+      }));
+    }
+    if (!workspaceCode) return [];
+    return [{ workspaceCode, label: workspaceNameByCode[workspaceCode] || workspaceCode }];
+  }, [workspaceOptions, workspaceCode, workspaceNameByCode]);
+
+  const workspaceFilterValue = useMemo(() => {
+    const matched = workspaceFilterOptions.find((opt) => opt.workspaceCode === workspaceCode);
+    if (matched) return matched.workspaceCode;
+    return workspaceFilterOptions[0]?.workspaceCode ?? "";
+  }, [workspaceFilterOptions, workspaceCode]);
+  const workspaceFilterLabel = useMemo(() => {
+    return (
+      workspaceFilterOptions.find((opt) => opt.workspaceCode === workspaceFilterValue)?.label ??
+      "Workspace"
+    );
+  }, [workspaceFilterOptions, workspaceFilterValue]);
+
+  const adAccountNameById = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const account of keys.workspace?.manageAdAccounts ?? []) {
+      if (!account?.id) continue;
+      map[account.id] = account.name || account.id;
+    }
+    for (const account of keys.adAccounts ?? []) {
+      if (!account?.adAccountId) continue;
+      map[account.adAccountId] = account.adAccountName || account.adAccountId;
+    }
+    return map;
+  }, [keys.adAccounts, keys.workspace?.manageAdAccounts]);
+
+  const adAccountFilterOptions = useMemo(() => {
+    const scoped = workspaceFilterValue ? (adAccountOptionsByWorkspace[workspaceFilterValue] ?? []) : [];
+    if (scoped.length > 0) {
+      return scoped.map((account) => ({
+        adAccountId: account.adAccountId,
+        label: adAccountNameById[account.adAccountId] || account.label || account.adAccountId,
+      }));
+    }
+    return (keys.workspace?.manageAdAccounts ?? []).map((account) => ({
+      adAccountId: account.id,
+      label: adAccountNameById[account.id] || account.name || account.id,
+    }));
+  }, [adAccountOptionsByWorkspace, adAccountNameById, keys.workspace?.manageAdAccounts, workspaceFilterValue]);
+
+  const adAccountFilterValue = useMemo(() => {
+    const matched = adAccountFilterOptions.find((opt) => opt.adAccountId === adAccountId);
+    if (matched) return matched.adAccountId;
+    return adAccountFilterOptions[0]?.adAccountId ?? "";
+  }, [adAccountFilterOptions, adAccountId]);
+  const adAccountFilterLabel = useMemo(() => {
+    return (
+      adAccountFilterOptions.find((opt) => opt.adAccountId === adAccountFilterValue)?.label ??
+      "Ad account"
+    );
+  }, [adAccountFilterOptions, adAccountFilterValue]);
+
+  const handleChangeWorkspaceFilter = useCallback(
+    (nextWorkspaceCode: string) => {
+      if (!onScopeChange) return;
+      const options = adAccountOptionsByWorkspace[nextWorkspaceCode] ?? [];
+      const nextAdAccountId =
+        options.find((opt) => opt.adAccountId === adAccountId)?.adAccountId ??
+        options[0]?.adAccountId ??
+        "";
+      if (!nextAdAccountId) return;
+      onScopeChange(instanceId, nextWorkspaceCode, nextAdAccountId);
+    },
+    [adAccountId, adAccountOptionsByWorkspace, instanceId, onScopeChange],
+  );
+
+  const handleChangeAdAccountFilter = useCallback(
+    (nextAdAccountId: string) => {
+      if (!onScopeChange || !workspaceFilterValue) return;
+      onScopeChange(instanceId, workspaceFilterValue, nextAdAccountId);
+    },
+    [instanceId, onScopeChange, workspaceFilterValue],
+  );
+  const [selectedItem, setSelectedItem] = useState<UaPerformanceEntityDto | null>(null);
+  const [openBulkSection, setOpenBulkSection] = useState<string>("");
+
+  // Breakdown dialog state
+  const [breakdownDialogOpen, setBreakdownDialogOpen] = useState(false);
+  const [selectedForBreakdown, setSelectedForBreakdown] = useState<UaPerformanceEntityDto | null>(null);
+
+  // Expand view state
+  const [isTableExpanded, setIsTableExpanded] = useState(false);
+  const [expandedPages, setExpandedPages] = useState<Set<number>>(new Set([1]));
+  const [rawExpandedData, setRawExpandedData] = useState<UaPerformanceEntityDto[]>([]);
+  const [expandedLoading, setExpandedLoading] = useState(false);
+  const expandedScrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isTableExpanded) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isTableExpanded]);
+
+  useEffect(() => {
+    const saved = loadLS<{
+      viewType: ViewType;
+      metricPreset: MetricPreset;
+    }>(CREATIVE_VIEW_LS_KEY);
+
+    if (saved) {
+      setViewType(saved.viewType);
+      setMetricPreset(saved.metricPreset);
+    }
+
+    setIsRestored(true);
+  }, []);
+
+  useEffect(() => {
+    setSelectedRows(new Set());
+    setCurrentPage(1);
+    setSearchName("");
+    setSearchNameSubmitted("");
+  }, [viewType]);
+
+  const baseRequest = useMemo(() => buildUaDashboardRequest(filters, dateRange), [filters, dateRange]);
+
+  const request = useMemo(
+    () =>
+      buildUaPerformanceRequest(baseRequest, viewType, {
+        page: currentPage,
+        page_size: 10,
+        search_name: searchNameSubmitted || undefined,
+        sort_by: sortState.column || undefined,
+        sort_order: sortState.order || undefined,
+      }),
+    [baseRequest, currentPage, viewType, sortState, searchNameSubmitted],
+  );
+
+  const handleViewFacebook = (campaign_platform_id: string | undefined) => {
+    if (!campaign_platform_id) {
+      toast.error("Campaign ID is required");
+      return;
+    }
+    if (!adAccountId) {
+      toast.error("Ad account is required");
+      return;
+    }
+    // Open URL
+    window.open(
+      `https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=${adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&global_scope_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&nav_entry_point=lep_237&selected_campaign_ids=${campaign_platform_id}&treenav=false&breakdown_regrouping=true&nav_source=no_referrer`,
+      "_blank",
+    );
+  };
+
+  const [baseReady, setBaseReady] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+
+    getUaPerformanceDetailApi(request)
+      .then((res) => {
+        if (!cancelled) setData(res);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [request]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoadingDaily(true);
+
+    // Create a request without sort and pagination for daily data
+    // This ensures all items' daily metrics are fetched, regardless of sort state
+    const dailyRequest = buildUaPerformanceRequest(baseRequest, viewType, {
+      page: 1,
+      page_size: 100, // Fetch all items for daily data
+      search_name: searchNameSubmitted || undefined,
+      sort_by: undefined, // Don't sort for daily data
+      sort_order: undefined,
+    });
+
+    getUaPerformanceDailyApi(dailyRequest)
+      .then((res) => {
+        if (!cancelled) setDataDaily(res);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingDaily(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [baseRequest, viewType, searchNameSubmitted]);
+
+  useEffect(() => {
+    if (!loading && !loadingDaily && data && dataDaily) {
+      setBaseReady(true);
+    } else {
+      setBaseReady(false);
+    }
+  }, [loading, loadingDaily, data, dataDaily]);
+
+  // Load saved groups for current scope on mount and when scope changes
+  useEffect(() => {
+    if (!isRestored) return;
+
+    const groupKey = generateGroupStorageKey(viewType, instanceId);
+    const savedGroups = loadLS<GroupedRow[]>(groupKey);
+
+    if (savedGroups?.length) {
+      setGroupsByScope((prev) => ({
+        ...prev,
+        [scopeKey]: savedGroups,
+      }));
+    }
+  }, [isRestored, scopeKey, viewType, instanceId]);
+
+  const renderDayByDayTable = (targetId: string, isExpanded: boolean) => {
+    // Check if target is a group
+    const group = customGroups.find((g) => g.id === targetId);
+
+    if (group && group.dailyMetrics) {
+      const content = (
+        <div className="border-border bg-card rounded-lg border">
+          <Table className="w-full table-fixed border-collapse p-0!" wrapperClassName="w-full p-0!">
+            <TableHeader className="bg-card sticky top-0 z-20">
+              <TableRow className="hover:bg-muted">
+                <TableHead className="bg-card sticky left-0 z-20 w-6"></TableHead>
+                <TableHead colSpan={2} className="bg-card sticky left-6 z-20 text-xs">
+                  Date
+                </TableHead>
+
+                {metricPreset === "cpi" && <CpiMetricHeaders visibleCols={cpiVisibleCols} />}
+                {metricPreset === "roas" && <RoasMetricHeaders visibleCols={roasVisibleCols} />}
+
+                <TableHead className="w-1/20"></TableHead>
+              </TableRow>
+            </TableHeader>
+
+            <TableBody>
+              {group.dailyMetrics.map((day) => (
+                <TableRow key={day.date} className="hover:bg-muted/30">
+                  <TableCell className="bg-card sticky left-0 z-10 w-6"></TableCell>
+                  <TableCell colSpan={2} className="bg-card sticky left-6 z-10 text-xs">
+                    <DateCellWithAction date={day.date} />
+                  </TableCell>
+
+                  {metricPreset === "cpi" && <CpiMetricCells metric={day} visibleCols={cpiVisibleCols} />}
+                  {metricPreset === "roas" && <RoasMetricCells metric={day} visibleCols={roasVisibleCols} />}
+
+                  <TableCell></TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      );
+
+      // ✅ If expanded mode → return DIV (no <tr>)
+      if (isExpanded) {
+        return content;
+      }
+
+      // ✅ Normal table mode → return TableRow
+      return (
+        <TableRow>
+          <TableCell colSpan={20} className="p-0">
+            {content}
+          </TableCell>
+        </TableRow>
+      );
+    }
+
+    if (loadingDaily || !dataDaily)
+      return <div className="text-muted-foreground flex items-center justify-center py-12">Loading...</div>;
+
+    const targetData = dataDaily.items.find((item) => item.id === targetId);
+
+    if (!targetData)
+      return (
+        <div className="border-border flex items-center justify-center rounded-md border border-dashed py-12">
+          <p className="text-muted-foreground text-sm">No data found</p>
+        </div>
+      );
+
+    return (
+      <Table className="w-full table-fixed border-collapse p-0!" wrapperClassName="w-full p-0!">
+        <TableHeader className="bg-card sticky top-0 z-20">
+          <TableRow className="hover:bg-muted">
+            <TableHead className="bg-card sticky left-0 z-20 w-6"></TableHead>
+            <TableHead colSpan={2} className="bg-card sticky left-6 z-20 w-8/35 text-xs">
+              Date
+            </TableHead>
+            {metricPreset === "cpi" && <CpiMetricHeaders visibleCols={cpiVisibleCols} />}
+            {metricPreset === "roas" && <RoasMetricHeaders visibleCols={roasVisibleCols} />}
+            <TableHead className="w-1/20"></TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {targetData.daily_metrics.map((day) => (
+            <TableRow key={day.date} className="hover:bg-muted/30">
+              <TableCell className="bg-card sticky left-0 z-10 w-6"></TableCell>
+              <TableCell colSpan={2} className="bg-card sticky left-6 z-10 text-xs">
+                <DateCellWithAction date={day.date} />
+              </TableCell>
+              {metricPreset === "cpi" && <CpiMetricCells metric={day} visibleCols={cpiVisibleCols} />}
+              {metricPreset === "roas" && <RoasMetricCells metric={day} visibleCols={roasVisibleCols} />}
+              <TableCell></TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    );
+  };
+
+  const filteredData = useMemo(() => {
+    if (!data) return [];
+    return data.items;
+  }, [data]);
+
+  // 🔥 PURE TRANSFORMATION: Build member ID set from groups
+  const groupedMemberIds = useMemo(() => {
+    const set = new Set<string>();
+    customGroups.forEach((group) => {
+      group.memberIds.forEach((id) => set.add(id));
+    });
+    return set;
+  }, [customGroups]);
+
+  // 🔥 PURE TRANSFORMATION: Normal view data (page + groups)
+  const normalViewData = useMemo(() => {
+    if (!filteredData) return [];
+
+    // Filter out members that belong to any group
+    const nonGroupItems = filteredData.filter((item) => !groupedMemberIds.has(item.id));
+
+    // Transform groups to proper UaPerformanceEntityDto with metrics
+    const groupItems = customGroups.map(
+      (group) =>
+        ({
+          id: group.id,
+          name: group.name,
+          status: group.status ?? "active",
+          ...group.metrics,
+        }) as UaPerformanceEntityDto,
+    );
+
+    // Groups always appear first, then remaining page items
+    return [...groupItems, ...nonGroupItems];
+  }, [filteredData, customGroups, groupedMemberIds]);
+
+  // 🔥 PURE TRANSFORMATION: Expanded view data (all loaded + groups)
+  const expandedViewData = useMemo(() => {
+    if (!rawExpandedData) return [];
+
+    // Filter out members that belong to any group
+    const filtered = rawExpandedData.filter((item) => !groupedMemberIds.has(item.id));
+
+    // Transform groups to proper UaPerformanceEntityDto with metrics
+    const groupItems = customGroups.map(
+      (group) =>
+        ({
+          id: group.id,
+          name: group.name,
+          status: group.status ?? "active",
+          ...group.metrics,
+        }) as UaPerformanceEntityDto,
+    );
+
+    // Groups always appear first
+    return [...groupItems, ...filtered];
+  }, [rawExpandedData, customGroups, groupedMemberIds]);
+
+  const toggleRow = (id: string) => {
+    const newExpanded = new Set(expandedRows);
+    if (newExpanded.has(id)) {
+      newExpanded.delete(id);
+    } else {
+      newExpanded.add(id);
+    }
+    setExpandedRows(newExpanded);
+  };
+
+  const toggleRowSelection = useCallback(
+    (id: string) => {
+      const newSelected = new Set(selectedRows);
+      if (newSelected.has(id)) {
+        newSelected.delete(id);
+      } else {
+        newSelected.add(id);
+      }
+      setSelectedRows(newSelected);
+    },
+    [selectedRows],
+  );
+
+  const handleCreateGroup = async (memberIds: string[], groupName: string) => {
+    try {
+      const res = await getUaPerformanceGroupApi(request, {
+        group_params: [
+          {
+            group_name: groupName,
+            viewType: viewType,
+            target_ids: memberIds,
+          },
+        ],
+      });
+
+      const groupResult = res.results[0];
+
+      const newGroup: GroupedRow = {
+        id: `group_${groupResult.group_id}`,
+        name: groupResult.group_name,
+        memberIds,
+        memberNames: filteredData.filter((d) => memberIds.includes(d.id)).map((d) => d.name),
+        status: groupResult.group_status,
+        metrics: groupResult.group_metrics,
+        dailyMetrics: groupResult.daily_metrics,
+      };
+
+      // Update groups state scoped by (instanceId, viewType)
+      setGroupsByScope((prev) => ({
+        ...prev,
+        [scopeKey]: [...(prev[scopeKey] || []), newGroup],
+      }));
+
+      // Save to localStorage
+      const groupKey = generateGroupStorageKey(viewType, instanceId);
+      const groupsToSave = [...customGroups, newGroup];
+      saveLS(groupKey, groupsToSave);
+
+      generateOverallAiSummary();
+    } catch (e) {
+      toast.error("Create group failed");
+    }
+  };
+
+  const handleRemoveGroup = (groupId: string) => {
+    const group = customGroups.find((g) => g.id === groupId);
+    if (!group) return;
+
+    const groupKey = generateGroupStorageKey(viewType, instanceId);
+
+    // Update groups state
+    const updated = customGroups.filter((g) => g.id !== groupId);
+
+    setGroupsByScope((prev) => ({
+      ...prev,
+      [scopeKey]: updated,
+    }));
+
+    // Save to localStorage
+    try {
+      if (updated.length > 0) {
+        saveLS(groupKey, updated);
+      } else {
+        localStorage.removeItem(groupKey);
+      }
+    } catch (e) {
+      console.error("Failed to update localStorage:", e);
+    }
+
+    toast.info("Group removed");
+    generateOverallAiSummary();
+  };
+
+  const handleActionImmediately = useCallback((creative: UaPerformanceEntityDto) => {
+    setSelectedItem(creative);
+    setAdjustDialogOpen(true);
+  }, []);
+
+  const handleActionComplete = useCallback(() => {
+    setAdjustDialogOpen(false);
+    setSelectedItem(null);
+  }, []);
+
+  const handleOpenBulkEdit = useCallback(() => {
+    setOpenBulkSection("budget");
+  }, []);
+
+  const handleUpdateBulkEdit = useCallback(
+    async (type: string, action: string, payloadData: any) => {
+      const payload = { ...payloadData, ids: selectedItem ? [selectedItem.id] : [] };
+
+      const res = await doCreateQueueBulkFacebook({
+        workspaceCode,
+        adAccountId,
+        type,
+        action,
+        payload,
+      });
+
+      if (res.result === "success") {
+        if (res.stats.total) {
+          toast.success(
+            res.stats.total +
+              " queues created successfully." +
+              (res.allowAutoApprove ? " Auto-approved" : " Waiting for approval (" + res.finalApproveRole + ")"),
+          );
+        } else if (res.stats.is_qc) {
+          toast.success("QC - Update successfully");
+          const url = new URL(window.location.href);
+          url.searchParams.set("rand", Math.random().toString());
+          window.history.pushState({}, "", url.toString());
+        } else {
+          toast.error("No queues created. Please check your selection.");
+        }
+        setOpenBulkSection("");
+        setSelectedItem(null);
+      }
+    },
+    [selectedItem, doCreateQueueBulkFacebook, workspaceCode, adAccountId],
+  );
+
+  // AI Summary for the overall creative performance
+  const [overallAiSummary, setOverallAiSummary] = useState<{
+    working: string;
+    churning: string;
+    direction: string;
+    workingActions?: string[];
+    churningActions?: string[];
+    directionActions?: string[];
+  } | null>(null);
+  const [overallAiLoading, setOverallAiLoading] = useState(false);
+  const [expandedCard, setExpandedCard] = useState<"working" | "churning" | "direction" | null>(null);
+
+  const generateOverallAiSummary = async () => {
+    setOverallAiLoading(true);
+    setOverallAiSummary(null);
+    setOverallAiLoading(false);
+  };
+  useEffect(() => {
+    generateOverallAiSummary();
+  }, []);
+
+  const toggleCard = (card: "working" | "churning" | "direction") => {
+    setExpandedCard(expandedCard === card ? null : card);
+  };
+
+  const getStatusBadge = (status: string) => {
+    if (!status || status == null || status == undefined) {
+      return <Badge variant="outline">{status}</Badge>;
+    }
+    switch (status.toLowerCase()) {
+      case "active":
+        return <Badge className="border-emerald-500/30 bg-emerald-500/20 text-emerald-400">Active</Badge>;
+      case "paused":
+        return <Badge variant="secondary">Paused</Badge>;
+      case "ended":
+        return <Badge variant="outline">Ended</Badge>;
+      default:
+        return <Badge variant="outline">{status}</Badge>;
+    }
+  };
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const getTrendIcon = (trend: "up" | "down" | "stable") => {
+    switch (trend) {
+      case "up":
+        return <TrendingUpIcon className="h-4 w-4 text-emerald-400" />;
+      case "down":
+        return <TrendingDownIcon className="text-destructive h-4 w-4" />;
+      default:
+        return <div className="bg-muted-foreground h-0.5 w-4 rounded-full" />;
+    }
+  };
+
+  const getColSpan = () => {
+    const BASE_COLUMNS = 4; // checkbox + expand + name + status
+    const ACTION_COLUMN = 1;
+    const metricColumns = metricPreset === "cpi" ? cpiVisibleCols.size : roasVisibleCols.size;
+    return BASE_COLUMNS + metricColumns + ACTION_COLUMN + 10;
+  };
+
+  const handleShowBreakdown = (item: UaPerformanceEntityDto) => {
+    setSelectedForBreakdown(item);
+    setBreakdownDialogOpen(true);
+  };
+
+  const getBreakdownMemberIds = (itemId: string): string[] => {
+    const group = customGroups.find((g) => g.id === itemId);
+    if (group) {
+      return group.memberIds;
+    }
+    return [itemId];
+  };
+
+  // Handle infinite scroll in expanded view
+  useEffect(() => {
+    if (!isTableExpanded) return;
+    if (expandedLoading) return;
+
+    const container = expandedScrollRef.current;
+    if (!container) return;
+
+    const totalPages = data?.metadata?.total_pages || 1;
+
+    if (expandedPages.size >= totalPages) return;
+
+    const checkAndLoad = () => {
+      const hasScroll = container.scrollHeight > container.clientHeight;
+
+      if (!hasScroll) {
+        const nextPage = expandedPages.size + 1;
+
+        setExpandedLoading(true);
+
+        const request = buildUaPerformanceRequest(baseRequest, viewType, {
+          page: nextPage,
+          page_size: 10,
+          search_name: undefined,
+          sort_by: sortState.column || undefined,
+          sort_order: sortState.order || undefined,
+        });
+
+        getUaPerformanceDetailApi(request)
+          .then((res) => {
+            setExpandedPages((prev) => {
+              const newSet = new Set(prev);
+              newSet.add(nextPage);
+              return newSet;
+            });
+
+            setRawExpandedData((prev) => {
+              const existingIds = new Set(prev.map((i) => i.id));
+              const newItems = res.items.filter((i) => !existingIds.has(i.id));
+              return [...prev, ...newItems];
+            });
+          })
+          .finally(() => setExpandedLoading(false));
+      }
+    };
+
+    // 🔥 wait for DOM paint
+    requestAnimationFrame(() => {
+      requestAnimationFrame(checkAndLoad);
+    });
+  }, [
+    isTableExpanded,
+    rawExpandedData.length, // 👈 important
+    expandedPages,
+    expandedLoading,
+    data?.metadata?.total_pages,
+    baseRequest,
+    viewType,
+    sortState,
+  ]);
+
+  // Load initial expanded data when expanding
+  // Sync expanded data with grouped data
+  useEffect(() => {
+    if (!isTableExpanded) return;
+    if (!data) return;
+
+    // Initialize expanded data with first page if empty
+    if (rawExpandedData.length === 0) {
+      setRawExpandedData(data.items);
+    }
+  }, [data?.items, isTableExpanded, customGroups]);
+
+  // When viewType changes while expanded, clear existing expanded data and reload page 1
+  useEffect(() => {
+    if (!isTableExpanded) return;
+
+    let cancelled = false;
+    setExpandedLoading(true);
+    setRawExpandedData([]);
+    setExpandedPages(new Set([1]));
+
+    const req = buildUaPerformanceRequest(baseRequest, viewType, {
+      page: 1,
+      page_size: 10,
+      search_name: undefined,
+      sort_by: sortState.column || undefined,
+      sort_order: sortState.order || undefined,
+    });
+
+    getUaPerformanceDetailApi(req)
+      .then((res) => {
+        if (cancelled) return;
+        setRawExpandedData(res.items || []);
+      })
+      .catch((err) => {
+        console.error("Failed to reload expanded data on viewType change", err);
+      })
+      .finally(() => {
+        if (!cancelled) setExpandedLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isTableExpanded, viewType, baseRequest, sortState]);
+
+  // 🔥 Auto-load if content doesn't fill viewport - keeps loading until content scrollable or all pages loaded
+  useEffect(() => {
+    if (!isTableExpanded) return;
+    if (expandedLoading) return;
+
+    const container = expandedScrollRef.current;
+    if (!container) return;
+
+    const totalPages = data?.metadata?.total_pages || 1;
+
+    // Already loaded all pages
+    if (expandedPages.size >= totalPages) return;
+
+    // Check if content fills viewport
+    const hasScroll = container.scrollHeight > container.clientHeight;
+
+    // If content doesn't fill viewport, load next page
+    if (!hasScroll) {
+      const nextPage = expandedPages.size + 1;
+
+      setExpandedLoading(true);
+
+      const request = buildUaPerformanceRequest(baseRequest, viewType, {
+        page: nextPage,
+        page_size: 10,
+        search_name: undefined,
+        sort_by: sortState.column || undefined,
+        sort_order: sortState.order || undefined,
+      });
+
+      getUaPerformanceDetailApi(request)
+        .then((res) => {
+          setExpandedPages((prev) => {
+            const newSet = new Set(prev);
+            newSet.add(nextPage);
+            return newSet;
+          });
+
+          setRawExpandedData((prev) => {
+            const existingIds = new Set(prev.map((i) => i.id));
+            const newItems = res.items.filter((i) => !existingIds.has(i.id));
+            return [...prev, ...newItems];
+          });
+        })
+        .finally(() => setExpandedLoading(false));
+    }
+  }, [
+    isTableExpanded,
+    expandedLoading,
+    expandedPages,
+    rawExpandedData.length,
+    data?.metadata?.total_pages,
+    baseRequest,
+    viewType,
+    sortState,
+  ]);
+
+  return (
+    <>
+      {isTableExpanded ? (
+        // EXPANDED VIEW - Full page with infinite scroll
+        <div className="bg-background/95 fixed inset-0 z-50 mb-0 flex flex-col backdrop-blur-sm">
+          {/* Header with close button */}
+          <div className="border-border/50 bg-card/50 flex shrink-0 items-center justify-between gap-4 border-b px-6 py-4">
+            <div className="flex flex-1 flex-col gap-2">
+              <h2 className="text-xl font-semibold">Creative Analysis - Expanded View</h2>
+
+              <div className="flex items-center gap-3">
+                {/* Search */}
+                <input
+                  type="text"
+                  placeholder={`Search ${viewType} name...`}
+                  value={searchName}
+                  onChange={(e) => setSearchName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      setSearchNameSubmitted(searchName);
+                      setCurrentPage(1);
+                    }
+                  }}
+                  className="border-border bg-background focus:ring-primary/40 h-8 w-72 rounded-md border px-3 text-sm focus:ring-2 focus:outline-none"
+                />
+
+                {/* View Type */}
+                <Select value={viewType} onValueChange={(v: ViewType) => setViewType(v)}>
+                  <SelectTrigger className="w-32">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="campaign">Campaign</SelectItem>
+                    <SelectItem value="adset">Ad Set</SelectItem>
+                    <SelectItem value="ad">Ad</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                {/* Metric Preset */}
+                <Select value={metricPreset} onValueChange={(v: MetricPreset) => setMetricPreset(v)}>
+                  <SelectTrigger className="w-37.5">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="cpi">CPI-view</SelectItem>
+                    <SelectItem value="roas">ROAS-view</SelectItem>
+                  </SelectContent>
+                </Select>
+                {metricPreset === "roas" && (
+                  <ColumnPicker cols={ROAS_ALL_COLS} visibleCols={roasVisibleCols} onChange={updateRoasCols} />
+                )}
+                {metricPreset === "cpi" && (
+                  <ColumnPicker cols={CPI_ALL_COLS} visibleCols={cpiVisibleCols} onChange={updateCpiCols} />
+                )}
+              </div>
+            </div>
+
+            {/* Close */}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setIsTableExpanded(false);
+                setRawExpandedData([]);
+                setExpandedPages(new Set([1]));
+              }}
+            >
+              <XIcon className="h-4 w-4" />
+            </Button>
+          </div>
+
+          {/* Row Grouping Manager */}
+          <RowGroupingManager
+            data={filteredData}
+            selectedRows={selectedRows}
+            onSelectionChange={setSelectedRows}
+            groups={customGroups}
+            onCreateGroup={handleCreateGroup}
+            onRemoveGroup={handleRemoveGroup}
+            onViewGroupDetails={setViewingGroup}
+          />
+
+          {/* Scrollable content area */}
+          <div className="flex flex-1 flex-col overflow-hidden" ref={expandedScrollRef}>
+            <div className="relative flex-1 overflow-auto whitespace-nowrap">
+              <table className="w-full border-collapse">
+                <thead className="bg-card border-border sticky top-0 z-20 border-b">
+                  <tr className="border-border border-b">
+                    <th className="bg-card sticky left-0 z-20 w-8 px-2 py-2 text-left"></th>
+                    <th className="bg-card sticky z-20 w-10 px-2 py-2 text-left" style={{ left: 32 }}></th>
+                    <ResizableNameHeader
+                      label={`${viewType.charAt(0).toUpperCase() + viewType.slice(1)} Name`}
+                      width={nameColWidths.name}
+                      onWidthChange={(w) => updateNameColWidth("name", w)}
+                      align="left"
+                      column="name"
+                      sortState={sortState}
+                      onSort={handleSort}
+                      className="bg-card sticky z-20"
+                      style={{ left: 72 }}
+                    />
+                    <ResizableNameHeader
+                      label={`Status`}
+                      width={nameColWidths.status}
+                      onWidthChange={(w) => updateNameColWidth("status", w)}
+                      align="left"
+                      column="status"
+                      sortState={sortState}
+                      onSort={handleSort}
+                      className="bg-card sticky z-20"
+                      style={{ left: 72 + nameColWidths.name }}
+                    />
+                    {metricPreset === "cpi" && (
+                      <CpiMetricHeaders visibleCols={cpiVisibleCols} sortState={sortState} onSort={handleSort} />
+                    )}
+                    {metricPreset === "roas" && (
+                      <RoasMetricHeaders visibleCols={roasVisibleCols} sortState={sortState} onSort={handleSort} />
+                    )}
+                    <th className="bg-card border-border/50 sticky right-0 z-20 w-16 border-l px-3 py-2 text-center">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {expandedViewData.length === 0 ? (
+                    <tr>
+                      <td colSpan={getColSpan()} className="py-8">
+                        <div className="border-border mx-4 flex items-center justify-center rounded-md border border-dashed py-6">
+                          <p className="text-muted-foreground text-sm">No creatives found</p>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    expandedViewData.map((item) => {
+                      const isRowExpanded = expandedRows.has(item.id);
+                      const isSelected = selectedRows.has(item.id);
+                      const isCustomGroup = customGroups.some((group) => group.id === item.id);
+
+                      return (
+                        <Fragment key={item.id}>
+                          {/* MAIN ROW */}
+                          <tr
+                            className={`border-border/50 hover:bg-muted/20 group border-b ${isSelected ? "bg-primary/10" : ""}`}
+                          >
+                            <td className="bg-card group-hover:bg-muted sticky left-0 z-10 w-8 px-2 py-2">
+                              <Checkbox
+                                checked={isSelected}
+                                onCheckedChange={() => toggleRowSelection(item.id)}
+                                disabled={isCustomGroup}
+                              />
+                            </td>
+
+                            <td
+                              className="bg-card group-hover:bg-muted sticky z-10 w-10 px-2 py-2"
+                              style={{ left: 32 }}
+                            >
+                              <RowExpandedButton toggleRow={toggleRow} isRowExpanded={isRowExpanded} itemId={item.id} />
+                            </td>
+
+                            <td
+                              className="bg-card group-hover:bg-muted sticky z-10 overflow-hidden px-3 py-2 font-medium"
+                              style={{
+                                left: 72,
+                                width: nameColWidths.name,
+                                minWidth: nameColWidths.name,
+                                maxWidth: nameColWidths.name,
+                              }}
+                            >
+                              <div className="flex items-center gap-2">
+                                {isCustomGroup && (
+                                  <div className="relative h-4 w-4 shrink-0">
+                                    <div className="bg-primary/40 absolute inset-0 rounded-sm" />
+                                    <div className="bg-primary absolute inset-0.75 rounded-sm" />
+                                  </div>
+                                )}
+                                <TruncatedText text={item.name} />
+                              </div>
+                            </td>
+
+                            <td
+                              className="bg-card group-hover:bg-muted sticky z-10 min-w-[100px] px-3 py-2 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
+                              style={{
+                                left: 72 + nameColWidths.name,
+                              }}
+                            >
+                              {getStatusBadge(item.status)}
+                            </td>
+
+                            {metricPreset === "cpi" && <CpiMetricCells metric={item} visibleCols={cpiVisibleCols} />}
+                            {metricPreset === "roas" && <RoasMetricCells metric={item} visibleCols={roasVisibleCols} />}
+
+                            <td className="bg-card group-hover:bg-muted border-border/50 sticky right-0 z-10 border-l px-2 py-2 text-center">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <EllipsisIcon className="h-8 w-8 p-0 hover:cursor-pointer" />
+                                </DropdownMenuTrigger>
+
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuItem
+                                    className="gap-2"
+                                    hidden={viewType === "campaign"}
+                                    onClick={() => handleShowBreakdown(item)}
+                                  >
+                                    <ExternalLinkIcon className="h-4 w-4" />
+                                    Show Details
+                                  </DropdownMenuItem>
+
+                                  <DropdownMenuItem
+                                    className="gap-2"
+                                    hidden={viewType !== "campaign"}
+                                    onClick={() => handleActionImmediately(item)}
+                                  >
+                                    <SettingsIcon className="h-4 w-4" />
+                                    Action immediately
+                                  </DropdownMenuItem>
+
+                                  <DropdownMenuItem
+                                    className="gap-2"
+                                    hidden={viewType !== "campaign"}
+                                    onClick={() => handleViewFacebook(item.campaign_id)}
+                                  >
+                                    <ExternalLinkIcon className="h-4 w-4" />
+                                    Redirect to Ads Manager
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </td>
+                          </tr>
+
+                          {/* EXPANDED ROW */}
+                          {isRowExpanded && (
+                            <tr className="bg-muted/30 border-border/50 border-b">
+                              <td colSpan={getColSpan()} className="p-0">
+                                <div className="border-border border-t p-4 px-0">
+                                  <div className="sticky left-0 mb-2 inline-block px-4">
+                                    <p className="text-muted-foreground text-xs font-medium">Day by Day Performance</p>
+                                  </div>
+                                  <div className="border-border bg-card rounded-lg border">
+                                    {renderDayByDayTable(item.id, true)}
+                                  </div>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Loading indicator at bottom */}
+            {expandedLoading && (
+              <div className="text-muted-foreground flex items-center justify-center py-8">
+                <div className="border-muted-foreground/30 border-t-muted-foreground mr-2 h-4 w-4 animate-spin rounded-full border-2" />
+                <span className="text-sm">Loading more creatives...</span>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        // NORMAL VIEW
+        <section id="creative-analysis" className="mb-8 scroll-mt-20">
+          <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
+            <CardHeader>
+              <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {isRenamingTitle ? (
+                      <>
+                        <input
+                          type="text"
+                          value={titleDraft}
+                          onChange={(e) => setTitleDraft(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              handleSaveTitle();
+                            } else if (e.key === "Escape") {
+                              setTitleDraft(displayName);
+                              setIsRenamingTitle(false);
+                            }
+                          }}
+                          className="border-border bg-background placeholder:text-muted-foreground focus:ring-primary/40 h-8 w-56 rounded-md border px-2 text-sm focus:ring-2 focus:outline-none"
+                          placeholder="Card name"
+                        />
+                        <Button
+                          type="button"
+                          size="icon"
+                          className="h-8 w-8"
+                          onClick={handleSaveTitle}
+                          title="Save name"
+                        >
+                          <CheckIcon className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          title="Cancel rename"
+                          onClick={() => {
+                            setTitleDraft(displayName);
+                            setIsRenamingTitle(false);
+                          }}
+                        >
+                          <XIcon className="h-4 w-4" />
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <CardTitle className="text-lg">{displayName}</CardTitle>
+                        {onRename && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                            title="Edit name"
+                            onClick={() => setIsRenamingTitle(true)}
+                          >
+                            <PencilIcon className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          type="button"
+                          className="inline-flex h-7 max-w-[240px] items-center gap-1 rounded-full border border-border/70 bg-muted/40 px-2.5 text-xs text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
+                          disabled={!onScopeChange || workspaceFilterOptions.length === 0 || !isRenamingTitle}
+                          title={workspaceFilterLabel}
+                        >
+                          <span className="text-[10px] font-semibold tracking-wide text-muted-foreground">WS</span>
+                          <span className="truncate">{workspaceFilterLabel}</span>
+                          <ChevronDownIcon className="h-3.5 w-3.5 text-muted-foreground" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" className="w-72">
+                        {workspaceFilterOptions.map((workspace) => (
+                          <DropdownMenuItem
+                            key={workspace.workspaceCode}
+                            onClick={() => handleChangeWorkspaceFilter(workspace.workspaceCode)}
+                          >
+                            {workspace.label}
+                          </DropdownMenuItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          type="button"
+                          className="inline-flex h-7 max-w-[220px] items-center gap-1 rounded-full border border-border/70 bg-muted/40 px-2.5 text-xs text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
+                          disabled={!onScopeChange || adAccountFilterOptions.length === 0 || !isRenamingTitle}
+                          title={adAccountFilterLabel}
+                        >
+                          <span className="text-[10px] font-semibold tracking-wide text-muted-foreground">ACC</span>
+                          <span className="truncate">{adAccountFilterLabel}</span>
+                          <ChevronDownIcon className="h-3.5 w-3.5 text-muted-foreground" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" className="w-72">
+                        {adAccountFilterOptions.map((account) => (
+                          <DropdownMenuItem
+                            key={account.adAccountId}
+                            onClick={() => handleChangeAdAccountFilter(account.adAccountId)}
+                          >
+                            {account.label}
+                          </DropdownMenuItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    placeholder={`Search ${viewType} name...`}
+                    value={searchName}
+                    onChange={(e) => setSearchName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        setSearchNameSubmitted(searchName);
+                        setCurrentPage(1);
+                      }
+                    }}
+                    className="border-border bg-background placeholder:text-muted-foreground focus:ring-primary/40 h-9 w-55 rounded-md border px-3 text-sm focus:ring-2 focus:outline-none"
+                  />
+                  <Select value={viewType} onValueChange={(v: ViewType) => setViewType(v)}>
+                    <SelectTrigger className="w-35">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="campaign">Campaign</SelectItem>
+                      <SelectItem value="adset">Ad Set</SelectItem>
+                      <SelectItem value="ad">Ad</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Select value={metricPreset} onValueChange={(v: MetricPreset) => setMetricPreset(v)}>
+                    <SelectTrigger className="w-37.5">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="cpi">CPI-view</SelectItem>
+                      <SelectItem value="roas">ROAS-view</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {metricPreset === "roas" && (
+                    <ColumnPicker cols={ROAS_ALL_COLS} visibleCols={roasVisibleCols} onChange={updateRoasCols} />
+                  )}
+                  {metricPreset === "cpi" && (
+                    <ColumnPicker cols={CPI_ALL_COLS} visibleCols={cpiVisibleCols} onChange={updateCpiCols} />
+                  )}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button type="button" variant="outline" size="icon" className="h-8 w-8" title="Card actions">
+                        <EllipsisIcon className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-44">
+                      <DropdownMenuItem
+                        onClick={() => {
+                          setIsTableExpanded(true);
+                          setRawExpandedData([]);
+                          setExpandedPages(new Set([1]));
+                        }}
+                      >
+                        <Maximize2Icon className="mr-2 h-4 w-4" />
+                        Zoom table
+                      </DropdownMenuItem>
+                      {onRename && !isRenamingTitle && (
+                        <DropdownMenuItem onClick={() => setIsRenamingTitle(true)}>
+                          <PencilIcon className="mr-2 h-4 w-4" />
+                          Edit name
+                        </DropdownMenuItem>
+                      )}
+                      {canClone && (
+                        <DropdownMenuItem onClick={() => onClone?.(instanceId)}>
+                          <PlusIcon className="mr-2 h-4 w-4" />
+                          Clone
+                        </DropdownMenuItem>
+                      )}
+                      {canDelete && onDelete && (
+                        <DropdownMenuItem
+                          onClick={() => onDelete(instanceId)}
+                          className="text-destructive focus:text-destructive"
+                        >
+                          <XIcon className="mr-2 h-4 w-4" />
+                          Remove
+                        </DropdownMenuItem>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* AI Summary Section */}
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3" hidden>
+                {/* What's Working Card */}
+                <Card className="border-emerald-500/30 bg-emerald-500/5">
+                  <Collapsible open={expandedCard === "working"} onOpenChange={() => toggleCard("working")}>
+                    <CardHeader className="pb-2">
+                      <CardTitle className="flex items-center gap-2 text-sm text-emerald-400">
+                        {/* sparkle indicator */}
+                        <div className="relative h-4 w-4">
+                          <div className="absolute inset-0 rounded-full bg-emerald-400/30" />
+                          <div className="absolute inset-1 rounded-full bg-emerald-400" />
+                        </div>
+                        What&apos;s Working
+                        {customGroups.length > 0 && (
+                          <Badge variant="secondary" className="ml-auto flex items-center text-xs">
+                            {/* layers / count indicator */}
+                            <div className="relative mr-1 h-3 w-3">
+                              <div className="bg-muted-foreground/40 absolute inset-0 rounded-sm" />
+                              <div className="bg-muted-foreground absolute inset-0.5 rounded-sm" />
+                            </div>
+                            {customGroups.length}
+                          </Badge>
+                        )}
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      {overallAiLoading ? (
+                        <div className="text-muted-foreground flex items-center gap-2">
+                          {/* spinner */}
+                          <div className="border-muted-foreground/30 border-t-muted-foreground h-4 w-4 animate-spin rounded-full border-2" />
+                          <span className="text-sm">Analyzing...</span>
+                        </div>
+                      ) : (
+                        <>
+                          <p className="text-muted-foreground text-sm">{overallAiSummary?.working}</p>
+
+                          <CollapsibleTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-auto w-full justify-between p-2 text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-300"
+                            >
+                              <span className="text-xs font-medium">View optimization actions</span>
+
+                              {/* chevron */}
+                              <div
+                                className={`h-3 w-3 border-r-2 border-b-2 border-current transition-transform ${
+                                  expandedCard === "working" ? "-rotate-135" : "rotate-45"
+                                }`}
+                              />
+                            </Button>
+                          </CollapsibleTrigger>
+
+                          <CollapsibleContent className="space-y-2">
+                            <div className="space-y-2 border-t border-emerald-500/20 pt-3">
+                              {overallAiSummary?.workingActions?.map((action, idx) => (
+                                <div
+                                  key={idx}
+                                  className="text-muted-foreground hover:text-foreground group flex cursor-pointer items-start gap-2 text-sm transition-colors"
+                                >
+                                  {/* check indicator */}
+                                  <div className="mt-1 flex h-3 w-3 shrink-0 items-center justify-center rounded-full border border-emerald-400">
+                                    <div className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                                  </div>
+
+                                  <span className="group-hover:underline">{action}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </CollapsibleContent>
+                        </>
+                      )}
+                    </CardContent>
+                  </Collapsible>
+                </Card>
+
+                {/* What's Churning Card */}
+                <Card className="border-destructive/30 bg-destructive/5">
+                  <Collapsible open={expandedCard === "churning"} onOpenChange={() => toggleCard("churning")}>
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-destructive flex items-center gap-2 text-sm">
+                        {/* alert indicator */}
+                        <div className="relative h-4 w-4 shrink-0">
+                          <div className="border-destructive/60 absolute inset-0 rotate-45 border" />
+                          <div className="bg-destructive absolute inset-1 rounded-sm" />
+                        </div>
+                        What&apos;s Churning
+                      </CardTitle>
+                    </CardHeader>
+
+                    <CardContent className="space-y-3">
+                      {overallAiLoading ? (
+                        <div className="text-muted-foreground flex items-center gap-2">
+                          {/* spinner */}
+                          <div className="border-muted-foreground/30 border-t-muted-foreground h-4 w-4 animate-spin rounded-full border-2" />
+                          <span className="text-sm">Analyzing...</span>
+                        </div>
+                      ) : (
+                        <>
+                          <p className="text-muted-foreground text-sm">{overallAiSummary?.churning}</p>
+
+                          <CollapsibleTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-destructive hover:text-destructive/80 hover:bg-destructive/10 h-auto w-full justify-between p-2"
+                            >
+                              <span className="text-xs font-medium">View optimization actions</span>
+
+                              {/* chevron */}
+                              <div
+                                className={`h-3 w-3 border-r-2 border-b-2 border-current transition-transform ${
+                                  expandedCard === "churning" ? "-rotate-135" : "rotate-45"
+                                }`}
+                              />
+                            </Button>
+                          </CollapsibleTrigger>
+
+                          <CollapsibleContent className="space-y-2">
+                            <div className="border-destructive/20 space-y-2 border-t pt-3">
+                              {overallAiSummary?.churningActions?.map((action, idx) => (
+                                <div
+                                  key={idx}
+                                  className="text-muted-foreground hover:text-foreground group flex cursor-pointer items-start gap-2 text-sm transition-colors"
+                                >
+                                  {/* action marker */}
+                                  <div className="bg-destructive mt-1 h-3 w-3 shrink-0 rounded-sm" />
+
+                                  <span className="group-hover:underline">{action}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </CollapsibleContent>
+                        </>
+                      )}
+                    </CardContent>
+                  </Collapsible>
+                </Card>
+
+                {/* Creative Direction Card */}
+                <Card className="border-primary/30 bg-primary/5">
+                  <Collapsible open={expandedCard === "direction"} onOpenChange={() => toggleCard("direction")}>
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-primary flex items-center gap-2 text-sm">
+                        {/* lightbulb indicator */}
+                        <div className="relative h-4 w-4 shrink-0">
+                          <div className="bg-primary/20 absolute inset-0 rounded-full" />
+                          <div className="bg-primary absolute inset-1 rounded-full" />
+                        </div>
+                        Creative Direction
+                      </CardTitle>
+                    </CardHeader>
+
+                    <CardContent className="space-y-3">
+                      {overallAiLoading ? (
+                        <div className="text-muted-foreground flex items-center gap-2">
+                          {/* spinner */}
+                          <div className="border-muted-foreground/30 border-t-muted-foreground h-4 w-4 animate-spin rounded-full border-2" />
+                          <span className="text-sm">Analyzing...</span>
+                        </div>
+                      ) : (
+                        <>
+                          <p className="text-muted-foreground text-sm">{overallAiSummary?.direction}</p>
+
+                          <CollapsibleTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-primary hover:text-primary/80 hover:bg-primary/10 h-auto w-full justify-between p-2"
+                            >
+                              <span className="text-xs font-medium">View optimization actions</span>
+
+                              {/* chevron */}
+                              <div
+                                className={`h-3 w-3 border-r-2 border-b-2 border-current transition-transform ${
+                                  expandedCard === "direction" ? "-rotate-135" : "rotate-45"
+                                }`}
+                              />
+                            </Button>
+                          </CollapsibleTrigger>
+
+                          <CollapsibleContent className="space-y-2">
+                            <div className="border-primary/20 space-y-2 border-t pt-3">
+                              {overallAiSummary?.directionActions?.map((action, idx) => (
+                                <div
+                                  key={idx}
+                                  className="text-muted-foreground hover:text-foreground group flex cursor-pointer items-start gap-2 text-sm transition-colors"
+                                >
+                                  {/* action marker */}
+                                  <div className="bg-primary mt-1 h-3 w-3 shrink-0 rounded-full" />
+
+                                  <span className="group-hover:underline">{action}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </CollapsibleContent>
+                        </>
+                      )}
+                    </CardContent>
+                  </Collapsible>
+                </Card>
+              </div>
+
+              {/* Row Grouping Manager */}
+              <RowGroupingManager
+                data={filteredData}
+                selectedRows={selectedRows}
+                onSelectionChange={setSelectedRows}
+                groups={customGroups}
+                onCreateGroup={handleCreateGroup}
+                onRemoveGroup={handleRemoveGroup}
+                onViewGroupDetails={setViewingGroup}
+              />
+
+              {/* Creative Table */}
+              <div className="relative">
+                <div className="w-full overflow-x-auto whitespace-nowrap">
+                  <div className="border-border/50 rounded-md border">
+                    <Table className="border-collapse">
+                      <TableHeader>
+                        <TableRow className="hover:bg-muted">
+                          <TableHead className="bg-card sticky left-0 z-20 w-8"></TableHead>
+                          <TableHead className="bg-card sticky z-20 w-10" style={{ left: 32 }}></TableHead>
+                          <ResizableNameHeader
+                            label={`${viewType.charAt(0).toUpperCase() + viewType.slice(1)} Name`}
+                            width={nameColWidths.name}
+                            onWidthChange={(w) => updateNameColWidth("name", w)}
+                            align="left"
+                            column="name"
+                            sortState={sortState}
+                            onSort={handleSort}
+                            className="bg-card sticky z-20"
+                            style={{ left: 72 }}
+                          />
+                          <ResizableNameHeader
+                            label={`Status`}
+                            width={nameColWidths.status}
+                            onWidthChange={(w) => updateNameColWidth("status", w)}
+                            align="left"
+                            column="status"
+                            sortState={sortState}
+                            onSort={handleSort}
+                            className="bg-card sticky z-20"
+                            style={{ left: 72 + nameColWidths.name }}
+                          />
+                          {metricPreset === "cpi" && (
+                            <CpiMetricHeaders visibleCols={cpiVisibleCols} sortState={sortState} onSort={handleSort} />
+                          )}
+                          {metricPreset === "roas" && (
+                            <RoasMetricHeaders
+                              visibleCols={roasVisibleCols}
+                              sortState={sortState}
+                              onSort={handleSort}
+                            />
+                          )}
+                          <TableHead className="bg-card border-border/50 sticky right-0 z-20 w-16 border-l">
+                            Actions
+                          </TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {normalViewData.length === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={getColSpan()} className="text-muted-foreground py-8 text-center">
+                              No creatives match the selected filters
+                            </TableCell>
+                          </TableRow>
+                        ) : (
+                          normalViewData.map((item) => {
+                            const isRowExpanded = expandedRows.has(item.id);
+                            const isSelected = selectedRows.has(item.id);
+                            const isCustomGroup = customGroups.some((group) => group.id === item.id);
+
+                            return (
+                              <Fragment key={item.id}>
+                                {/* MAIN ROW */}
+                                <TableRow className={`hover:bg-muted/20 group ${isSelected ? "bg-primary/10" : ""}`}>
+                                  <TableCell className="bg-card group-hover:bg-muted sticky left-0 z-10 w-8 !pr-2">
+                                    <Checkbox
+                                      checked={isSelected}
+                                      onCheckedChange={() => toggleRowSelection(item.id)}
+                                      disabled={isCustomGroup}
+                                    />
+                                  </TableCell>
+
+                                  <TableCell
+                                    className="bg-card group-hover:bg-muted sticky z-10 w-10"
+                                    style={{ left: 32 }}
+                                  >
+                                    <RowExpandedButton
+                                      toggleRow={toggleRow}
+                                      isRowExpanded={isRowExpanded}
+                                      itemId={item.id}
+                                    />
+                                  </TableCell>
+
+                                  <TableCell
+                                    className="bg-card group-hover:bg-muted sticky z-10 overflow-hidden font-medium"
+                                    style={{
+                                      left: 72,
+                                      width: nameColWidths.name,
+                                      minWidth: nameColWidths.name,
+                                      maxWidth: nameColWidths.name,
+                                    }}
+                                  >
+                                    <div className="flex items-center gap-2">
+                                      {isCustomGroup && (
+                                        <div className="relative h-4 w-4 shrink-0">
+                                          <div className="bg-primary/40 absolute inset-0 rounded-sm" />
+                                          <div className="bg-primary absolute inset-0.75 rounded-sm" />
+                                        </div>
+                                      )}
+                                      <TruncatedText text={item.name} />
+                                    </div>
+                                  </TableCell>
+
+                                  <TableCell
+                                    className="bg-card group-hover:bg-muted sticky z-10 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
+                                    style={{
+                                      left: 72 + nameColWidths.name,
+                                    }}
+                                  >
+                                    {getStatusBadge(item.status)}
+                                  </TableCell>
+
+                                  {metricPreset === "cpi" && (
+                                    <CpiMetricCells metric={item} visibleCols={cpiVisibleCols} />
+                                  )}
+                                  {metricPreset === "roas" && (
+                                    <RoasMetricCells metric={item} visibleCols={roasVisibleCols} />
+                                  )}
+
+                                  <TableCell className="bg-card group-hover:bg-muted border-border/50 sticky right-0 z-20 border-l text-center">
+                                    <DropdownMenu>
+                                      <DropdownMenuTrigger asChild>
+                                        <EllipsisIcon className="h-8 w-8 p-0 hover:cursor-pointer" />
+                                      </DropdownMenuTrigger>
+
+                                      <DropdownMenuContent align="end">
+                                        <DropdownMenuItem
+                                          className="gap-2"
+                                          hidden={viewType === "campaign"}
+                                          onClick={() => handleShowBreakdown(item)}
+                                        >
+                                          <ExternalLinkIcon className="h-4 w-4" />
+                                          Show Details
+                                        </DropdownMenuItem>
+
+                                        <DropdownMenuItem
+                                          className="gap-2"
+                                          hidden={viewType !== "campaign"}
+                                          onClick={() => handleActionImmediately(item)}
+                                        >
+                                          <SettingsIcon className="h-4 w-4" />
+                                          Action immediately
+                                        </DropdownMenuItem>
+
+                                        <DropdownMenuItem
+                                          className="gap-2"
+                                          hidden={viewType !== "campaign"}
+                                          onClick={() => handleViewFacebook(item.campaign_id)}
+                                        >
+                                          <ExternalLinkIcon className="h-4 w-4" />
+                                          Redirect to Ads Manager
+                                        </DropdownMenuItem>
+                                      </DropdownMenuContent>
+                                    </DropdownMenu>
+                                  </TableCell>
+                                </TableRow>
+
+                                {/* EXPANDED ROW */}
+                                {isRowExpanded && (
+                                  <TableRow className="bg-muted/30">
+                                    <TableCell colSpan={metricPreset === "cpi" ? 11 : 24} className="p-0">
+                                      <div className="border-border border-t p-4 px-0">
+                                        <div className="sticky left-0 mb-2 inline-block px-4">
+                                          <p className="text-muted-foreground text-xs font-medium">
+                                            Day by Day Performance
+                                          </p>
+                                        </div>
+                                        <div className="border-border bg-card rounded-lg border">
+                                          {renderDayByDayTable(item.id, false)}
+                                        </div>
+                                      </div>
+                                    </TableCell>
+                                  </TableRow>
+                                )}
+                              </Fragment>
+                            );
+                          })
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </div>
+              </div>
+
+              <div className="text-muted-foreground flex items-center justify-between text-sm">
+                <span>
+                  Showing {normalViewData.length} {viewType}
+                  {normalViewData.length > 1 ? "s" : ""}
+                </span>
+                <div className="flex gap-4">
+                  <span className="flex items-center gap-1">
+                    <div className="h-2 w-2 rounded-full bg-emerald-500" /> Active:{" "}
+                    {normalViewData.filter((c) => c.status?.toLowerCase() === "active").length}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <div className="bg-muted-foreground h-2 w-2 rounded-full" /> Paused:{" "}
+                    {normalViewData.filter((c) => c.status?.toLowerCase() === "paused").length}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <div className="bg-destructive h-2 w-2 rounded-full" /> Others:{" "}
+                    {
+                      normalViewData.filter(
+                        (c) => c.status?.toLowerCase() !== "active" && c.status?.toLowerCase() !== "paused",
+                      ).length
+                    }
+                  </span>
+                </div>
+              </div>
+            </CardContent>
+
+            <CardFooter className="mx-auto flex w-fit flex-col items-center">
+              <PaginationComponent
+                currentPage={currentPage}
+                totalPages={data?.metadata?.total_pages || 1}
+                totalItems={data?.metadata?.total || 0}
+                onPageChange={setCurrentPage}
+              />
+            </CardFooter>
+          </Card>
+
+          {/* Group Details Dialog */}
+          <GroupDetailsDialog
+            group={viewingGroup}
+            data={filteredData}
+            onClose={() => setViewingGroup(null)}
+            formatCurrency={formatCurrency}
+            formatPercent={formatPercent}
+            formatNumber={formatNumber}
+            getMetrics={(item) => ({
+              spending: item.cpd * item.installs,
+              cpd: item.cpd,
+              roas7: item.roas_7,
+              cv7: item.cv_7,
+            })}
+          />
+
+          {/* Breakdown Dialog */}
+          <BreakdownDialog
+            open={breakdownDialogOpen}
+            onOpenChange={setBreakdownDialogOpen}
+            targetItem={selectedForBreakdown}
+            groupMemberIds={selectedForBreakdown ? getBreakdownMemberIds(selectedForBreakdown.id) : []}
+            groupLevel={viewType}
+            metricPreset={metricPreset}
+            filters={filters}
+            dateRange={dateRange}
+          />
+
+          <AdjustCreativeDialog
+            open={adjustDialogOpen}
+            onOpenChange={setAdjustDialogOpen}
+            item={selectedItem}
+            viewType={viewType}
+            onActionComplete={handleActionComplete}
+            onOpenBulkEdit={handleOpenBulkEdit}
+          />
+
+          {selectedItem && openBulkSection !== "" && (
+            <BulkEdit
+              workspaceCode={workspaceCode}
+              adAccountId={adAccountId}
+              handleUpdateBulkEdit={handleUpdateBulkEdit}
+              openBulkSection={openBulkSection}
+              setOpenBulkSection={setOpenBulkSection}
+              selectedCampaignIds={getBreakdownMemberIds(selectedItem.id)}
+              isLoadingQueue={isLoadingQueue}
+              limitBudgetCampaignInput={limitBudgetCampaignInput}
+            />
+          )}
+        </section>
+      )}
+    </>
+  );
+};
+
+export default CreativeAnalysis;
