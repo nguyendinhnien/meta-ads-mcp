@@ -28,6 +28,29 @@ export type DataConfigCreatorAd = {
   restructureMode: string;
   dataUpdate?: any;
 };
+
+export type CrossWorkspaceGameScope = {
+  game_id: string;
+  app_name: string;
+  scope: "active" | "cross_jwt";
+  workspace_code?: string;
+};
+
+export type CrossWorkspaceScope = {
+  scope_version: string;
+  active: {
+    workspace_code: string;
+    ad_account_id: string;
+  };
+  ad_account_to_workspace: Record<string, string>;
+  workspace_to_ad_accounts: Record<string, string[]>;
+  jwt_workspaces: string[];
+  jwt_ad_accounts: string[];
+  games: CrossWorkspaceGameScope[];
+  fallback_used: boolean;
+  generated_at: string;
+};
+
 export type UserConfig = {
   userCode: string;
   firstName: string;

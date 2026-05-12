@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   BookOpenIcon,
   BotIcon,
@@ -46,6 +46,8 @@ import { NavUser } from "@/components/nav-user";
 import { useAutoSessionFlags } from "../lib/use-auto-session-flags";
 import { ClaudeFilesSection } from "@/features/dashboard/claude-files/components/claude-files-section";
 import type { SessionMeta } from "../chat-types";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 
 interface Props {
   sessions: SessionMeta[];
@@ -67,10 +69,17 @@ export function ChatSidebar({
   onRename,
 }: Props) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const workspaceCode = searchParams?.get("workspaceCode") ?? "";
-  const adAccountId = searchParams?.get("adAccountId") ?? "";
-  const navQuery = `?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`;
+  const {
+    selectedWorkspaceCode: workspaceCode,
+    selectedAdAccountId: adAccountId,
+    workspaceOptions,
+    adAccountOptionsByWorkspace,
+    setScope,
+  } = useV2Scope();
+  const navQuery =
+    workspaceCode && adAccountId
+      ? `?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`
+      : "";
   const [searchQuery, setSearchQuery] = useState("");
   const [pinnedOpen, setPinnedOpen] = useState(true);
   const [recentsOpen, setRecentsOpen] = useState(true);
@@ -98,6 +107,44 @@ export function ChatSidebar({
     <Sidebar variant="inset" collapsible="offcanvas">
       <SidebarHeader>
         <ChatSidebarBranding />
+        <div className="space-y-1 px-2">
+          <Select
+            value={workspaceCode || undefined}
+            onValueChange={(nextWorkspaceCode) =>
+              setScope(nextWorkspaceCode, adAccountOptionsByWorkspace[nextWorkspaceCode]?.[0]?.adAccountId)
+            }
+          >
+            <SelectTrigger className="h-8 text-xs">
+              <SelectValue placeholder="Select workspace" />
+            </SelectTrigger>
+            <SelectContent>
+              {workspaceOptions.map((workspace) => (
+                <SelectItem key={workspace.workspaceCode} value={workspace.workspaceCode}>
+                  {workspace.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={adAccountId || undefined}
+            onValueChange={(nextAdAccountId) => {
+              if (!workspaceCode) return;
+              setScope(workspaceCode, nextAdAccountId);
+            }}
+          >
+            <SelectTrigger className="h-8 text-xs">
+              <SelectValue placeholder="Select ad account" />
+            </SelectTrigger>
+            <SelectContent>
+              {(adAccountOptionsByWorkspace[workspaceCode] ?? []).map((adAccount) => (
+                <SelectItem key={adAccount.adAccountId} value={adAccount.adAccountId}>
+                  {adAccount.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
         <div className="px-2 space-y-1">
           <div className="relative">
             <SearchIcon className="h-4 w-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />

@@ -19,6 +19,7 @@ import { useState } from "react";
 import jwt from "jsonwebtoken";
 import { toast } from "sonner";
 import type { UserConfig } from "@/lib/types";
+import { normalizeCrossWorkspaceScope } from "@/lib/cross-workspace-scope";
 
 import {
   enableSystemApi,
@@ -118,11 +119,17 @@ export const useApiAuthentication = () => {
           // env, etc.), leave governanceRole undefined so callers fall back
           // to the legacy `permission.admin` gate.
           let governanceRole: UserConfig["governanceRole"] | undefined;
+          let crossWorkspaceScope = undefined;
           try {
             const meRes = await getMeApi();
             if (meRes && typeof meRes === "object" && "governance_role" in meRes) {
               governanceRole = (meRes as { governance_role?: UserConfig["governanceRole"] })
                 .governance_role ?? null;
+            }
+            if (meRes && typeof meRes === "object" && "cross_workspace_scope" in meRes) {
+              crossWorkspaceScope = normalizeCrossWorkspaceScope(
+                (meRes as { cross_workspace_scope?: unknown }).cross_workspace_scope,
+              );
             }
           } catch (_e) {
             // swallow — governanceRole stays undefined
@@ -187,6 +194,7 @@ export const useApiAuthentication = () => {
               googleAdAccounts: resGoogle.google_ad_accounts || [],
               googleCurrencies: (resGoogle.google_currencies || []).map(formatGGCurrencyConstant),
               userInfo: formatUser(u) || undefined,
+              ...(crossWorkspaceScope !== undefined && { crossWorkspaceScope }),
               apps: res.apps.map(formatApp) || undefined,
               pages: res.pages.map(formatPage) || undefined,
               countries: res.countries.map(formatCountry) || undefined,
