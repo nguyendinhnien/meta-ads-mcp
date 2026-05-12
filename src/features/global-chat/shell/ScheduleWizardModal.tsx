@@ -1,15 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 
 import { useAgentScope } from "../lib/use-agent-scope";
-import { useKeys } from "@/providers/keys-provider";
-import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
-import type { WorkspaceConfig } from "@/lib/types";
 import { createScheduleRequest } from "../lib/schedule-mutations";
 import { isValidIanaTimezone } from "../lib/schedule-serializer";
 import { getAgentById } from "../lib/agent-catalog";
@@ -25,6 +22,7 @@ import {
   DEFAULT_PROMPT_BY_AGENT,
   FALLBACK_DEFAULT_PROMPT,
 } from "@/lib/types/schedule";
+import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 
 interface Props {
   open: boolean;
@@ -36,8 +34,14 @@ const SCHEDULABLE_AGENTS: AgentId[] = ["daily_ua_manager", "budget_autopilot"];
 
 export function ScheduleWizardModal({ open, onClose, onCreated }: Props) {
   const { scope } = useAgentScope();
-  const { keys } = useKeys();
-  const { getListWorkspaces } = useApiWorkspace();
+  const {
+    selectedWorkspaceCode,
+    selectedAdAccountId,
+    workspaceOptions,
+    adAccountOptionsByWorkspace,
+    resolveAdAccountLabel,
+    setScope: setV2Scope,
+  } = useV2Scope();
 
   const initialAgent: AgentId = SCHEDULABLE_AGENTS.includes(scope.activeAgentId as AgentId)
     ? (scope.activeAgentId as AgentId)
@@ -63,29 +67,15 @@ export function ScheduleWizardModal({ open, onClose, onCreated }: Props) {
   const [errors, setErrors] = useState<ScheduleFormErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [topError, setTopError] = useState<string | null>(null);
-  const [workspaceList, setWorkspaceList] = useState<WorkspaceConfig[]>([]);
 
-  const defaultWorkspaceCode = keys?.workspace?.workspaceCode ?? "";
-  const [selectedWorkspaceCode, setSelectedWorkspaceCode] = useState(defaultWorkspaceCode);
-
-  useEffect(() => {
-    if (!open) return;
-    getListWorkspaces({ position: "team", limit: 9999 }).then((res) => {
-      const list: WorkspaceConfig[] = (res?.workspaces ?? [])
-        .filter((w: WorkspaceConfig) => w.isActive)
-        .sort((a: WorkspaceConfig, b: WorkspaceConfig) => a.name.localeCompare(b.name));
-      setWorkspaceList(list);
-      if (!selectedWorkspaceCode && list[0]) {
-        setSelectedWorkspaceCode(list[0].workspaceCode);
-      }
-    });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-
-  const workspaceCode = selectedWorkspaceCode || defaultWorkspaceCode;
+  const workspaceCode = selectedWorkspaceCode;
   const workspaceName =
-    workspaceList.find((w) => w.workspaceCode === workspaceCode)?.name ?? workspaceCode;
-  const adAccountId = scope.adAccountIds[0];
+    workspaceOptions.find((w) => w.workspaceCode === workspaceCode)?.label ?? workspaceCode;
+  const adAccountId = scope.adAccountIds[0] || selectedAdAccountId;
+  const adAccountLabel = adAccountId ? resolveAdAccountLabel(adAccountId) : "Chưa chọn ad account";
+  const scopeText = `${workspaceName}${scope.gameSlug ? ` / ${scope.gameSlug}` : ""} / ${
+    adAccountLabel
+  }`;
   const canAdvance = Boolean(workspaceCode && adAccountId);
 
   const handleAgentChange = (id: AgentId) => {
@@ -152,7 +142,7 @@ export function ScheduleWizardModal({ open, onClose, onCreated }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="w-[min(96vw,920px)] max-w-4xl max-h-[88vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
             Lập lịch — {step === 1 ? "Bước 1: Agent + Scope" : "Bước 2: Chi tiết lịch"}
@@ -190,18 +180,19 @@ export function ScheduleWizardModal({ open, onClose, onCreated }: Props) {
               <Label htmlFor="wizard-workspace">Workspace</Label>
               <select
                 id="wizard-workspace"
-                value={selectedWorkspaceCode}
-                onChange={(e) => setSelectedWorkspaceCode(e.target.value)}
+                value={workspaceCode}
+                onChange={(e) => {
+                  const nextWorkspaceCode = e.target.value;
+                  setV2Scope(
+                    nextWorkspaceCode,
+                    adAccountOptionsByWorkspace[nextWorkspaceCode]?.[0]?.adAccountId,
+                  );
+                }}
                 className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
               >
-                {workspaceList.length === 0 && (
-                  <option value={defaultWorkspaceCode}>
-                    {(keys?.workspace?.name ?? defaultWorkspaceCode) || "Đang tải…"}
-                  </option>
-                )}
-                {workspaceList.map((w) => (
+                {workspaceOptions.map((w) => (
                   <option key={w.workspaceCode} value={w.workspaceCode}>
-                    {w.name}
+                    {w.label}
                   </option>
                 ))}
               </select>
@@ -223,22 +214,21 @@ export function ScheduleWizardModal({ open, onClose, onCreated }: Props) {
         )}
 
         {step === 2 && (
-          <>
-            <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
+          <div className="grid gap-4 md:grid-cols-[250px_minmax(0,1fr)]">
+            <div className="rounded-md border border-border bg-muted/40 p-3 text-sm md:sticky md:top-0">
               <p className="font-medium">{getAgentById(agentId)?.displayName ?? agentId}</p>
-              <p className="text-xs text-muted-foreground">
-                Scope: {workspaceName}
-                {scope.gameSlug ? ` / ${scope.gameSlug}` : ""}
-                {` / ${adAccountId}`}
+              <p className="text-xs text-muted-foreground truncate" title={`Scope: ${scopeText}`}>
+                Scope: {scopeText}
               </p>
             </div>
+
             <ScheduleFormFields
               value={value}
               onChange={handleFormChange}
               errors={errors}
               disabled={submitting}
             />
-          </>
+          </div>
         )}
 
         {topError && <p className="text-sm text-destructive">{topError}</p>}

@@ -1,6 +1,5 @@
 "use client";
 
-import { PopoverProps } from "@radix-ui/react-popover";
 import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
 import * as React from "react";
 
@@ -15,10 +14,10 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { AdAccountConfig } from "@/lib/types";
 import { useKeys } from "@/providers/keys-provider";
 import { usePathname, useSearchParams } from "next/navigation";
 import { FacebookIcon, GoogleAdsIcon } from "./icons";
+import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 
 
 interface AdAccount {
@@ -31,6 +30,7 @@ export function AccountSelector() {
 
   const searchParams = useSearchParams();
   const pathname = usePathname();
+  const isV2Route = pathname?.startsWith("/v2") ?? false;
   const [params, setParams] = React.useState(new URLSearchParams(searchParams));
   // Sync state with URL on external changes (e.g., browser back button)
   React.useEffect(() => {
@@ -42,18 +42,36 @@ export function AccountSelector() {
 
 
   const { keys } = useKeys();
+  const {
+    selectedWorkspaceCode,
+    selectedAdAccountId,
+    setScope,
+  } = useV2Scope();
 
   const [open, setOpen] = React.useState(false);
 
   const workspace = keys.workspace;
   const adAccountsFull = keys.adAccounts ?? [];
   const adAccounts = workspace?.manageAdAccounts || [];
-
-  const [selectedAdAccount, setSelectedAdAccount] = React.useState<AdAccount>(
-    adAccounts.find((account) => account.id === adAccountId) || adAccounts[0],
+  const activeWorkspaceCode = isV2Route
+    ? (selectedWorkspaceCode || workspace?.workspaceCode || "")
+    : workspaceCode;
+  const activeAdAccountId = isV2Route
+    ? (selectedAdAccountId || adAccountId || adAccounts[0]?.id || "")
+    : adAccountId;
+  const selectedAdAccount = React.useMemo<AdAccount | undefined>(
+    () => adAccounts.find((account) => account.id === activeAdAccountId) || adAccounts[0],
+    [adAccounts, activeAdAccountId],
   );
 
   const handleChangeAdAccountLocal = (adAccount: AdAccount) => () => {
+    if (isV2Route) {
+      const nextWorkspaceCode = activeWorkspaceCode || workspace?.workspaceCode || "";
+      if (!nextWorkspaceCode) return;
+      setScope(nextWorkspaceCode, adAccount.id);
+      setOpen(false);
+      return;
+    }
     const platform = adAccount.type == "facebook" ? "fb"
       : adAccount.type == "google" ? "gg"
         : "fb";
@@ -66,8 +84,8 @@ export function AccountSelector() {
       pathname.startsWith("/fb/") ||
       pathname.startsWith("/gg/");
     const url = inLegacyToolContext
-      ? `/${platform}/campaigns/?workspaceCode=${workspaceCode}&adAccountId=${adAccount.id}`
-      : `${pathname}?workspaceCode=${workspaceCode}&adAccountId=${adAccount.id}`;
+      ? `/${platform}/campaigns/?workspaceCode=${activeWorkspaceCode}&adAccountId=${adAccount.id}`
+      : `${pathname}?workspaceCode=${activeWorkspaceCode}&adAccountId=${adAccount.id}`;
     document.location.href = url;
   };
 

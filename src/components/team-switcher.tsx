@@ -23,6 +23,7 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import { toast } from "sonner";
 import * as React from "react";
+import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 
 const TeamSwitcher = () => {
   const router = useRouter();
@@ -38,7 +39,13 @@ const TeamSwitcher = () => {
     setParams(new URLSearchParams(searchParams));
   }, [searchParams]); */
   const workspaceCode = params.get("workspaceCode") ?? "";
+  const isV2Route = pathname?.startsWith("/v2") ?? false;
   const { keys, setKeys } = useKeys();
+  const {
+    selectedWorkspaceCode,
+    selectedAdAccountId,
+    setScope,
+  } = useV2Scope();
 
   const [inited, setInited] = useState(false);
   useEffect(() => {
@@ -61,7 +68,10 @@ const TeamSwitcher = () => {
 
 
       setListWorkspace(listWorkspace);
-      if (workspaceCode === "") {
+      const preferredWorkspaceCode = isV2Route
+        ? (selectedWorkspaceCode || keys.workspace?.workspaceCode || "")
+        : workspaceCode;
+      if (preferredWorkspaceCode === "") {
         const workspace = listWorkspace[0];
         if (workspace) {
           setActiveWorkspace(workspace);
@@ -69,9 +79,13 @@ const TeamSwitcher = () => {
             ...prevKeys,
             workspace: workspace,
           }));
-          const url = new URL(window.location.href);
-          url.searchParams.set("workspaceCode", workspace.workspaceCode);
-          window.history.pushState({}, "", url.toString());
+          if (isV2Route) {
+            setScope(workspace.workspaceCode, selectedAdAccountId || undefined);
+          } else {
+            const url = new URL(window.location.href);
+            url.searchParams.set("workspaceCode", workspace.workspaceCode);
+            window.history.pushState({}, "", url.toString());
+          }
         } else {
           toast.error("No workspace found");
           const url = `/`;
@@ -79,7 +93,7 @@ const TeamSwitcher = () => {
         }
       } else {
         const workspace = listWorkspace.find(
-          (workspace: WorkspaceConfig) => workspace.workspaceCode === workspaceCode,
+          (workspace: WorkspaceConfig) => workspace.workspaceCode === preferredWorkspaceCode,
         );
         if (workspace) {
           setActiveWorkspace(workspace);
@@ -87,6 +101,9 @@ const TeamSwitcher = () => {
             ...prevKeys,
             workspace,
           }));
+          if (isV2Route && workspace.workspaceCode !== selectedWorkspaceCode) {
+            setScope(workspace.workspaceCode, selectedAdAccountId || undefined);
+          }
         } else {
           toast.error("No workspace found");
           const url = `/`;
@@ -99,7 +116,15 @@ const TeamSwitcher = () => {
         fetchList();
       }, 1000);
     }
-  }, [inited, workspaceCode]);
+  }, [
+    inited,
+    workspaceCode,
+    isV2Route,
+    keys.workspace?.workspaceCode,
+    selectedWorkspaceCode,
+    selectedAdAccountId,
+    setScope,
+  ]);
 
   const { isMobile } = useSidebar();
 
@@ -116,6 +141,11 @@ const TeamSwitcher = () => {
       ...prevKeys,
       workspace,
     }));
+
+    if (isV2Route) {
+      setScope(workspaceCode, selectedAdAccountId || undefined);
+      return;
+    }
 
     // Stay on the current page (e.g. /chat, /knowledge, /admin) when switching
     // workspaces — only legacy tool contexts (/fb, /gg, /) hard-redirect home

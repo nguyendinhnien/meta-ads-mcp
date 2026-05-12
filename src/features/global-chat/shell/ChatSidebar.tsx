@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   BookOpenIcon,
   BotIcon,
@@ -67,10 +67,6 @@ export function ChatSidebar({
   onRename,
 }: Props) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const workspaceCode = searchParams?.get("workspaceCode") ?? "";
-  const adAccountId = searchParams?.get("adAccountId") ?? "";
-  const navQuery = `?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`;
   const [searchQuery, setSearchQuery] = useState("");
   const [pinnedOpen, setPinnedOpen] = useState(true);
   const [recentsOpen, setRecentsOpen] = useState(true);
@@ -114,7 +110,7 @@ export function ChatSidebar({
             className={cn("justify-start gap-3 font-medium", pathname.startsWith("/v2/smart-dashboard") && "bg-primary/10 text-primary font-semibold")}
             isActive={pathname.startsWith("/v2/smart-dashboard")}
           >
-            <Link href={`/v2/smart-dashboard${navQuery}`}>
+            <Link href="/v2/smart-dashboard">
               <LayoutDashboardIcon className="h-5 w-5" />
               <span>Smart Dashboard</span>
             </Link>
@@ -131,7 +127,7 @@ export function ChatSidebar({
                 className={cn("gap-3", pathname.startsWith("/v2/agents") && "bg-primary/10 text-primary font-semibold")}
                 isActive={pathname.startsWith("/v2/agents")}
               >
-                <Link href={`/v2/agents${navQuery}`}>
+                <Link href="/v2/agents">
                   <BotIcon className="h-5 w-5" />
                   <span>Agents</span>
                 </Link>
@@ -144,7 +140,7 @@ export function ChatSidebar({
                 className={cn("gap-3", pathname.startsWith("/v2/schedules") && "bg-primary/10 text-primary font-semibold")}
                 isActive={pathname.startsWith("/v2/schedules")}
               >
-                <Link href={`/v2/schedules${navQuery}`}>
+                <Link href="/v2/schedules">
                   <CalendarIcon className="h-5 w-5" />
                   <span>Schedules</span>
                 </Link>

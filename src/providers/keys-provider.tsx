@@ -8,7 +8,8 @@ import {
   GameConfig,
   LimitConfig,
   AdAccountConfig,
-  AdvantageCreativeConfig
+  AdvantageCreativeConfig,
+  CrossWorkspaceScope,
 } from "@/lib/types";
 import useLocalStorage from "@/lib/hooks/use-localstorage";
 import { providerFactory } from "@/lib/provider-factory";
@@ -43,6 +44,7 @@ type Keys = {
   limits?: LimitConfig[];
   adAccounts?: AdAccountConfig[];
   advantageCreatives?: AdvantageCreativeConfig[];
+  crossWorkspaceScope?: CrossWorkspaceScope;
   // Populated by useComposerCatalog after a saved-audiences fetch so clarification
   // widgets with `options_source: "audiences"` can resolve the list + targeting.
   audiences?: SavedAudienceEntry[];

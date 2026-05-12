@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useKeys } from "@/providers/keys-provider";
 
 import { platformOptions } from "@/constants/dashboard-constants";
+import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 
 interface FilterBarProps {
   filters: {
@@ -28,6 +29,7 @@ interface FilterBarProps {
 
 const FilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateRangeChange }: FilterBarProps) => {
   const { keys } = useKeys();
+  const { allGameOptions } = useV2Scope();
   const workspace = keys.workspace;
   const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [showCustomCalendar, setShowCustomCalendar] = useState(false);
@@ -122,6 +124,16 @@ const FilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateRangeC
 
   // Get filtered games from keys provider (same as GameSelector)
   const gameOptions = useMemo(() => {
+    if (allGameOptions.length > 0) {
+      return [
+        { value: "All", label: "All" },
+        ...allGameOptions.map((game) => ({
+          value: game.app_name,
+          label: `${game.game_id} - ${game.app_name}`,
+        })),
+      ];
+    }
+
     const games = keys.games ?? [];
     const userGames = keys.userInfo?.manageGames ?? [];
     const workspaceGames = keys.workspace?.manageGames ?? [];
@@ -139,7 +151,7 @@ const FilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateRangeC
       }));
 
     return [{ value: "All", label: "All" }, ...filtered];
-  }, [keys.games, keys.userInfo?.manageGames, keys.workspace?.manageGames]);
+  }, [allGameOptions, keys.games, keys.userInfo?.manageGames, keys.workspace?.manageGames]);
 
   useEffect(() => {
     const validGameValues = gameOptions.map((o) => (typeof o === "string" ? o : o.value));

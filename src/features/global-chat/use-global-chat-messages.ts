@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { getListAssetsApi } from "@/lib/api";
 import { generateBaseAgentApiUrl, getAuthToken } from "@/lib/utils";
@@ -33,6 +32,7 @@ import { firstNonBlank } from "./query-context";
 import { isPreviewEmittingTool } from "./preview-tool-contract";
 import { selectWorkspaceContextCatalog } from "./preview/composer/catalog-selectors";
 import { summaryLabel } from "./preview/shared/widgets/clarification-value";
+import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 
 const MAX_MESSAGES = 20;
 
@@ -60,6 +60,58 @@ function isFatalSseSubscribeError(err: unknown): boolean {
   if (!match) return false;
   const status = Number(match[1]);
   return status >= 400 && status < 500 && status !== 429;
+}
+
+function extractSseText(raw: unknown): string | null {
+  if (typeof raw === "string") return raw;
+  if (Array.isArray(raw)) {
+    const chunks: string[] = [];
+    for (const item of raw) {
+      if (typeof item === "string") {
+        chunks.push(item);
+        continue;
+      }
+      if (!item || typeof item !== "object") continue;
+      const block = item as Record<string, unknown>;
+      if (typeof block.text === "string") chunks.push(block.text);
+      else if (typeof block.content === "string") chunks.push(block.content);
+      else if (typeof block.message === "string") chunks.push(block.message);
+    }
+    const merged = chunks.join("");
+    return merged.length > 0 ? merged : null;
+  }
+  if (raw && typeof raw === "object") {
+    const obj = raw as Record<string, unknown>;
+    const value = firstNonBlank(
+      typeof obj.text === "string" ? obj.text : null,
+      typeof obj.content === "string" ? obj.content : null,
+      typeof obj.message === "string" ? obj.message : null,
+      typeof obj.output === "string" ? obj.output : null,
+    );
+    return value ?? null;
+  }
+  return null;
+}
+
+function normalizeAssistantText(raw: string): string {
+  const trimmed = raw.trim();
+  const wrappedByQuotes = trimmed.startsWith("\"") && trimmed.endsWith("\"");
+  const hasEscapedNewlines = trimmed.includes("\\n");
+  const looksLikeMarkdown = trimmed.includes("**") || trimmed.includes("|---") || trimmed.includes("---");
+
+  let normalized = raw;
+  if (wrappedByQuotes && (hasEscapedNewlines || looksLikeMarkdown)) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (typeof parsed === "string") normalized = parsed;
+    } catch {
+      // Keep the original text when it's not a JSON string literal.
+    }
+  }
+  if (!normalized.includes("\n") && normalized.includes("\\n")) {
+    normalized = normalized.replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n");
+  }
+  return normalized;
 }
 
 type PendingClarificationResponse = {
@@ -390,8 +442,11 @@ export function useGlobalChatMessages({
   onPreview,
   externalAgentSessionIdRef,
 }: UseGlobalChatMessagesOptions) {
-  const searchParams = useSearchParams();
   const { keys } = useKeys();
+  const {
+    selectedWorkspaceCode: selectedWorkspaceCode,
+    selectedAdAccountId: selectedAdAccountId,
+  } = useV2Scope();
   const {
     setActivePreviewId,
     setClarificationRequest,
@@ -402,8 +457,8 @@ export function useGlobalChatMessages({
   const { scope: agentScope, clearAgent } = useAgentScope();
   const { settings: modelSettings } = useModelSettings();
 
-  const adAccountId = firstNonBlank(searchParams.get("adAccountId"), keys.workspace?.manageAdAccounts?.[0]?.id);
-  const workspaceCode = firstNonBlank(searchParams.get("workspaceCode"), keys.workspace?.workspaceCode);
+  const adAccountId = firstNonBlank(selectedAdAccountId, keys.workspace?.manageAdAccounts?.[0]?.id);
+  const workspaceCode = firstNonBlank(selectedWorkspaceCode, keys.workspace?.workspaceCode);
 
   const [recentAssets, setRecentAssets] = useState<Array<{ code: string; name: string; type: string }>>([]);
   useEffect(() => {
@@ -841,10 +896,8 @@ export function useGlobalChatMessages({
                 const campaignCode =
                   (metaEvent && "campaign_code" in metaEvent ? (metaEvent as { campaign_code?: string }).campaign_code : undefined) ??
                   extractCampaignCodeFromContent(event.content);
-                const wsCode = searchParams.get("workspaceCode") ?? "";
-                const adAccId = searchParams.get("adAccountId") ?? "";
-                if (campaignCode && wsCode && adAccId) {
-                  const url = `/fb/campaign-manage/?campaignCode=${campaignCode}&workspaceCode=${wsCode}&adAccountId=${adAccId}`;
+                if (campaignCode && workspaceCode && adAccountId) {
+                  const url = `/fb/campaign-manage/?campaignCode=${campaignCode}&workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`;
                   setMessages((prev) => {
                     const last = prev[prev.length - 1];
                     if (!last || last.role !== "assistant") return prev;
@@ -854,10 +907,8 @@ export function useGlobalChatMessages({
               }
             } else if (toolName === "mcp__campaign__chat_first_get_campaign") {
               const campaignCode = extractCampaignCodeFromContent(event.content);
-              const wsCode = searchParams.get("workspaceCode") ?? "";
-              const adAccId = searchParams.get("adAccountId") ?? "";
-              if (campaignCode && wsCode && adAccId) {
-                const url = `/fb/campaign-manage/?campaignCode=${campaignCode}&workspaceCode=${wsCode}&adAccountId=${adAccId}`;
+              if (campaignCode && workspaceCode && adAccountId) {
+                const url = `/fb/campaign-manage/?campaignCode=${campaignCode}&workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`;
                 setMessages((prev) => {
                   const last = prev[prev.length - 1];
                   if (!last || last.role !== "assistant") return prev;
@@ -920,8 +971,11 @@ export function useGlobalChatMessages({
 
             switch (event.type) {
               case "text":
+              case "assistant_text":
               case "stream_delta": {
-                const chunk = (event.content ?? "") as string;
+                const rawChunk = extractSseText(event.content ?? event.text ?? event.output ?? event.message);
+                if (!rawChunk) return prev;
+                const chunk = normalizeAssistantText(rawChunk);
                 // BE's final text event carries `finalized: true` — replace the
                 // streaming buffer with the canonical text rather than append,
                 // otherwise the final message duplicates deltas already
@@ -978,7 +1032,20 @@ export function useGlobalChatMessages({
               case "result": {
                 if (event.session_id) agentSessionRef.current = event.session_id as string;
                 const finalTools = last.toolCalls?.map((t) => (t.isRunning ? { ...t, isRunning: false } : t));
-                const completed = { ...last, isStreaming: false, toolCalls: finalTools, resultMeta: { costUsd: event.cost_usd as number | undefined, turns: event.turns as number | undefined, durationMs: event.duration_ms as number | undefined, isError: event.is_error as boolean | undefined, sessionId: event.session_id as string | undefined } };
+                const resultFallback = extractSseText(event.output ?? event.content ?? event.text ?? event.message);
+                const completed = {
+                  ...last,
+                  content: last.content || (resultFallback ? normalizeAssistantText(resultFallback) : ""),
+                  isStreaming: false,
+                  toolCalls: finalTools,
+                  resultMeta: {
+                    costUsd: event.cost_usd as number | undefined,
+                    turns: event.turns as number | undefined,
+                    durationMs: event.duration_ms as number | undefined,
+                    isError: event.is_error as boolean | undefined,
+                    sessionId: event.session_id as string | undefined,
+                  },
+                };
                 onTimestampUpdate?.(sessionId);
                 return [...rest, completed];
               }

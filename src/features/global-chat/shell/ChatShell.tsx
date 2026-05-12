@@ -34,7 +34,6 @@ import { useKeyboardShortcut } from "../lib/use-keyboard-shortcut";
 import { useKeys } from "@/providers/keys-provider";
 import { getLastActionableUserMessage } from "../chat-commands";
 import { mergeCampaignManagePreview, type CampaignManagePreviewEvent } from "../global-chat-contract";
-import { firstNonBlank } from "../query-context";
 import { createChatSession } from "../preview/create-session";
 import {
   artifactOutToPayload,
@@ -56,6 +55,8 @@ import {
   buildCampaignListActionMessage,
   type CampaignListRowAction,
 } from "../preview/list/campaign-list-actions";
+import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
+import { parseChatBootstrapParams } from "./chat-bootstrap";
 
 export function ChatShell() {
   const { keys } = useKeys();
@@ -74,19 +75,41 @@ export function ChatShell() {
     else panel.collapse();
   }, []);
 
-  const { scope, setScope, clearAgent } = useAgentScope();
+  const { scope, setScope, clearAgent, setActiveAgent } = useAgentScope();
+  const searchParams = useSearchParams();
+  const {
+    selectedWorkspaceCode: workspaceCode,
+    selectedAdAccountId: adAccountId,
+    adAccountOptionsByWorkspace,
+    gameOptions,
+    hasCrossWorkspaceScope,
+  } = useV2Scope();
 
   useEffect(() => {
-    const ws = keys.workspace;
-    if (!ws) return;
-    if (scope.workspaceCode !== ws.workspaceCode) return;
+    if (!workspaceCode) return;
+    if (scope.workspaceCode === workspaceCode) return;
+    setScope({ workspaceCode });
+  }, [workspaceCode, scope.workspaceCode, setScope]);
+
+  useEffect(() => {
+    if (!workspaceCode) return;
+    if (scope.workspaceCode !== workspaceCode) return;
     // workspace.manageGames holds GameConfig.appNameID — resolve via
     // keys.games to get the slug (appName) the BE accepts on the wire.
-    const gameSlugs = selectScopeGames(keys).map((g) => g.slug);
+    const gameSlugs = hasCrossWorkspaceScope
+      ? gameOptions.map((g) => g.app_name)
+      : selectScopeGames(keys).map((g) => g.slug);
+    const manageAdAccounts = hasCrossWorkspaceScope
+      ? (adAccountOptionsByWorkspace[workspaceCode] ?? []).map((a) => ({
+        id: a.adAccountId,
+        name: a.label,
+        type: "facebook" as const,
+      }))
+      : (keys.workspace?.manageAdAccounts ?? []);
     const repaired = reconcile(scope, {
-      workspaceCode: ws.workspaceCode,
+      workspaceCode,
       gameSlugs,
-      manageAdAccounts: ws.manageAdAccounts,
+      manageAdAccounts,
     });
     const drifted =
       repaired.gameSlug !== scope.gameSlug ||
@@ -100,10 +123,17 @@ export function ChatShell() {
       });
       toast("Một phần scope đã được reset do quyền workspace thay đổi.");
     }
-    // Trigger only on workspace permission changes. `scope` is intentionally
-    // omitted: the effect closure captures fresh scope on every render so we
-    // always reconcile against the latest state when permissions shift.
-  }, [keys.workspace, keys.games, setScope]);
+    // Keep agent scope aligned with the current /v2 workspace permissions.
+  }, [
+    workspaceCode,
+    keys.workspace,
+    keys.games,
+    scope,
+    setScope,
+    hasCrossWorkspaceScope,
+    gameOptions,
+    adAccountOptionsByWorkspace,
+  ]);
 
   const {
     upsertPreviewArtifact, activePreviewId, previewArtifacts,
@@ -119,9 +149,6 @@ export function ChatShell() {
   const [editComposerError, setEditComposerError] = useState<string | undefined>(undefined);
 
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const adAccountId = firstNonBlank(searchParams.get("adAccountId"), keys.workspace?.manageAdAccounts?.[0]?.id);
-  const workspaceCode = firstNonBlank(searchParams.get("workspaceCode"), keys.workspace?.workspaceCode);
 
   // Namespace localStorage by the signed-in user so switching accounts in the
   // same browser doesn't leak the previous user's session list/messages.
@@ -133,11 +160,19 @@ export function ChatShell() {
   } = useGlobalChatSessions(userKey);
 
   // ?newChat=1 is set by the Agents page "Use in chat" button so we land on
-  // a fresh session (not the previously active one). Clear the param immediately
-  // so a page reload doesn't keep creating new sessions.
+  // a fresh session (not the previously active one). We also allow
+  // ?agent=<slug> bootstrap so external routes (e.g. Smart Dashboard Insight)
+  // can force a specialist before opening the new chat.
   useEffect(() => {
-    if (searchParams.get("newChat") !== "1") return;
-    createSession();
+    const bootstrap = parseChatBootstrapParams(new URLSearchParams(searchParams.toString()));
+    if (!bootstrap.newChat && !bootstrap.agentId) return;
+
+    if (bootstrap.agentId) {
+      setActiveAgent(bootstrap.agentId);
+    }
+    if (bootstrap.newChat) {
+      createSession();
+    }
     router.replace("/v2/chat");
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -249,7 +284,7 @@ export function ChatShell() {
     const editWs = editComposerSeed.workspaceCode || workspaceCode;
     const editAd = editComposerSeed.adAccountId || adAccountId;
     if (!editWs || !editAd) {
-      toast.error("Composer cần workspace + ad account trong URL query.");
+      toast.error("Composer cần workspace + ad account trong scope /v2.");
       return;
     }
     setComposerSubmitting(true);
@@ -297,7 +332,7 @@ export function ChatShell() {
 
   const handleComposerSubmit = async (spec: ComposerSpec) => {
     if (!workspaceCode || !adAccountId) {
-      toast.error("Composer cần workspace + ad account trong URL query.");
+      toast.error("Composer cần workspace + ad account trong scope /v2.");
       return;
     }
     setComposerSubmitting(true);
@@ -311,7 +346,9 @@ export function ChatShell() {
         agentSessionIdRef.current = session.session_id;
       }
       const labels = {
-        gameName: keys.games?.find((g) => g.appNameID === spec.game_id)?.appName,
+        gameName:
+          keys.games?.find((g) => g.appNameID === spec.game_id)?.appName
+          ?? gameOptions.find((g) => g.game_id === spec.game_id)?.app_name,
         countryName: keys.countries
           ?.filter((c) => spec.country_codes.includes(c.code))
           .map((c) => c.name)
@@ -552,7 +589,14 @@ export function ChatShell() {
   // campaign-creator (src/components/layout/pages/campaign-creator/home.tsx
   // lines 164-181). Fall back to unfiltered lists if workspace hasn't
   // hydrated yet so the user sees *something* instead of a blank list.
-  const composerGames = useMemo(() => selectComposerGames(keys), [keys]);
+  const composerGames = useMemo(
+    () => (
+      hasCrossWorkspaceScope && gameOptions.length > 0
+        ? gameOptions.map((g) => ({ id: g.game_id, name: g.app_name }))
+        : selectComposerGames(keys)
+    ),
+    [hasCrossWorkspaceScope, gameOptions, keys],
+  );
   const composerCountries = useMemo(() => selectComposerCountries(keys), [keys]);
   const composerAdsetBudgetLimit = useMemo(() => {
     const raw = keys.limits?.find((limit) => limit.code === "adset_budget")?.maxValue;

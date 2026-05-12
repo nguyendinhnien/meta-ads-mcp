@@ -134,7 +134,7 @@ export const NavMain = ({ userInfo }: { userInfo?: UserConfig }) => {
             tooltip="UA Companion"
             isActive={pathname.startsWith("/v2")}
           >
-            <Link href={`/v2?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`}>
+            <Link href="/v2">
               <SparklesIcon />
               <span>UA Companion</span>
             </Link>

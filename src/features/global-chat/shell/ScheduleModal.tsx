@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useAgentScope } from "../lib/use-agent-scope";
-import { useKeys } from "@/providers/keys-provider";
 import { createScheduleRequest } from "../lib/schedule-mutations";
 import { isValidIanaTimezone } from "../lib/schedule-serializer";
 import { getAgentById } from "../lib/agent-catalog";
@@ -19,6 +18,7 @@ import {
   DEFAULT_PROMPT_BY_AGENT,
   FALLBACK_DEFAULT_PROMPT,
 } from "@/lib/types/schedule";
+import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 
 interface Props {
   open: boolean;
@@ -34,9 +34,20 @@ interface Props {
  */
 export function ScheduleModal({ open, onClose, initialAgentId, onCreated }: Props) {
   const { scope } = useAgentScope();
-  const { keys } = useKeys();
+  const {
+    selectedWorkspaceCode: workspaceCode,
+    selectedAdAccountId: selectedAdAccountId,
+    resolveWorkspaceLabel,
+    resolveAdAccountLabel,
+  } = useV2Scope();
+  const scopedAdAccountId = scope.adAccountIds[0] || selectedAdAccountId;
+  const workspaceLabel = workspaceCode ? resolveWorkspaceLabel(workspaceCode) : "Chưa chọn workspace";
+  const adAccountLabel = scopedAdAccountId ? resolveAdAccountLabel(scopedAdAccountId) : "";
   const agentId = (initialAgentId ?? scope.activeAgentId) as AgentId;
   const agent = getAgentById(agentId);
+  const scopeText = `${workspaceLabel}${
+    scope.gameSlug ? ` / ${scope.gameSlug}` : ""
+  }${adAccountLabel ? ` / ${adAccountLabel}` : ""}`;
 
   const [value, setValue] = useState<ScheduleFormValue>({
     name: `${agent?.displayName ?? "Agent"} run`,
@@ -65,9 +76,7 @@ export function ScheduleModal({ open, onClose, initialAgentId, onCreated }: Prop
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
-    const workspaceCode = keys?.workspace?.workspaceCode;
-    const adAccountId = scope.adAccountIds[0];
-    if (!workspaceCode || !adAccountId) {
+    if (!workspaceCode || !scopedAdAccountId) {
       setTopError("Chọn workspace và ad account ở header trước.");
       return;
     }
@@ -83,7 +92,7 @@ export function ScheduleModal({ open, onClose, initialAgentId, onCreated }: Prop
         prompt: value.prompt,
         scope: {
           workspace_code: workspaceCode,
-          ad_account_id: adAccountId,
+          ad_account_id: scopedAdAccountId,
           game_name: scope.gameSlug,
           campaign_ids: scope.campaignIds,
           metric_window: { preset: value.preset, timezone: value.timezone },
@@ -103,25 +112,24 @@ export function ScheduleModal({ open, onClose, initialAgentId, onCreated }: Prop
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="w-[min(96vw,920px)] max-w-4xl max-h-[88vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Lập lịch agent</DialogTitle>
         </DialogHeader>
 
-        <ScheduleFormFields
-          value={value}
-          onChange={onChange}
-          errors={errors}
-          disabled={submitting}
-        />
-
-        <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
-          <p className="font-medium">{agent?.displayName ?? agentId}</p>
-          <p className="text-xs text-muted-foreground">
-            Scope: {keys?.workspace?.workspaceCode ?? "Chưa chọn workspace"}
-            {scope.gameSlug ? ` / ${scope.gameSlug}` : ""}
-            {scope.adAccountIds[0] ? ` / ${scope.adAccountIds[0]}` : ""}
-          </p>
+        <div className="grid gap-4 md:grid-cols-[250px_minmax(0,1fr)]">
+          <div className="rounded-md border border-border bg-muted/40 p-3 text-sm md:sticky md:top-0">
+            <p className="font-medium">{agent?.displayName ?? agentId}</p>
+            <p className="text-xs text-muted-foreground truncate" title={`Scope: ${scopeText}`}>
+              Scope: {scopeText}
+            </p>
+          </div>
+          <ScheduleFormFields
+            value={value}
+            onChange={onChange}
+            errors={errors}
+            disabled={submitting}
+          />
         </div>
 
         {topError && <p className="text-sm text-destructive">{topError}</p>}

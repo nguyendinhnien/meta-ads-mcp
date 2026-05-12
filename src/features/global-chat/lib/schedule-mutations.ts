@@ -54,3 +54,29 @@ export async function deleteScheduleRequest(id: string): Promise<void> {
     throw new Error(`Delete schedule failed (${res.status}).`);
   }
 }
+
+export interface RunNowScheduleResponse {
+  fired: boolean;
+  schedule: ScheduleOut;
+}
+
+export async function runNowScheduleRequest(
+  id: string,
+): Promise<RunNowScheduleResponse> {
+  const res = await fetch(
+    endpoint(`/${encodeURIComponent(id)}/run-now`),
+    {
+      method: "POST",
+      headers: buildHeaders(),
+    },
+  );
+
+  if (res.status === 404) {
+    throw new Error("schedule_not_found");
+  }
+  if (!res.ok) {
+    throw new Error(`Run now schedule failed (${res.status}).`);
+  }
+
+  return (await res.json()) as RunNowScheduleResponse;
+}

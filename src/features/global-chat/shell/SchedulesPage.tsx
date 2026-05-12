@@ -10,7 +10,10 @@ import { cn } from "@/lib/utils";
 import { useAgentList } from "../lib/use-agent-list";
 import { useScheduleList } from "../lib/use-schedule-list";
 import { useScheduleLimit } from "../lib/use-schedule-limit";
-import { patchScheduleRequest } from "../lib/schedule-mutations";
+import {
+  patchScheduleRequest,
+  runNowScheduleRequest,
+} from "../lib/schedule-mutations";
 import { getAgentById } from "../lib/agent-catalog";
 import { ScheduleCard } from "./ScheduleCard";
 import { ScheduleWizardModal } from "./ScheduleWizardModal";
@@ -32,6 +35,8 @@ export function SchedulesPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [pendingToggle, setPendingToggle] = useState<Set<string>>(new Set());
+  const [pendingRunNow, setPendingRunNow] = useState<Set<string>>(new Set());
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     if (filter === "all") return list.items;
@@ -45,6 +50,7 @@ export function SchedulesPage() {
 
   const onToggleActive = async (id: string, next: boolean) => {
     setPendingToggle((s) => new Set(s).add(id));
+    setActionNotice(null);
     try {
       await patchScheduleRequest(id, { active: next });
     } catch {
@@ -52,6 +58,28 @@ export function SchedulesPage() {
     } finally {
       list.reload();
       setPendingToggle((s) => {
+        const n = new Set(s);
+        n.delete(id);
+        return n;
+      });
+    }
+  };
+
+  const onRunNow = async (id: string) => {
+    setPendingRunNow((s) => new Set(s).add(id));
+    setActionNotice(null);
+    try {
+      const out = await runNowScheduleRequest(id);
+      if (!out.fired) {
+        setActionNotice(
+          "Schedule vừa được chạy bởi pod khác (race condition), không cần bấm lại.",
+        );
+      }
+    } catch (err) {
+      setActionNotice((err as Error).message);
+    } finally {
+      list.reload();
+      setPendingRunNow((s) => {
         const n = new Set(s);
         n.delete(id);
         return n;
@@ -131,6 +159,12 @@ export function SchedulesPage() {
             </p>
           )}
 
+          {actionNotice && (
+            <p className="rounded-md border border-border bg-muted px-3 py-2 text-xs text-muted-foreground">
+              {actionNotice}
+            </p>
+          )}
+
           {list.loading && list.items.length === 0 ? (
             <p className="py-12 text-center text-sm text-muted-foreground">
               Đang tải…
@@ -154,7 +188,9 @@ export function SchedulesPage() {
                   agentDisplayName={getAgentById(s.agentId)?.displayName ?? s.agentId}
                   onEdit={(id) => setEditId(id)}
                   onToggleActive={onToggleActive}
+                  onRunNow={onRunNow}
                   togglePending={pendingToggle.has(s.id)}
+                  runNowPending={pendingRunNow.has(s.id)}
                 />
               ))}
             </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { MoreHorizontalIcon, PencilIcon } from "lucide-react";
+import { MoreHorizontalIcon, PencilIcon, PlayIcon } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 
 import { formatRelative } from "../lib/schedule-serializer";
 import type { ScheduleDescriptor } from "@/lib/types/schedule";
@@ -20,7 +21,9 @@ interface Props {
   agentDisplayName: string;
   onEdit: (id: string) => void;
   onToggleActive: (id: string, next: boolean) => void;
+  onRunNow: (id: string) => void;
   togglePending?: boolean;
+  runNowPending?: boolean;
 }
 
 const AGENT_BADGE: Record<string, { label: string; cls: string }> = {
@@ -33,8 +36,11 @@ export function ScheduleCard({
   agentDisplayName,
   onEdit,
   onToggleActive,
+  onRunNow,
   togglePending,
+  runNowPending,
 }: Props) {
+  const { resolveWorkspaceLabel, resolveAdAccountLabel } = useV2Scope();
   const badge =
     AGENT_BADGE[schedule.agentId] ?? {
       label: agentDisplayName,
@@ -43,6 +49,9 @@ export function ScheduleCard({
   const lastRunUrl = schedule.inboxSessionId
     ? `/chat?session=${encodeURIComponent(schedule.inboxSessionId)}`
     : null;
+
+  const workspaceLabel = resolveWorkspaceLabel(schedule.scope.workspaceCode);
+  const adAccountLabel = resolveAdAccountLabel(schedule.scope.adAccountId);
 
   return (
     <div
@@ -71,6 +80,13 @@ export function ScheduleCard({
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-32">
+              <DropdownMenuItem
+                disabled={runNowPending}
+                onClick={() => onRunNow(schedule.id)}
+              >
+                <PlayIcon className="size-3.5" />
+                {runNowPending ? "Running..." : "Run now"}
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onEdit(schedule.id)}>
                 <PencilIcon className="size-3.5" /> Edit
               </DropdownMenuItem>
@@ -88,9 +104,9 @@ export function ScheduleCard({
       </div>
 
       <div className="text-xs text-muted-foreground truncate">
-        {schedule.scope.workspaceCode}
+        {workspaceLabel}
         {schedule.scope.gameName ? ` · ${schedule.scope.gameName}` : ""}
-        {` · ${schedule.scope.adAccountId}`}
+        {` · ${adAccountLabel}`}
       </div>
 
       <div className="flex items-center justify-between border-t border-border pt-2 text-xs text-muted-foreground">
