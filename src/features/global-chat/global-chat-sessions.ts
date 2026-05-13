@@ -49,17 +49,41 @@ function saveIndex(userKey: string, index: SessionMeta[]) {
   });
 }
 
+// Detect an orphan assistant bubble: created as a placeholder when sendMessage
+// flipped isStreaming=true, but never got populated because the user F5'd
+// mid-stream OR the agent's result event landed with no content/tools/meta.
+// Rendering one of these produces an empty card in the chat thread, which
+// looks like a broken state to the operator.
+function isOrphanAssistant(m: ChatMessage): boolean {
+  if (m.role !== "assistant") return false;
+  if (m.content && m.content.length > 0) return false;
+  if (m.errorMeta) return false;
+  if (m.toolCalls && m.toolCalls.length > 0) return false;
+  if (m.thinkingBlocks && m.thinkingBlocks.length > 0) return false;
+  if (m.subAgents && m.subAgents.length > 0) return false;
+  if (m.enforcementBadge) return false;
+  if (m.resultMeta) return false;
+  if (m.metadata?.queue_ref || m.metadata?.campaign_manage_url) return false;
+  if (m.memoryRecalls && m.memoryRecalls.length > 0) return false;
+  return true;
+}
+
 export function loadGlobalSessionMessages(userKey: string, id: string): ChatMessage[] {
   const raw = safeGetItem(sessionKey(userKey, id));
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed as ChatMessage[] : [];
+    if (!Array.isArray(parsed)) return [];
+    return (parsed as ChatMessage[]).filter((m) => !isOrphanAssistant(m));
   } catch { return []; }
 }
 
 export function saveGlobalSessionMessages(userKey: string, id: string, messages: ChatMessage[]) {
-  const clean = messages.map(({ isStreaming: _s, ...m }) => m);
+  // Strip the transient isStreaming flag AND drop orphan empty assistants so
+  // a subsequent reload never rehydrates a broken-looking empty card.
+  const clean = messages
+    .map(({ isStreaming: _s, ...m }) => m)
+    .filter((m) => !isOrphanAssistant(m));
   safeSetItem(sessionKey(userKey, id), JSON.stringify(clean), () => {
     // Quota path: evict oldest unpinned OTHER session's body to make room
     // for the current write. Never touch the session we're actively saving.
