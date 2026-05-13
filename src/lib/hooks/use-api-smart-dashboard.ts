@@ -198,8 +198,16 @@ export type UaPerformanceGroupRequestDto = Omit<UaPerformanceRequestDto, "page" 
 export type DashboardApiScope = "selected" | "scan_all";
 
 // ---- The main hook ----
-export function useDashboardApi(options?: { scope?: DashboardApiScope }) {
+export function useDashboardApi(options?: {
+  scope?: DashboardApiScope;
+  // Multi-select override for scan_all mode — when provided, BE aggregates
+  // only across these accounts instead of every account the user can access.
+  // Empty/undefined falls back to the full account list (current scan_all
+  // semantics).
+  selectedAdAccountIds?: string[];
+}) {
   const scope: DashboardApiScope = options?.scope ?? "selected";
+  const selectedAdAccountIdsOption = options?.selectedAdAccountIds;
   const { keys } = useKeys();
   const searchParams = useSearchParams();
   const {
@@ -218,11 +226,15 @@ export function useDashboardApi(options?: { scope?: DashboardApiScope }) {
       const allAdAccountIds = Object.values(adAccountOptionsByWorkspace)
         .flat()
         .map((adAccount) => adAccount.adAccountId);
+      const accountsToUse =
+        selectedAdAccountIdsOption && selectedAdAccountIdsOption.length > 0
+          ? selectedAdAccountIdsOption
+          : allAdAccountIds;
       return {
         workspace_code: undefined,
         ad_account_id: undefined,
         manage_games: gameOptions.map((game) => game.app_name),
-        manage_accounts: allAdAccountIds,
+        manage_accounts: accountsToUse,
       };
     }
 
@@ -259,6 +271,7 @@ export function useDashboardApi(options?: { scope?: DashboardApiScope }) {
     };
   }, [
     scope,
+    selectedAdAccountIdsOption,
     hasCrossWorkspaceScope,
     selectedWorkspaceCode,
     selectedAdAccountId,

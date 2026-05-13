@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { addDays } from "date-fns";
 import { ArrowUpRightIcon } from "lucide-react";
@@ -10,9 +10,10 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import FilterBar from "@/components/layout/pages/dashboard/FilterBar";
-import PerformanceDetails from "@/components/layout/pages/dashboard/PerformanceDetails";
 import UAOverallSection from "@/components/layout/pages/dashboard/UAOverallSection";
+import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 import SmartCreativeAnalysis from "./components/SmartCreativeAnalysis";
+import SmartPerformanceDetails from "./components/SmartPerformanceDetails";
 
 type Filters = {
   game: string;
@@ -23,12 +24,17 @@ type Filters = {
 
 const SMART_DASHBOARD_FILTERS_KEY = "smart_dashboard_filters_v1";
 const SMART_CREATIVE_INSTANCES_KEY = "smart_dashboard_creative_instances_v1";
+const SMART_DASHBOARD_PERF_ACCOUNTS_KEY = "smart_dashboard_perf_accounts_v1";
 const MAX_CREATIVE_INSTANCES = 10;
 const CREATIVE_INSTANCE_NAME_PREFIX = "Campaign Insights";
 
 type CreativeInstance = {
   id: string;
   name: string;
+  // Per-card ad-account chip selection. `undefined` = use all available
+  // accounts (default scan_all behavior). Empty array also falls back to
+  // all to avoid sending an empty `manage_accounts` to BE.
+  selectedAdAccountIds?: string[];
 };
 
 function getCreativeInstanceName(order: number): string {
@@ -99,9 +105,13 @@ function loadStoredCreativeInstances(): CreativeInstance[] {
       const candidate = item as Partial<CreativeInstance>;
       const id = typeof candidate.id === "string" && candidate.id.trim() !== "" ? candidate.id : null;
       if (!id) continue;
+      const ids = Array.isArray(candidate.selectedAdAccountIds)
+        ? candidate.selectedAdAccountIds.filter((v): v is string => typeof v === "string" && v.length > 0)
+        : undefined;
       normalized.push({
         id,
         name: typeof candidate.name === "string" ? candidate.name : "",
+        ...(ids ? { selectedAdAccountIds: ids } : {}),
       });
     }
 
@@ -133,6 +143,62 @@ export function SmartDashboardPage() {
   );
   const pageScrollContainerRef = useRef<HTMLDivElement | null>(null);
   const previousCreativeCountRef = useRef<number>(creativeInstances.length);
+
+  // Flattened account list from every workspace the user can access. Used
+  // both as default selection for new cards (scan_all semantics) and as the
+  // option list for the chip popover.
+  const { adAccountOptionsByWorkspace } = useV2Scope();
+  const availableAdAccounts = useMemo(
+    () =>
+      Object.values(adAccountOptionsByWorkspace)
+        .flat()
+        .map((a) => ({ id: a.adAccountId, name: a.label })),
+    [adAccountOptionsByWorkspace],
+  );
+  const availableAdAccountIds = useMemo(
+    () => availableAdAccounts.map((a) => a.id),
+    [availableAdAccounts],
+  );
+
+  const handleCardAdAccountsChange = useCallback((instanceId: string, ids: string[]) => {
+    setCreativeInstances((prev) =>
+      prev.map((item) =>
+        item.id === instanceId ? { ...item, selectedAdAccountIds: ids } : item,
+      ),
+    );
+  }, []);
+
+  // Performance Details tab — page-level chips state, cached in its own
+  // localStorage key (the tab has a single instance so card-level cache
+  // doesn't apply). `null` sentinel = uninitialized → default to all once
+  // availableAdAccountIds resolves.
+  const [perfSelectedAdAccountIds, setPerfSelectedAdAccountIds] = useState<string[] | null>(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      const raw = window.localStorage.getItem(SMART_DASHBOARD_PERF_ACCOUNTS_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === "string") : null;
+    } catch {
+      return null;
+    }
+  });
+  useEffect(() => {
+    if (perfSelectedAdAccountIds === null && availableAdAccountIds.length > 0) {
+      setPerfSelectedAdAccountIds(availableAdAccountIds);
+    }
+  }, [perfSelectedAdAccountIds, availableAdAccountIds]);
+  useEffect(() => {
+    if (perfSelectedAdAccountIds === null) return;
+    try {
+      window.localStorage.setItem(
+        SMART_DASHBOARD_PERF_ACCOUNTS_KEY,
+        JSON.stringify(perfSelectedAdAccountIds),
+      );
+    } catch {
+      // Ignore quota / disabled storage
+    }
+  }, [perfSelectedAdAccountIds]);
 
   const handleFilterChange = (key: string, value: string) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
@@ -251,11 +317,11 @@ export function SmartDashboardPage() {
         />
       </div>
       <div className="px-6 pt-3 pb-6">
-        <Tabs defaultValue="custom-analysis" className="w-full">
+        <Tabs defaultValue="ua-overall" className="w-full">
           <TabsList className="mb-4">
-            <TabsTrigger value="custom-analysis">Campaign Insights</TabsTrigger>
-            <TabsTrigger value="performance">Performance Details</TabsTrigger>
             <TabsTrigger value="ua-overall">UA Overall</TabsTrigger>
+            <TabsTrigger value="performance">Performance Details</TabsTrigger>
+            <TabsTrigger value="custom-analysis">Campaign Insights</TabsTrigger>
           </TabsList>
 
           <TabsContent value="custom-analysis" className="mt-0">
@@ -271,12 +337,23 @@ export function SmartDashboardPage() {
                 onRename={handleRenameCreative}
                 canDelete={creativeInstances.length > 1}
                 canClone={creativeInstances.length < MAX_CREATIVE_INSTANCES}
+                availableAdAccounts={availableAdAccounts}
+                selectedAdAccountIds={
+                  instance.selectedAdAccountIds ?? availableAdAccountIds
+                }
+                onAdAccountsChange={(ids) => handleCardAdAccountsChange(instance.id, ids)}
               />
             ))}
           </TabsContent>
 
           <TabsContent value="performance" className="mt-0">
-            <PerformanceDetails filters={filters} dateRange={dateRange} />
+            <SmartPerformanceDetails
+              filters={filters}
+              dateRange={dateRange}
+              availableAdAccounts={availableAdAccounts}
+              selectedAdAccountIds={perfSelectedAdAccountIds ?? availableAdAccountIds}
+              onAdAccountsChange={setPerfSelectedAdAccountIds}
+            />
           </TabsContent>
 
           <TabsContent value="ua-overall" className="mt-0">

@@ -26,6 +26,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { MultiSelect } from "@/components/ui/multi-select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
@@ -150,6 +151,12 @@ interface PerformanceDetailsProps {
   onRename?: (instanceId: string, nextName: string) => void;
   canDelete?: boolean;
   canClone?: boolean;
+  // Multi-select chip state, lifted up to SmartDashboardPage so it persists
+  // per card across re-mounts. `selectedAdAccountIds` narrows the BE
+  // aggregation; empty/full list = scan_all over every accessible account.
+  availableAdAccounts?: Array<{ id: string; name: string }>;
+  selectedAdAccountIds?: string[];
+  onAdAccountsChange?: (ids: string[]) => void;
 }
 
 const CREATIVE_VIEW_LS_KEY = "creative_analysis_view_v1";
@@ -265,10 +272,14 @@ const CreativeAnalysis = ({
   onRename,
   canDelete = false,
   canClone = true,
+  availableAdAccounts,
+  selectedAdAccountIds,
+  onAdAccountsChange,
 }: PerformanceDetailsProps) => {
   const router = useRouter();
   const { getUaPerformanceDetailApi, getUaPerformanceDailyApi, getUaPerformanceGroupApi } = useDashboardApi({
     scope: "scan_all",
+    selectedAdAccountIds,
   });
   const { keys } = useKeys();
   const { selectedWorkspaceCode, selectedAdAccountId, setScope } = useV2Scope();
@@ -1545,6 +1556,20 @@ const CreativeAnalysis = ({
                       </>
                     )}
                   </div>
+                  {availableAdAccounts && availableAdAccounts.length > 0 && selectedAdAccountIds && onAdAccountsChange && (
+                    <div className="mt-2">
+                      <MultiSelect
+                        options={availableAdAccounts.map((a) => ({ value: a.id, label: a.name }))}
+                        values={selectedAdAccountIds}
+                        onChange={onAdAccountsChange}
+                        placeholder="Ad accounts"
+                        searchPlaceholder="Search account..."
+                        maxDisplayItems={2}
+                        showAsTags
+                        className="w-72"
+                      />
+                    </div>
+                  )}
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <Button
                       type="button"

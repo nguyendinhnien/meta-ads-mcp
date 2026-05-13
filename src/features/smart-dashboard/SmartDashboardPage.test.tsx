@@ -11,8 +11,38 @@ vi.mock("@/features/v2-scope/use-v2-scope", () => ({
   useV2Scope: () => ({
     selectedWorkspaceCode: "workspace_1",
     selectedAdAccountId: "act_1",
+    adAccountOptionsByWorkspace: {},
+    gameOptions: [],
+    hasCrossWorkspaceScope: false,
   }),
 }));
+
+vi.mock("./components/SmartPerformanceDetails", () => ({
+  default: () => <div data-testid="smart-performance-details" />,
+}));
+
+// Radix Tabs only mounts the active TabsContent in jsdom, which makes the
+// tests below (driving Campaign Insights actions) brittle to the default
+// value. Force every TabsContent to render so `getByRole("button", ...)` can
+// always find the mocked SmartCreativeAnalysis controls without orchestrating
+// pointer events through Radix's focus state machine.
+vi.mock("@/components/ui/tabs", async () => {
+  const React = await import("react");
+  return {
+    Tabs: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    TabsList: ({ children }: { children: React.ReactNode }) => (
+      <div role="tablist">{children}</div>
+    ),
+    TabsTrigger: ({ value, children }: { value: string; children: React.ReactNode }) => (
+      <button type="button" role="tab" data-value={value}>
+        {children}
+      </button>
+    ),
+    TabsContent: ({ children }: { value: string; children: React.ReactNode }) => (
+      <div>{children}</div>
+    ),
+  };
+});
 
 vi.mock("@/lib/hooks/use-api-smart-dashboard", () => ({
   useDashboardApi: () => ({ getUaOverallApi: vi.fn().mockResolvedValue({ kpiMetrics: [], chartData: [] }) }),
@@ -88,13 +118,15 @@ describe("SmartDashboardPage", () => {
     expect(link).toHaveAttribute("href", "/dashboard/overview");
   });
 
-  it("renders FilterBar with Campaign Insights / UA Overall tabs", () => {
+  it("renders FilterBar with all three tabs", () => {
     render(<SmartDashboardPage />);
     expect(screen.getByTestId("filter-bar")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /campaign insights/i })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /ua overall/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /performance details/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /campaign insights/i })).toBeInTheDocument();
+    expect(screen.getByTestId("ua-overall-section")).toBeInTheDocument();
+    expect(screen.getByTestId("smart-performance-details")).toBeInTheDocument();
     expect(screen.getByTestId("smart-creative-analysis-default")).toBeInTheDocument();
-    expect(screen.queryByTestId("ua-overall-section")).not.toBeInTheDocument();
   });
 
   it("clones creative analysis instance when clone action is triggered", () => {
