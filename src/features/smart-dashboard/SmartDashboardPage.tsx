@@ -148,7 +148,11 @@ export function SmartDashboardPage() {
   // picked in FilterBar, narrow the list to accounts whose workspace manages
   // that game — chips outside the active scope are noise (BE filters by
   // app_name anyway so they'd return empty data for the picked game).
-  const { adAccountOptionsByWorkspace, gameOptions } = useV2Scope();
+  //
+  // `allGameOptions` covers every game across every workspace (vs the
+  // scoped `gameOptions` which only returns games of the currently selected
+  // workspace and would shrink to [] in cross-workspace mode).
+  const { adAccountOptionsByWorkspace, allGameOptions } = useV2Scope();
   const availableAdAccounts = useMemo(() => {
     if (!filters.game || filters.game === "All") {
       return Object.values(adAccountOptionsByWorkspace)
@@ -156,15 +160,23 @@ export function SmartDashboardPage() {
         .map((a) => ({ id: a.adAccountId, name: a.label }));
     }
     const matchingWorkspaces = new Set(
-      gameOptions
+      allGameOptions
         .filter((g) => g.app_name === filters.game)
         .map((g) => g.workspace_code)
         .filter((code): code is string => typeof code === "string" && code.length > 0),
     );
+    // No game→workspace mapping (legacy games without workspace_code) —
+    // safest fallback is to keep every option visible so the user isn't
+    // stranded with an empty chip popover.
+    if (matchingWorkspaces.size === 0) {
+      return Object.values(adAccountOptionsByWorkspace)
+        .flat()
+        .map((a) => ({ id: a.adAccountId, name: a.label }));
+    }
     return Object.entries(adAccountOptionsByWorkspace)
       .filter(([workspaceCode]) => matchingWorkspaces.has(workspaceCode))
       .flatMap(([, accounts]) => accounts.map((a) => ({ id: a.adAccountId, name: a.label })));
-  }, [adAccountOptionsByWorkspace, gameOptions, filters.game]);
+  }, [adAccountOptionsByWorkspace, allGameOptions, filters.game]);
   const availableAdAccountIds = useMemo(
     () => availableAdAccounts.map((a) => a.id),
     [availableAdAccounts],
