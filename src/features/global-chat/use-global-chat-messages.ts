@@ -814,6 +814,21 @@ export function useGlobalChatMessages({
           });
         }
 
+        // BE 2026-05 emits `connected` once the SSE subscription is bound
+        // server-side. We already have onOpen from the transport for this
+        // signal — `connected` is a redundant heartbeat the FE can ignore.
+        if (event.type === "connected") return;
+
+        // BE-side cancellation acknowledged (e.g. user hit Stop and the
+        // /abort endpoint propagated). Treat as terminal so the outer
+        // abort cleanup runs; no need to mutate the bubble — the local
+        // controller.abort path already wrote the "Anh đã dừng" meta.
+        if (event.type === "aborted") {
+          turnComplete = true;
+          abortReasonRef.current = "completion";
+          return;
+        }
+
           if (event.type === "preview" && event.preview?.kind) {
             const previewEvent = event.preview as CampaignManagePreviewEvent;
             setActivePreviewId(previewEvent.preview_id);
@@ -1073,8 +1088,16 @@ export function useGlobalChatMessages({
             switch (event.type) {
               case "text":
               case "assistant_text":
-              case "stream_delta": {
-                const rawChunk = extractSseText(event.content ?? event.text ?? event.output ?? event.message);
+              case "stream_delta":
+              case "text_delta": {
+                // BE 2026-05 contract: text_delta carries the chunk in
+                // `delta` instead of `content`/`text`/`output`/`message`.
+                // Without this case + the `event.delta` fallback the FE
+                // silently dropped every text chunk and the bubble stayed
+                // empty for the whole turn ("không ra kết quả luôn").
+                const rawChunk = extractSseText(
+                  event.delta ?? event.content ?? event.text ?? event.output ?? event.message,
+                );
                 if (!rawChunk) return prev;
                 const chunk = normalizeAssistantText(rawChunk);
                 // Trust BE's explicit flags exclusively:

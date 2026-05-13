@@ -116,7 +116,12 @@ export async function openSseStream(
         const frame = buffer.slice(0, frameEnd);
         buffer = buffer.slice(frameEnd + 2);
         const parsed = parseFrame(frame);
-        if (parsed) callbacks.onMessage(parsed);
+        if (!parsed) continue;
+        // OpenAI-style stream terminator. BE emits `data: [DONE]` as the
+        // final frame; stop reading immediately instead of waiting for
+        // the server to close the TCP connection.
+        if (parsed.data === "[DONE]") return;
+        callbacks.onMessage(parsed);
       }
     }
   } finally {
