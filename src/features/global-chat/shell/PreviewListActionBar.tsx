@@ -5,6 +5,7 @@ import {
   ExternalLinkIcon,
   PauseIcon,
   PencilIcon,
+  TargetIcon,
   XIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -59,7 +60,7 @@ export function PreviewListActionBar({ selectedRows, onAction, onClear, workspac
               Mở trong Campaign Manage
             </a>
           )}
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-2 gap-1.5">
             <Button size="sm" variant="default" onClick={() => onAction("edit", ids)} className="gap-1">
               <PencilIcon className="h-3.5 w-3.5" />
               Edit
@@ -77,6 +78,10 @@ export function PreviewListActionBar({ selectedRows, onAction, onClear, workspac
             >
               <PauseIcon className="h-3.5 w-3.5" />
               Pause
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => onAction("use_as_target", ids)} className="gap-1">
+              <TargetIcon className="h-3.5 w-3.5" />
+              Use as target
             </Button>
           </div>
         </div>
