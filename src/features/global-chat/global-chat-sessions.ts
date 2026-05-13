@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChatMessage, SessionMeta } from "./chat-types";
 import { safeGetItem, safeRemoveItem, safeSetItem } from "./lib/chat-storage";
 
-const MAX_SESSIONS = 10;
+const MAX_SESSIONS = 50;
 
 // Scope A: localStorage session index is namespaced by user identity to stop
 // cross-user leakage when multiple users sign in on the same browser.
