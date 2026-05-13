@@ -408,24 +408,6 @@ const CreativeAnalysis = ({
   }, [displayName]);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(buildInsightCacheKey(instanceId));
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as InsightCacheEntry;
-      if (parsed.status !== "success" && parsed.status !== "error") return;
-      setInsightStatus(parsed.status);
-      setInsightContent(parsed.content ?? "");
-      setInsightError(parsed.error ?? "");
-      setInsightUpdatedAt(parsed.updatedAt ?? "");
-    } catch {
-      setInsightStatus("idle");
-      setInsightContent("");
-      setInsightError("");
-      setInsightUpdatedAt("");
-    }
-  }, [instanceId]);
-
-  useEffect(() => {
     if (insightStatus !== "success" && insightStatus !== "error") return;
     const payload: InsightCacheEntry = {
       status: insightStatus,
@@ -858,6 +840,36 @@ const CreativeAnalysis = ({
       return;
     }
 
+    const currentSnapshot: InsightCacheEntry["snapshot"] = {
+      workspaceCode,
+      adAccountId,
+      viewType,
+      metricPreset,
+      filters,
+      dateFrom: toIsoDate(dateRange?.from),
+      dateTo: toIsoDate(dateRange?.to),
+    };
+
+    try {
+      const raw = localStorage.getItem(buildInsightCacheKey(instanceId));
+      if (raw) {
+        const parsed = JSON.parse(raw) as InsightCacheEntry;
+        if (
+          parsed.status === "success" &&
+          parsed.content &&
+          JSON.stringify(parsed.snapshot) === JSON.stringify(currentSnapshot)
+        ) {
+          setInsightStatus("success");
+          setInsightContent(parsed.content);
+          setInsightError("");
+          setInsightUpdatedAt(parsed.updatedAt ?? new Date().toISOString());
+          return;
+        }
+      }
+    } catch {
+      // ignore parse errors and fall through to streaming
+    }
+
     const prompt = buildInsightPrompt({
       workspaceCode,
       adAccountId,
@@ -898,6 +910,7 @@ const CreativeAnalysis = ({
     dateRange,
     filters,
     insightTopRows,
+    instanceId,
     metricPreset,
     runInsightStream,
     setActiveAgent,
