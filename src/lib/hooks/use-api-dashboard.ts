@@ -344,10 +344,13 @@ export function useDashboardApi(options?: { scope?: DashboardApiScope }) {
       const response = await axiosInstance.get(url, {
         params: {
           ...request,
-          manage_games: sharedParams.manage_games,
+          workspace_code: sharedParams.workspace_code,
           ad_account_id: sharedParams.ad_account_id,
+          manage_games: sharedParams.manage_games,
+          manage_accounts: sharedParams.manage_accounts,
         },
-        paramsSerializer: (params) => qs.stringify(params, { skipNulls: true }),
+        paramsSerializer: (params) =>
+          qs.stringify(params, { skipNulls: true, arrayFormat: "repeat" }),
       });
 
       return response.data;
@@ -366,10 +369,13 @@ export function useDashboardApi(options?: { scope?: DashboardApiScope }) {
       const response = await axiosInstance.get(url, {
         params: {
           ...request,
-          manage_games: sharedParams.manage_games,
+          workspace_code: sharedParams.workspace_code,
           ad_account_id: sharedParams.ad_account_id,
+          manage_games: sharedParams.manage_games,
+          manage_accounts: sharedParams.manage_accounts,
         },
-        paramsSerializer: (params) => qs.stringify(params, { skipNulls: true }),
+        paramsSerializer: (params) =>
+          qs.stringify(params, { skipNulls: true, arrayFormat: "repeat" }),
       });
 
       return response.data;
@@ -395,10 +401,13 @@ export function useDashboardApi(options?: { scope?: DashboardApiScope }) {
       const response = await axiosInstance.post(url, body, {
         params: {
           ...query,
-          manage_games: sharedParams.manage_games,
+          workspace_code: sharedParams.workspace_code,
           ad_account_id: sharedParams.ad_account_id,
+          manage_games: sharedParams.manage_games,
+          manage_accounts: sharedParams.manage_accounts,
         },
-        paramsSerializer: (params) => qs.stringify(params, { skipNulls: true }),
+        paramsSerializer: (params) =>
+          qs.stringify(params, { skipNulls: true, arrayFormat: "repeat" }),
         headers: {
           "Content-Type": "application/json",
         },
@@ -425,10 +434,13 @@ export function useDashboardApi(options?: { scope?: DashboardApiScope }) {
       const response = await axiosInstance.post(url, body, {
         params: {
           ...query,
-          manage_games: sharedParams.manage_games,
+          workspace_code: sharedParams.workspace_code,
           ad_account_id: sharedParams.ad_account_id,
+          manage_games: sharedParams.manage_games,
+          manage_accounts: sharedParams.manage_accounts,
         },
-        paramsSerializer: (params) => qs.stringify(params, { skipNulls: true }),
+        paramsSerializer: (params) =>
+          qs.stringify(params, { skipNulls: true, arrayFormat: "repeat" }),
         headers: {
           "Content-Type": "application/json",
         },
