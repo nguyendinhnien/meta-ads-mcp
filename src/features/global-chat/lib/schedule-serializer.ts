@@ -28,6 +28,11 @@ function assertValid(input: ScheduleCreate | SchedulePatch): void {
   }
 }
 
+function parseBackendDate(value: string): Date {
+  const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value);
+  return new Date(hasTimezone ? value : `${value}Z`);
+}
+
 export function toBackendCreate(input: ScheduleCreate): ScheduleCreate {
   assertValid(input);
   return input;
@@ -56,12 +61,29 @@ export function fromBackendOut(raw: ScheduleOut): ScheduleDescriptor {
     frequency: raw.frequency,
     runTime: raw.run_time,
     timezone: raw.timezone,
-    createdAt: new Date(raw.created_at),
-    updatedAt: new Date(raw.updated_at),
-    lastRunAt: raw.last_run_at ? new Date(raw.last_run_at) : null,
-    nextRunAt: new Date(raw.next_run_at),
+    createdAt: parseBackendDate(raw.created_at),
+    updatedAt: parseBackendDate(raw.updated_at),
+    lastRunAt: raw.last_run_at ? parseBackendDate(raw.last_run_at) : null,
+    nextRunAt: parseBackendDate(raw.next_run_at),
     inboxSessionId: raw.inbox_session_id,
   };
+}
+
+export function formatScheduleLocal(date: Date | null, timezone: string): string {
+  if (!date) return "—";
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: timezone,
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(date);
+  const values = Object.fromEntries(
+    parts.map((part) => [part.type, part.value]),
+  );
+  return `${values.day}/${values.month}/${values.year} ${values.hour}:${values.minute} ${timezone}`;
 }
 
 const SECOND = 1000;

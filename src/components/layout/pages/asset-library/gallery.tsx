@@ -95,7 +95,10 @@ export const GalleryAsset = ({
   const to = params.get("to") ?? "";
   const rand = params.get("rand") ?? "";
   const includeStatus = isBrowser ? "done,new" : "";
-  const view = params.get("view") ?? "personal";
+  // Composer / clarification pickers (isBrowser=true) open from routes that
+  // don't carry a `view` query param. Force "shared" so the picker sees the
+  // workspace asset library by default instead of the empty "personal" view.
+  const view = isBrowser ? "shared" : params.get("view") ?? "personal";
   // const assetCodes = (params.get("assetCodes") ?? "").split(",").filter(code => code !== "");
 
   const userInfo = keys.userInfo;

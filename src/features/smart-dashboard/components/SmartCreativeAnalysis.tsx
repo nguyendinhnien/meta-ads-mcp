@@ -26,6 +26,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { MultiSelect } from "@/components/ui/multi-select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
@@ -43,7 +44,7 @@ import {
   buildUaDashboardRequest,
   buildUaPerformanceRequest,
   useDashboardApi,
-} from "@/lib/hooks/use-api-dashboard";
+} from "@/lib/hooks/use-api-smart-dashboard";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import type {
   UaDashboardPerformanceDailyResponseDto,
@@ -148,12 +149,14 @@ interface PerformanceDetailsProps {
   onClone?: (instanceId: string) => void;
   onDelete?: (instanceId: string) => void;
   onRename?: (instanceId: string, nextName: string) => void;
-  onScopeChange?: (instanceId: string, workspaceCode: string, adAccountId: string) => void;
   canDelete?: boolean;
   canClone?: boolean;
-  scopeWorkspaceCode?: string;
-  scopeAdAccountId?: string;
-  workspaceNameByCode?: Record<string, string>;
+  // Multi-select chip state, lifted up to SmartDashboardPage so it persists
+  // per card across re-mounts. `selectedAdAccountIds` narrows the BE
+  // aggregation; empty/full list = scan_all over every accessible account.
+  availableAdAccounts?: Array<{ id: string; name: string }>;
+  selectedAdAccountIds?: string[];
+  onAdAccountsChange?: (ids: string[]) => void;
 }
 
 const CREATIVE_VIEW_LS_KEY = "creative_analysis_view_v1";
@@ -267,35 +270,25 @@ const CreativeAnalysis = ({
   onClone,
   onDelete,
   onRename,
-  onScopeChange,
   canDelete = false,
   canClone = true,
-  scopeWorkspaceCode,
-  scopeAdAccountId,
-  workspaceNameByCode = {},
+  availableAdAccounts,
+  selectedAdAccountIds,
+  onAdAccountsChange,
 }: PerformanceDetailsProps) => {
   const router = useRouter();
-  const { getUaPerformanceDetailApi, getUaPerformanceDailyApi, getUaPerformanceGroupApi } = useDashboardApi();
+  const { getUaPerformanceDetailApi, getUaPerformanceDailyApi, getUaPerformanceGroupApi } = useDashboardApi({
+    scope: "scan_all",
+    selectedAdAccountIds,
+  });
   const { keys } = useKeys();
-  const {
-    selectedWorkspaceCode: selectedWorkspaceCode,
-    selectedAdAccountId: selectedAdAccountId,
-    workspaceOptions,
-    adAccountOptionsByWorkspace,
-    setScope,
-  } = useV2Scope();
+  const { selectedWorkspaceCode, selectedAdAccountId, setScope } = useV2Scope();
   const { setActiveAgent } = useAgentScope();
   const { run: runInsightStream, abort: abortInsightStream } = useCardInsightRuntime();
-  const workspaceCode =
-    scopeWorkspaceCode ||
-    selectedWorkspaceCode ||
-    keys.workspace?.workspaceCode ||
-    "";
-  const adAccountId =
-    scopeAdAccountId ||
-    selectedAdAccountId ||
-    keys.workspace?.manageAdAccounts?.[0]?.id ||
-    "";
+  // Action targets (bulk edit, FB redirect, chat session) still need a single
+  // workspace/adAccount anchor; queries themselves run cross-workspace.
+  const workspaceCode = selectedWorkspaceCode || keys.workspace?.workspaceCode || "";
+  const adAccountId = selectedAdAccountId || keys.workspace?.manageAdAccounts?.[0]?.id || "";
 
   const [insightStatus, setInsightStatus] = useState<InsightStatus>("idle");
   const [insightContent, setInsightContent] = useState("");
@@ -408,24 +401,6 @@ const CreativeAnalysis = ({
   }, [displayName]);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(buildInsightCacheKey(instanceId));
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as InsightCacheEntry;
-      if (parsed.status !== "success" && parsed.status !== "error") return;
-      setInsightStatus(parsed.status);
-      setInsightContent(parsed.content ?? "");
-      setInsightError(parsed.error ?? "");
-      setInsightUpdatedAt(parsed.updatedAt ?? "");
-    } catch {
-      setInsightStatus("idle");
-      setInsightContent("");
-      setInsightError("");
-      setInsightUpdatedAt("");
-    }
-  }, [instanceId]);
-
-  useEffect(() => {
     if (insightStatus !== "success" && insightStatus !== "error") return;
     const payload: InsightCacheEntry = {
       status: insightStatus,
@@ -433,8 +408,6 @@ const CreativeAnalysis = ({
       error: insightError || undefined,
       updatedAt: insightUpdatedAt || new Date().toISOString(),
       snapshot: {
-        workspaceCode,
-        adAccountId,
         viewType,
         metricPreset,
         filters,
@@ -448,7 +421,6 @@ const CreativeAnalysis = ({
       // ignore localStorage quota errors
     }
   }, [
-    adAccountId,
     dateRange?.from,
     dateRange?.to,
     filters,
@@ -459,7 +431,6 @@ const CreativeAnalysis = ({
     instanceId,
     metricPreset,
     viewType,
-    workspaceCode,
   ]);
 
   useEffect(() => {
@@ -478,89 +449,6 @@ const CreativeAnalysis = ({
     setIsRenamingTitle(false);
   }, [instanceId, onRename, titleDraft]);
 
-  const workspaceFilterOptions = useMemo(() => {
-    if (workspaceOptions.length > 0) {
-      return workspaceOptions.map((workspace) => ({
-        workspaceCode: workspace.workspaceCode,
-        label: workspaceNameByCode[workspace.workspaceCode] || workspace.label || workspace.workspaceCode,
-      }));
-    }
-    if (!workspaceCode) return [];
-    return [{ workspaceCode, label: workspaceNameByCode[workspaceCode] || workspaceCode }];
-  }, [workspaceOptions, workspaceCode, workspaceNameByCode]);
-
-  const workspaceFilterValue = useMemo(() => {
-    const matched = workspaceFilterOptions.find((opt) => opt.workspaceCode === workspaceCode);
-    if (matched) return matched.workspaceCode;
-    return workspaceFilterOptions[0]?.workspaceCode ?? "";
-  }, [workspaceFilterOptions, workspaceCode]);
-  const workspaceFilterLabel = useMemo(() => {
-    return (
-      workspaceFilterOptions.find((opt) => opt.workspaceCode === workspaceFilterValue)?.label ??
-      "Workspace"
-    );
-  }, [workspaceFilterOptions, workspaceFilterValue]);
-
-  const adAccountNameById = useMemo(() => {
-    const map: Record<string, string> = {};
-    for (const account of keys.workspace?.manageAdAccounts ?? []) {
-      if (!account?.id) continue;
-      map[account.id] = account.name || account.id;
-    }
-    for (const account of keys.adAccounts ?? []) {
-      if (!account?.adAccountId) continue;
-      map[account.adAccountId] = account.adAccountName || account.adAccountId;
-    }
-    return map;
-  }, [keys.adAccounts, keys.workspace?.manageAdAccounts]);
-
-  const adAccountFilterOptions = useMemo(() => {
-    const scoped = workspaceFilterValue ? (adAccountOptionsByWorkspace[workspaceFilterValue] ?? []) : [];
-    if (scoped.length > 0) {
-      return scoped.map((account) => ({
-        adAccountId: account.adAccountId,
-        label: adAccountNameById[account.adAccountId] || account.label || account.adAccountId,
-      }));
-    }
-    return (keys.workspace?.manageAdAccounts ?? []).map((account) => ({
-      adAccountId: account.id,
-      label: adAccountNameById[account.id] || account.name || account.id,
-    }));
-  }, [adAccountOptionsByWorkspace, adAccountNameById, keys.workspace?.manageAdAccounts, workspaceFilterValue]);
-
-  const adAccountFilterValue = useMemo(() => {
-    const matched = adAccountFilterOptions.find((opt) => opt.adAccountId === adAccountId);
-    if (matched) return matched.adAccountId;
-    return adAccountFilterOptions[0]?.adAccountId ?? "";
-  }, [adAccountFilterOptions, adAccountId]);
-  const adAccountFilterLabel = useMemo(() => {
-    return (
-      adAccountFilterOptions.find((opt) => opt.adAccountId === adAccountFilterValue)?.label ??
-      "Ad account"
-    );
-  }, [adAccountFilterOptions, adAccountFilterValue]);
-
-  const handleChangeWorkspaceFilter = useCallback(
-    (nextWorkspaceCode: string) => {
-      if (!onScopeChange) return;
-      const options = adAccountOptionsByWorkspace[nextWorkspaceCode] ?? [];
-      const nextAdAccountId =
-        options.find((opt) => opt.adAccountId === adAccountId)?.adAccountId ??
-        options[0]?.adAccountId ??
-        "";
-      if (!nextAdAccountId) return;
-      onScopeChange(instanceId, nextWorkspaceCode, nextAdAccountId);
-    },
-    [adAccountId, adAccountOptionsByWorkspace, instanceId, onScopeChange],
-  );
-
-  const handleChangeAdAccountFilter = useCallback(
-    (nextAdAccountId: string) => {
-      if (!onScopeChange || !workspaceFilterValue) return;
-      onScopeChange(instanceId, workspaceFilterValue, nextAdAccountId);
-    },
-    [instanceId, onScopeChange, workspaceFilterValue],
-  );
   const [selectedItem, setSelectedItem] = useState<UaPerformanceEntityDto | null>(null);
   const [openBulkSection, setOpenBulkSection] = useState<string>("");
 
@@ -858,9 +746,35 @@ const CreativeAnalysis = ({
       return;
     }
 
+    const currentSnapshot: InsightCacheEntry["snapshot"] = {
+      viewType,
+      metricPreset,
+      filters,
+      dateFrom: toIsoDate(dateRange?.from),
+      dateTo: toIsoDate(dateRange?.to),
+    };
+
+    try {
+      const raw = localStorage.getItem(buildInsightCacheKey(instanceId));
+      if (raw) {
+        const parsed = JSON.parse(raw) as InsightCacheEntry;
+        if (
+          parsed.status === "success" &&
+          parsed.content &&
+          JSON.stringify(parsed.snapshot) === JSON.stringify(currentSnapshot)
+        ) {
+          setInsightStatus("success");
+          setInsightContent(parsed.content);
+          setInsightError("");
+          setInsightUpdatedAt(parsed.updatedAt ?? new Date().toISOString());
+          return;
+        }
+      }
+    } catch {
+      // ignore parse errors and fall through to streaming
+    }
+
     const prompt = buildInsightPrompt({
-      workspaceCode,
-      adAccountId,
       filters,
       dateRange,
       viewType,
@@ -898,6 +812,7 @@ const CreativeAnalysis = ({
     dateRange,
     filters,
     insightTopRows,
+    instanceId,
     metricPreset,
     runInsightStream,
     setActiveAgent,
@@ -1641,56 +1556,20 @@ const CreativeAnalysis = ({
                       </>
                     )}
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-2">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <button
-                          type="button"
-                          className="inline-flex h-7 max-w-[240px] items-center gap-1 rounded-full border border-border/70 bg-muted/40 px-2.5 text-xs text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
-                          disabled={!onScopeChange || workspaceFilterOptions.length === 0 || !isRenamingTitle}
-                          title={workspaceFilterLabel}
-                        >
-                          <span className="text-[10px] font-semibold tracking-wide text-muted-foreground">WS</span>
-                          <span className="truncate">{workspaceFilterLabel}</span>
-                          <ChevronDownIcon className="h-3.5 w-3.5 text-muted-foreground" />
-                        </button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start" className="w-72">
-                        {workspaceFilterOptions.map((workspace) => (
-                          <DropdownMenuItem
-                            key={workspace.workspaceCode}
-                            onClick={() => handleChangeWorkspaceFilter(workspace.workspaceCode)}
-                          >
-                            {workspace.label}
-                          </DropdownMenuItem>
-                        ))}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <button
-                          type="button"
-                          className="inline-flex h-7 max-w-[220px] items-center gap-1 rounded-full border border-border/70 bg-muted/40 px-2.5 text-xs text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
-                          disabled={!onScopeChange || adAccountFilterOptions.length === 0 || !isRenamingTitle}
-                          title={adAccountFilterLabel}
-                        >
-                          <span className="text-[10px] font-semibold tracking-wide text-muted-foreground">ACC</span>
-                          <span className="truncate">{adAccountFilterLabel}</span>
-                          <ChevronDownIcon className="h-3.5 w-3.5 text-muted-foreground" />
-                        </button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start" className="w-72">
-                        {adAccountFilterOptions.map((account) => (
-                          <DropdownMenuItem
-                            key={account.adAccountId}
-                            onClick={() => handleChangeAdAccountFilter(account.adAccountId)}
-                          >
-                            {account.label}
-                          </DropdownMenuItem>
-                        ))}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
+                  {availableAdAccounts && availableAdAccounts.length > 0 && selectedAdAccountIds && onAdAccountsChange && (
+                    <div className="mt-2">
+                      <MultiSelect
+                        options={availableAdAccounts.map((a) => ({ value: a.id, label: a.name }))}
+                        values={selectedAdAccountIds}
+                        onChange={onAdAccountsChange}
+                        placeholder="Ad accounts"
+                        searchPlaceholder="Search account..."
+                        maxDisplayItems={2}
+                        showAsTags
+                        className="w-72"
+                      />
+                    </div>
+                  )}
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <Button
                       type="button"

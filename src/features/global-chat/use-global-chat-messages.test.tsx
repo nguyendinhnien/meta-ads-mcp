@@ -34,6 +34,24 @@ vi.mock("@/lib/utils", () => ({
   getAuthToken: () => "token",
 }));
 
+vi.mock("@sentry/react", () => ({
+  init: vi.fn(),
+  setTag: vi.fn(),
+  setContext: vi.fn(),
+  captureException: vi.fn(),
+  captureMessage: vi.fn(),
+  addBreadcrumb: vi.fn(),
+}));
+
+vi.mock("@/lib/observability/sentry-chat", () => ({
+  initChatSentry: vi.fn(),
+  setChatScope: vi.fn(),
+  reportChatError: vi.fn(),
+  reportChatMessage: vi.fn(),
+  addChatBreadcrumb: vi.fn(),
+  resetChatBreadcrumbBudget: vi.fn(),
+}));
+
 vi.mock("@/providers/keys-provider", () => ({
   useKeys: () => ({
     keys: {
@@ -201,10 +219,10 @@ describe("useGlobalChatMessages", () => {
     expect(fetchEventSourceMock).toHaveBeenCalledTimes(1);
     const [subscribeUrl, subscribeInit] = fetchEventSourceMock.mock.calls[0];
     expect(String(subscribeUrl)).toContain("/stream/sessions/be_session");
-    expect(subscribeInit).toMatchObject({
-      method: "GET",
-      headers: { Authorization: "Bearer token" },
-    });
+    expect(subscribeInit).toMatchObject({ method: "GET" });
+    // A6 — the custom fetch wrapper re-reads getAuthToken() per attempt and
+    // sets the header inside the request, so it's not on the init object.
+    expect(typeof subscribeInit?.fetch).toBe("function");
 
     const postCall = vi
       .mocked(fetch)
@@ -249,6 +267,130 @@ describe("useGlobalChatMessages", () => {
     const last = result.current.messages[result.current.messages.length - 1];
     expect(last?.role).toBe("assistant");
     expect(last?.content).toContain("Daily review summary");
+  });
+
+  test("surfaces a Vietnamese error when /sessions POST returns 4xx (non-retryable)", async () => {
+    const sentryChat = await import("@/lib/observability/sentry-chat");
+    vi.mocked(fetch).mockReset();
+    vi.mocked(fetch).mockImplementation((input) => {
+      const url = String(input);
+      if (url.endsWith("/sessions")) {
+        return Promise.resolve(new Response(null, { status: 401 }));
+      }
+      return Promise.resolve(new Response(null, { status: 202 }));
+    });
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({ sessionId: "ui_session", userKey: "user_1" }),
+    );
+
+    await act(async () => {
+      await result.current.sendMessage("ping");
+    });
+
+    const last = result.current.messages[result.current.messages.length - 1];
+    expect(last?.role).toBe("assistant");
+    expect(last?.errorMeta?.code).toBe("session_register_failed");
+    expect(last?.isStreaming).toBe(false);
+    expect(sentryChat.reportChatError).toHaveBeenCalled();
+  });
+
+  test("surfaces a retryable error when POST /messages returns 503", async () => {
+    const sentryChat = await import("@/lib/observability/sentry-chat");
+    vi.mocked(fetch).mockReset();
+    vi.mocked(fetch).mockImplementation((input, init) => {
+      const url = String(input);
+      if (init?.method === "POST" && url.endsWith("/sessions")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ session_id: "be_session" }), { status: 200 }),
+        );
+      }
+      if (url.includes("/messages")) {
+        return Promise.resolve(new Response(null, { status: 503 }));
+      }
+      return Promise.resolve(new Response(null, { status: 202 }));
+    });
+    // SSE closes immediately on abort — emit nothing, let POST failure drive
+    // the abort path.
+    fetchEventSourceMock.mockImplementationOnce(async (_input, init) => {
+      await init?.onopen?.(new Response(null, { status: 200 }));
+      // Wait until controller aborts (which the post-failure path triggers).
+      await new Promise<void>((resolve) => {
+        const signal = init?.signal as AbortSignal | undefined;
+        if (!signal) return resolve();
+        if (signal.aborted) return resolve();
+        signal.addEventListener("abort", () => resolve(), { once: true });
+      });
+      throw new DOMException("aborted", "AbortError");
+    });
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({ sessionId: "ui_session", userKey: "user_1" }),
+    );
+
+    await act(async () => {
+      await result.current.sendMessage("ping");
+    });
+
+    const last = result.current.messages[result.current.messages.length - 1];
+    // We never replace the bubble with a raw "Failed to fetch" — anything
+    // surfaced must be tagged with an errorMeta and stop the streaming
+    // indicator so the user can retry.
+    expect(last?.errorMeta).toBeTruthy();
+    expect(last?.isStreaming).toBe(false);
+    expect(sentryChat.reportChatMessage).toHaveBeenCalledWith(
+      "chat.post_failed",
+      "warning",
+      expect.objectContaining({ status: 503 }),
+    );
+  });
+
+  test("trusts BE finalized flag to replace the streaming buffer", async () => {
+    fetchEventSourceMock.mockImplementationOnce(async (_input, init) => {
+      await init?.onopen?.(new Response(null, { status: 200 }));
+      init?.onmessage?.({ id: "", event: "", data: '{"type":"text","content":"Hello"}' });
+      init?.onmessage?.({ id: "", event: "", data: '{"type":"text","content":" world"}' });
+      init?.onmessage?.({
+        id: "",
+        event: "",
+        data: '{"type":"text","content":"Hello world!","finalized":true}',
+      });
+      init?.onmessage?.({ id: "", event: "", data: '{"type":"result","session_id":"be_session"}' });
+    });
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({ sessionId: "ui_session", userKey: "user_1" }),
+    );
+
+    await act(async () => {
+      await result.current.sendMessage("hi");
+    });
+
+    const last = result.current.messages[result.current.messages.length - 1];
+    expect(last?.content).toBe("Hello world!");
+  });
+
+  test("preserves partial assistant content when the stream errors mid-turn", async () => {
+    fetchEventSourceMock.mockImplementationOnce(async (_input, init) => {
+      await init?.onopen?.(new Response(null, { status: 200 }));
+      init?.onmessage?.({ id: "", event: "", data: '{"type":"text","content":"Em đang phân tích"}' });
+      throw new TypeError("Failed to fetch");
+    });
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({ sessionId: "ui_session", userKey: "user_1" }),
+    );
+
+    await act(async () => {
+      await result.current.sendMessage("hi");
+    });
+
+    const last = result.current.messages[result.current.messages.length - 1];
+    expect(last?.role).toBe("assistant");
+    expect(last?.content).toContain("Em đang phân tích");
+    expect(last?.errorMeta?.code).toBe("network_error");
+    expect(last?.errorMeta?.retryable).toBe(true);
+    expect(last?.isStreaming).toBe(false);
   });
 
   test("falls back to result.output text when streaming text chunks are missing", async () => {

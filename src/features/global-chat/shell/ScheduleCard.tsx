@@ -13,7 +13,10 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 
-import { formatRelative } from "../lib/schedule-serializer";
+import {
+  formatRelative,
+  formatScheduleLocal,
+} from "../lib/schedule-serializer";
 import type { ScheduleDescriptor } from "@/lib/types/schedule";
 
 interface Props {
@@ -110,7 +113,9 @@ export function ScheduleCard({
       </div>
 
       <div className="flex items-center justify-between border-t border-border pt-2 text-xs text-muted-foreground">
-        <span>Next: {formatRelative(schedule.nextRunAt)}</span>
+        <span>
+          Next: {formatScheduleLocal(schedule.nextRunAt, schedule.timezone)}
+        </span>
         {lastRunUrl ? (
           <Link href={lastRunUrl} className="hover:underline">
             Last: {formatRelative(schedule.lastRunAt)}

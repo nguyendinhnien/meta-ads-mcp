@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { addDays } from "date-fns";
 import { ArrowUpRightIcon } from "lucide-react";
@@ -11,9 +11,9 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import FilterBar from "@/components/layout/pages/dashboard/FilterBar";
 import UAOverallSection from "@/components/layout/pages/dashboard/UAOverallSection";
-import SmartCreativeAnalysis from "./components/SmartCreativeAnalysis";
 import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
-import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
+import SmartCreativeAnalysis from "./components/SmartCreativeAnalysis";
+import SmartPerformanceDetails from "./components/SmartPerformanceDetails";
 
 type Filters = {
   game: string;
@@ -24,14 +24,17 @@ type Filters = {
 
 const SMART_DASHBOARD_FILTERS_KEY = "smart_dashboard_filters_v1";
 const SMART_CREATIVE_INSTANCES_KEY = "smart_dashboard_creative_instances_v1";
+const SMART_DASHBOARD_PERF_ACCOUNTS_KEY = "smart_dashboard_perf_accounts_v1";
 const MAX_CREATIVE_INSTANCES = 10;
 const CREATIVE_INSTANCE_NAME_PREFIX = "Campaign Insights";
 
 type CreativeInstance = {
   id: string;
   name: string;
-  workspaceCode: string;
-  adAccountId: string;
+  // Per-card ad-account chip selection. `undefined` = use all available
+  // accounts (default scan_all behavior). Empty array also falls back to
+  // all to avoid sending an empty `manage_accounts` to BE.
+  selectedAdAccountIds?: string[];
 };
 
 function getCreativeInstanceName(order: number): string {
@@ -43,8 +46,6 @@ function getDefaultCreativeInstances(): CreativeInstance[] {
     {
       id: "default",
       name: getCreativeInstanceName(1),
-      workspaceCode: "",
-      adAccountId: "",
     },
   ];
 }
@@ -94,20 +95,23 @@ function loadStoredCreativeInstances(): CreativeInstance[] {
 
     const normalized: CreativeInstance[] = [];
     for (const item of parsed) {
-      // Backward compatibility: older shape was string[] of ids.
+      // Backward compatibility: older shapes were string[] of ids, or objects
+      // with workspaceCode/adAccountId fields (now scoped at page level).
       if (typeof item === "string" && item.trim() !== "") {
-        normalized.push({ id: item, name: "", workspaceCode: "", adAccountId: "" });
+        normalized.push({ id: item, name: "" });
         continue;
       }
       if (!item || typeof item !== "object") continue;
       const candidate = item as Partial<CreativeInstance>;
       const id = typeof candidate.id === "string" && candidate.id.trim() !== "" ? candidate.id : null;
       if (!id) continue;
+      const ids = Array.isArray(candidate.selectedAdAccountIds)
+        ? candidate.selectedAdAccountIds.filter((v): v is string => typeof v === "string" && v.length > 0)
+        : undefined;
       normalized.push({
         id,
         name: typeof candidate.name === "string" ? candidate.name : "",
-        workspaceCode: typeof candidate.workspaceCode === "string" ? candidate.workspaceCode : "",
-        adAccountId: typeof candidate.adAccountId === "string" ? candidate.adAccountId : "",
+        ...(ids ? { selectedAdAccountIds: ids } : {}),
       });
     }
 
@@ -124,12 +128,6 @@ function loadStoredCreativeInstances(): CreativeInstance[] {
 }
 
 export function SmartDashboardPage() {
-  const { getListWorkspaces } = useApiWorkspace();
-  const {
-    selectedWorkspaceCode,
-    selectedAdAccountId,
-  } = useV2Scope();
-  const [workspaceNameByCode, setWorkspaceNameByCode] = useState<Record<string, string>>({});
   const [filters, setFilters] = useState<Filters>(() => {
     const stored = loadStoredFilters();
     return {
@@ -146,6 +144,97 @@ export function SmartDashboardPage() {
   const pageScrollContainerRef = useRef<HTMLDivElement | null>(null);
   const previousCreativeCountRef = useRef<number>(creativeInstances.length);
 
+  // Option list for the ad-account chip popover. When a specific game is
+  // picked in FilterBar, narrow the list to accounts whose workspace manages
+  // that game — chips outside the active scope are noise (BE filters by
+  // app_name anyway so they'd return empty data for the picked game).
+  //
+  // `allGameOptions` covers every game across every workspace (vs the
+  // scoped `gameOptions` which only returns games of the currently selected
+  // workspace and would shrink to [] in cross-workspace mode).
+  const { adAccountOptionsByWorkspace, allGameOptions } = useV2Scope();
+  const availableAdAccounts = useMemo(() => {
+    if (!filters.game || filters.game === "All") {
+      return Object.values(adAccountOptionsByWorkspace)
+        .flat()
+        .map((a) => ({ id: a.adAccountId, name: a.label }));
+    }
+    const matchingWorkspaces = new Set(
+      allGameOptions
+        .filter((g) => g.app_name === filters.game)
+        .map((g) => g.workspace_code)
+        .filter((code): code is string => typeof code === "string" && code.length > 0),
+    );
+    // No game→workspace mapping (legacy games without workspace_code) —
+    // safest fallback is to keep every option visible so the user isn't
+    // stranded with an empty chip popover.
+    if (matchingWorkspaces.size === 0) {
+      return Object.values(adAccountOptionsByWorkspace)
+        .flat()
+        .map((a) => ({ id: a.adAccountId, name: a.label }));
+    }
+    return Object.entries(adAccountOptionsByWorkspace)
+      .filter(([workspaceCode]) => matchingWorkspaces.has(workspaceCode))
+      .flatMap(([, accounts]) => accounts.map((a) => ({ id: a.adAccountId, name: a.label })));
+  }, [adAccountOptionsByWorkspace, allGameOptions, filters.game]);
+  const availableAdAccountIds = useMemo(
+    () => availableAdAccounts.map((a) => a.id),
+    [availableAdAccounts],
+  );
+
+  // Resolve effective per-card selection: intersect the cached selection with
+  // currently visible accounts so a stored id from another game doesn't leak
+  // into the active scope. Empty intersection falls back to scan_all over the
+  // filtered list (default behavior).
+  const resolveEffectiveSelection = useCallback(
+    (stored: string[] | undefined) => {
+      if (!stored || stored.length === 0) return availableAdAccountIds;
+      const intersect = stored.filter((id) => availableAdAccountIds.includes(id));
+      return intersect.length > 0 ? intersect : availableAdAccountIds;
+    },
+    [availableAdAccountIds],
+  );
+
+  const handleCardAdAccountsChange = useCallback((instanceId: string, ids: string[]) => {
+    setCreativeInstances((prev) =>
+      prev.map((item) =>
+        item.id === instanceId ? { ...item, selectedAdAccountIds: ids } : item,
+      ),
+    );
+  }, []);
+
+  // Performance Details tab — page-level chips state, cached in its own
+  // localStorage key (the tab has a single instance so card-level cache
+  // doesn't apply). `null` sentinel = uninitialized → default to all once
+  // availableAdAccountIds resolves.
+  const [perfSelectedAdAccountIds, setPerfSelectedAdAccountIds] = useState<string[] | null>(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      const raw = window.localStorage.getItem(SMART_DASHBOARD_PERF_ACCOUNTS_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === "string") : null;
+    } catch {
+      return null;
+    }
+  });
+  useEffect(() => {
+    if (perfSelectedAdAccountIds === null && availableAdAccountIds.length > 0) {
+      setPerfSelectedAdAccountIds(availableAdAccountIds);
+    }
+  }, [perfSelectedAdAccountIds, availableAdAccountIds]);
+  useEffect(() => {
+    if (perfSelectedAdAccountIds === null) return;
+    try {
+      window.localStorage.setItem(
+        SMART_DASHBOARD_PERF_ACCOUNTS_KEY,
+        JSON.stringify(perfSelectedAdAccountIds),
+      );
+    } catch {
+      // Ignore quota / disabled storage
+    }
+  }, [perfSelectedAdAccountIds]);
+
   const handleFilterChange = (key: string, value: string) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
   };
@@ -154,13 +243,12 @@ export function SmartDashboardPage() {
     setDateRange((prev) => (prev ? { ...prev } : undefined));
   };
 
-  const handleCloneCreative = (sourceId: string) => {
+  const handleCloneCreative = () => {
     if (creativeInstances.length >= MAX_CREATIVE_INSTANCES) {
       toast.error(`Maximum ${MAX_CREATIVE_INSTANCES} cards allowed`);
       return;
     }
     setCreativeInstances((prev) => {
-      const source = prev.find((item) => item.id === sourceId) ?? prev[0];
       const maxCloneIndex = prev.reduce((max, item) => {
         if (!item.id.startsWith("clone-")) return max;
         const n = Number(item.id.slice("clone-".length));
@@ -172,8 +260,6 @@ export function SmartDashboardPage() {
         {
           id: `clone-${maxCloneIndex + 1}`,
           name: getNextCreativeInstanceName(prev),
-          workspaceCode: source?.workspaceCode || selectedWorkspaceCode || "",
-          adAccountId: source?.adAccountId || selectedAdAccountId || "",
         },
       ];
     });
@@ -203,17 +289,6 @@ export function SmartDashboardPage() {
       const next = prev.filter((item) => item.id !== id);
       return next.length > 0 ? next : prev;
     });
-  };
-
-  const handleChangeCreativeScope = (id: string, workspaceCode: string, adAccountId: string) => {
-    if (!workspaceCode || !adAccountId) return;
-    setCreativeInstances((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? { ...item, workspaceCode, adAccountId }
-          : item,
-      ),
-    );
   };
 
   useEffect(() => {
@@ -256,38 +331,9 @@ export function SmartDashboardPage() {
     previousCreativeCountRef.current = creativeInstances.length;
   }, [creativeInstances]);
 
-  useEffect(() => {
-    if (!selectedWorkspaceCode && !selectedAdAccountId) return;
-    setCreativeInstances((prev) =>
-      prev.map((item) => ({
-        ...item,
-        workspaceCode: item.workspaceCode || selectedWorkspaceCode || "",
-        adAccountId: item.adAccountId || selectedAdAccountId || "",
-      })),
-    );
-  }, [selectedWorkspaceCode, selectedAdAccountId]);
-
-  useEffect(() => {
-    let active = true;
-    const fetchWorkspaceNames = async () => {
-      const response = await getListWorkspaces({ position: "team", limit: 9999 });
-      if (!active || !response?.workspaces || !Array.isArray(response.workspaces)) return;
-      const mapping: Record<string, string> = {};
-      for (const workspace of response.workspaces) {
-        if (!workspace?.workspaceCode) continue;
-        mapping[workspace.workspaceCode] = workspace.name || workspace.workspaceCode;
-      }
-      setWorkspaceNameByCode(mapping);
-    };
-    fetchWorkspaceNames();
-    return () => {
-      active = false;
-    };
-  }, []);
-
   return (
-    <div ref={pageScrollContainerRef} className="p-6 overflow-auto h-full">
-      <div className="flex items-center justify-between mb-4">
+    <div ref={pageScrollContainerRef} className="overflow-auto h-full">
+      <div className="flex items-center justify-between px-6 pt-6 pb-4">
         <h1 className="text-xl font-semibold">Smart Dashboard</h1>
         <Button variant="outline" size="sm" asChild>
           <Link href="/dashboard/overview">
@@ -296,7 +342,7 @@ export function SmartDashboardPage() {
           </Link>
         </Button>
       </div>
-      <div className="sticky top-0 z-40 bg-background/95 py-1 backdrop-blur-sm">
+      <div className="sticky top-0 z-40 border-b border-border/40 bg-background/95 px-6 py-2 backdrop-blur-sm">
         <FilterBar
           filters={filters}
           onFilterChange={handleFilterChange}
@@ -305,37 +351,49 @@ export function SmartDashboardPage() {
           onDateRangeChange={setDateRange}
         />
       </div>
-      <Tabs defaultValue="custom-analysis" className="mt-3 w-full">
-        <TabsList className="mb-4">
-          <TabsTrigger value="custom-analysis">Campaign Insights</TabsTrigger>
-          <TabsTrigger value="ua-overall">UA Overall</TabsTrigger>
-        </TabsList>
+      <div className="px-6 pt-3 pb-6">
+        <Tabs defaultValue="ua-overall" className="w-full">
+          <TabsList className="mb-4">
+            <TabsTrigger value="ua-overall">UA Overall</TabsTrigger>
+            <TabsTrigger value="performance">Performance Details</TabsTrigger>
+            <TabsTrigger value="custom-analysis">Campaign Insights</TabsTrigger>
+          </TabsList>
 
-        <TabsContent value="custom-analysis" className="mt-0">
-          {creativeInstances.map((instance) => (
-            <SmartCreativeAnalysis
-              key={instance.id}
-              instanceId={instance.id}
-              displayName={instance.name}
+          <TabsContent value="custom-analysis" className="mt-0">
+            {creativeInstances.map((instance) => (
+              <SmartCreativeAnalysis
+                key={instance.id}
+                instanceId={instance.id}
+                displayName={instance.name}
+                filters={filters}
+                dateRange={dateRange}
+                onClone={handleCloneCreative}
+                onDelete={handleRemoveCreative}
+                onRename={handleRenameCreative}
+                canDelete={creativeInstances.length > 1}
+                canClone={creativeInstances.length < MAX_CREATIVE_INSTANCES}
+                availableAdAccounts={availableAdAccounts}
+                selectedAdAccountIds={resolveEffectiveSelection(instance.selectedAdAccountIds)}
+                onAdAccountsChange={(ids) => handleCardAdAccountsChange(instance.id, ids)}
+              />
+            ))}
+          </TabsContent>
+
+          <TabsContent value="performance" className="mt-0">
+            <SmartPerformanceDetails
               filters={filters}
               dateRange={dateRange}
-              scopeWorkspaceCode={instance.workspaceCode}
-              scopeAdAccountId={instance.adAccountId}
-              onClone={handleCloneCreative}
-              onDelete={handleRemoveCreative}
-              onRename={handleRenameCreative}
-              onScopeChange={handleChangeCreativeScope}
-              workspaceNameByCode={workspaceNameByCode}
-              canDelete={creativeInstances.length > 1}
-              canClone={creativeInstances.length < MAX_CREATIVE_INSTANCES}
+              availableAdAccounts={availableAdAccounts}
+              selectedAdAccountIds={resolveEffectiveSelection(perfSelectedAdAccountIds ?? undefined)}
+              onAdAccountsChange={setPerfSelectedAdAccountIds}
             />
-          ))}
-        </TabsContent>
+          </TabsContent>
 
-        <TabsContent value="ua-overall" className="mt-0">
-          <UAOverallSection filters={filters} dateRange={dateRange} apiVariant="v2" />
-        </TabsContent>
-      </Tabs>
+          <TabsContent value="ua-overall" className="mt-0">
+            <UAOverallSection filters={filters} dateRange={dateRange} apiVariant="v2" />
+          </TabsContent>
+        </Tabs>
+      </div>
     </div>
   );
 }

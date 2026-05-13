@@ -6,6 +6,7 @@
 // switching session or signing in as a different user never leaks state.
 
 import type { CampaignManagePreviewPayload } from "./global-chat-contract";
+import { safeGetItem, safeRemoveItem, safeSetItem } from "./lib/chat-storage";
 
 export interface PersistedPreviewState {
   artifacts: Record<string, CampaignManagePreviewPayload>;
@@ -24,10 +25,9 @@ export function loadPreviewState(
   userKey: string,
   sessionId: string,
 ): PersistedPreviewState | null {
-  if (typeof window === "undefined") return null;
   if (!sessionId) return null;
+  const raw = safeGetItem(storageKey(userKey, sessionId));
   try {
-    const raw = localStorage.getItem(storageKey(userKey, sessionId));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as PersistedPreviewState;
     if (!parsed || typeof parsed !== "object") return null;
@@ -69,22 +69,31 @@ export function savePreviewState(
   sessionId: string,
   state: PersistedPreviewState,
 ) {
-  if (typeof window === "undefined") return;
   if (!sessionId) return;
-  const empty = !state.activeId && Object.keys(state.artifacts).length === 0;
-  try {
-    if (empty) {
-      localStorage.removeItem(storageKey(userKey, sessionId));
-      return;
+  if (!state.activeId && Object.keys(state.artifacts).length === 0) {
+    safeRemoveItem(storageKey(userKey, sessionId));
+    return;
+  }
+  safeSetItem(storageKey(userKey, sessionId), JSON.stringify(state), () => {
+    // Quota fallback: drop the artifact whose JSON serialization is the
+    // heaviest (base64 thumbnails in list_preview rows can easily blow past
+    // 2 MB). Keep the active one — losing it would defeat the persistence
+    // purpose. If the active is the heaviest, give up and let the toast warn.
+    let heaviestId: string | null = null;
+    let heaviestSize = 0;
+    for (const [id, artifact] of Object.entries(state.artifacts)) {
+      if (id === state.activeId) continue;
+      const size = JSON.stringify(artifact).length;
+      if (size > heaviestSize) {
+        heaviestSize = size;
+        heaviestId = id;
+      }
     }
-    localStorage.setItem(storageKey(userKey, sessionId), JSON.stringify(state));
-  } catch {}
+    if (heaviestId) delete state.artifacts[heaviestId];
+  });
 }
 
 export function clearStoredPreviewState(userKey: string, sessionId: string) {
-  if (typeof window === "undefined") return;
   if (!sessionId) return;
-  try {
-    localStorage.removeItem(storageKey(userKey, sessionId));
-  } catch {}
+  safeRemoveItem(storageKey(userKey, sessionId));
 }

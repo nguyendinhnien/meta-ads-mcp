@@ -8,6 +8,7 @@ import { Toaster } from "sonner";
 import DevToolsWelcome from "@/components/layout/sections/DevToolsWelcome";
 import Script from "next/script";
 import { GlobalChatProvider } from "@/features/global-chat/GlobalChatContext";
+import { SentryProvider } from "@/lib/observability/SentryProvider";
 
 import "@fancyapps/ui/dist/fancybox/fancybox.css";
 import "./zps_globals.css";
@@ -96,11 +97,13 @@ export default async function RootLayout({
         <ServiceWorker />
         {process.env.NEXT_PUBLIC_ENVIRONMENT === "production" && <GoogleAnalytics />}
         <Toaster visibleToasts={3} richColors position="top-right" />
-        <GlobalChatProvider>
-          <KeysProvider>
-            {children}
-          </KeysProvider>
-        </GlobalChatProvider>
+        <SentryProvider>
+          <GlobalChatProvider>
+            <KeysProvider>
+              {children}
+            </KeysProvider>
+          </GlobalChatProvider>
+        </SentryProvider>
       </body>
     </html>
   );
