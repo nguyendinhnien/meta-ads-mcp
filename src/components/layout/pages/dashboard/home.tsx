@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { addDays } from "date-fns";
-import { LayoutDashboardIcon, WrenchIcon } from "lucide-react";
+import { BarChart3Icon, LayoutDashboardIcon, WrenchIcon } from "lucide-react";
 import { DateRange } from "react-day-picker";
 import { toast } from "sonner";
 
@@ -250,6 +250,10 @@ const DashboardSection = () => {
               <LayoutDashboardIcon className="h-4 w-4" />
               Default View
             </TabsTrigger>
+            <TabsTrigger value="performance" className="gap-2">
+              <BarChart3Icon className="h-4 w-4" />
+              Performance Details
+            </TabsTrigger>
             <TabsTrigger value="custom" className="gap-2" hidden>
               <WrenchIcon className="h-4 w-4" />
               Custom View
@@ -272,6 +276,10 @@ const DashboardSection = () => {
                 canClone={creativeInstances.length < 3}
               />
             ))}
+          </TabsContent>
+
+          <TabsContent value="performance" className="space-y-6">
+            <PerformanceDetails filters={filters} dateRange={dateRange} />
           </TabsContent>
 
           <TabsContent value="custom">
