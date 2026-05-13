@@ -144,20 +144,43 @@ export function SmartDashboardPage() {
   const pageScrollContainerRef = useRef<HTMLDivElement | null>(null);
   const previousCreativeCountRef = useRef<number>(creativeInstances.length);
 
-  // Flattened account list from every workspace the user can access. Used
-  // both as default selection for new cards (scan_all semantics) and as the
-  // option list for the chip popover.
-  const { adAccountOptionsByWorkspace } = useV2Scope();
-  const availableAdAccounts = useMemo(
-    () =>
-      Object.values(adAccountOptionsByWorkspace)
+  // Option list for the ad-account chip popover. When a specific game is
+  // picked in FilterBar, narrow the list to accounts whose workspace manages
+  // that game — chips outside the active scope are noise (BE filters by
+  // app_name anyway so they'd return empty data for the picked game).
+  const { adAccountOptionsByWorkspace, gameOptions } = useV2Scope();
+  const availableAdAccounts = useMemo(() => {
+    if (!filters.game || filters.game === "All") {
+      return Object.values(adAccountOptionsByWorkspace)
         .flat()
-        .map((a) => ({ id: a.adAccountId, name: a.label })),
-    [adAccountOptionsByWorkspace],
-  );
+        .map((a) => ({ id: a.adAccountId, name: a.label }));
+    }
+    const matchingWorkspaces = new Set(
+      gameOptions
+        .filter((g) => g.app_name === filters.game)
+        .map((g) => g.workspace_code)
+        .filter((code): code is string => typeof code === "string" && code.length > 0),
+    );
+    return Object.entries(adAccountOptionsByWorkspace)
+      .filter(([workspaceCode]) => matchingWorkspaces.has(workspaceCode))
+      .flatMap(([, accounts]) => accounts.map((a) => ({ id: a.adAccountId, name: a.label })));
+  }, [adAccountOptionsByWorkspace, gameOptions, filters.game]);
   const availableAdAccountIds = useMemo(
     () => availableAdAccounts.map((a) => a.id),
     [availableAdAccounts],
+  );
+
+  // Resolve effective per-card selection: intersect the cached selection with
+  // currently visible accounts so a stored id from another game doesn't leak
+  // into the active scope. Empty intersection falls back to scan_all over the
+  // filtered list (default behavior).
+  const resolveEffectiveSelection = useCallback(
+    (stored: string[] | undefined) => {
+      if (!stored || stored.length === 0) return availableAdAccountIds;
+      const intersect = stored.filter((id) => availableAdAccountIds.includes(id));
+      return intersect.length > 0 ? intersect : availableAdAccountIds;
+    },
+    [availableAdAccountIds],
   );
 
   const handleCardAdAccountsChange = useCallback((instanceId: string, ids: string[]) => {
@@ -338,9 +361,7 @@ export function SmartDashboardPage() {
                 canDelete={creativeInstances.length > 1}
                 canClone={creativeInstances.length < MAX_CREATIVE_INSTANCES}
                 availableAdAccounts={availableAdAccounts}
-                selectedAdAccountIds={
-                  instance.selectedAdAccountIds ?? availableAdAccountIds
-                }
+                selectedAdAccountIds={resolveEffectiveSelection(instance.selectedAdAccountIds)}
                 onAdAccountsChange={(ids) => handleCardAdAccountsChange(instance.id, ids)}
               />
             ))}
@@ -351,7 +372,7 @@ export function SmartDashboardPage() {
               filters={filters}
               dateRange={dateRange}
               availableAdAccounts={availableAdAccounts}
-              selectedAdAccountIds={perfSelectedAdAccountIds ?? availableAdAccountIds}
+              selectedAdAccountIds={resolveEffectiveSelection(perfSelectedAdAccountIds ?? undefined)}
               onAdAccountsChange={setPerfSelectedAdAccountIds}
             />
           </TabsContent>
