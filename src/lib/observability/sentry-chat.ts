@@ -38,11 +38,15 @@ export function initChatSentry() {
     dsn,
     environment: process.env.NEXT_PUBLIC_ENVIRONMENT ?? "unknown",
     release: process.env.NEXT_PUBLIC_BUILD,
-    tracesSampleRate: process.env.NODE_ENV === "production" ? 0.1 : 1.0,
-    // Replay sampled low to keep cost predictable; full session on errors so
-    // ops can scrub through the failure window.
-    replaysSessionSampleRate: 0.0,
-    replaysOnErrorSampleRate: 0.05,
+    // Disable performance + replay until self-hosted Sentry has those products
+    // enabled. With them on, the SDK attaches a trace envelope header and the
+    // self-hosted Relay rejects it ("ProjectId" outcome reason). Pure error /
+    // message events go through fine.
+    tracesSampleRate: 0,
+    replaysSessionSampleRate: 0,
+    replaysOnErrorSampleRate: 0,
+    // integrations: [] disables BrowserTracing + Replay auto-init, leaving
+    // only the defaults that are safe for self-hosted Relay.
     integrations: [],
   });
   Sentry.setTag("feature", "global-chat");
