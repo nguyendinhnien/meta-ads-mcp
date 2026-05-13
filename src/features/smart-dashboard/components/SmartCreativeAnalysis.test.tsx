@@ -58,7 +58,7 @@ vi.mock("@/features/smart-dashboard/hooks/use-card-insight", async (importOrigin
   };
 });
 
-vi.mock("@/lib/hooks/use-api-dashboard", () => ({
+vi.mock("@/lib/hooks/use-api-smart-dashboard", () => ({
   buildUaDashboardRequest: vi.fn(() => ({})),
   buildUaPerformanceRequest: vi.fn(() => ({})),
   useDashboardApi: () => ({

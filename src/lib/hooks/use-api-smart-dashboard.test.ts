@@ -2,7 +2,7 @@ import { renderHook } from "@testing-library/react";
 import { describe, expect, it, beforeEach, vi } from "vitest";
 
 import axiosInstance from "@/lib/axios-instance";
-import { useDashboardApi } from "./use-api-dashboard";
+import { useDashboardApi } from "./use-api-smart-dashboard";
 
 const mockUseKeys = vi.fn();
 const mockUseV2Scope = vi.fn();

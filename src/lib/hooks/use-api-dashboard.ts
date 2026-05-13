@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import qs from "qs";
 import { useMemo } from "react";
 import type { DateRange } from "react-day-picker";
-import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 import {
   UaDashboardAiAnalysisResponseDto,
   UaDashboardBreakdownAnalysisResponseDto,
@@ -195,61 +194,22 @@ export function buildUaPerformanceRequest(
 
 export type UaPerformanceGroupRequestDto = Omit<UaPerformanceRequestDto, "page" | "page_size">;
 
-export type DashboardApiScope = "selected" | "scan_all";
-
 // ---- The main hook ----
-export function useDashboardApi(options?: { scope?: DashboardApiScope }) {
-  const scope: DashboardApiScope = options?.scope ?? "selected";
+export function useDashboardApi() {
   const { keys } = useKeys();
   const searchParams = useSearchParams();
-  const {
-    selectedWorkspaceCode,
-    selectedAdAccountId,
-    adAccountOptionsByWorkspace,
-    gameOptions,
-    hasCrossWorkspaceScope,
-  } = useV2Scope();
+
+  const workspaceCode = searchParams.get("workspaceCode") ?? "";
+  const adAccountId = searchParams.get("adAccountId") ?? "";
 
   // Shared extra params injected into every request
   const sharedParams = useMemo(() => {
-    if (scope === "scan_all") {
-      // Cross-workspace scan: BE aggregates over every ad account the user can
-      // access. Send the full account list and omit single-scope fields.
-      const allAdAccountIds = Object.values(adAccountOptionsByWorkspace)
-        .flat()
-        .map((adAccount) => adAccount.adAccountId);
-      return {
-        workspace_code: undefined,
-        ad_account_id: undefined,
-        manage_games: gameOptions.map((game) => game.app_name),
-        manage_accounts: allAdAccountIds,
-      };
-    }
-
-    if (hasCrossWorkspaceScope) {
-      return {
-        workspace_code: selectedWorkspaceCode || undefined,
-        ad_account_id: selectedAdAccountId || undefined,
-        manage_games: gameOptions.map((game) => game.app_name),
-        manage_accounts:
-          adAccountOptionsByWorkspace[selectedWorkspaceCode]?.map(
-            (adAccount) => adAccount.adAccountId,
-          ) ?? [],
-      };
-    }
-
-    // Legacy fallback. On routes without V2ScopeProvider (e.g. /dashboard),
-    // useV2Scope() returns empty defaults, so read scope from URL search params
-    // to preserve the pre-migration behavior.
-    const workspaceCode = selectedWorkspaceCode || searchParams.get("workspaceCode") || "";
-    const adAccountId = selectedAdAccountId || searchParams.get("adAccountId") || "";
-
+    // get overlapping game in user and workspace
     const userGames = keys.userInfo?.manageGames ?? [];
     const workspaceGames = keys.workspace?.manageGames ?? [];
-    const overlappedGames = userGames.filter((gameId) => workspaceGames.includes(gameId));
-    const gameNames = keys.games
-      ?.filter((game) => overlappedGames.includes(game.appNameID))
-      .map((game) => game.appName) ?? [];
+    const games = userGames.filter((g) => workspaceGames.includes(g));
+    const gameNames =
+      keys.games?.filter((g) => games.includes(g.appNameID)).map((g) => g.appName) ?? [];
 
     return {
       workspace_code: workspaceCode || undefined,
@@ -258,17 +218,12 @@ export function useDashboardApi(options?: { scope?: DashboardApiScope }) {
       manage_accounts: keys.workspace?.manageAdAccounts.map((a) => a.id) ?? [],
     };
   }, [
-    scope,
-    hasCrossWorkspaceScope,
-    selectedWorkspaceCode,
-    selectedAdAccountId,
-    adAccountOptionsByWorkspace,
-    gameOptions,
     keys.userInfo?.manageGames,
     keys.workspace?.manageGames,
     keys.workspace?.manageAdAccounts,
     keys.games,
-    searchParams,
+    workspaceCode,
+    adAccountId,
   ]);
 
   const getUaOverallApi = async (request: UaOverallRequestDto): Promise<UaDashboardResponseDto> => {
@@ -276,8 +231,6 @@ export function useDashboardApi(options?: { scope?: DashboardApiScope }) {
     const response = await axiosInstance.get(url, {
       params: {
         ...request,
-        workspace_code: sharedParams.workspace_code,
-        ad_account_id: sharedParams.ad_account_id,
         manage_games: sharedParams.manage_games,
         manage_accounts: sharedParams.manage_accounts,
       },
@@ -344,13 +297,10 @@ export function useDashboardApi(options?: { scope?: DashboardApiScope }) {
       const response = await axiosInstance.get(url, {
         params: {
           ...request,
-          workspace_code: sharedParams.workspace_code,
-          ad_account_id: sharedParams.ad_account_id,
           manage_games: sharedParams.manage_games,
-          manage_accounts: sharedParams.manage_accounts,
+          ad_account_id: sharedParams.ad_account_id,
         },
-        paramsSerializer: (params) =>
-          qs.stringify(params, { skipNulls: true, arrayFormat: "repeat" }),
+        paramsSerializer: (params) => qs.stringify(params, { skipNulls: true }),
       });
 
       return response.data;
@@ -369,13 +319,10 @@ export function useDashboardApi(options?: { scope?: DashboardApiScope }) {
       const response = await axiosInstance.get(url, {
         params: {
           ...request,
-          workspace_code: sharedParams.workspace_code,
-          ad_account_id: sharedParams.ad_account_id,
           manage_games: sharedParams.manage_games,
-          manage_accounts: sharedParams.manage_accounts,
+          ad_account_id: sharedParams.ad_account_id,
         },
-        paramsSerializer: (params) =>
-          qs.stringify(params, { skipNulls: true, arrayFormat: "repeat" }),
+        paramsSerializer: (params) => qs.stringify(params, { skipNulls: true }),
       });
 
       return response.data;
@@ -401,13 +348,10 @@ export function useDashboardApi(options?: { scope?: DashboardApiScope }) {
       const response = await axiosInstance.post(url, body, {
         params: {
           ...query,
-          workspace_code: sharedParams.workspace_code,
-          ad_account_id: sharedParams.ad_account_id,
           manage_games: sharedParams.manage_games,
-          manage_accounts: sharedParams.manage_accounts,
+          ad_account_id: sharedParams.ad_account_id,
         },
-        paramsSerializer: (params) =>
-          qs.stringify(params, { skipNulls: true, arrayFormat: "repeat" }),
+        paramsSerializer: (params) => qs.stringify(params, { skipNulls: true }),
         headers: {
           "Content-Type": "application/json",
         },
@@ -434,13 +378,10 @@ export function useDashboardApi(options?: { scope?: DashboardApiScope }) {
       const response = await axiosInstance.post(url, body, {
         params: {
           ...query,
-          workspace_code: sharedParams.workspace_code,
-          ad_account_id: sharedParams.ad_account_id,
           manage_games: sharedParams.manage_games,
-          manage_accounts: sharedParams.manage_accounts,
+          ad_account_id: sharedParams.ad_account_id,
         },
-        paramsSerializer: (params) =>
-          qs.stringify(params, { skipNulls: true, arrayFormat: "repeat" }),
+        paramsSerializer: (params) => qs.stringify(params, { skipNulls: true }),
         headers: {
           "Content-Type": "application/json",
         },

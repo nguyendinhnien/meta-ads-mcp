@@ -14,7 +14,7 @@ vi.mock("@/features/v2-scope/use-v2-scope", () => ({
   }),
 }));
 
-vi.mock("@/lib/hooks/use-api-dashboard", () => ({
+vi.mock("@/lib/hooks/use-api-smart-dashboard", () => ({
   useDashboardApi: () => ({ getUaOverallApi: vi.fn().mockResolvedValue({ kpiMetrics: [], chartData: [] }) }),
   buildUaDashboardRequest: vi.fn(() => ({})),
 }));

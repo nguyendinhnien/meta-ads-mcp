@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { fetchEventSource } from "@microsoft/fetch-event-source";
 import type { DateRange } from "react-day-picker";
 
-import type { DashboardFilters } from "@/lib/hooks/use-api-dashboard";
+import type { DashboardFilters } from "@/lib/hooks/use-api-smart-dashboard";
 import { resolveErrorMessage } from "@/lib/agent/error-messages";
 import type { UaPerformanceEntityDto } from "@/lib/type-dashboard";
 import { generateBaseAgentApiUrl, getAuthToken } from "@/lib/utils";

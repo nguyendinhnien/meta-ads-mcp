@@ -43,7 +43,7 @@ import {
   buildUaDashboardRequest,
   buildUaPerformanceRequest,
   useDashboardApi,
-} from "@/lib/hooks/use-api-dashboard";
+} from "@/lib/hooks/use-api-smart-dashboard";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import type {
   UaDashboardPerformanceDailyResponseDto,
