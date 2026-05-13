@@ -482,15 +482,23 @@ export function useGlobalChatMessages({
   } = useGlobalChat();
   const { scope: agentScope, clearAgent } = useAgentScope();
   const { settings: modelSettings } = useModelSettings();
+  const { model, thinking, plan } = modelSettings;
 
   const adAccountId = firstNonBlank(selectedAdAccountId, keys.workspace?.manageAdAccounts?.[0]?.id);
   const workspaceCode = firstNonBlank(selectedWorkspaceCode, keys.workspace?.workspaceCode);
 
   const [recentAssets, setRecentAssets] = useState<Array<{ code: string; name: string; type: string }>>([]);
   useEffect(() => {
-    if (!workspaceCode || !adAccountId) return;
+    let cancelled = false;
+    if (!workspaceCode || !adAccountId) {
+      setRecentAssets([]);
+      return () => {
+        cancelled = true;
+      };
+    }
     getListAssetsApi({ workspaceCode, adAccountId, limit: 20, view: "shared" })
       .then((res) => {
+        if (cancelled) return;
         const items = res?.data?.records ?? res?.data?.items ?? res?.items ?? [];
         setRecentAssets(items.map((a: any) => ({
           code: a.asset_code ?? a.assetCode ?? "",
@@ -498,7 +506,12 @@ export function useGlobalChatMessages({
           type: a.asset_type ?? a.assetType ?? "",
         })));
       })
-      .catch(() => setRecentAssets([]));
+      .catch(() => {
+        if (!cancelled) setRecentAssets([]);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [workspaceCode, adAccountId]);
 
   const workspaceContext = useMemo(() => ({
@@ -511,6 +524,7 @@ export function useGlobalChatMessages({
   const [messages, setMessages] = useState<ChatMessage[]>(() => loadGlobalSessionMessages(userKey, sessionId));
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const inFlightRef = useRef(false);
   // Track WHY the active controller was aborted so the outer catch can
   // surface the right UX. Without this, POST /messages failures abort SSE
   // silently and the user sees a stuck empty bubble.
@@ -593,7 +607,7 @@ export function useGlobalChatMessages({
   ) => {
     const lastPreviewId = options?.lastPreviewId;
     const clarificationResponse = options?.clarificationResponse;
-    if (isStreaming) {
+    if (inFlightRef.current || isStreaming) {
       if (clarificationResponse) {
         // Agent is still active (is_active=True) — a concurrent POST would
         // return 409. Queue the response; the drain useEffect fires it via
@@ -603,6 +617,7 @@ export function useGlobalChatMessages({
       }
       return;
     }
+    inFlightRef.current = true;
 
     // Stale composer-redirect card from a previous turn auto-dismisses the
     // moment the user sends a new message — same lifecycle as clarification.
@@ -649,6 +664,44 @@ export function useGlobalChatMessages({
     // dedicated event or inside any event's metadata). Hoisted so the outer
     // catch can attach it to Sentry captures.
     let currentTraceId: string | undefined;
+    // Hoisted before try so finally can clear it. Set inside fetchEventSource
+    // onopen when a reconnect is detected mid-turn (see stale-reconnect logic).
+    let staleReconnectTimerId: ReturnType<typeof setTimeout> | null = null;
+    // Fires if no SSE event arrives for 5 minutes straight — covers the case
+    // where the connection stays open but BE silently finishes without the
+    // result event reaching FE (e.g. long-running daily-review queries).
+    let idleTimeoutId: ReturnType<typeof setTimeout> | null = null;
+    const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
+    const clearStaleReconnectTimer = () => {
+      if (staleReconnectTimerId !== null) {
+        clearTimeout(staleReconnectTimerId);
+        staleReconnectTimerId = null;
+      }
+    };
+    const clearIdleTimeout = () => {
+      if (idleTimeoutId !== null) {
+        clearTimeout(idleTimeoutId);
+        idleTimeoutId = null;
+      }
+    };
+    const clearTurnTimers = () => {
+      clearStaleReconnectTimer();
+      clearIdleTimeout();
+    };
+    const resetIdleTimeout = () => {
+      clearIdleTimeout();
+      idleTimeoutId = setTimeout(() => {
+        if (!controller.signal.aborted) {
+          postErrorMetaRef.current = {
+            code: "sse_idle_timeout",
+            retryable: true,
+            message: "Lượt này mất quá lâu không có phản hồi. Thử lại nhé.",
+          };
+          abortReasonRef.current = "post_error";
+          controller.abort();
+        }
+      }, IDLE_TIMEOUT_MS);
+    };
     // D1/D3 — fresh per-turn Sentry budget + scope tags so each turn ships
     // with the right workspace/agent context regardless of chip changes.
     resetChatBreadcrumbBudget();
@@ -1161,9 +1214,27 @@ export function useGlobalChatMessages({
           },
           async onopen(response) {
             if (!response.ok) throw new Error(`SSE subscribe failed (${response.status}).`);
+            const isReconnect = sseRetryAttempt > 0;
             sseRetryAttempt = 0;
+            resetIdleTimeout();
+            if (isReconnect && !turnComplete) {
+              clearStaleReconnectTimer();
+              staleReconnectTimerId = setTimeout(() => {
+                if (!turnComplete && !controller.signal.aborted) {
+                  postErrorMetaRef.current = {
+                    code: "sse_stale_reconnect",
+                    retryable: true,
+                    message: "Kết nối bị gián đoạn — kết quả đã có, thử lại để xem.",
+                  };
+                  abortReasonRef.current = "post_error";
+                  controller.abort();
+                }
+              }, 12_000);
+            }
           },
           onmessage(message) {
+            resetIdleTimeout();
+            clearStaleReconnectTimer();
             const jsonStr = message.data.trim();
             if (!jsonStr) return;
             let event: Record<string, any>;
@@ -1171,7 +1242,7 @@ export function useGlobalChatMessages({
             handleStreamEvent(event);
           },
           onerror(err) {
-            if (controller.signal.aborted || turnComplete) return;
+            if (controller.signal.aborted || turnComplete) throw err;
             if (isFatalSseSubscribeError(err)) {
               abortReasonRef.current = "fatal";
               throw err;
@@ -1222,9 +1293,9 @@ export function useGlobalChatMessages({
             // latency vs. the empty bubble. Default-off on BE so
             // pre-opt-in clients still work.
             metadata: { streaming_v2: true },
-            model: modelSettings.model,
-            thinking: modelSettings.thinking,
-            plan: modelSettings.plan,
+            model,
+            thinking,
+            plan,
             game_name: snapshot.gameSlug,
             campaign_ids: snapshot.campaignIds,
             metric_window: snapshot.metricWindow,
@@ -1273,7 +1344,12 @@ export function useGlobalChatMessages({
 
       await subscribePromise;
     } catch (err: unknown) {
-      const isAbort = err instanceof Error && err.name === "AbortError";
+      const isAbort =
+        (err instanceof Error && err.name === "AbortError") ||
+        (typeof err === "object" &&
+          err !== null &&
+          "name" in err &&
+          (err as { name?: unknown }).name === "AbortError");
       // D3 — surface unexpected failures to Sentry. Skip pure user-aborts
       // and happy-path completions (both abort the controller intentionally).
       const shouldReport =
@@ -1329,12 +1405,14 @@ export function useGlobalChatMessages({
         return [...prev.slice(0, -1), next];
       });
     } finally {
+      clearTurnTimers();
       setIsStreaming(false);
+      inFlightRef.current = false;
       abortRef.current = null;
       // Don't reset abortReasonRef here — outer code may inspect it post-finally
       // (currently no one does, but keep it as the post-mortem signal).
     }
-  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, recentAssets, setActivePreviewId, setClarificationRequest, setComposerRedirect, agentScope]);
+  }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, recentAssets, setActivePreviewId, setClarificationRequest, setComposerRedirect, agentScope, model, thinking, plan]);
 
   // Keep a stable ref so the drain effect below can call the latest
   // sendMessage without adding it to the effect dep array (which would

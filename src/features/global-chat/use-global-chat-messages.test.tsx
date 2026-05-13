@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import type { MutableRefObject } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { getListAssetsApi } from "@/lib/api";
 import { useGlobalChatMessages } from "./use-global-chat-messages";
 
 let searchParams = new URLSearchParams();
@@ -12,6 +13,38 @@ const globalChatMock = vi.hoisted(() => ({
   setComposerRedirect: vi.fn(),
 }));
 const fetchEventSourceMock = vi.hoisted(() => vi.fn());
+const getListAssetsApiMock = vi.hoisted(() => vi.fn());
+const modelSettingsMock = vi.hoisted(() => ({
+  settings: {
+    model: "claude-sonnet-4-6",
+    thinking: false,
+    plan: false,
+  },
+}));
+const agentScopeMock = vi.hoisted(() => ({
+  scope: {
+    activeAgentId: "generalist",
+    workspaceCode: null,
+    gameSlug: null,
+    adAccountIds: [],
+    campaignIds: [],
+    metricWindow: { preset: "last_7d" },
+  },
+  clearAgent: vi.fn(),
+}));
+const keysMock = vi.hoisted(() => ({
+  keys: {
+    workspace: {
+      workspaceCode: "workspace_1",
+      manageAdAccounts: [{ id: "act_1", name: "Account 1", type: "facebook" }],
+    },
+    limits: [],
+  },
+}));
+const v2ScopeMock = vi.hoisted(() => ({
+  selectedWorkspaceCode: "workspace_1",
+  selectedAdAccountId: "act_1",
+}));
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => searchParams,
@@ -26,7 +59,7 @@ vi.mock("@microsoft/fetch-event-source", () => ({
 }));
 
 vi.mock("@/lib/api", () => ({
-  getListAssetsApi: vi.fn().mockResolvedValue({ data: { records: [] } }),
+  getListAssetsApi: getListAssetsApiMock,
 }));
 
 vi.mock("@/lib/utils", () => ({
@@ -53,15 +86,7 @@ vi.mock("@/lib/observability/sentry-chat", () => ({
 }));
 
 vi.mock("@/providers/keys-provider", () => ({
-  useKeys: () => ({
-    keys: {
-      workspace: {
-        workspaceCode: "workspace_1",
-        manageAdAccounts: [{ id: "act_1", name: "Account 1", type: "facebook" }],
-      },
-      limits: [],
-    },
-  }),
+  useKeys: () => keysMock,
 }));
 
 vi.mock("./GlobalChatContext", () => ({
@@ -72,27 +97,17 @@ vi.mock("./GlobalChatContext", () => ({
 }));
 
 vi.mock("./lib/use-agent-scope", () => ({
-  useAgentScope: () => ({
-    scope: {
-      activeAgentId: "generalist",
-      workspaceCode: null,
-      gameSlug: null,
-      adAccountIds: [],
-      campaignIds: [],
-      metricWindow: { preset: "last_7d" },
-    },
-    clearAgent: vi.fn(),
-  }),
+  useAgentScope: () => agentScopeMock,
 }));
 
 vi.mock("./lib/use-model-settings", () => ({
   useModelSettings: () => ({
-    settings: {
-      model: "claude-sonnet-4-6",
-      thinking: false,
-      plan: false,
-    },
+    settings: modelSettingsMock.settings,
   }),
+}));
+
+vi.mock("@/features/v2-scope/use-v2-scope", () => ({
+  useV2Scope: () => v2ScopeMock,
 }));
 
 describe("useGlobalChatMessages", () => {
@@ -101,7 +116,15 @@ describe("useGlobalChatMessages", () => {
     vi.clearAllMocks();
     localStorage.clear();
     sessionStorage.clear();
+    modelSettingsMock.settings = {
+      model: "claude-sonnet-4-6",
+      thinking: false,
+      plan: false,
+    };
+    v2ScopeMock.selectedWorkspaceCode = "workspace_1";
+    v2ScopeMock.selectedAdAccountId = "act_1";
     searchParams = new URLSearchParams("workspaceCode=workspace_1&adAccountId=act_1");
+    getListAssetsApiMock.mockResolvedValue({ data: { records: [] } });
     fetchEventSourceMock.mockImplementation(async (_input, init) => {
       await init?.onopen?.(
         new Response(null, {
@@ -427,5 +450,155 @@ describe("useGlobalChatMessages", () => {
     expect(last?.role).toBe("assistant");
     expect(last?.content).toContain("**Scope:** tongits");
     expect(last?.content).toContain("\n- Spend: **$100**");
+  });
+
+  test("times out when SSE emits an initial event then never returns a result", async () => {
+    fetchEventSourceMock.mockImplementationOnce(async (_input, init) => {
+      await init?.onopen?.(new Response(null, { status: 200 }));
+      init?.onmessage?.({ id: "", event: "", data: '{"type":"presence","status":"thinking"}' });
+      await new Promise<void>((resolve) => {
+        const signal = init?.signal as AbortSignal | undefined;
+        if (!signal) return resolve();
+        if (signal.aborted) return resolve();
+        signal.addEventListener("abort", () => resolve(), { once: true });
+      });
+      throw new DOMException("aborted", "AbortError");
+    });
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({ sessionId: "ui_session", userKey: "user_1" }),
+    );
+
+    let sendPromise: Promise<void> | undefined;
+    await act(async () => {
+      sendPromise = result.current.sendMessage("long task");
+      await Promise.resolve();
+    });
+
+    try {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+      });
+
+      const last = result.current.messages[result.current.messages.length - 1];
+      expect(last?.errorMeta?.code).toBe("sse_idle_timeout");
+      expect(last?.isStreaming).toBe(false);
+    } finally {
+      act(() => result.current.abort());
+      await sendPromise?.catch(() => undefined);
+    }
+  });
+
+  test("uses the latest model settings after the settings are changed", async () => {
+    const { result, rerender } = renderHook(() =>
+      useGlobalChatMessages({ sessionId: "ui_session", userKey: "user_1" }),
+    );
+
+    modelSettingsMock.settings = {
+      model: "claude-opus-4-6",
+      thinking: true,
+      plan: true,
+    };
+    rerender();
+
+    await act(async () => {
+      await result.current.sendMessage("use latest model");
+    });
+
+    const [, postInit] =
+      vi
+        .mocked(fetch)
+        .mock.calls.find(
+          ([url, init]) =>
+            String(url).includes("/stream/sessions/be_session/messages") && init?.method === "POST",
+        ) ?? [];
+    const body = JSON.parse(postInit?.body as string);
+    expect(body).toMatchObject({
+      model: "claude-opus-4-6",
+      thinking: true,
+      plan: true,
+    });
+  });
+
+  test("ignores duplicate sends in the same render tick", async () => {
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({ sessionId: "ui_session", userKey: "user_1" }),
+    );
+
+    await act(async () => {
+      const first = result.current.sendMessage("first");
+      const second = result.current.sendMessage("second");
+      await Promise.all([first, second]);
+    });
+
+    const postCalls = vi
+      .mocked(fetch)
+      .mock.calls.filter(
+        ([url, init]) =>
+          String(url).includes("/stream/sessions/") &&
+          String(url).includes("/messages") &&
+          init?.method === "POST",
+      );
+    expect(fetchEventSourceMock).toHaveBeenCalledTimes(1);
+    expect(postCalls).toHaveLength(1);
+  });
+
+  test("does not send stale recent assets after scope changes", async () => {
+    let resolveOld!: (value: unknown) => void;
+    let resolveCurrent!: (value: unknown) => void;
+    getListAssetsApiMock.mockImplementation(({ workspaceCode }) => {
+      if (workspaceCode === "workspace_old") {
+        return new Promise((resolve) => {
+          resolveOld = resolve;
+        });
+      }
+      return new Promise((resolve) => {
+        resolveCurrent = resolve;
+      });
+    });
+
+    v2ScopeMock.selectedWorkspaceCode = "workspace_old";
+    v2ScopeMock.selectedAdAccountId = "act_old";
+    const { result, rerender } = renderHook(() =>
+      useGlobalChatMessages({ sessionId: "ui_session", userKey: "user_1" }),
+    );
+
+    v2ScopeMock.selectedWorkspaceCode = "workspace_1";
+    v2ScopeMock.selectedAdAccountId = "act_1";
+    rerender();
+
+    await act(async () => {
+      resolveCurrent({
+        data: {
+          records: [{ asset_code: "asset_current", asset_name: "Current", asset_type: "image" }],
+        },
+      });
+      await Promise.resolve();
+    });
+    await act(async () => {
+      resolveOld({
+        data: {
+          records: [{ asset_code: "asset_old", asset_name: "Old", asset_type: "image" }],
+        },
+      });
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      await result.current.sendMessage("use scoped assets");
+    });
+
+    expect(getListAssetsApi).toHaveBeenCalled();
+    const [, postInit] =
+      vi
+        .mocked(fetch)
+        .mock.calls.find(
+          ([url, init]) =>
+            String(url).includes("/stream/sessions/be_session/messages") && init?.method === "POST",
+        ) ?? [];
+    const body = JSON.parse(postInit?.body as string);
+    expect(body.assets).toEqual([
+      { code: "asset_current", name: "Current", type: "image" },
+    ]);
   });
 });
