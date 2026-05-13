@@ -28,7 +28,7 @@ import { useAgentScope } from "./lib/use-agent-scope";
 import { useModelSettings } from "./lib/use-model-settings";
 import { loadGlobalSessionMessages, saveGlobalSessionMessages } from "./global-chat-sessions";
 import { fetchWithRetry, mapNetworkError } from "./lib/network-errors";
-import { fetchEventSource } from "@microsoft/fetch-event-source";
+import { openSseStream } from "./lib/sse-stream";
 import {
   addChatBreadcrumb,
   reportChatError,
@@ -50,43 +50,6 @@ const TAB_ID_STORAGE_KEY = "globalChat.tabId";
 // occasional slow finalizers still leaked through; the multi-step delay
 // gives BE up to ~3s total to clear is_active before we re-attempt.
 const CLARIFICATION_RESPONSE_BACKOFF_MS = [400, 900, 1800];
-
-// Per-turn cap to stop runaway SSE retries when the server is down or the
-// laptop slept and woke into a dead connection. After this many transient
-// failures the hook surfaces a fatal error instead of looping forever.
-const SSE_MAX_RETRY_ATTEMPTS = 5;
-const SSE_RETRY_BACKOFF_MS = [1000, 2000, 4000, 6000, 8000];
-
-function isTransientSseError(err: unknown): boolean {
-  if (!(err instanceof Error)) return false;
-  if (err.name === "AbortError") return false;
-  const msg = err.message.toLowerCase();
-  return (
-    msg.includes("load failed") ||
-    msg.includes("failed to fetch") ||
-    msg.includes("network connection was lost") ||
-    msg.includes("networkerror") ||
-    msg.includes("terminated")
-  );
-}
-
-function isFatalSseSubscribeError(err: unknown): boolean {
-  if (!(err instanceof Error)) return false;
-  const match = err.message.match(/SSE subscribe failed \((\d{3})\)/);
-  if (match) {
-    const status = Number(match[1]);
-    return status >= 400 && status < 500 && status !== 429;
-  }
-  // Mid-stream auth expiry sometimes surfaces as a generic HTTP error rather
-  // than the onopen-shaped "SSE subscribe failed (XXX)" message — detect the
-  // bare status pattern too so we don't fall through to the transient retry.
-  const httpMatch = err.message.match(/HTTP\s*\((\d{3})\)/i);
-  if (httpMatch) {
-    const status = Number(httpMatch[1]);
-    return status >= 400 && status < 500 && status !== 429;
-  }
-  return false;
-}
 
 function extractSseText(raw: unknown): string | null {
   if (typeof raw === "string") return raw;
@@ -670,20 +633,11 @@ export function useGlobalChatMessages({
     // dedicated event or inside any event's metadata). Hoisted so the outer
     // catch can attach it to Sentry captures.
     let currentTraceId: string | undefined;
-    // Hoisted before try so finally can clear it. Set inside fetchEventSource
-    // onopen when a reconnect is detected mid-turn (see stale-reconnect logic).
-    let staleReconnectTimerId: ReturnType<typeof setTimeout> | null = null;
     // Fires if no SSE event arrives for 5 minutes straight — covers the case
     // where the connection stays open but BE silently finishes without the
     // result event reaching FE (e.g. long-running daily-review queries).
     let idleTimeoutId: ReturnType<typeof setTimeout> | null = null;
     const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
-    const clearStaleReconnectTimer = () => {
-      if (staleReconnectTimerId !== null) {
-        clearTimeout(staleReconnectTimerId);
-        staleReconnectTimerId = null;
-      }
-    };
     const clearIdleTimeout = () => {
       if (idleTimeoutId !== null) {
         clearTimeout(idleTimeoutId);
@@ -691,7 +645,6 @@ export function useGlobalChatMessages({
       }
     };
     const clearTurnTimers = () => {
-      clearStaleReconnectTimer();
       clearIdleTimeout();
     };
     const resetIdleTimeout = () => {
@@ -1205,107 +1158,71 @@ export function useGlobalChatMessages({
         }
       };
 
-      // Per-stream retry counter — caps transient retries so a flaky network
-      // or a slept tab doesn't loop forever. Reset to 0 on each successful
-      // onopen so a recovered connection gets a fresh budget.
-      let sseRetryAttempt = 0;
-
-      // Build the SSE URL. Honor `stream_url` from POST /sessions when present
-      // (BE 2026-05 moved the stream to /api/v1/stream/sessions/{id}); fall
-      // back to the legacy /api/v2/stream/... path otherwise. BE returns a
-      // path without query, so we append tab_id ourselves.
+      // Build the SSE URL (no query — openSseStream appends `tab_id` itself).
+      // Honor `stream_url` from POST /sessions response when present (BE may
+      // route the stream off the /api/v2 prefix); fall back to the legacy
+      // /api/v2/stream/sessions/{id} path otherwise.
       const sseUrl = (() => {
         const fromBe = streamUrlRef.current;
         if (fromBe && fromBe.length > 0) {
           const origin = fromBe.startsWith("http")
             ? ""
             : (process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API ?? "");
-          return `${origin}${fromBe}?tab_id=${encodeURIComponent(tabId)}`;
+          return `${origin}${fromBe}`;
         }
-        return `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}?tab_id=${encodeURIComponent(tabId)}`;
+        return `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}`;
       })();
-      const subscribePromise = fetchEventSource(
+
+      // Open the SSE channel FIRST, then fire POST /messages. The race
+      // we're avoiding: a fast turn whose `result` event lands before the
+      // subscriber is registered would be missed and the bubble would
+      // hang. `subscribeOpened` resolves once the GET response is 200 OK
+      // and we're reading the body — at that point BE has a subscriber
+      // bound to (session_id, tab_id) and any subsequent push lands.
+      let resolveSubscribeOpened!: () => void;
+      let rejectSubscribeOpened!: (err: unknown) => void;
+      const subscribeOpened = new Promise<void>((resolve, reject) => {
+        resolveSubscribeOpened = resolve;
+        rejectSubscribeOpened = reject;
+      });
+      const accessTokenForSse = getAuthToken();
+      const subscribePromise = openSseStream(
         sseUrl,
+        tabId,
+        accessTokenForSse,
         {
-          method: "GET",
-          signal: controller.signal,
-          openWhenHidden: true,
-          // Wrap globalThis.fetch so each (re)connect attempt picks up the
-          // freshest auth token. Without this, an expired token at retry
-          // time keeps producing 401 until the cap hits.
-          fetch: (input, init) => {
-            const freshHeaders = new Headers(init?.headers);
-            const freshToken = getAuthToken();
-            if (freshToken) freshHeaders.set("Authorization", `Bearer ${freshToken}`);
-            return globalThis.fetch(input, { ...init, headers: freshHeaders });
-          },
-          async onopen(response) {
-            if (!response.ok) throw new Error(`SSE subscribe failed (${response.status}).`);
-            const isReconnect = sseRetryAttempt > 0;
-            sseRetryAttempt = 0;
+          onOpen: () => {
             resetIdleTimeout();
-            if (isReconnect && !turnComplete) {
-              clearStaleReconnectTimer();
-              staleReconnectTimerId = setTimeout(() => {
-                if (!turnComplete && !controller.signal.aborted) {
-                  postErrorMetaRef.current = {
-                    code: "sse_stale_reconnect",
-                    retryable: true,
-                    message: "Kết nối bị gián đoạn — kết quả đã có, thử lại để xem.",
-                  };
-                  abortReasonRef.current = "post_error";
-                  controller.abort();
-                }
-              }, 12_000);
-            }
+            resolveSubscribeOpened();
           },
-          onmessage(message) {
+          onMessage: (frame) => {
             resetIdleTimeout();
-            clearStaleReconnectTimer();
-            const jsonStr = message.data.trim();
+            const jsonStr = frame.data.trim();
             if (!jsonStr) return;
             let event: Record<string, any>;
             try { event = JSON.parse(jsonStr); } catch { return; }
             handleStreamEvent(event);
           },
-          onerror(err) {
-            if (controller.signal.aborted || turnComplete) throw err;
-            if (isFatalSseSubscribeError(err)) {
-              abortReasonRef.current = "fatal";
-              throw err;
-            }
-            if (isTransientSseError(err)) {
-              sseRetryAttempt += 1;
-              addChatBreadcrumb("chat.sse", "sse.transient_retry", {
-                attempt: sseRetryAttempt,
-                raw: err instanceof Error ? err.message : String(err),
-              });
-              if (sseRetryAttempt > SSE_MAX_RETRY_ATTEMPTS) {
-                abortReasonRef.current = "fatal";
-                reportChatMessage("chat.sse_retry_exhausted", "error", {
-                  phase: "sse_subscribe",
-                  sessionId,
-                  agentId: snapshot.activeAgentId,
-                  attempt: sseRetryAttempt,
-                  clientRequestId,
-                  traceId: currentTraceId,
-                });
-                throw Object.assign(new Error("Kết nối stream bị gián đoạn nhiều lần."), {
-                  __chatErrorMeta: {
-                    code: "sse_retry_exhausted",
-                    retryable: true,
-                    rawMessage: err instanceof Error ? err.message : undefined,
-                  } satisfies ChatMessage["errorMeta"],
-                });
-              }
-              const idx = Math.min(sseRetryAttempt - 1, SSE_RETRY_BACKOFF_MS.length - 1);
-              return SSE_RETRY_BACKOFF_MS[idx];
-            }
-            abortReasonRef.current = "fatal";
-            throw err;
+          onError: (err) => {
+            addChatBreadcrumb("chat.sse", "sse.read_error", {
+              raw: err instanceof Error ? err.message : String(err),
+            });
           },
         },
-      );
+        { signal: controller.signal },
+      ).catch((err) => {
+        // If the initial fetch fails, the subscribeOpened promise never
+        // resolves — propagate the error so the awaiter unblocks and the
+        // outer catch can map it into a user-visible bubble.
+        rejectSubscribeOpened(err);
+        throw err;
+      });
+
+      // Block on the GET being live before sending the command. Bail
+      // early if the signal aborts during open (user clicked Stop, or
+      // session switched).
+      await subscribeOpened;
+
       const postPromise = fetch(
         `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}/messages?agent=${snapshot.activeAgentId}`,
         {
