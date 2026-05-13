@@ -12,6 +12,7 @@ import {
   ResizableHandle,
   type ImperativePanelHandle,
 } from "@/components/ui/resizable";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { ChatSidebar } from "./ChatSidebar";
 import { ChatThread } from "./ChatThread";
@@ -60,11 +61,23 @@ import { parseChatBootstrapParams } from "./chat-bootstrap";
 
 export function ChatShell() {
   const { keys } = useKeys();
+  const isMobile = useIsMobile();
   const [helpOpen, setHelpOpen] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
   const [composerSubmitting, setComposerSubmitting] = useState(false);
+  // C1: Default preview collapsed on mobile so ChatThread renders full-width
+  // until the operator explicitly toggles preview. Saves the unreadable 93px
+  // panel on a 375px-viewport phone.
   const [previewCollapsed, setPreviewCollapsed] = useState(false);
+  const previewMobileDefaultedRef = useRef(false);
+  useEffect(() => {
+    if (previewMobileDefaultedRef.current) return;
+    if (isMobile) {
+      setPreviewCollapsed(true);
+      previewMobileDefaultedRef.current = true;
+    }
+  }, [isMobile]);
   const inputRef = useRef<ChatInputHandle | null>(null);
   const previewPanelRef = useRef<ImperativePanelHandle | null>(null);
 
@@ -445,7 +458,10 @@ export function ChatShell() {
     clearPreviewState();
     requestAnimationFrame(() => {
       inputRef.current?.prefill("");
-      inputRef.current?.focus();
+      // C4 — skip auto-focus on mobile so the soft keyboard doesn't pop up
+      // unexpectedly when the operator just wanted a fresh chat surface.
+      // Desktop still autofocuses for the keyboard-first flow.
+      if (!isMobile) inputRef.current?.focus();
     });
   };
 
@@ -648,7 +664,11 @@ export function ChatShell() {
       />
       <SidebarInset className="h-svh overflow-hidden">
         <ResizablePanelGroup direction="horizontal" className="flex-1 min-h-0">
-          <ResizablePanel defaultSize={75} minSize={40} className="min-h-0">
+          <ResizablePanel
+            defaultSize={isMobile ? 100 : 75}
+            minSize={isMobile ? 60 : 40}
+            className="min-h-0"
+          >
             <ChatThread
               title={sessions.find((s) => s.id === activeSessionId)?.title ?? "New chat"}
               messages={messages}
@@ -703,12 +723,15 @@ export function ChatShell() {
               }
             />
           </ResizablePanel>
-          <ResizableHandle withHandle className={previewCollapsed ? "hidden" : undefined} />
+          <ResizableHandle
+            withHandle
+            className={previewCollapsed || isMobile ? "hidden" : undefined}
+          />
           <ResizablePanel
             ref={previewPanelRef}
-            defaultSize={25}
-            minSize={20}
-            maxSize={55}
+            defaultSize={isMobile ? 0 : 25}
+            minSize={isMobile ? 40 : 20}
+            maxSize={isMobile ? 100 : 55}
             collapsible
             collapsedSize={0}
             onCollapse={() => setPreviewCollapsed(true)}
