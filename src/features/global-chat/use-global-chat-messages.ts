@@ -649,6 +649,38 @@ export function useGlobalChatMessages({
     // dedicated event or inside any event's metadata). Hoisted so the outer
     // catch can attach it to Sentry captures.
     let currentTraceId: string | undefined;
+    // Hoisted before try so finally can clear it. Set inside fetchEventSource
+    // onopen when a reconnect is detected mid-turn (see stale-reconnect logic).
+    let staleReconnectTimerId: ReturnType<typeof setTimeout> | null = null;
+    // Fires if no SSE event arrives for 5 minutes straight — covers the case
+    // where the connection stays open but BE silently finishes without the
+    // result event reaching FE (e.g. long-running daily-review queries).
+    let idleTimeoutId: ReturnType<typeof setTimeout> | null = null;
+    const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
+    const clearStaleTimer = () => {
+      if (staleReconnectTimerId !== null) {
+        clearTimeout(staleReconnectTimerId);
+        staleReconnectTimerId = null;
+      }
+      if (idleTimeoutId !== null) {
+        clearTimeout(idleTimeoutId);
+        idleTimeoutId = null;
+      }
+    };
+    const resetIdleTimeout = () => {
+      if (idleTimeoutId !== null) clearTimeout(idleTimeoutId);
+      idleTimeoutId = setTimeout(() => {
+        if (!controller.signal.aborted) {
+          postErrorMetaRef.current = {
+            code: "sse_idle_timeout",
+            retryable: true,
+            message: "Lượt này mất quá lâu không có phản hồi. Thử lại nhé.",
+          };
+          abortReasonRef.current = "post_error";
+          controller.abort();
+        }
+      }, IDLE_TIMEOUT_MS);
+    };
     // D1/D3 — fresh per-turn Sentry budget + scope tags so each turn ships
     // with the right workspace/agent context regardless of chip changes.
     resetChatBreadcrumbBudget();
@@ -1161,9 +1193,26 @@ export function useGlobalChatMessages({
           },
           async onopen(response) {
             if (!response.ok) throw new Error(`SSE subscribe failed (${response.status}).`);
+            const isReconnect = sseRetryAttempt > 0;
             sseRetryAttempt = 0;
+            resetIdleTimeout();
+            if (isReconnect && !turnComplete) {
+              staleReconnectTimerId = setTimeout(() => {
+                if (!turnComplete && !controller.signal.aborted) {
+                  postErrorMetaRef.current = {
+                    code: "sse_stale_reconnect",
+                    retryable: true,
+                    message: "Kết nối bị gián đoạn — kết quả đã có, thử lại để xem.",
+                  };
+                  abortReasonRef.current = "post_error";
+                  controller.abort();
+                }
+              }, 12_000);
+            }
           },
           onmessage(message) {
+            resetIdleTimeout();
+            clearStaleTimer();
             const jsonStr = message.data.trim();
             if (!jsonStr) return;
             let event: Record<string, any>;
@@ -1171,7 +1220,7 @@ export function useGlobalChatMessages({
             handleStreamEvent(event);
           },
           onerror(err) {
-            if (controller.signal.aborted || turnComplete) return;
+            if (controller.signal.aborted || turnComplete) throw err;
             if (isFatalSseSubscribeError(err)) {
               abortReasonRef.current = "fatal";
               throw err;
@@ -1329,6 +1378,7 @@ export function useGlobalChatMessages({
         return [...prev.slice(0, -1), next];
       });
     } finally {
+      clearStaleTimer();
       setIsStreaming(false);
       abortRef.current = null;
       // Don't reset abortReasonRef here — outer code may inspect it post-finally
