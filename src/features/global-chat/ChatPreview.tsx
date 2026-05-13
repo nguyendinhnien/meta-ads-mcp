@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
-import { XIcon } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { RefreshCwIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useGlobalChat } from "./GlobalChatContext";
 import { ChatPreviewEdit } from "./preview/ChatPreviewEdit";
@@ -14,6 +14,12 @@ import type {
   CampaignManagePreviewPayload,
   PreviewPayload,
 } from "./global-chat-contract";
+
+// How long the preview pane may stay in "validating" before we render a
+// stale warning. Empirically the agent's worst-case bundle assembly is ~12s
+// on Sprint 6 builds; 30s leaves a comfortable margin while still surfacing
+// the failure within an attention span if SSE truly hangs.
+const VALIDATING_STALE_TIMEOUT_MS = 30_000;
 
 interface ChatPreviewProps {
   content: PreviewPayload | null;
@@ -69,6 +75,20 @@ export function ChatPreview({
   const action = bundle?.executionPlan?.data.action;
   const confirmState = deriveConfirmState(bundle, isConfirming, confirmErrorMessage, queueGroupId);
 
+  // Track how long we've been stuck in validating — when SSE hangs (network
+  // drop, BE never finalizes the bundle) the inner component otherwise spins
+  // a "Validating..." skeleton forever.
+  const [staleAt, setStaleAt] = useState<number | null>(null);
+  useEffect(() => {
+    if (confirmState !== "validating") {
+      setStaleAt(null);
+      return;
+    }
+    const timer = setTimeout(() => setStaleAt(Date.now()), VALIDATING_STALE_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [confirmState, activePreviewId]);
+  const isStale = confirmState === "validating" && staleAt !== null;
+
   const handleConfirm = () => {
     if (bundle?.previewId && onConfirm) onConfirm(bundle.previewId);
   };
@@ -85,7 +105,9 @@ export function ChatPreview({
       </div>
 
       <div className="flex-1 overflow-hidden">
-        {!bundle && !isLegacy ? (
+        {isStale ? (
+          <StalePreviewWarning onRefresh={onRebuild} />
+        ) : !bundle && !isLegacy ? (
           <EmptyPreviewWorkspace />
         ) : isLegacy ? (
           <LegacyPreview content={content!} />
@@ -125,6 +147,28 @@ export function ChatPreview({
             onRebuild={onRebuild}
           />
         )}
+      </div>
+    </div>
+  );
+}
+
+function StalePreviewWarning({ onRefresh }: { onRefresh?: () => void }) {
+  return (
+    <div className="flex h-full items-center justify-center">
+      <div className="max-w-sm space-y-3 text-center">
+        <div className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-600 dark:text-amber-400">
+          Preview load chậm
+        </div>
+        <div className="text-base font-semibold">Agent chưa hoàn thiện bundle này</div>
+        <p className="text-sm text-muted-foreground">
+          Stream có thể bị gián đoạn. Anh thử refresh hoặc gửi lại yêu cầu nhé.
+        </p>
+        {onRefresh ? (
+          <Button variant="outline" size="sm" onClick={onRefresh} className="mt-1">
+            <RefreshCwIcon className="mr-1.5 h-3.5 w-3.5" />
+            Refresh
+          </Button>
+        ) : null}
       </div>
     </div>
   );

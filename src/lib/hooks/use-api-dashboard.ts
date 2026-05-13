@@ -1,6 +1,7 @@
 import axiosInstance from "@/lib/axios-instance";
 import { useKeys } from "@/providers/keys-provider";
 import { format } from "date-fns";
+import { useSearchParams } from "next/navigation";
 import qs from "qs";
 import { useMemo } from "react";
 import type { DateRange } from "react-day-picker";
@@ -197,6 +198,7 @@ export type UaPerformanceGroupRequestDto = Omit<UaPerformanceRequestDto, "page" 
 // ---- The main hook ----
 export function useDashboardApi() {
   const { keys } = useKeys();
+  const searchParams = useSearchParams();
   const {
     selectedWorkspaceCode,
     selectedAdAccountId,
@@ -219,7 +221,12 @@ export function useDashboardApi() {
       };
     }
 
-    // Legacy fallback: overlap user/workspace games and map to app_name.
+    // Legacy fallback. On routes without V2ScopeProvider (e.g. /dashboard),
+    // useV2Scope() returns empty defaults, so read scope from URL search params
+    // to preserve the pre-migration behavior.
+    const workspaceCode = selectedWorkspaceCode || searchParams.get("workspaceCode") || "";
+    const adAccountId = selectedAdAccountId || searchParams.get("adAccountId") || "";
+
     const userGames = keys.userInfo?.manageGames ?? [];
     const workspaceGames = keys.workspace?.manageGames ?? [];
     const overlappedGames = userGames.filter((gameId) => workspaceGames.includes(gameId));
@@ -228,8 +235,8 @@ export function useDashboardApi() {
       .map((game) => game.appName) ?? [];
 
     return {
-      workspace_code: selectedWorkspaceCode || undefined,
-      ad_account_id: selectedAdAccountId || undefined,
+      workspace_code: workspaceCode || undefined,
+      ad_account_id: adAccountId || undefined,
       manage_games: gameNames,
       manage_accounts: keys.workspace?.manageAdAccounts.map((a) => a.id) ?? [],
     };
@@ -243,6 +250,7 @@ export function useDashboardApi() {
     keys.workspace?.manageGames,
     keys.workspace?.manageAdAccounts,
     keys.games,
+    searchParams,
   ]);
 
   const getUaOverallApi = async (request: UaOverallRequestDto): Promise<UaDashboardResponseDto> => {

@@ -28,9 +28,12 @@ export default function ChatThinkingBlock({ blocks, isStreaming }: ThinkingBlock
         )}
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <div className="mt-1 flex flex-col gap-1 pl-2">
+        {/* Cap height so a 10K+-token thinking block doesn't push the chat
+            input below the viewport. Inner scroll keeps the full content
+            accessible without dominating the screen. */}
+        <div className="mt-1 flex flex-col gap-1 pl-2 max-h-60 overflow-y-auto">
           {blocks.map((text, idx) => (
-            <p key={idx} className="text-muted-foreground px-2 py-0.5 text-[11px] leading-relaxed italic">
+            <p key={idx} className="text-muted-foreground px-2 py-0.5 text-[11px] leading-relaxed italic whitespace-pre-wrap break-words">
               {text}
             </p>
           ))}

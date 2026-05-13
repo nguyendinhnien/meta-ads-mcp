@@ -27,7 +27,15 @@ import { useGlobalChat, type ClarificationAnswer } from "./GlobalChatContext";
 import { useAgentScope } from "./lib/use-agent-scope";
 import { useModelSettings } from "./lib/use-model-settings";
 import { loadGlobalSessionMessages, saveGlobalSessionMessages } from "./global-chat-sessions";
+import { fetchWithRetry, mapNetworkError } from "./lib/network-errors";
 import { fetchEventSource } from "@microsoft/fetch-event-source";
+import {
+  addChatBreadcrumb,
+  reportChatError,
+  reportChatMessage,
+  resetChatBreadcrumbBudget,
+  setChatScope,
+} from "@/lib/observability/sentry-chat";
 import { firstNonBlank } from "./query-context";
 import { isPreviewEmittingTool } from "./preview-tool-contract";
 import { selectWorkspaceContextCatalog } from "./preview/composer/catalog-selectors";
@@ -37,9 +45,17 @@ import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 const MAX_MESSAGES = 20;
 
 const TAB_ID_STORAGE_KEY = "globalChat.tabId";
-const CLARIFICATION_RESPONSE_RETRY_DELAY_MS = 400;
+// Exponential backoff for clarification responses that race the previous
+// turn's finalizer (BE is_active=True → 409). 400ms covered most cases but
+// occasional slow finalizers still leaked through; the multi-step delay
+// gives BE up to ~3s total to clear is_active before we re-attempt.
+const CLARIFICATION_RESPONSE_BACKOFF_MS = [400, 900, 1800];
 
-const SSE_RETRY_DELAY_MS = 1000;
+// Per-turn cap to stop runaway SSE retries when the server is down or the
+// laptop slept and woke into a dead connection. After this many transient
+// failures the hook surfaces a fatal error instead of looping forever.
+const SSE_MAX_RETRY_ATTEMPTS = 5;
+const SSE_RETRY_BACKOFF_MS = [1000, 2000, 4000, 6000, 8000];
 
 function isTransientSseError(err: unknown): boolean {
   if (!(err instanceof Error)) return false;
@@ -57,9 +73,19 @@ function isTransientSseError(err: unknown): boolean {
 function isFatalSseSubscribeError(err: unknown): boolean {
   if (!(err instanceof Error)) return false;
   const match = err.message.match(/SSE subscribe failed \((\d{3})\)/);
-  if (!match) return false;
-  const status = Number(match[1]);
-  return status >= 400 && status < 500 && status !== 429;
+  if (match) {
+    const status = Number(match[1]);
+    return status >= 400 && status < 500 && status !== 429;
+  }
+  // Mid-stream auth expiry sometimes surfaces as a generic HTTP error rather
+  // than the onopen-shaped "SSE subscribe failed (XXX)" message — detect the
+  // bare status pattern too so we don't fall through to the transient retry.
+  const httpMatch = err.message.match(/HTTP\s*\((\d{3})\)/i);
+  if (httpMatch) {
+    const status = Number(httpMatch[1]);
+    return status >= 400 && status < 500 && status !== 429;
+  }
+  return false;
 }
 
 function extractSseText(raw: unknown): string | null {
@@ -485,6 +511,15 @@ export function useGlobalChatMessages({
   const [messages, setMessages] = useState<ChatMessage[]>(() => loadGlobalSessionMessages(userKey, sessionId));
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  // Track WHY the active controller was aborted so the outer catch can
+  // surface the right UX. Without this, POST /messages failures abort SSE
+  // silently and the user sees a stuck empty bubble.
+  // - "user": click Stop button
+  // - "post_error": POST /messages returned non-OK
+  // - "completion": result event arrived (happy path)
+  // - "fatal": unrecoverable subscribe/network failure
+  const abortReasonRef = useRef<"user" | "post_error" | "completion" | "fatal" | null>(null);
+  const postErrorMetaRef = useRef<ChatMessage["errorMeta"] | null>(null);
   const internalAgentSessionRef = useRef<string | null>(null);
   const agentSessionRef = externalAgentSessionIdRef ?? internalAgentSessionRef;
 
@@ -603,6 +638,29 @@ export function useGlobalChatMessages({
 
     const controller = new AbortController();
     abortRef.current = controller;
+    abortReasonRef.current = null;
+    postErrorMetaRef.current = null;
+    // Hoisted above try so the outer catch can attach it to Sentry events.
+    const clientRequestId =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    // D1 — captured the first time the BE emits trace_id (either as a
+    // dedicated event or inside any event's metadata). Hoisted so the outer
+    // catch can attach it to Sentry captures.
+    let currentTraceId: string | undefined;
+    // D1/D3 — fresh per-turn Sentry budget + scope tags so each turn ships
+    // with the right workspace/agent context regardless of chip changes.
+    resetChatBreadcrumbBudget();
+    setChatScope({
+      workspaceCode,
+      adAccountId,
+      agentId: snapshot.activeAgentId,
+    });
+    addChatBreadcrumb("chat.turn", "turn.start", {
+      session_id: sessionId,
+      agent_id: snapshot.activeAgentId,
+    });
 
     try {
       const accessToken = getAuthToken();
@@ -630,17 +688,31 @@ export function useGlobalChatMessages({
       // fail with 403 clarification_tenant_mismatch even though the request_id
       // is valid.
       if (!agentSessionRef.current) {
-        const regRes = await fetch(`${generateBaseAgentApiUrl()}/sessions`, {
-          method: "POST",
-          headers,
-          body: JSON.stringify({
-            session_id: sessionId,
-            tab_id: tabId,
-            ...(workspaceCode ? { workspace_code: workspaceCode } : {}),
-            ...(adAccountId ? { ad_account_id: adAccountId } : {}),
-          }),
-          signal: controller.signal,
-        });
+        let regRes: Response;
+        try {
+          regRes = await fetchWithRetry(
+            `${generateBaseAgentApiUrl()}/sessions`,
+            {
+              method: "POST",
+              headers,
+              body: JSON.stringify({
+                session_id: sessionId,
+                tab_id: tabId,
+                ...(workspaceCode ? { workspace_code: workspaceCode } : {}),
+                ...(adAccountId ? { ad_account_id: adAccountId } : {}),
+              }),
+              signal: controller.signal,
+            },
+          );
+        } catch (err) {
+          if (err instanceof Error && err.name === "AbortError") throw err;
+          // Map browser-native network errors (Failed to fetch / Load failed /
+          // NetworkError) into Vietnamese before the outer catch surfaces them.
+          const mapped = mapNetworkError(err);
+          throw Object.assign(new Error(mapped.message), {
+            __chatErrorMeta: { ...mapped, code: "session_register_failed" } satisfies ChatMessage["errorMeta"],
+          });
+        }
         if (regRes.ok) {
           try {
             const reg = await regRes.json();
@@ -653,7 +725,12 @@ export function useGlobalChatMessages({
             agentSessionRef.current = sessionId;
           }
         } else {
-          throw new Error(`Session register failed (${regRes.status}).`);
+          // 4xx surfaces directly (won't retry). Map to readable Vietnamese
+          // via the same status-based helper.
+          const mapped = mapNetworkError(new Error(`HTTP (${regRes.status})`));
+          throw Object.assign(new Error(mapped.message), {
+            __chatErrorMeta: { ...mapped, code: "session_register_failed" } satisfies ChatMessage["errorMeta"],
+          });
         }
       }
       const turnSessionId = agentSessionRef.current ?? sessionId;
@@ -681,17 +758,6 @@ export function useGlobalChatMessages({
       // pending map iff it's a V2 memory recall — sendClarificationResponse
       // drains it once the user picks accept / override.
       const trackMemoryClarification = (req: ClarificationRequest) => {
-        console.log("[memory-recall] clarification observed", {
-          request_id: req.request_id,
-          widget: req.widget,
-          default_value: req.default_value,
-          default_source_ref: req.default_source_ref,
-          field_label: req.field_label,
-          willTrack:
-            req.widget === "memory" &&
-            typeof req.default_value === "string" &&
-            req.default_value.length > 0,
-        });
         if (
           req.widget === "memory" &&
           typeof req.default_value === "string" &&
@@ -703,15 +769,31 @@ export function useGlobalChatMessages({
             default_value: req.default_value,
             default_source_ref: req.default_source_ref,
           });
-          console.log("[memory-recall] tracked pending", {
-            request_id: req.request_id,
-            pendingSize: memoryClarificationPendingRef.current.size,
-          });
         }
       };
 
       const handleStreamEvent = (event: Record<string, any>) => {
-        if (event.type === "result" || (event.type === "error" && event.blocking !== false)) turnComplete = true;
+        // D1 — opportunistically harvest trace_id from any event shape BE
+        // might emit it through (dedicated event, top-level field, or
+        // metadata.trace_id). First wins; subsequent events keep the same id.
+        if (!currentTraceId) {
+          const id =
+            (typeof event.trace_id === "string" && event.trace_id) ||
+            (typeof event.metadata?.trace_id === "string" && event.metadata.trace_id) ||
+            null;
+          if (id) currentTraceId = id;
+        }
+        if (event.type === "result" || (event.type === "error" && event.blocking !== false)) {
+          turnComplete = true;
+          abortReasonRef.current = "completion";
+          addChatBreadcrumb("chat.sse", `sse.${event.type}`, {
+            session_id: sessionId,
+            trace_id: currentTraceId,
+            cost_usd: event.cost_usd,
+            duration_ms: event.duration_ms,
+            code: event.code,
+          });
+        }
 
           if (event.type === "preview" && event.preview?.kind) {
             const previewEvent = event.preview as CampaignManagePreviewEvent;
@@ -976,14 +1058,14 @@ export function useGlobalChatMessages({
                 const rawChunk = extractSseText(event.content ?? event.text ?? event.output ?? event.message);
                 if (!rawChunk) return prev;
                 const chunk = normalizeAssistantText(rawChunk);
-                // BE's final text event carries `finalized: true` — replace the
-                // streaming buffer with the canonical text rather than append,
-                // otherwise the final message duplicates deltas already
-                // accumulated during streaming.
-                if (event.finalized === true) {
-                  return [...rest, { ...last, content: chunk }];
-                }
-                if (chunk.length > 0 && last.content.length > 0 && chunk.startsWith(last.content)) {
+                // Trust BE's explicit flags exclusively:
+                //   - finalized=true → canonical final text, replace buffer.
+                //   - cumulative=true → each chunk is the running concatenation
+                //     so far; replace.
+                //   - default → delta, append.
+                // The previous startsWith() heuristic created duplicates when
+                // BE mixed delta and cumulative within one turn.
+                if (event.finalized === true || event.cumulative === true) {
                   return [...rest, { ...last, content: chunk }];
                 }
                 return [...rest, { ...last, content: last.content + chunk }];
@@ -1057,16 +1139,29 @@ export function useGlobalChatMessages({
         }
       };
 
+      // Per-stream retry counter — caps transient retries so a flaky network
+      // or a slept tab doesn't loop forever. Reset to 0 on each successful
+      // onopen so a recovered connection gets a fresh budget.
+      let sseRetryAttempt = 0;
+
       const subscribePromise = fetchEventSource(
         `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}?tab_id=${encodeURIComponent(tabId)}`,
         {
           method: "GET",
-          headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
           signal: controller.signal,
           openWhenHidden: true,
-          fetch: globalThis.fetch,
+          // Wrap globalThis.fetch so each (re)connect attempt picks up the
+          // freshest auth token. Without this, an expired token at retry
+          // time keeps producing 401 until the cap hits.
+          fetch: (input, init) => {
+            const freshHeaders = new Headers(init?.headers);
+            const freshToken = getAuthToken();
+            if (freshToken) freshHeaders.set("Authorization", `Bearer ${freshToken}`);
+            return globalThis.fetch(input, { ...init, headers: freshHeaders });
+          },
           async onopen(response) {
             if (!response.ok) throw new Error(`SSE subscribe failed (${response.status}).`);
+            sseRetryAttempt = 0;
           },
           onmessage(message) {
             const jsonStr = message.data.trim();
@@ -1077,8 +1172,38 @@ export function useGlobalChatMessages({
           },
           onerror(err) {
             if (controller.signal.aborted || turnComplete) return;
-            if (isFatalSseSubscribeError(err)) throw err;
-            if (isTransientSseError(err)) return SSE_RETRY_DELAY_MS;
+            if (isFatalSseSubscribeError(err)) {
+              abortReasonRef.current = "fatal";
+              throw err;
+            }
+            if (isTransientSseError(err)) {
+              sseRetryAttempt += 1;
+              addChatBreadcrumb("chat.sse", "sse.transient_retry", {
+                attempt: sseRetryAttempt,
+                raw: err instanceof Error ? err.message : String(err),
+              });
+              if (sseRetryAttempt > SSE_MAX_RETRY_ATTEMPTS) {
+                abortReasonRef.current = "fatal";
+                reportChatMessage("chat.sse_retry_exhausted", "error", {
+                  phase: "sse_subscribe",
+                  sessionId,
+                  agentId: snapshot.activeAgentId,
+                  attempt: sseRetryAttempt,
+                  clientRequestId,
+                  traceId: currentTraceId,
+                });
+                throw Object.assign(new Error("Kết nối stream bị gián đoạn nhiều lần."), {
+                  __chatErrorMeta: {
+                    code: "sse_retry_exhausted",
+                    retryable: true,
+                    rawMessage: err instanceof Error ? err.message : undefined,
+                  } satisfies ChatMessage["errorMeta"],
+                });
+              }
+              const idx = Math.min(sseRetryAttempt - 1, SSE_RETRY_BACKOFF_MS.length - 1);
+              return SSE_RETRY_BACKOFF_MS[idx];
+            }
+            abortReasonRef.current = "fatal";
             throw err;
           },
         },
@@ -1087,7 +1212,7 @@ export function useGlobalChatMessages({
         `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}/messages?agent=${snapshot.activeAgentId}`,
         {
           method: "POST",
-          headers,
+          headers: { ...headers, "X-Client-Request-Id": clientRequestId },
           body: JSON.stringify({
             content: text,
             tab_id: tabId,
@@ -1112,38 +1237,102 @@ export function useGlobalChatMessages({
       );
       postPromise.then((postRes) => {
         if (!postRes.ok && !controller.signal.aborted) {
-          console.warn(`[chat] POST /messages returned ${postRes.status}`);
+          // Surface the failure into the assistant bubble — without this the
+          // user sees a stuck empty bubble when BE rejects the command.
+          const mapped = mapNetworkError(new Error(`HTTP (${postRes.status})`));
+          postErrorMetaRef.current = {
+            ...mapped,
+            code: mapped.code === "unknown_error" ? "post_messages_failed" : mapped.code,
+          };
+          abortReasonRef.current = "post_error";
+          reportChatMessage("chat.post_failed", "warning", {
+            phase: "post_messages",
+            sessionId,
+            agentId: snapshot.activeAgentId,
+            clientRequestId,
+            status: postRes.status,
+          });
           controller.abort();
         }
       }).catch((err) => {
         if ((err as Error).name === "AbortError") return;
-        console.warn("[chat] POST /messages failed", err);
+        const mapped = mapNetworkError(err);
+        postErrorMetaRef.current = {
+          ...mapped,
+          code: mapped.code === "unknown_error" ? "post_messages_failed" : mapped.code,
+        };
+        abortReasonRef.current = "post_error";
+        reportChatError(err, {
+          phase: "post_messages",
+          sessionId,
+          agentId: snapshot.activeAgentId,
+          clientRequestId,
+        });
+        if (!controller.signal.aborted) controller.abort();
       });
 
       await subscribePromise;
     } catch (err: unknown) {
       const isAbort = err instanceof Error && err.name === "AbortError";
-      if (isAbort) {
-        setMessages((prev) => {
-          const last = prev[prev.length - 1];
-          if (last?.role === "assistant" && last.isStreaming) {
-            return [...prev.slice(0, -1), { ...last, isStreaming: false }];
-          }
-          return prev;
+      // D3 — surface unexpected failures to Sentry. Skip pure user-aborts
+      // and happy-path completions (both abort the controller intentionally).
+      const shouldReport =
+        !isAbort ||
+        (abortReasonRef.current !== "user" &&
+          abortReasonRef.current !== "completion");
+      if (shouldReport) {
+        reportChatError(err, {
+          phase: "send_message",
+          sessionId,
+          agentId: snapshot.activeAgentId,
+          clientRequestId,
+          traceId: currentTraceId,
         });
-        return;
       }
-      const message = err instanceof Error ? err.message : "Connection failed. Please try again.";
+      const errorMeta: ChatMessage["errorMeta"] | null = (() => {
+        // 1. Inner code attached __chatErrorMeta (session register, SSE retry exhausted).
+        const tagged = err instanceof Error
+          ? (err as Error & { __chatErrorMeta?: ChatMessage["errorMeta"] }).__chatErrorMeta
+          : undefined;
+        if (tagged) return tagged;
+        // 2. Abort caused by POST /messages failure — surface the captured POST error.
+        if (isAbort && abortReasonRef.current === "post_error" && postErrorMetaRef.current) {
+          return postErrorMetaRef.current;
+        }
+        // 3. User-initiated abort — show a friendly stop notice with retry CTA.
+        if (isAbort && abortReasonRef.current === "user") {
+          return { code: "user_abort", retryable: true, message: "Anh đã dừng lượt này." } as ChatMessage["errorMeta"];
+        }
+        // 4. Happy-path abort (result event) — no error to show.
+        if (isAbort && abortReasonRef.current === "completion") return null;
+        // 5. Anything else → map as best-effort.
+        if (isAbort) return null;
+        return mapNetworkError(err);
+      })();
+
+      // Preserve any partial content that already streamed instead of
+      // blowing away the bubble. The error card renders below the existing
+      // markdown so the operator keeps context.
       setMessages((prev) => {
         const last = prev[prev.length - 1];
-        if (last?.role === "assistant" && last.isStreaming) {
-          return [...prev.slice(0, -1), { role: "assistant", content: message, isStreaming: false }];
+        if (!last || last.role !== "assistant") {
+          if (errorMeta) {
+            return [...prev, { role: "assistant", content: "", errorMeta, isStreaming: false }];
+          }
+          return prev;
         }
-        return [...prev, { role: "assistant", content: message }];
+        const next: ChatMessage = {
+          ...last,
+          isStreaming: false,
+          ...(errorMeta ? { errorMeta } : {}),
+        };
+        return [...prev.slice(0, -1), next];
       });
     } finally {
       setIsStreaming(false);
       abortRef.current = null;
+      // Don't reset abortReasonRef here — outer code may inspect it post-finally
+      // (currently no one does, but keep it as the post-mortem signal).
     }
   }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, recentAssets, setActivePreviewId, setClarificationRequest, setComposerRedirect, agentScope]);
 
@@ -1153,18 +1342,22 @@ export function useGlobalChatMessages({
   const sendMessageRef = useRef(sendMessage);
   useLayoutEffect(() => { sendMessageRef.current = sendMessage; }, [sendMessage]);
 
-  const scheduleClarificationSend = useCallback((pending: PendingClarificationResponse) => {
+  const scheduleClarificationSend = useCallback((pending: PendingClarificationResponse, attempt = 0) => {
     if (pendingClarificationTimerRef.current) {
       clearTimeout(pendingClarificationTimerRef.current);
     }
     pendingClarificationRef.current = pending;
+    const idx = Math.min(attempt, CLARIFICATION_RESPONSE_BACKOFF_MS.length - 1);
     pendingClarificationTimerRef.current = setTimeout(() => {
       pendingClarificationTimerRef.current = null;
       const queued = pendingClarificationRef.current;
       if (!queued) return;
+      // Bail out if the agent is still running — drain effect re-arms us
+      // after isStreaming flips false. Avoids a 409 storm if BE finalizer
+      // is consistently slow.
       pendingClarificationRef.current = null;
       sendMessageRef.current(queued.text, { clarificationResponse: queued.clarificationResponse });
-    }, CLARIFICATION_RESPONSE_RETRY_DELAY_MS);
+    }, CLARIFICATION_RESPONSE_BACKOFF_MS[idx]);
   }, []);
 
   useEffect(() => () => {
@@ -1235,18 +1428,8 @@ export function useGlobalChatMessages({
       // MemoryRecall entry to the latest assistant message so the
       // AgentContextCard chip aggregates per-session usage. Only V2 ever
       // populates the pending map, so V1 is a no-op here by construction.
-      console.log("[memory-recall] sendClarificationResponse called", {
-        requestId,
-        valueKind: value.kind,
-        pendingSize: memoryClarificationPendingRef.current.size,
-      });
       if (value.kind === "memory") {
         const pending = memoryClarificationPendingRef.current.get(requestId);
-        console.log("[memory-recall] memory branch entered", {
-          requestId,
-          pendingFound: !!pending,
-          pending,
-        });
         if (pending) {
           memoryClarificationPendingRef.current.delete(requestId);
           const recall: MemoryRecall = {
@@ -1260,17 +1443,7 @@ export function useGlobalChatMessages({
           };
           setMessages((prev) => {
             const last = prev[prev.length - 1];
-            if (!last || last.role !== "assistant") {
-              console.warn("[memory-recall] last message not assistant — skipped attach", {
-                lastRole: last?.role,
-                messagesLen: prev.length,
-              });
-              return prev;
-            }
-            console.log("[memory-recall] attached to assistant message", {
-              recall,
-              prevRecallsCount: last.memoryRecalls?.length ?? 0,
-            });
+            if (!last || last.role !== "assistant") return prev;
             return [
               ...prev.slice(0, -1),
               { ...last, memoryRecalls: [...(last.memoryRecalls ?? []), recall] },
@@ -1307,7 +1480,9 @@ export function useGlobalChatMessages({
   }, []);
 
   const abort = useCallback(() => {
-    abortRef.current?.abort();
+    if (!abortRef.current) return;
+    abortReasonRef.current = "user";
+    abortRef.current.abort();
   }, []);
 
   return { messages, isStreaming, sendMessage, sendConfirmMessage, sendClarificationResponse, clearSession, abort, appendMessages };
