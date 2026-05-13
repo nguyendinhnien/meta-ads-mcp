@@ -69,6 +69,47 @@ describe("useDashboardApi", () => {
     });
   });
 
+  it("scan_all scope omits single-account fields and flattens manage_accounts across workspaces", async () => {
+    mockUseKeys.mockReturnValue({
+      keys: {
+        workspace: { manageAdAccounts: [] },
+        userInfo: { manageGames: [] },
+        games: [],
+      },
+    });
+    mockUseV2Scope.mockReturnValue({
+      selectedWorkspaceCode: "WS_A",
+      selectedAdAccountId: "ACT_A1",
+      adAccountOptionsByWorkspace: {
+        WS_A: [
+          { adAccountId: "ACT_A1", label: "ACT_A1" },
+          { adAccountId: "ACT_A2", label: "ACT_A2" },
+        ],
+        WS_B: [{ adAccountId: "ACT_B1", label: "ACT_B1" }],
+      },
+      gameOptions: [
+        { game_id: "g1", app_name: "app.one", scope: "active" },
+        { game_id: "g2", app_name: "app.two", scope: "cross_jwt" },
+      ],
+      hasCrossWorkspaceScope: true,
+      setScope: vi.fn(),
+      workspaceOptions: [],
+    });
+
+    const { result } = renderHook(() => useDashboardApi({ scope: "scan_all" }));
+    await result.current.getUaOverallApi({
+      start_date: "2026-05-01",
+      end_date: "2026-05-02",
+    });
+
+    const getMock = vi.mocked(axiosInstance.get);
+    const [, config] = getMock.mock.calls[0];
+    expect(config?.params.workspace_code).toBeUndefined();
+    expect(config?.params.ad_account_id).toBeUndefined();
+    expect(config?.params.manage_games).toEqual(["app.one", "app.two"]);
+    expect(config?.params.manage_accounts).toEqual(["ACT_A1", "ACT_A2", "ACT_B1"]);
+  });
+
   it("falls back to legacy keys-derived scope when cross-workspace scope is unavailable", async () => {
     mockUseKeys.mockReturnValue({
       keys: {
