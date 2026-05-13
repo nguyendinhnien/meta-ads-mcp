@@ -50,7 +50,6 @@ const TAB_ID_STORAGE_KEY = "globalChat.tabId";
 // occasional slow finalizers still leaked through; the multi-step delay
 // gives BE up to ~3s total to clear is_active before we re-attempt.
 const CLARIFICATION_RESPONSE_BACKOFF_MS = [400, 900, 1800];
-const CLARIFICATION_RESPONSE_MAX_ATTEMPTS = CLARIFICATION_RESPONSE_BACKOFF_MS.length;
 
 // Per-turn cap to stop runaway SSE retries when the server is down or the
 // laptop slept and woke into a dead connection. After this many transient
