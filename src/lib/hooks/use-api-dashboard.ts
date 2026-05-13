@@ -195,8 +195,11 @@ export function buildUaPerformanceRequest(
 
 export type UaPerformanceGroupRequestDto = Omit<UaPerformanceRequestDto, "page" | "page_size">;
 
+export type DashboardApiScope = "selected" | "scan_all";
+
 // ---- The main hook ----
-export function useDashboardApi() {
+export function useDashboardApi(options?: { scope?: DashboardApiScope }) {
+  const scope: DashboardApiScope = options?.scope ?? "selected";
   const { keys } = useKeys();
   const searchParams = useSearchParams();
   const {
@@ -209,6 +212,20 @@ export function useDashboardApi() {
 
   // Shared extra params injected into every request
   const sharedParams = useMemo(() => {
+    if (scope === "scan_all") {
+      // Cross-workspace scan: BE aggregates over every ad account the user can
+      // access. Send the full account list and omit single-scope fields.
+      const allAdAccountIds = Object.values(adAccountOptionsByWorkspace)
+        .flat()
+        .map((adAccount) => adAccount.adAccountId);
+      return {
+        workspace_code: undefined,
+        ad_account_id: undefined,
+        manage_games: gameOptions.map((game) => game.app_name),
+        manage_accounts: allAdAccountIds,
+      };
+    }
+
     if (hasCrossWorkspaceScope) {
       return {
         workspace_code: selectedWorkspaceCode || undefined,
@@ -241,6 +258,7 @@ export function useDashboardApi() {
       manage_accounts: keys.workspace?.manageAdAccounts.map((a) => a.id) ?? [],
     };
   }, [
+    scope,
     hasCrossWorkspaceScope,
     selectedWorkspaceCode,
     selectedAdAccountId,
