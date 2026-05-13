@@ -286,8 +286,8 @@ export function SmartDashboardPage() {
   }, []);
 
   return (
-    <div ref={pageScrollContainerRef} className="p-6 overflow-auto h-full">
-      <div className="flex items-center justify-between mb-4">
+    <div ref={pageScrollContainerRef} className="overflow-auto h-full">
+      <div className="flex items-center justify-between px-6 pt-6 pb-4">
         <h1 className="text-xl font-semibold">Smart Dashboard</h1>
         <Button variant="outline" size="sm" asChild>
           <Link href="/dashboard/overview">
@@ -296,7 +296,7 @@ export function SmartDashboardPage() {
           </Link>
         </Button>
       </div>
-      <div className="sticky top-0 z-40 bg-background/95 py-1 backdrop-blur-sm">
+      <div className="sticky top-0 z-40 border-b border-border/40 bg-background/95 px-6 py-2 backdrop-blur-sm">
         <FilterBar
           filters={filters}
           onFilterChange={handleFilterChange}
@@ -305,37 +305,39 @@ export function SmartDashboardPage() {
           onDateRangeChange={setDateRange}
         />
       </div>
-      <Tabs defaultValue="custom-analysis" className="mt-3 w-full">
-        <TabsList className="mb-4">
-          <TabsTrigger value="custom-analysis">Campaign Insights</TabsTrigger>
-          <TabsTrigger value="ua-overall">UA Overall</TabsTrigger>
-        </TabsList>
+      <div className="px-6 pt-3 pb-6">
+        <Tabs defaultValue="custom-analysis" className="w-full">
+          <TabsList className="mb-4">
+            <TabsTrigger value="custom-analysis">Campaign Insights</TabsTrigger>
+            <TabsTrigger value="ua-overall">UA Overall</TabsTrigger>
+          </TabsList>
 
-        <TabsContent value="custom-analysis" className="mt-0">
-          {creativeInstances.map((instance) => (
-            <SmartCreativeAnalysis
-              key={instance.id}
-              instanceId={instance.id}
-              displayName={instance.name}
-              filters={filters}
-              dateRange={dateRange}
-              scopeWorkspaceCode={instance.workspaceCode}
-              scopeAdAccountId={instance.adAccountId}
-              onClone={handleCloneCreative}
-              onDelete={handleRemoveCreative}
-              onRename={handleRenameCreative}
-              onScopeChange={handleChangeCreativeScope}
-              workspaceNameByCode={workspaceNameByCode}
-              canDelete={creativeInstances.length > 1}
-              canClone={creativeInstances.length < MAX_CREATIVE_INSTANCES}
-            />
-          ))}
-        </TabsContent>
+          <TabsContent value="custom-analysis" className="mt-0">
+            {creativeInstances.map((instance) => (
+              <SmartCreativeAnalysis
+                key={instance.id}
+                instanceId={instance.id}
+                displayName={instance.name}
+                filters={filters}
+                dateRange={dateRange}
+                scopeWorkspaceCode={instance.workspaceCode}
+                scopeAdAccountId={instance.adAccountId}
+                onClone={handleCloneCreative}
+                onDelete={handleRemoveCreative}
+                onRename={handleRenameCreative}
+                onScopeChange={handleChangeCreativeScope}
+                workspaceNameByCode={workspaceNameByCode}
+                canDelete={creativeInstances.length > 1}
+                canClone={creativeInstances.length < MAX_CREATIVE_INSTANCES}
+              />
+            ))}
+          </TabsContent>
 
-        <TabsContent value="ua-overall" className="mt-0">
-          <UAOverallSection filters={filters} dateRange={dateRange} apiVariant="v2" />
-        </TabsContent>
-      </Tabs>
+          <TabsContent value="ua-overall" className="mt-0">
+            <UAOverallSection filters={filters} dateRange={dateRange} apiVariant="v2" />
+          </TabsContent>
+        </Tabs>
+      </div>
     </div>
   );
 }
