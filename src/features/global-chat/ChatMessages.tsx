@@ -234,17 +234,20 @@ export default function ChatMessages({ messages, sessionId, onRetry }: ChatMessa
                   {msg.subAgents && msg.subAgents.length > 0 && <ChatSubAgents subAgents={msg.subAgents} />}
                   {/* Bubble pushed below the strip */}
                   <div className="rounded-lg border border-border bg-card px-3 py-2 text-sm leading-relaxed text-foreground">
-                    {msg.errorMeta ? (
-                      <ErrorCard errorMeta={msg.errorMeta} onRetry={onRetry} />
-                    ) : msg.content ? (
+                    {msg.content ? (
                       <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
                         {msg.content}
                       </ReactMarkdown>
-                    ) : msg.isStreaming && msg.analysisStatus === "thinking" && !msg.thinkingBlocks?.length ? (
+                    ) : msg.errorMeta ? null : msg.isStreaming && msg.analysisStatus === "thinking" && !msg.thinkingBlocks?.length ? (
                       <ThinkingIndicator />
                     ) : (
                       msg.isStreaming && <Loader2Icon className="text-muted-foreground h-3 w-3 animate-spin" />
                     )}
+                    {msg.errorMeta ? (
+                      <div className={msg.content ? "mt-2" : undefined}>
+                        <ErrorCard errorMeta={msg.errorMeta} onRetry={onRetry} />
+                      </div>
+                    ) : null}
                     {msg.enforcementBadge && <EnforcementBadge badge={msg.enforcementBadge} />}
                     {msg.metadata?.queue_ref && <QueueRefLink queueRef={msg.metadata.queue_ref} />}
                     {msg.metadata?.campaign_manage_url && (

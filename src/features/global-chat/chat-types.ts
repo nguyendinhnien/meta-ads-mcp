@@ -87,11 +87,17 @@ export type ChatMessage = {
    * useGlobalChatMessages — value is sourced from useAgentScope().scope.
    */
   respondedByAgentId?: AgentId;
-  /** Populated when SSE emits an error event with a known taxonomy code */
+  /** Populated when SSE emits an error event with a known taxonomy code,
+   *  or when the chat hook maps a network/transport failure into a UX bubble. */
   errorMeta?: {
     code?: string;
+    /** Optional pre-rendered message — overrides the V2_ERROR_MESSAGES lookup
+     *  when the hook already mapped the failure (e.g. via mapNetworkError). */
+    message?: string;
     hint?: string;
-    retryable: boolean;
+    /** When omitted, the ErrorCard defaults to retryable unless the code is
+     *  on the non-retryable deny-list. BE may still set this explicitly. */
+    retryable?: boolean;
     rawMessage?: string;
   };
   /** Arbitrary metadata from BE message_added event (PRD-06). */

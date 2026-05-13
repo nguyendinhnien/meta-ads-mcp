@@ -150,6 +150,44 @@ export const V2_ERROR_MESSAGES: Record<string, ErrorMessageEntry> = {
     hint: "Specialist agent BE chưa nhận diện — fallback Generalist là an toàn.",
     retryable: false,
   },
+
+  // Network-class codes used by the chat hook's outer catch to map raw
+  // browser fetch failures into Vietnamese, actionable messages with a
+  // retry hint. See features/global-chat/lib/network-errors.ts.
+  network_error: {
+    message: "Mất kết nối mạng — anh thử lại sau ít giây nhé.",
+    retryable: true,
+  },
+  server_error: {
+    message: "Máy chủ tạm thời lỗi — anh thử lại sau ít phút.",
+    retryable: true,
+  },
+  auth_error: {
+    message: "Phiên đăng nhập hết hạn — reload trang để tiếp tục.",
+    retryable: false,
+  },
+  rate_limited: {
+    message: "Quá nhiều yêu cầu — anh chờ vài giây rồi thử lại.",
+    retryable: true,
+  },
+  session_register_failed: {
+    message: "Không khởi tạo được phiên chat — anh thử lại nhé.",
+    hint: "Endpoint /sessions phản hồi lỗi sau 3 lần retry.",
+    retryable: true,
+  },
+  post_messages_failed: {
+    message: "Gửi tin nhắn thất bại — anh thử lại nhé.",
+    retryable: true,
+  },
+  sse_retry_exhausted: {
+    message: "Kết nối stream bị gián đoạn nhiều lần — anh thử lại.",
+    hint: "Stream tự retry 5 lần đều thất bại.",
+    retryable: true,
+  },
+  user_abort: {
+    message: "Anh đã dừng lượt này.",
+    retryable: true,
+  },
 };
 
 export function resolveErrorMessage(

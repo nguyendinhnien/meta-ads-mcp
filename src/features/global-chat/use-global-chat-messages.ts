@@ -27,6 +27,7 @@ import { useGlobalChat, type ClarificationAnswer } from "./GlobalChatContext";
 import { useAgentScope } from "./lib/use-agent-scope";
 import { useModelSettings } from "./lib/use-model-settings";
 import { loadGlobalSessionMessages, saveGlobalSessionMessages } from "./global-chat-sessions";
+import { fetchWithRetry, mapNetworkError } from "./lib/network-errors";
 import { fetchEventSource } from "@microsoft/fetch-event-source";
 import { firstNonBlank } from "./query-context";
 import { isPreviewEmittingTool } from "./preview-tool-contract";
@@ -39,7 +40,11 @@ const MAX_MESSAGES = 20;
 const TAB_ID_STORAGE_KEY = "globalChat.tabId";
 const CLARIFICATION_RESPONSE_RETRY_DELAY_MS = 400;
 
-const SSE_RETRY_DELAY_MS = 1000;
+// Per-turn cap to stop runaway SSE retries when the server is down or the
+// laptop slept and woke into a dead connection. After this many transient
+// failures the hook surfaces a fatal error instead of looping forever.
+const SSE_MAX_RETRY_ATTEMPTS = 5;
+const SSE_RETRY_BACKOFF_MS = [1000, 2000, 4000, 6000, 8000];
 
 function isTransientSseError(err: unknown): boolean {
   if (!(err instanceof Error)) return false;
@@ -485,6 +490,15 @@ export function useGlobalChatMessages({
   const [messages, setMessages] = useState<ChatMessage[]>(() => loadGlobalSessionMessages(userKey, sessionId));
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  // Track WHY the active controller was aborted so the outer catch can
+  // surface the right UX. Without this, POST /messages failures abort SSE
+  // silently and the user sees a stuck empty bubble.
+  // - "user": click Stop button
+  // - "post_error": POST /messages returned non-OK
+  // - "completion": result event arrived (happy path)
+  // - "fatal": unrecoverable subscribe/network failure
+  const abortReasonRef = useRef<"user" | "post_error" | "completion" | "fatal" | null>(null);
+  const postErrorMetaRef = useRef<ChatMessage["errorMeta"] | null>(null);
   const internalAgentSessionRef = useRef<string | null>(null);
   const agentSessionRef = externalAgentSessionIdRef ?? internalAgentSessionRef;
 
@@ -603,6 +617,8 @@ export function useGlobalChatMessages({
 
     const controller = new AbortController();
     abortRef.current = controller;
+    abortReasonRef.current = null;
+    postErrorMetaRef.current = null;
 
     try {
       const accessToken = getAuthToken();
@@ -630,17 +646,31 @@ export function useGlobalChatMessages({
       // fail with 403 clarification_tenant_mismatch even though the request_id
       // is valid.
       if (!agentSessionRef.current) {
-        const regRes = await fetch(`${generateBaseAgentApiUrl()}/sessions`, {
-          method: "POST",
-          headers,
-          body: JSON.stringify({
-            session_id: sessionId,
-            tab_id: tabId,
-            ...(workspaceCode ? { workspace_code: workspaceCode } : {}),
-            ...(adAccountId ? { ad_account_id: adAccountId } : {}),
-          }),
-          signal: controller.signal,
-        });
+        let regRes: Response;
+        try {
+          regRes = await fetchWithRetry(
+            `${generateBaseAgentApiUrl()}/sessions`,
+            {
+              method: "POST",
+              headers,
+              body: JSON.stringify({
+                session_id: sessionId,
+                tab_id: tabId,
+                ...(workspaceCode ? { workspace_code: workspaceCode } : {}),
+                ...(adAccountId ? { ad_account_id: adAccountId } : {}),
+              }),
+              signal: controller.signal,
+            },
+          );
+        } catch (err) {
+          if (err instanceof Error && err.name === "AbortError") throw err;
+          // Map browser-native network errors (Failed to fetch / Load failed /
+          // NetworkError) into Vietnamese before the outer catch surfaces them.
+          const mapped = mapNetworkError(err);
+          throw Object.assign(new Error(mapped.message), {
+            __chatErrorMeta: { ...mapped, code: "session_register_failed" } satisfies ChatMessage["errorMeta"],
+          });
+        }
         if (regRes.ok) {
           try {
             const reg = await regRes.json();
@@ -653,7 +683,12 @@ export function useGlobalChatMessages({
             agentSessionRef.current = sessionId;
           }
         } else {
-          throw new Error(`Session register failed (${regRes.status}).`);
+          // 4xx surfaces directly (won't retry). Map to readable Vietnamese
+          // via the same status-based helper.
+          const mapped = mapNetworkError(new Error(`HTTP (${regRes.status})`));
+          throw Object.assign(new Error(mapped.message), {
+            __chatErrorMeta: { ...mapped, code: "session_register_failed" } satisfies ChatMessage["errorMeta"],
+          });
         }
       }
       const turnSessionId = agentSessionRef.current ?? sessionId;
@@ -681,17 +716,6 @@ export function useGlobalChatMessages({
       // pending map iff it's a V2 memory recall — sendClarificationResponse
       // drains it once the user picks accept / override.
       const trackMemoryClarification = (req: ClarificationRequest) => {
-        console.log("[memory-recall] clarification observed", {
-          request_id: req.request_id,
-          widget: req.widget,
-          default_value: req.default_value,
-          default_source_ref: req.default_source_ref,
-          field_label: req.field_label,
-          willTrack:
-            req.widget === "memory" &&
-            typeof req.default_value === "string" &&
-            req.default_value.length > 0,
-        });
         if (
           req.widget === "memory" &&
           typeof req.default_value === "string" &&
@@ -703,15 +727,14 @@ export function useGlobalChatMessages({
             default_value: req.default_value,
             default_source_ref: req.default_source_ref,
           });
-          console.log("[memory-recall] tracked pending", {
-            request_id: req.request_id,
-            pendingSize: memoryClarificationPendingRef.current.size,
-          });
         }
       };
 
       const handleStreamEvent = (event: Record<string, any>) => {
-        if (event.type === "result" || (event.type === "error" && event.blocking !== false)) turnComplete = true;
+        if (event.type === "result" || (event.type === "error" && event.blocking !== false)) {
+          turnComplete = true;
+          abortReasonRef.current = "completion";
+        }
 
           if (event.type === "preview" && event.preview?.kind) {
             const previewEvent = event.preview as CampaignManagePreviewEvent;
@@ -1057,16 +1080,29 @@ export function useGlobalChatMessages({
         }
       };
 
+      // Per-stream retry counter — caps transient retries so a flaky network
+      // or a slept tab doesn't loop forever. Reset to 0 on each successful
+      // onopen so a recovered connection gets a fresh budget.
+      let sseRetryAttempt = 0;
+
       const subscribePromise = fetchEventSource(
         `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}?tab_id=${encodeURIComponent(tabId)}`,
         {
           method: "GET",
-          headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
           signal: controller.signal,
           openWhenHidden: true,
-          fetch: globalThis.fetch,
+          // Wrap globalThis.fetch so each (re)connect attempt picks up the
+          // freshest auth token. Without this, an expired token at retry
+          // time keeps producing 401 until the cap hits.
+          fetch: (input, init) => {
+            const freshHeaders = new Headers(init?.headers);
+            const freshToken = getAuthToken();
+            if (freshToken) freshHeaders.set("Authorization", `Bearer ${freshToken}`);
+            return globalThis.fetch(input, { ...init, headers: freshHeaders });
+          },
           async onopen(response) {
             if (!response.ok) throw new Error(`SSE subscribe failed (${response.status}).`);
+            sseRetryAttempt = 0;
           },
           onmessage(message) {
             const jsonStr = message.data.trim();
@@ -1077,8 +1113,26 @@ export function useGlobalChatMessages({
           },
           onerror(err) {
             if (controller.signal.aborted || turnComplete) return;
-            if (isFatalSseSubscribeError(err)) throw err;
-            if (isTransientSseError(err)) return SSE_RETRY_DELAY_MS;
+            if (isFatalSseSubscribeError(err)) {
+              abortReasonRef.current = "fatal";
+              throw err;
+            }
+            if (isTransientSseError(err)) {
+              sseRetryAttempt += 1;
+              if (sseRetryAttempt > SSE_MAX_RETRY_ATTEMPTS) {
+                abortReasonRef.current = "fatal";
+                throw Object.assign(new Error("Kết nối stream bị gián đoạn nhiều lần."), {
+                  __chatErrorMeta: {
+                    code: "sse_retry_exhausted",
+                    retryable: true,
+                    rawMessage: err instanceof Error ? err.message : undefined,
+                  } satisfies ChatMessage["errorMeta"],
+                });
+              }
+              const idx = Math.min(sseRetryAttempt - 1, SSE_RETRY_BACKOFF_MS.length - 1);
+              return SSE_RETRY_BACKOFF_MS[idx];
+            }
+            abortReasonRef.current = "fatal";
             throw err;
           },
         },
@@ -1112,38 +1166,74 @@ export function useGlobalChatMessages({
       );
       postPromise.then((postRes) => {
         if (!postRes.ok && !controller.signal.aborted) {
-          console.warn(`[chat] POST /messages returned ${postRes.status}`);
+          // Surface the failure into the assistant bubble — without this the
+          // user sees a stuck empty bubble when BE rejects the command.
+          const mapped = mapNetworkError(new Error(`HTTP (${postRes.status})`));
+          postErrorMetaRef.current = {
+            ...mapped,
+            code: mapped.code === "unknown_error" ? "post_messages_failed" : mapped.code,
+          };
+          abortReasonRef.current = "post_error";
           controller.abort();
         }
       }).catch((err) => {
         if ((err as Error).name === "AbortError") return;
-        console.warn("[chat] POST /messages failed", err);
+        const mapped = mapNetworkError(err);
+        postErrorMetaRef.current = {
+          ...mapped,
+          code: mapped.code === "unknown_error" ? "post_messages_failed" : mapped.code,
+        };
+        abortReasonRef.current = "post_error";
+        if (!controller.signal.aborted) controller.abort();
       });
 
       await subscribePromise;
     } catch (err: unknown) {
       const isAbort = err instanceof Error && err.name === "AbortError";
-      if (isAbort) {
-        setMessages((prev) => {
-          const last = prev[prev.length - 1];
-          if (last?.role === "assistant" && last.isStreaming) {
-            return [...prev.slice(0, -1), { ...last, isStreaming: false }];
-          }
-          return prev;
-        });
-        return;
-      }
-      const message = err instanceof Error ? err.message : "Connection failed. Please try again.";
+      const errorMeta: ChatMessage["errorMeta"] | null = (() => {
+        // 1. Inner code attached __chatErrorMeta (session register, SSE retry exhausted).
+        const tagged = err instanceof Error
+          ? (err as Error & { __chatErrorMeta?: ChatMessage["errorMeta"] }).__chatErrorMeta
+          : undefined;
+        if (tagged) return tagged;
+        // 2. Abort caused by POST /messages failure — surface the captured POST error.
+        if (isAbort && abortReasonRef.current === "post_error" && postErrorMetaRef.current) {
+          return postErrorMetaRef.current;
+        }
+        // 3. User-initiated abort — show a friendly stop notice with retry CTA.
+        if (isAbort && abortReasonRef.current === "user") {
+          return { code: "user_abort", retryable: true, message: "Anh đã dừng lượt này." } as ChatMessage["errorMeta"];
+        }
+        // 4. Happy-path abort (result event) — no error to show.
+        if (isAbort && abortReasonRef.current === "completion") return null;
+        // 5. Anything else → map as best-effort.
+        if (isAbort) return null;
+        return mapNetworkError(err);
+      })();
+
+      // Preserve any partial content that already streamed instead of
+      // blowing away the bubble. The error card renders below the existing
+      // markdown so the operator keeps context.
       setMessages((prev) => {
         const last = prev[prev.length - 1];
-        if (last?.role === "assistant" && last.isStreaming) {
-          return [...prev.slice(0, -1), { role: "assistant", content: message, isStreaming: false }];
+        if (!last || last.role !== "assistant") {
+          if (errorMeta) {
+            return [...prev, { role: "assistant", content: "", errorMeta, isStreaming: false }];
+          }
+          return prev;
         }
-        return [...prev, { role: "assistant", content: message }];
+        const next: ChatMessage = {
+          ...last,
+          isStreaming: false,
+          ...(errorMeta ? { errorMeta } : {}),
+        };
+        return [...prev.slice(0, -1), next];
       });
     } finally {
       setIsStreaming(false);
       abortRef.current = null;
+      // Don't reset abortReasonRef here — outer code may inspect it post-finally
+      // (currently no one does, but keep it as the post-mortem signal).
     }
   }, [isStreaming, messages, sessionId, onTitleUpdate, onTimestampUpdate, adAccountId, onPreview, workspaceCode, workspaceContext, recentAssets, setActivePreviewId, setClarificationRequest, setComposerRedirect, agentScope]);
 
@@ -1235,18 +1325,8 @@ export function useGlobalChatMessages({
       // MemoryRecall entry to the latest assistant message so the
       // AgentContextCard chip aggregates per-session usage. Only V2 ever
       // populates the pending map, so V1 is a no-op here by construction.
-      console.log("[memory-recall] sendClarificationResponse called", {
-        requestId,
-        valueKind: value.kind,
-        pendingSize: memoryClarificationPendingRef.current.size,
-      });
       if (value.kind === "memory") {
         const pending = memoryClarificationPendingRef.current.get(requestId);
-        console.log("[memory-recall] memory branch entered", {
-          requestId,
-          pendingFound: !!pending,
-          pending,
-        });
         if (pending) {
           memoryClarificationPendingRef.current.delete(requestId);
           const recall: MemoryRecall = {
@@ -1260,17 +1340,7 @@ export function useGlobalChatMessages({
           };
           setMessages((prev) => {
             const last = prev[prev.length - 1];
-            if (!last || last.role !== "assistant") {
-              console.warn("[memory-recall] last message not assistant — skipped attach", {
-                lastRole: last?.role,
-                messagesLen: prev.length,
-              });
-              return prev;
-            }
-            console.log("[memory-recall] attached to assistant message", {
-              recall,
-              prevRecallsCount: last.memoryRecalls?.length ?? 0,
-            });
+            if (!last || last.role !== "assistant") return prev;
             return [
               ...prev.slice(0, -1),
               { ...last, memoryRecalls: [...(last.memoryRecalls ?? []), recall] },
@@ -1307,7 +1377,9 @@ export function useGlobalChatMessages({
   }, []);
 
   const abort = useCallback(() => {
-    abortRef.current?.abort();
+    if (!abortRef.current) return;
+    abortReasonRef.current = "user";
+    abortRef.current.abort();
   }, []);
 
   return { messages, isStreaming, sendMessage, sendConfirmMessage, sendClarificationResponse, clearSession, abort, appendMessages };
