@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   toBackendCreate,
   fromBackendOut,
+  formatScheduleLocal,
   formatRelative,
   isValidIanaTimezone,
 } from "./schedule-serializer";
@@ -74,6 +75,37 @@ describe("schedule-serializer", () => {
     expect(desc.lastRunAt).toBeNull();
     expect(desc.nextRunAt).toBeInstanceOf(Date);
     expect(desc.scope.workspaceCode).toBe("ws_a");
+  });
+
+  it("fromBackendOut treats legacy timestamps without timezone as UTC", () => {
+    const out: ScheduleOut = {
+      id: "abc",
+      user_id: "alice",
+      agent_id: "daily_ua_manager",
+      name: "x",
+      description: null,
+      active: true,
+      prompt: "Hello",
+      scope: baseCreate.scope,
+      frequency: "daily",
+      run_time: "09:00",
+      timezone: "Asia/Ho_Chi_Minh",
+      created_at: "2026-05-10T10:00:00",
+      updated_at: "2026-05-10T10:00:00",
+      last_run_at: "2026-05-10T02:00:00",
+      next_run_at: "2026-05-11T02:00:00",
+      inbox_session_id: null,
+    };
+    const desc = fromBackendOut(out);
+    expect(desc.lastRunAt?.toISOString()).toBe("2026-05-10T02:00:00.000Z");
+    expect(desc.nextRunAt.toISOString()).toBe("2026-05-11T02:00:00.000Z");
+  });
+
+  it("formatScheduleLocal renders the selected schedule timezone", () => {
+    const date = new Date("2026-05-11T02:00:00Z");
+    expect(formatScheduleLocal(date, "Asia/Ho_Chi_Minh")).toBe(
+      "11/05/2026 09:00 Asia/Ho_Chi_Minh",
+    );
   });
 
   it("formatRelative renders past times with 'ago'", () => {
