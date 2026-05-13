@@ -21,8 +21,6 @@ export type InsightCacheEntry = {
   error?: string;
   updatedAt: string;
   snapshot: {
-    workspaceCode: string;
-    adAccountId: string;
     viewType: "ad" | "adset" | "campaign";
     metricPreset: "cpi" | "roas";
     filters: DashboardFilters;
@@ -32,8 +30,6 @@ export type InsightCacheEntry = {
 };
 
 export type BuildInsightPromptInput = {
-  workspaceCode: string;
-  adAccountId: string;
   filters: DashboardFilters;
   dateRange: DateRange | undefined;
   viewType: "ad" | "adset" | "campaign";
@@ -85,8 +81,7 @@ export function buildInsightPrompt(input: BuildInsightPromptInput): string {
 
   return [
     "You are Daily UA Manager. Create concise insight for this Smart Dashboard card.",
-    `Workspace: ${input.workspaceCode}`,
-    `AdAccount: ${input.adAccountId}`,
+    "Scope: cross-workspace scan over every ad account the user can access.",
     `View type: ${input.viewType}`,
     `Metric preset: ${input.metricPreset}`,
     `Filters: game=${input.filters.game || "all"}, geo=${input.filters.geo || "all"}, platform=${input.filters.platform || "all"}, channel=${input.filters.channel || "all"}`,

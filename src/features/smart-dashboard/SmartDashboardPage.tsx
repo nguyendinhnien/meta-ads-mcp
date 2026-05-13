@@ -13,8 +13,6 @@ import FilterBar from "@/components/layout/pages/dashboard/FilterBar";
 import PerformanceDetails from "@/components/layout/pages/dashboard/PerformanceDetails";
 import UAOverallSection from "@/components/layout/pages/dashboard/UAOverallSection";
 import SmartCreativeAnalysis from "./components/SmartCreativeAnalysis";
-import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
-import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
 
 type Filters = {
   game: string;
@@ -31,8 +29,6 @@ const CREATIVE_INSTANCE_NAME_PREFIX = "Campaign Insights";
 type CreativeInstance = {
   id: string;
   name: string;
-  workspaceCode: string;
-  adAccountId: string;
 };
 
 function getCreativeInstanceName(order: number): string {
@@ -44,8 +40,6 @@ function getDefaultCreativeInstances(): CreativeInstance[] {
     {
       id: "default",
       name: getCreativeInstanceName(1),
-      workspaceCode: "",
-      adAccountId: "",
     },
   ];
 }
@@ -95,9 +89,10 @@ function loadStoredCreativeInstances(): CreativeInstance[] {
 
     const normalized: CreativeInstance[] = [];
     for (const item of parsed) {
-      // Backward compatibility: older shape was string[] of ids.
+      // Backward compatibility: older shapes were string[] of ids, or objects
+      // with workspaceCode/adAccountId fields (now scoped at page level).
       if (typeof item === "string" && item.trim() !== "") {
-        normalized.push({ id: item, name: "", workspaceCode: "", adAccountId: "" });
+        normalized.push({ id: item, name: "" });
         continue;
       }
       if (!item || typeof item !== "object") continue;
@@ -107,8 +102,6 @@ function loadStoredCreativeInstances(): CreativeInstance[] {
       normalized.push({
         id,
         name: typeof candidate.name === "string" ? candidate.name : "",
-        workspaceCode: typeof candidate.workspaceCode === "string" ? candidate.workspaceCode : "",
-        adAccountId: typeof candidate.adAccountId === "string" ? candidate.adAccountId : "",
       });
     }
 
@@ -125,12 +118,6 @@ function loadStoredCreativeInstances(): CreativeInstance[] {
 }
 
 export function SmartDashboardPage() {
-  const { getListWorkspaces } = useApiWorkspace();
-  const {
-    selectedWorkspaceCode,
-    selectedAdAccountId,
-  } = useV2Scope();
-  const [workspaceNameByCode, setWorkspaceNameByCode] = useState<Record<string, string>>({});
   const [filters, setFilters] = useState<Filters>(() => {
     const stored = loadStoredFilters();
     return {
@@ -155,13 +142,12 @@ export function SmartDashboardPage() {
     setDateRange((prev) => (prev ? { ...prev } : undefined));
   };
 
-  const handleCloneCreative = (sourceId: string) => {
+  const handleCloneCreative = () => {
     if (creativeInstances.length >= MAX_CREATIVE_INSTANCES) {
       toast.error(`Maximum ${MAX_CREATIVE_INSTANCES} cards allowed`);
       return;
     }
     setCreativeInstances((prev) => {
-      const source = prev.find((item) => item.id === sourceId) ?? prev[0];
       const maxCloneIndex = prev.reduce((max, item) => {
         if (!item.id.startsWith("clone-")) return max;
         const n = Number(item.id.slice("clone-".length));
@@ -173,8 +159,6 @@ export function SmartDashboardPage() {
         {
           id: `clone-${maxCloneIndex + 1}`,
           name: getNextCreativeInstanceName(prev),
-          workspaceCode: source?.workspaceCode || selectedWorkspaceCode || "",
-          adAccountId: source?.adAccountId || selectedAdAccountId || "",
         },
       ];
     });
@@ -204,17 +188,6 @@ export function SmartDashboardPage() {
       const next = prev.filter((item) => item.id !== id);
       return next.length > 0 ? next : prev;
     });
-  };
-
-  const handleChangeCreativeScope = (id: string, workspaceCode: string, adAccountId: string) => {
-    if (!workspaceCode || !adAccountId) return;
-    setCreativeInstances((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? { ...item, workspaceCode, adAccountId }
-          : item,
-      ),
-    );
   };
 
   useEffect(() => {
@@ -257,35 +230,6 @@ export function SmartDashboardPage() {
     previousCreativeCountRef.current = creativeInstances.length;
   }, [creativeInstances]);
 
-  useEffect(() => {
-    if (!selectedWorkspaceCode && !selectedAdAccountId) return;
-    setCreativeInstances((prev) =>
-      prev.map((item) => ({
-        ...item,
-        workspaceCode: item.workspaceCode || selectedWorkspaceCode || "",
-        adAccountId: item.adAccountId || selectedAdAccountId || "",
-      })),
-    );
-  }, [selectedWorkspaceCode, selectedAdAccountId]);
-
-  useEffect(() => {
-    let active = true;
-    const fetchWorkspaceNames = async () => {
-      const response = await getListWorkspaces({ position: "team", limit: 9999 });
-      if (!active || !response?.workspaces || !Array.isArray(response.workspaces)) return;
-      const mapping: Record<string, string> = {};
-      for (const workspace of response.workspaces) {
-        if (!workspace?.workspaceCode) continue;
-        mapping[workspace.workspaceCode] = workspace.name || workspace.workspaceCode;
-      }
-      setWorkspaceNameByCode(mapping);
-    };
-    fetchWorkspaceNames();
-    return () => {
-      active = false;
-    };
-  }, []);
-
   return (
     <div ref={pageScrollContainerRef} className="overflow-auto h-full">
       <div className="flex items-center justify-between px-6 pt-6 pb-4">
@@ -322,13 +266,9 @@ export function SmartDashboardPage() {
                 displayName={instance.name}
                 filters={filters}
                 dateRange={dateRange}
-                scopeWorkspaceCode={instance.workspaceCode}
-                scopeAdAccountId={instance.adAccountId}
                 onClone={handleCloneCreative}
                 onDelete={handleRemoveCreative}
                 onRename={handleRenameCreative}
-                onScopeChange={handleChangeCreativeScope}
-                workspaceNameByCode={workspaceNameByCode}
                 canDelete={creativeInstances.length > 1}
                 canClone={creativeInstances.length < MAX_CREATIVE_INSTANCES}
               />
