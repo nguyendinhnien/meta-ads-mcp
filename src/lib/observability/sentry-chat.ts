@@ -48,6 +48,39 @@ export function initChatSentry() {
     // integrations: [] disables BrowserTracing + Replay auto-init, leaving
     // only the defaults that are safe for self-hosted Relay.
     integrations: [],
+    // Cap breadcrumbs at 20 (default 100) — chat sessions are high-churn and
+    // the scope's ring buffer kept ~100 mostly-noise entries that bloated
+    // every envelope payload and consumed memory per scope.
+    maxBreadcrumbs: 20,
+    beforeBreadcrumb(breadcrumb) {
+      const category = breadcrumb.category ?? "";
+      // Always keep our explicit chat instrumentation + sentry-internal events.
+      if (category.startsWith("chat.") || category === "sentry.event") {
+        return breadcrumb;
+      }
+      // Keep route navigation — useful for "which page did the error happen on".
+      if (category === "navigation") return breadcrumb;
+      // Drop DOM events — high frequency, low signal-to-noise for a chat app.
+      if (category === "ui.click" || category === "ui.input") return null;
+      // Drop console.log spam; keep warn/error (might explain a downstream error).
+      if (category === "console" && breadcrumb.level === "log") return null;
+      // Drop polling endpoints that fire every 1-2s and dominate the buffer.
+      if (category === "fetch" || category === "xhr") {
+        const url =
+          (breadcrumb.data && typeof breadcrumb.data.url === "string"
+            ? breadcrumb.data.url
+            : "") ?? "";
+        if (
+          url.includes("/v1/workspaces") ||
+          url.includes("/v1/assets") ||
+          url.includes("saved_audiences") ||
+          url.includes("/__nextjs_original-stack-frames")
+        ) {
+          return null;
+        }
+      }
+      return breadcrumb;
+    },
   });
   Sentry.setTag("feature", "global-chat");
   initialized = true;
