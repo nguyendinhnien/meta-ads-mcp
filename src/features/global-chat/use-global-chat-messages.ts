@@ -536,6 +536,11 @@ export function useGlobalChatMessages({
   const postErrorMetaRef = useRef<ChatMessage["errorMeta"] | null>(null);
   const internalAgentSessionRef = useRef<string | null>(null);
   const agentSessionRef = externalAgentSessionIdRef ?? internalAgentSessionRef;
+  // BE 2026-05 contract change: POST /sessions returns `stream_url` pointing
+  // at /api/v1/stream/sessions/{id} while the rest of the chat API stays on
+  // /api/v2. Capture the path here and use it for the SSE subscribe; fall
+  // back to the hardcoded /api/v2/stream/... path so older BE keeps working.
+  const streamUrlRef = useRef<string | null>(null);
 
   // PRD-09 §10 — pending memory clarifications waiting for operator response.
   // Populated when SSE delivers `clarification_request` with widget=memory
@@ -573,6 +578,7 @@ export function useGlobalChatMessages({
     setMessages(loadGlobalSessionMessages(userKey, sessionId));
     justSwitchedRef.current = true;
     agentSessionRef.current = null;
+    streamUrlRef.current = null;
   }, [sessionId, userKey]);
 
   useEffect(() => {
@@ -774,6 +780,13 @@ export function useGlobalChatMessages({
               (typeof reg?.id === "string" && reg.id) ||
               sessionId;
             agentSessionRef.current = beId;
+            // BE 2026-05 emits `stream_url` (e.g. /api/v1/stream/sessions/{id})
+            // when the SSE channel has moved off the /api/v2 prefix. Capture
+            // it so the GET subscribe below hits the right endpoint instead
+            // of the stale hardcoded /api/v2/stream/... path.
+            if (typeof reg?.stream_url === "string" && reg.stream_url.length > 0) {
+              streamUrlRef.current = reg.stream_url;
+            }
           } catch {
             agentSessionRef.current = sessionId;
           }
@@ -1197,8 +1210,22 @@ export function useGlobalChatMessages({
       // onopen so a recovered connection gets a fresh budget.
       let sseRetryAttempt = 0;
 
+      // Build the SSE URL. Honor `stream_url` from POST /sessions when present
+      // (BE 2026-05 moved the stream to /api/v1/stream/sessions/{id}); fall
+      // back to the legacy /api/v2/stream/... path otherwise. BE returns a
+      // path without query, so we append tab_id ourselves.
+      const sseUrl = (() => {
+        const fromBe = streamUrlRef.current;
+        if (fromBe && fromBe.length > 0) {
+          const origin = fromBe.startsWith("http")
+            ? ""
+            : (process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API ?? "");
+          return `${origin}${fromBe}?tab_id=${encodeURIComponent(tabId)}`;
+        }
+        return `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}?tab_id=${encodeURIComponent(tabId)}`;
+      })();
       const subscribePromise = fetchEventSource(
-        `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}?tab_id=${encodeURIComponent(tabId)}`,
+        sseUrl,
         {
           method: "GET",
           signal: controller.signal,
