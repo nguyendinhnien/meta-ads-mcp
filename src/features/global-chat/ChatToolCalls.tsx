@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { ChevronRightIcon, Loader2Icon } from "lucide-react";
+import { CheckIcon, ChevronRightIcon, CopyIcon, Loader2Icon } from "lucide-react";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
@@ -13,15 +13,49 @@ interface ToolCallsProps {
   isStreaming?: boolean;
 }
 
-function TruncatedText({ text, limit = 200 }: { text: string; limit?: number }) {
+// Cap the on-screen JSON to a tall-but-bounded box. Tool inputs/results
+// occasionally reach 5–50 KB (nested adset arrays, full preview bundles);
+// rendering that inline used to push the chat input out of the viewport.
+// Expanded mode still scrolls internally — the bubble stays a sane size.
+function TruncatedText({ text, limit = 120 }: { text: string; limit?: number }) {
   const [expanded, setExpanded] = useState(false);
-  if (text.length <= limit) return <span>{text}</span>;
+  const [copied, setCopied] = useState(false);
+  const tooLong = text.length > limit;
+  const handleCopy = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {}
+  };
+  if (!tooLong) return <span>{text}</span>;
   return (
     <span>
-      {expanded ? text : `${text.slice(0, limit)}...`}
-      <button type="button" onClick={() => setExpanded(!expanded)} className="text-primary ml-1 text-[10px] underline">
-        {expanded ? "less" : "more"}
-      </button>
+      {expanded ? (
+        <span className="block max-h-60 overflow-auto whitespace-pre-wrap pr-1">
+          {text}
+        </span>
+      ) : (
+        <>{text.slice(0, limit)}...</>
+      )}
+      <span className="ml-1 inline-flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setExpanded(!expanded)}
+          className="text-primary text-[10px] underline"
+        >
+          {expanded ? "less" : "more"}
+        </button>
+        <button
+          type="button"
+          onClick={handleCopy}
+          title="Copy"
+          className="text-muted-foreground hover:text-foreground"
+        >
+          {copied ? <CheckIcon className="h-2.5 w-2.5" /> : <CopyIcon className="h-2.5 w-2.5" />}
+        </button>
+      </span>
     </span>
   );
 }

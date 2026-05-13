@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import type { AssetConfig } from "@/lib/types";
+import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
+import { useKeys } from "@/providers/keys-provider";
 import type {
   ClarificationRequest,
   ClarificationResponseValue,
@@ -26,6 +28,12 @@ function buildLabel(assets: AssetConfig[]): string {
 
 export function AssetPickerWidgetBody({ request, onChange }: BodyProps) {
   const [assets, setAssets] = useState<AssetConfig[]>([]);
+  const { selectedWorkspaceCode, selectedAdAccountId } = useV2Scope();
+  const { keys } = useKeys();
+  // Chat-inline picker has no composer state to drive scope, so fall back to
+  // the active V2 scope (else legacy keys workspace) for the AssetBrowser.
+  const workspaceCode = selectedWorkspaceCode || keys?.workspace?.workspaceCode || undefined;
+  const adAccountId = selectedAdAccountId || keys?.workspace?.manageAdAccounts?.[0]?.id || undefined;
 
   const requestIdKey =
     "request_id" in request ? request.request_id : request.question_id;
@@ -46,5 +54,12 @@ export function AssetPickerWidgetBody({ request, onChange }: BodyProps) {
     onChange(value, buildLabel(assets));
   }, [assets, onChange]);
 
-  return <AssetPickerField value={assets} onChange={setAssets} />;
+  return (
+    <AssetPickerField
+      value={assets}
+      onChange={setAssets}
+      workspaceCode={workspaceCode}
+      adAccountId={adAccountId}
+    />
+  );
 }

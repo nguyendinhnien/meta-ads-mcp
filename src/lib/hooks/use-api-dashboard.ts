@@ -1,10 +1,10 @@
 import axiosInstance from "@/lib/axios-instance";
 import { useKeys } from "@/providers/keys-provider";
 import { format } from "date-fns";
+import { useSearchParams } from "next/navigation";
 import qs from "qs";
 import { useMemo } from "react";
 import type { DateRange } from "react-day-picker";
-import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 import {
   UaDashboardAiAnalysisResponseDto,
   UaDashboardBreakdownAnalysisResponseDto,
@@ -197,52 +197,33 @@ export type UaPerformanceGroupRequestDto = Omit<UaPerformanceRequestDto, "page" 
 // ---- The main hook ----
 export function useDashboardApi() {
   const { keys } = useKeys();
-  const {
-    selectedWorkspaceCode,
-    selectedAdAccountId,
-    adAccountOptionsByWorkspace,
-    gameOptions,
-    hasCrossWorkspaceScope,
-  } = useV2Scope();
+  const searchParams = useSearchParams();
+
+  const workspaceCode = searchParams.get("workspaceCode") ?? "";
+  const adAccountId = searchParams.get("adAccountId") ?? "";
 
   // Shared extra params injected into every request
   const sharedParams = useMemo(() => {
-    if (hasCrossWorkspaceScope) {
-      return {
-        workspace_code: selectedWorkspaceCode || undefined,
-        ad_account_id: selectedAdAccountId || undefined,
-        manage_games: gameOptions.map((game) => game.app_name),
-        manage_accounts:
-          adAccountOptionsByWorkspace[selectedWorkspaceCode]?.map(
-            (adAccount) => adAccount.adAccountId,
-          ) ?? [],
-      };
-    }
-
-    // Legacy fallback: overlap user/workspace games and map to app_name.
+    // get overlapping game in user and workspace
     const userGames = keys.userInfo?.manageGames ?? [];
     const workspaceGames = keys.workspace?.manageGames ?? [];
-    const overlappedGames = userGames.filter((gameId) => workspaceGames.includes(gameId));
-    const gameNames = keys.games
-      ?.filter((game) => overlappedGames.includes(game.appNameID))
-      .map((game) => game.appName) ?? [];
+    const games = userGames.filter((g) => workspaceGames.includes(g));
+    const gameNames =
+      keys.games?.filter((g) => games.includes(g.appNameID)).map((g) => g.appName) ?? [];
 
     return {
-      workspace_code: selectedWorkspaceCode || undefined,
-      ad_account_id: selectedAdAccountId || undefined,
+      workspace_code: workspaceCode || undefined,
+      ad_account_id: adAccountId || undefined,
       manage_games: gameNames,
       manage_accounts: keys.workspace?.manageAdAccounts.map((a) => a.id) ?? [],
     };
   }, [
-    hasCrossWorkspaceScope,
-    selectedWorkspaceCode,
-    selectedAdAccountId,
-    adAccountOptionsByWorkspace,
-    gameOptions,
     keys.userInfo?.manageGames,
     keys.workspace?.manageGames,
     keys.workspace?.manageAdAccounts,
     keys.games,
+    workspaceCode,
+    adAccountId,
   ]);
 
   const getUaOverallApi = async (request: UaOverallRequestDto): Promise<UaDashboardResponseDto> => {
@@ -250,8 +231,6 @@ export function useDashboardApi() {
     const response = await axiosInstance.get(url, {
       params: {
         ...request,
-        workspace_code: sharedParams.workspace_code,
-        ad_account_id: sharedParams.ad_account_id,
         manage_games: sharedParams.manage_games,
         manage_accounts: sharedParams.manage_accounts,
       },

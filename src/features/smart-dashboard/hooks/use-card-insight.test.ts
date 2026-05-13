@@ -17,9 +17,7 @@ describe("use-card-insight helpers", () => {
     }));
 
     const prompt = buildInsightPrompt({
-      workspaceCode: "workspace_1",
-      adAccountId: "act_1",
-      filters: { game: "game_a", geo: "US", platform: "ios", channel: "" },
+      filters: { game: "game_a", geo: "US", platform: "ios", channel: "" } as any,
       dateRange: {
         from: new Date("2026-05-01T00:00:00.000Z"),
         to: new Date("2026-05-12T00:00:00.000Z"),
@@ -30,8 +28,9 @@ describe("use-card-insight helpers", () => {
       topN: 10,
     });
 
-    expect(prompt).toContain("Workspace: workspace_1");
-    expect(prompt).toContain("AdAccount: act_1");
+    expect(prompt).toContain("Scope: cross-workspace scan");
+    expect(prompt).not.toContain("Workspace:");
+    expect(prompt).not.toContain("AdAccount:");
     expect(prompt).toContain("Filters: game=game_a, geo=US, platform=ios, channel=all");
     expect(prompt).toContain("Date range: 2026-05-01 to 2026-05-12");
     expect(prompt).toContain("1. Campaign 1");
