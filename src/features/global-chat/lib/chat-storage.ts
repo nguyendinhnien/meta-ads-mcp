@@ -9,6 +9,7 @@
  */
 
 import { toast } from "sonner";
+import { reportChatMessage } from "@/lib/observability/sentry-chat";
 
 export type StorageWriteResult =
   | { ok: true; evicted: boolean }
@@ -34,6 +35,9 @@ function notifyQuota() {
       duration: 8000,
     });
   } catch {}
+  reportChatMessage("chat.storage_quota_exceeded", "warning", {
+    phase: "storage_write",
+  });
   // Reset the gate after a minute so user gets reminded if it persists.
   setTimeout(() => { quotaToastShown = false; }, 60_000);
 }

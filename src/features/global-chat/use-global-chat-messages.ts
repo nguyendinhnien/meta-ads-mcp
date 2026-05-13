@@ -29,6 +29,13 @@ import { useModelSettings } from "./lib/use-model-settings";
 import { loadGlobalSessionMessages, saveGlobalSessionMessages } from "./global-chat-sessions";
 import { fetchWithRetry, mapNetworkError } from "./lib/network-errors";
 import { fetchEventSource } from "@microsoft/fetch-event-source";
+import {
+  addChatBreadcrumb,
+  reportChatError,
+  reportChatMessage,
+  resetChatBreadcrumbBudget,
+  setChatScope,
+} from "@/lib/observability/sentry-chat";
 import { firstNonBlank } from "./query-context";
 import { isPreviewEmittingTool } from "./preview-tool-contract";
 import { selectWorkspaceContextCatalog } from "./preview/composer/catalog-selectors";
@@ -634,6 +641,27 @@ export function useGlobalChatMessages({
     abortRef.current = controller;
     abortReasonRef.current = null;
     postErrorMetaRef.current = null;
+    // Hoisted above try so the outer catch can attach it to Sentry events.
+    const clientRequestId =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    // D1 — captured the first time the BE emits trace_id (either as a
+    // dedicated event or inside any event's metadata). Hoisted so the outer
+    // catch can attach it to Sentry captures.
+    let currentTraceId: string | undefined;
+    // D1/D3 — fresh per-turn Sentry budget + scope tags so each turn ships
+    // with the right workspace/agent context regardless of chip changes.
+    resetChatBreadcrumbBudget();
+    setChatScope({
+      workspaceCode,
+      adAccountId,
+      agentId: snapshot.activeAgentId,
+    });
+    addChatBreadcrumb("chat.turn", "turn.start", {
+      session_id: sessionId,
+      agent_id: snapshot.activeAgentId,
+    });
 
     try {
       const accessToken = getAuthToken();
@@ -746,9 +774,26 @@ export function useGlobalChatMessages({
       };
 
       const handleStreamEvent = (event: Record<string, any>) => {
+        // D1 — opportunistically harvest trace_id from any event shape BE
+        // might emit it through (dedicated event, top-level field, or
+        // metadata.trace_id). First wins; subsequent events keep the same id.
+        if (!currentTraceId) {
+          const id =
+            (typeof event.trace_id === "string" && event.trace_id) ||
+            (typeof event.metadata?.trace_id === "string" && event.metadata.trace_id) ||
+            null;
+          if (id) currentTraceId = id;
+        }
         if (event.type === "result" || (event.type === "error" && event.blocking !== false)) {
           turnComplete = true;
           abortReasonRef.current = "completion";
+          addChatBreadcrumb("chat.sse", `sse.${event.type}`, {
+            session_id: sessionId,
+            trace_id: currentTraceId,
+            cost_usd: event.cost_usd,
+            duration_ms: event.duration_ms,
+            code: event.code,
+          });
         }
 
           if (event.type === "preview" && event.preview?.kind) {
@@ -1134,8 +1179,20 @@ export function useGlobalChatMessages({
             }
             if (isTransientSseError(err)) {
               sseRetryAttempt += 1;
+              addChatBreadcrumb("chat.sse", "sse.transient_retry", {
+                attempt: sseRetryAttempt,
+                raw: err instanceof Error ? err.message : String(err),
+              });
               if (sseRetryAttempt > SSE_MAX_RETRY_ATTEMPTS) {
                 abortReasonRef.current = "fatal";
+                reportChatMessage("chat.sse_retry_exhausted", "error", {
+                  phase: "sse_subscribe",
+                  sessionId,
+                  agentId: snapshot.activeAgentId,
+                  attempt: sseRetryAttempt,
+                  clientRequestId,
+                  traceId: currentTraceId,
+                });
                 throw Object.assign(new Error("Kết nối stream bị gián đoạn nhiều lần."), {
                   __chatErrorMeta: {
                     code: "sse_retry_exhausted",
@@ -1152,13 +1209,6 @@ export function useGlobalChatMessages({
           },
         },
       );
-      // B9 — client_request_id lets BE/oncall correlate FE-reported bugs with
-      // their trace logs. Stamp every turn with a fresh UUID; echoed back via
-      // header so support flow is "user reports id, ops greps logs".
-      const clientRequestId =
-        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-          ? crypto.randomUUID()
-          : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
       const postPromise = fetch(
         `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}/messages?agent=${snapshot.activeAgentId}`,
         {
@@ -1196,6 +1246,13 @@ export function useGlobalChatMessages({
             code: mapped.code === "unknown_error" ? "post_messages_failed" : mapped.code,
           };
           abortReasonRef.current = "post_error";
+          reportChatMessage("chat.post_failed", "warning", {
+            phase: "post_messages",
+            sessionId,
+            agentId: snapshot.activeAgentId,
+            clientRequestId,
+            status: postRes.status,
+          });
           controller.abort();
         }
       }).catch((err) => {
@@ -1206,12 +1263,33 @@ export function useGlobalChatMessages({
           code: mapped.code === "unknown_error" ? "post_messages_failed" : mapped.code,
         };
         abortReasonRef.current = "post_error";
+        reportChatError(err, {
+          phase: "post_messages",
+          sessionId,
+          agentId: snapshot.activeAgentId,
+          clientRequestId,
+        });
         if (!controller.signal.aborted) controller.abort();
       });
 
       await subscribePromise;
     } catch (err: unknown) {
       const isAbort = err instanceof Error && err.name === "AbortError";
+      // D3 — surface unexpected failures to Sentry. Skip pure user-aborts
+      // and happy-path completions (both abort the controller intentionally).
+      const shouldReport =
+        !isAbort ||
+        (abortReasonRef.current !== "user" &&
+          abortReasonRef.current !== "completion");
+      if (shouldReport) {
+        reportChatError(err, {
+          phase: "send_message",
+          sessionId,
+          agentId: snapshot.activeAgentId,
+          clientRequestId,
+          traceId: currentTraceId,
+        });
+      }
       const errorMeta: ChatMessage["errorMeta"] | null = (() => {
         // 1. Inner code attached __chatErrorMeta (session register, SSE retry exhausted).
         const tagged = err instanceof Error
