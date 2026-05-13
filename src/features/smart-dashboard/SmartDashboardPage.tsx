@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import FilterBar from "@/components/layout/pages/dashboard/FilterBar";
+import PerformanceDetails from "@/components/layout/pages/dashboard/PerformanceDetails";
 import UAOverallSection from "@/components/layout/pages/dashboard/UAOverallSection";
 import SmartCreativeAnalysis from "./components/SmartCreativeAnalysis";
 import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
@@ -309,6 +310,7 @@ export function SmartDashboardPage() {
         <Tabs defaultValue="custom-analysis" className="w-full">
           <TabsList className="mb-4">
             <TabsTrigger value="custom-analysis">Campaign Insights</TabsTrigger>
+            <TabsTrigger value="performance">Performance Details</TabsTrigger>
             <TabsTrigger value="ua-overall">UA Overall</TabsTrigger>
           </TabsList>
 
@@ -331,6 +333,10 @@ export function SmartDashboardPage() {
                 canClone={creativeInstances.length < MAX_CREATIVE_INSTANCES}
               />
             ))}
+          </TabsContent>
+
+          <TabsContent value="performance" className="mt-0">
+            <PerformanceDetails filters={filters} dateRange={dateRange} />
           </TabsContent>
 
           <TabsContent value="ua-overall" className="mt-0">
