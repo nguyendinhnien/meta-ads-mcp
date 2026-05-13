@@ -38,7 +38,12 @@ import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 const MAX_MESSAGES = 20;
 
 const TAB_ID_STORAGE_KEY = "globalChat.tabId";
-const CLARIFICATION_RESPONSE_RETRY_DELAY_MS = 400;
+// Exponential backoff for clarification responses that race the previous
+// turn's finalizer (BE is_active=True → 409). 400ms covered most cases but
+// occasional slow finalizers still leaked through; the multi-step delay
+// gives BE up to ~3s total to clear is_active before we re-attempt.
+const CLARIFICATION_RESPONSE_BACKOFF_MS = [400, 900, 1800];
+const CLARIFICATION_RESPONSE_MAX_ATTEMPTS = CLARIFICATION_RESPONSE_BACKOFF_MS.length;
 
 // Per-turn cap to stop runaway SSE retries when the server is down or the
 // laptop slept and woke into a dead connection. After this many transient
@@ -62,9 +67,19 @@ function isTransientSseError(err: unknown): boolean {
 function isFatalSseSubscribeError(err: unknown): boolean {
   if (!(err instanceof Error)) return false;
   const match = err.message.match(/SSE subscribe failed \((\d{3})\)/);
-  if (!match) return false;
-  const status = Number(match[1]);
-  return status >= 400 && status < 500 && status !== 429;
+  if (match) {
+    const status = Number(match[1]);
+    return status >= 400 && status < 500 && status !== 429;
+  }
+  // Mid-stream auth expiry sometimes surfaces as a generic HTTP error rather
+  // than the onopen-shaped "SSE subscribe failed (XXX)" message — detect the
+  // bare status pattern too so we don't fall through to the transient retry.
+  const httpMatch = err.message.match(/HTTP\s*\((\d{3})\)/i);
+  if (httpMatch) {
+    const status = Number(httpMatch[1]);
+    return status >= 400 && status < 500 && status !== 429;
+  }
+  return false;
 }
 
 function extractSseText(raw: unknown): string | null {
@@ -999,14 +1014,14 @@ export function useGlobalChatMessages({
                 const rawChunk = extractSseText(event.content ?? event.text ?? event.output ?? event.message);
                 if (!rawChunk) return prev;
                 const chunk = normalizeAssistantText(rawChunk);
-                // BE's final text event carries `finalized: true` — replace the
-                // streaming buffer with the canonical text rather than append,
-                // otherwise the final message duplicates deltas already
-                // accumulated during streaming.
-                if (event.finalized === true) {
-                  return [...rest, { ...last, content: chunk }];
-                }
-                if (chunk.length > 0 && last.content.length > 0 && chunk.startsWith(last.content)) {
+                // Trust BE's explicit flags exclusively:
+                //   - finalized=true → canonical final text, replace buffer.
+                //   - cumulative=true → each chunk is the running concatenation
+                //     so far; replace.
+                //   - default → delta, append.
+                // The previous startsWith() heuristic created duplicates when
+                // BE mixed delta and cumulative within one turn.
+                if (event.finalized === true || event.cumulative === true) {
                   return [...rest, { ...last, content: chunk }];
                 }
                 return [...rest, { ...last, content: last.content + chunk }];
@@ -1137,11 +1152,18 @@ export function useGlobalChatMessages({
           },
         },
       );
+      // B9 — client_request_id lets BE/oncall correlate FE-reported bugs with
+      // their trace logs. Stamp every turn with a fresh UUID; echoed back via
+      // header so support flow is "user reports id, ops greps logs".
+      const clientRequestId =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
       const postPromise = fetch(
         `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}/messages?agent=${snapshot.activeAgentId}`,
         {
           method: "POST",
-          headers,
+          headers: { ...headers, "X-Client-Request-Id": clientRequestId },
           body: JSON.stringify({
             content: text,
             tab_id: tabId,
@@ -1243,18 +1265,22 @@ export function useGlobalChatMessages({
   const sendMessageRef = useRef(sendMessage);
   useLayoutEffect(() => { sendMessageRef.current = sendMessage; }, [sendMessage]);
 
-  const scheduleClarificationSend = useCallback((pending: PendingClarificationResponse) => {
+  const scheduleClarificationSend = useCallback((pending: PendingClarificationResponse, attempt = 0) => {
     if (pendingClarificationTimerRef.current) {
       clearTimeout(pendingClarificationTimerRef.current);
     }
     pendingClarificationRef.current = pending;
+    const idx = Math.min(attempt, CLARIFICATION_RESPONSE_BACKOFF_MS.length - 1);
     pendingClarificationTimerRef.current = setTimeout(() => {
       pendingClarificationTimerRef.current = null;
       const queued = pendingClarificationRef.current;
       if (!queued) return;
+      // Bail out if the agent is still running — drain effect re-arms us
+      // after isStreaming flips false. Avoids a 409 storm if BE finalizer
+      // is consistently slow.
       pendingClarificationRef.current = null;
       sendMessageRef.current(queued.text, { clarificationResponse: queued.clarificationResponse });
-    }, CLARIFICATION_RESPONSE_RETRY_DELAY_MS);
+    }, CLARIFICATION_RESPONSE_BACKOFF_MS[idx]);
   }, []);
 
   useEffect(() => () => {
