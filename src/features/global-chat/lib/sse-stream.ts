@@ -92,6 +92,14 @@ export async function openSseStream(
   const reader = response.body.getReader();
   const decoder = new TextDecoder("utf-8");
   let buffer = "";
+  // Known BE issue: the SSE generator may not close cleanly after emitting
+  // the terminal `result` frame — the HTTP connection stays half-open and
+  // reader.read() hangs forever. As a defensive backstop, when we see a
+  // frame whose data looks like a result event, schedule a hard cancel
+  // 5s later. Plain `controller.abort()` from outside is also wired by the
+  // caller, but a second-layer guard here means we recover even when the
+  // outer abort signal doesn't propagate (browser bug / fetch edge case).
+  let forceCloseTimer: ReturnType<typeof setTimeout> | null = null;
 
   try {
     for (;;) {
@@ -122,9 +130,22 @@ export async function openSseStream(
         // the server to close the TCP connection.
         if (parsed.data === "[DONE]") return;
         callbacks.onMessage(parsed);
+        // Arm the force-close backstop on terminal frames. Cheap substring
+        // peek avoids re-parsing the JSON; false positives only cost a
+        // 5s no-op cancel of an already-closed reader.
+        if (
+          forceCloseTimer === null &&
+          (parsed.data.includes('"type":"result"') ||
+            parsed.data.includes('"type":"aborted"'))
+        ) {
+          forceCloseTimer = setTimeout(() => {
+            reader.cancel().catch(() => { /* ignore */ });
+          }, 5000);
+        }
       }
     }
   } finally {
+    if (forceCloseTimer) clearTimeout(forceCloseTimer);
     try { reader.releaseLock(); } catch { /* ignore */ }
   }
 }
