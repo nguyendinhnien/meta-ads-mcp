@@ -28,7 +28,8 @@ import { useAgentScope } from "./lib/use-agent-scope";
 import { useModelSettings } from "./lib/use-model-settings";
 import { loadGlobalSessionMessages, saveGlobalSessionMessages } from "./global-chat-sessions";
 import { fetchWithRetry, mapNetworkError } from "./lib/network-errors";
-import { fetchEventSource } from "@microsoft/fetch-event-source";
+import { fetchSessionHistory } from "./lib/session-history-api";
+import { openSseStream } from "./lib/sse-stream";
 import {
   addChatBreadcrumb,
   reportChatError,
@@ -50,43 +51,6 @@ const TAB_ID_STORAGE_KEY = "globalChat.tabId";
 // occasional slow finalizers still leaked through; the multi-step delay
 // gives BE up to ~3s total to clear is_active before we re-attempt.
 const CLARIFICATION_RESPONSE_BACKOFF_MS = [400, 900, 1800];
-
-// Per-turn cap to stop runaway SSE retries when the server is down or the
-// laptop slept and woke into a dead connection. After this many transient
-// failures the hook surfaces a fatal error instead of looping forever.
-const SSE_MAX_RETRY_ATTEMPTS = 5;
-const SSE_RETRY_BACKOFF_MS = [1000, 2000, 4000, 6000, 8000];
-
-function isTransientSseError(err: unknown): boolean {
-  if (!(err instanceof Error)) return false;
-  if (err.name === "AbortError") return false;
-  const msg = err.message.toLowerCase();
-  return (
-    msg.includes("load failed") ||
-    msg.includes("failed to fetch") ||
-    msg.includes("network connection was lost") ||
-    msg.includes("networkerror") ||
-    msg.includes("terminated")
-  );
-}
-
-function isFatalSseSubscribeError(err: unknown): boolean {
-  if (!(err instanceof Error)) return false;
-  const match = err.message.match(/SSE subscribe failed \((\d{3})\)/);
-  if (match) {
-    const status = Number(match[1]);
-    return status >= 400 && status < 500 && status !== 429;
-  }
-  // Mid-stream auth expiry sometimes surfaces as a generic HTTP error rather
-  // than the onopen-shaped "SSE subscribe failed (XXX)" message — detect the
-  // bare status pattern too so we don't fall through to the transient retry.
-  const httpMatch = err.message.match(/HTTP\s*\((\d{3})\)/i);
-  if (httpMatch) {
-    const status = Number(httpMatch[1]);
-    return status >= 400 && status < 500 && status !== 429;
-  }
-  return false;
-}
 
 function extractSseText(raw: unknown): string | null {
   if (typeof raw === "string") return raw;
@@ -181,16 +145,9 @@ function trimMessages(messages: ChatMessage[]): ChatMessage[] {
  * renders immediately without waiting for BE to ship the event bridge.
  */
 function extractCampaignCodeFromContent(content: unknown): string | undefined {
-  const blocks = Array.isArray(content) ? content : [content];
-  for (const block of blocks) {
-    const textField = (block as { text?: unknown })?.text;
-    let obj: Record<string, unknown> | null = null;
-    if (typeof textField === "string") {
-      try { obj = JSON.parse(textField); } catch { /* skip */ }
-    } else if (textField && typeof textField === "object" && !Array.isArray(textField)) {
-      obj = textField as Record<string, unknown>;
-    }
-    if (!obj) continue;
+  for (const text of unwrapToolResultTextBlocks(content)) {
+    let obj: Record<string, unknown>;
+    try { obj = JSON.parse(text); } catch { continue; }
     if (typeof obj.campaign_code === "string" && obj.campaign_code) return obj.campaign_code;
     const ref = obj.campaign_ref as Record<string, unknown> | undefined;
     if (typeof ref?.campaign_code === "string" && ref.campaign_code) return ref.campaign_code as string;
@@ -201,10 +158,7 @@ function extractCampaignCodeFromContent(content: unknown): string | undefined {
 }
 
 export function decomposePreviewBundle(resultContent: unknown): CampaignManagePreviewEvent[] {
-  const blocks = Array.isArray(resultContent) ? resultContent : [resultContent];
-  for (const block of blocks) {
-    const text = typeof block === "string" ? block : (block as { text?: string })?.text;
-    if (typeof text !== "string") continue;
+  for (const text of unwrapToolResultTextBlocks(resultContent)) {
     let parsed: Record<string, unknown>;
     try { parsed = JSON.parse(text); } catch { continue; }
     const rawUiAction = parsed.ui_action ?? (parsed.data as Record<string, unknown> | undefined)?.ui_action;
@@ -333,6 +287,52 @@ export function decomposePreviewBundle(resultContent: unknown): CampaignManagePr
 }
 
 /**
+ * Yield every JSON-string candidate inside a tool_result `content` payload.
+ *
+ * V2 BE contract (agent_sdk_v2/agents/message_handler.py:24-30 +
+ * routers/chat_stream.py:602-614) **specifies** `event.content` as the inner
+ * JSON string (Claude Code CLI is expected to flatten the MCP
+ * `[{type:"text",text}]` envelope before SDK emits). However, the local dev
+ * CLI does NOT flatten — observed wire shape is the full Anthropic envelope
+ * as a JSON-encoded string:
+ *   `'{"content":[{"type":"text","text":"<inner JSON>"}]}'`
+ * Confirmed 2026-05-14 via SSE capture for suggest_composer_redirect.
+ *
+ * The recursion handles all three shapes so FE keeps working regardless of
+ * which CLI version emits:
+ *   1. inner JSON string (BE-spec / flattened)            → single push
+ *   2. envelope string with nested {content:[...]}        → recurse in
+ *   3. list[dict] of `{type:"text",text}` blocks           → SDK multi-block
+ */
+function unwrapToolResultTextBlocks(resultContent: unknown): string[] {
+  const out: string[] = [];
+  const visit = (v: unknown, depth: number) => {
+    if (depth > 4) return;
+    if (typeof v === "string") {
+      out.push(v);
+      try {
+        const obj = JSON.parse(v);
+        if (obj && typeof obj === "object" && !Array.isArray(obj) && Array.isArray((obj as { content?: unknown }).content)) {
+          for (const inner of (obj as { content: unknown[] }).content) visit(inner, depth + 1);
+        }
+      } catch { /* not JSON, ignore */ }
+      return;
+    }
+    if (Array.isArray(v)) {
+      for (const item of v) visit(item, depth + 1);
+      return;
+    }
+    if (v && typeof v === "object") {
+      const o = v as Record<string, unknown>;
+      if (typeof o.text === "string") visit(o.text, depth + 1);
+      if (Array.isArray(o.content)) for (const item of o.content) visit(item, depth + 1);
+    }
+  };
+  visit(resultContent, 0);
+  return out;
+}
+
+/**
  * BE's `mcp__campaign__raise_clarification` tool returns the clarification
  * request shape INSIDE tool_result text content rather than as a top-level
  * `clarification_request` SSE event. Extract the embedded payload so the
@@ -343,10 +343,7 @@ export function decomposePreviewBundle(resultContent: unknown): CampaignManagePr
  * Outer shape we return to setClarificationRequest: the same fields minus `type`.
  */
 function extractClarificationFromToolResult(resultContent: unknown): ClarificationRequest | null {
-  const blocks = Array.isArray(resultContent) ? resultContent : [resultContent];
-  for (const block of blocks) {
-    const text = typeof block === "string" ? block : (block as { text?: string })?.text;
-    if (typeof text !== "string") continue;
+  for (const text of unwrapToolResultTextBlocks(resultContent)) {
     let parsed: Record<string, unknown>;
     try { parsed = JSON.parse(text); } catch { continue; }
     if (parsed.type !== "clarification_request") continue;
@@ -365,10 +362,7 @@ function extractClarificationFromToolResult(resultContent: unknown): Clarificati
  * `type === "composer_redirect"`, return the inner `data` field.
  */
 export function extractComposerRedirectFromToolResult(resultContent: unknown): ComposerRedirect | null {
-  const blocks = Array.isArray(resultContent) ? resultContent : [resultContent];
-  for (const block of blocks) {
-    const text = typeof block === "string" ? block : (block as { text?: string })?.text;
-    if (typeof text !== "string") continue;
+  for (const text of unwrapToolResultTextBlocks(resultContent)) {
     let parsed: Record<string, unknown>;
     try { parsed = JSON.parse(text); } catch { continue; }
     if (parsed.type !== "composer_redirect") continue;
@@ -525,6 +519,14 @@ export function useGlobalChatMessages({
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const inFlightRef = useRef(false);
+  // BE emits `done` AFTER it drains the session lock — FE primary signal for
+  // turn-end (better than `result`, which fires while is_active=True still).
+  // Belt-and-suspenders: also enforce a small grace period after the `done`
+  // (or whichever terminal event arrives) so any residual BE state has time
+  // to flush before the next POST. Empirical: BE done lands ~200ms after
+  // result; setting grace = 800ms keeps total budget under 1s without 409s.
+  const lastTurnEndAtRef = useRef(0);
+  const POST_GRACE_MS = 800;
   // Track WHY the active controller was aborted so the outer catch can
   // surface the right UX. Without this, POST /messages failures abort SSE
   // silently and the user sees a stuck empty bubble.
@@ -536,6 +538,11 @@ export function useGlobalChatMessages({
   const postErrorMetaRef = useRef<ChatMessage["errorMeta"] | null>(null);
   const internalAgentSessionRef = useRef<string | null>(null);
   const agentSessionRef = externalAgentSessionIdRef ?? internalAgentSessionRef;
+  // BE 2026-05 contract change: POST /sessions returns `stream_url` pointing
+  // at /api/v1/stream/sessions/{id} while the rest of the chat API stays on
+  // /api/v2. Capture the path here and use it for the SSE subscribe; fall
+  // back to the hardcoded /api/v2/stream/... path so older BE keeps working.
+  const streamUrlRef = useRef<string | null>(null);
 
   // PRD-09 §10 — pending memory clarifications waiting for operator response.
   // Populated when SSE delivers `clarification_request` with widget=memory
@@ -573,6 +580,50 @@ export function useGlobalChatMessages({
     setMessages(loadGlobalSessionMessages(userKey, sessionId));
     justSwitchedRef.current = true;
     agentSessionRef.current = null;
+    streamUrlRef.current = null;
+  }, [sessionId, userKey]);
+
+  // BE history fallback. Inbox sessions land on this device with empty
+  // localStorage because BE created them via a schedule run, not this
+  // browser. When local is empty AND user is authenticated, fetch
+  // GET /api/v2/sessions/{id}/messages and seed state. Functional
+  // setMessages guards the race against the user typing their first
+  // message during the fetch — if state is non-empty when the response
+  // arrives, we keep the user's draft and discard the BE payload.
+  useEffect(() => {
+    if (loadGlobalSessionMessages(userKey, sessionId).length > 0) return;
+    const accessToken = getAuthToken();
+    if (!accessToken) return;
+    const controller = new AbortController();
+    let cancelled = false;
+    (async () => {
+      try {
+        const history = await fetchSessionHistory({
+          baseUrl: generateBaseAgentApiUrl(),
+          sessionId,
+          accessToken,
+          signal: controller.signal,
+        });
+        if (cancelled || history.length === 0) return;
+        let seeded = false;
+        setMessages((current) => {
+          if (current.length > 0) return current;
+          seeded = true;
+          return history;
+        });
+        if (seeded) {
+          saveGlobalSessionMessages(userKey, sessionId, history);
+        }
+      } catch (err) {
+        if (err instanceof Error && err.name !== "AbortError") {
+          console.warn("[global-chat] history fallback failed", err);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [sessionId, userKey]);
 
   useEffect(() => {
@@ -611,13 +662,19 @@ export function useGlobalChatMessages({
       if (clarificationResponse) {
         // Agent is still active (is_active=True) — a concurrent POST would
         // return 409. Queue the response; the drain useEffect fires it via
-        // the normal sendMessage path once this turn's result event lands.
+        // the normal sendMessage path once this turn's done event lands.
         pendingClarificationRef.current = { text, clarificationResponse };
         setClarificationRequest(null);
       }
       return;
     }
+    // Claim the slot BEFORE awaiting the grace so a second rapid-fire send
+    // hits the gate above instead of stacking.
     inFlightRef.current = true;
+    const sinceLastTurn = lastTurnEndAtRef.current === 0 ? Infinity : Date.now() - lastTurnEndAtRef.current;
+    if (sinceLastTurn < POST_GRACE_MS) {
+      await new Promise((r) => setTimeout(r, POST_GRACE_MS - sinceLastTurn));
+    }
 
     // Stale composer-redirect card from a previous turn auto-dismisses the
     // moment the user sends a new message — same lifecycle as clarification.
@@ -664,20 +721,11 @@ export function useGlobalChatMessages({
     // dedicated event or inside any event's metadata). Hoisted so the outer
     // catch can attach it to Sentry captures.
     let currentTraceId: string | undefined;
-    // Hoisted before try so finally can clear it. Set inside fetchEventSource
-    // onopen when a reconnect is detected mid-turn (see stale-reconnect logic).
-    let staleReconnectTimerId: ReturnType<typeof setTimeout> | null = null;
     // Fires if no SSE event arrives for 5 minutes straight — covers the case
     // where the connection stays open but BE silently finishes without the
     // result event reaching FE (e.g. long-running daily-review queries).
     let idleTimeoutId: ReturnType<typeof setTimeout> | null = null;
     const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
-    const clearStaleReconnectTimer = () => {
-      if (staleReconnectTimerId !== null) {
-        clearTimeout(staleReconnectTimerId);
-        staleReconnectTimerId = null;
-      }
-    };
     const clearIdleTimeout = () => {
       if (idleTimeoutId !== null) {
         clearTimeout(idleTimeoutId);
@@ -685,7 +733,6 @@ export function useGlobalChatMessages({
       }
     };
     const clearTurnTimers = () => {
-      clearStaleReconnectTimer();
       clearIdleTimeout();
     };
     const resetIdleTimeout = () => {
@@ -715,6 +762,13 @@ export function useGlobalChatMessages({
       agent_id: snapshot.activeAgentId,
     });
 
+    // BE emits `result` once the agent's final reply is ready (FE renders the
+    // bubble immediately) but holds the session `is_active=True` until it
+    // emits a separate `done` event after state drain. Closing SSE on
+    // `result` triggers 409 on the next rapid POST — wait for `done`.
+    // Safety: if BE drops `done` (older path, network blip), force-close
+    // 3s after `result` so the turn doesn't hang.
+    let doneFallbackTimer: ReturnType<typeof setTimeout> | null = null;
     try {
       const accessToken = getAuthToken();
       const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -774,6 +828,13 @@ export function useGlobalChatMessages({
               (typeof reg?.id === "string" && reg.id) ||
               sessionId;
             agentSessionRef.current = beId;
+            // BE 2026-05 emits `stream_url` (e.g. /api/v1/stream/sessions/{id})
+            // when the SSE channel has moved off the /api/v2 prefix. Capture
+            // it so the GET subscribe below hits the right endpoint instead
+            // of the stale hardcoded /api/v2/stream/... path.
+            if (typeof reg?.stream_url === "string" && reg.stream_url.length > 0) {
+              streamUrlRef.current = reg.stream_url;
+            }
           } catch {
             agentSessionRef.current = sessionId;
           }
@@ -805,6 +866,16 @@ export function useGlobalChatMessages({
       // content for preview bundles (BE workaround, see decomposePreviewBundle).
       const toolNameById = new Map<string, string>();
       let turnComplete = false;
+      // BE broadcasts the prior turn's terminal `done` event (tab_id=null) to
+      // any new SSE subscriber on the same session, so the second send in a
+      // session previously received `connected` + stale `done` instantly and
+      // FE aborted the POST before BE could process the new message — empty
+      // bubble every 2nd turn. Gate terminal-event handling on "have we seen
+      // any proof BE is processing THIS turn?" Any non-handshake event
+      // (message_added echo, agent_thinking_started, content, result, etc.)
+      // flips this; a naked `done` arriving before that proof is treated as
+      // replay and ignored.
+      let sawTurnEvent = false;
       // Inspect any incoming clarification (whether delivered as a top-level
       // SSE clarification_request event OR hoisted out of a tool_result of
       // mcp__campaign__raise_clarification) and stash a snapshot in the
@@ -836,9 +907,36 @@ export function useGlobalChatMessages({
             null;
           if (id) currentTraceId = id;
         }
-        if (event.type === "result" || (event.type === "error" && event.blocking !== false)) {
+        if (event.type === "result") {
+          addChatBreadcrumb("chat.sse", "sse.result", {
+            session_id: sessionId,
+            trace_id: currentTraceId,
+            cost_usd: event.cost_usd,
+            duration_ms: event.duration_ms,
+            code: event.code,
+          });
+          if (!doneFallbackTimer) {
+            doneFallbackTimer = setTimeout(() => {
+              turnComplete = true;
+              abortReasonRef.current = "completion";
+              if (!controller.signal.aborted) controller.abort();
+            }, 3000);
+          }
+        }
+        if (event.type === "done" || (event.type === "error" && event.blocking !== false)) {
+          if (!sawTurnEvent) {
+            // Stale terminal from BE's prior-turn broadcast — ignore so the
+            // POST for the new turn isn't aborted before BE processes it.
+            addChatBreadcrumb("chat.sse", `sse.stale_${event.type}_ignored`, {
+              session_id: sessionId,
+              trace_id: currentTraceId,
+            });
+            return;
+          }
           turnComplete = true;
           abortReasonRef.current = "completion";
+          lastTurnEndAtRef.current = Date.now();
+          if (doneFallbackTimer) { clearTimeout(doneFallbackTimer); doneFallbackTimer = null; }
           addChatBreadcrumb("chat.sse", `sse.${event.type}`, {
             session_id: sessionId,
             trace_id: currentTraceId,
@@ -847,6 +945,36 @@ export function useGlobalChatMessages({
             code: event.code,
           });
         }
+
+        // BE 2026-05 emits `connected` once the SSE subscription is bound
+        // server-side. We already have onOpen from the transport for this
+        // signal — `connected` is a redundant heartbeat the FE can ignore.
+        if (event.type === "connected") return;
+
+        // BE-side cancellation acknowledged (e.g. user hit Stop and the
+        // /abort endpoint propagated). Treat as terminal so the outer
+        // abort cleanup runs; no need to mutate the bubble — the local
+        // controller.abort path already wrote the "Anh đã dừng" meta.
+        // Same staleness guard as `done` — a replayed `aborted` from the
+        // prior turn shouldn't kill a fresh subscriber's POST.
+        if (event.type === "aborted") {
+          if (!sawTurnEvent) {
+            addChatBreadcrumb("chat.sse", "sse.stale_aborted_ignored", {
+              session_id: sessionId,
+              trace_id: currentTraceId,
+            });
+            return;
+          }
+          turnComplete = true;
+          abortReasonRef.current = "completion";
+          return;
+        }
+
+        // Any non-handshake / non-terminal event proves BE is actively
+        // processing THIS turn (vs. replaying prior-turn state into the new
+        // subscriber). Flip the gate so subsequent `done`/blocking-error
+        // events are honored.
+        sawTurnEvent = true;
 
           if (event.type === "preview" && event.preview?.kind) {
             const previewEvent = event.preview as CampaignManagePreviewEvent;
@@ -1055,10 +1183,7 @@ export function useGlobalChatMessages({
               // so decomposePreviewBundle bails early and returns []. Instead,
               // extract queue_group_id directly (top-level or under queue_result
               // key) and synthesize the event using lastPreviewId as the bundle.
-              const blocks = Array.isArray(event.content) ? event.content : [event.content];
-              for (const block of blocks) {
-                const text = typeof block === "string" ? block : (block as { text?: string })?.text;
-                if (typeof text !== "string") continue;
+              for (const text of unwrapToolResultTextBlocks(event.content)) {
                 let parsed: Record<string, unknown>;
                 try { parsed = JSON.parse(text); } catch { continue; }
                 const qr =
@@ -1075,27 +1200,28 @@ export function useGlobalChatMessages({
                     approval_state: (qr.approval_state as string) ?? "auto",
                     data: qr.data as Record<string, unknown> | undefined,
                   });
+                  break;
                 }
-                break;
               }
             }
-            // BE workaround: mcp__campaign__raise_clarification returns the
-            // clarification payload inside tool_result text content instead of
-            // emitting a separate clarification_request SSE event. Intercept
-            // the tool_result and hoist the payload into state so widgets
-            // render. Also compatible with BE later emitting the proper event.
-            if (toolName && toolName.includes("raise_clarification")) {
-              const parsed = extractClarificationFromToolResult(event.content);
-              if (parsed) {
-                setClarificationRequest(parsed);
-                trackMemoryClarification(parsed);
+            // BE workaround: mcp__campaign__raise_clarification and
+            // mcp__campaign__suggest_composer_redirect return their widget
+            // payloads inside tool_result text content instead of emitting
+            // separate top-level SSE events. Hoist via the inner JSON `type`
+            // tag — robust against BE renaming/formatting the tool name
+            // (snake_case `suggest_composer_redirect`, prefixed
+            // `mcp__campaign__suggest_composer_redirect`, and the current
+            // title-case-with-spaces "Suggest composer redirect" all flow
+            // through). The previous substring match on tool name silently
+            // dropped every widget once BE switched to the pretty label.
+            {
+              const clarParsed = extractClarificationFromToolResult(event.content);
+              if (clarParsed) {
+                setClarificationRequest(clarParsed);
+                trackMemoryClarification(clarParsed);
               }
-            }
-            // BE: mcp__campaign__suggest_composer_redirect returns a CTA card
-            // payload (not an SSE event). Same hoist pattern as clarification.
-            if (toolName === "mcp__campaign__suggest_composer_redirect") {
-              const parsed = extractComposerRedirectFromToolResult(event.content);
-              if (parsed) setComposerRedirect(parsed);
+              const composerParsed = extractComposerRedirectFromToolResult(event.content);
+              if (composerParsed) setComposerRedirect(composerParsed);
             }
           }
 
@@ -1107,8 +1233,16 @@ export function useGlobalChatMessages({
             switch (event.type) {
               case "text":
               case "assistant_text":
-              case "stream_delta": {
-                const rawChunk = extractSseText(event.content ?? event.text ?? event.output ?? event.message);
+              case "stream_delta":
+              case "text_delta": {
+                // BE 2026-05 contract: text_delta carries the chunk in
+                // `delta` instead of `content`/`text`/`output`/`message`.
+                // Without this case + the `event.delta` fallback the FE
+                // silently dropped every text chunk and the bubble stayed
+                // empty for the whole turn ("không ra kết quả luôn").
+                const rawChunk = extractSseText(
+                  event.delta ?? event.content ?? event.text ?? event.output ?? event.message,
+                );
                 if (!rawChunk) return prev;
                 const chunk = normalizeAssistantText(rawChunk);
                 // Trust BE's explicit flags exclusively:
@@ -1192,93 +1326,71 @@ export function useGlobalChatMessages({
         }
       };
 
-      // Per-stream retry counter — caps transient retries so a flaky network
-      // or a slept tab doesn't loop forever. Reset to 0 on each successful
-      // onopen so a recovered connection gets a fresh budget.
-      let sseRetryAttempt = 0;
+      // Build the SSE URL (no query — openSseStream appends `tab_id` itself).
+      // Honor `stream_url` from POST /sessions response when present (BE may
+      // route the stream off the /api/v2 prefix); fall back to the legacy
+      // /api/v2/stream/sessions/{id} path otherwise.
+      const sseUrl = (() => {
+        const fromBe = streamUrlRef.current;
+        if (fromBe && fromBe.length > 0) {
+          const origin = fromBe.startsWith("http")
+            ? ""
+            : (process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API ?? "");
+          return `${origin}${fromBe}`;
+        }
+        return `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}`;
+      })();
 
-      const subscribePromise = fetchEventSource(
-        `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}?tab_id=${encodeURIComponent(tabId)}`,
+      // Open the SSE channel FIRST, then fire POST /messages. The race
+      // we're avoiding: a fast turn whose `result` event lands before the
+      // subscriber is registered would be missed and the bubble would
+      // hang. `subscribeOpened` resolves once the GET response is 200 OK
+      // and we're reading the body — at that point BE has a subscriber
+      // bound to (session_id, tab_id) and any subsequent push lands.
+      let resolveSubscribeOpened!: () => void;
+      let rejectSubscribeOpened!: (err: unknown) => void;
+      const subscribeOpened = new Promise<void>((resolve, reject) => {
+        resolveSubscribeOpened = resolve;
+        rejectSubscribeOpened = reject;
+      });
+      const accessTokenForSse = getAuthToken();
+      const subscribePromise = openSseStream(
+        sseUrl,
+        tabId,
+        accessTokenForSse,
         {
-          method: "GET",
-          signal: controller.signal,
-          openWhenHidden: true,
-          // Wrap globalThis.fetch so each (re)connect attempt picks up the
-          // freshest auth token. Without this, an expired token at retry
-          // time keeps producing 401 until the cap hits.
-          fetch: (input, init) => {
-            const freshHeaders = new Headers(init?.headers);
-            const freshToken = getAuthToken();
-            if (freshToken) freshHeaders.set("Authorization", `Bearer ${freshToken}`);
-            return globalThis.fetch(input, { ...init, headers: freshHeaders });
-          },
-          async onopen(response) {
-            if (!response.ok) throw new Error(`SSE subscribe failed (${response.status}).`);
-            const isReconnect = sseRetryAttempt > 0;
-            sseRetryAttempt = 0;
+          onOpen: () => {
             resetIdleTimeout();
-            if (isReconnect && !turnComplete) {
-              clearStaleReconnectTimer();
-              staleReconnectTimerId = setTimeout(() => {
-                if (!turnComplete && !controller.signal.aborted) {
-                  postErrorMetaRef.current = {
-                    code: "sse_stale_reconnect",
-                    retryable: true,
-                    message: "Kết nối bị gián đoạn — kết quả đã có, thử lại để xem.",
-                  };
-                  abortReasonRef.current = "post_error";
-                  controller.abort();
-                }
-              }, 12_000);
-            }
+            resolveSubscribeOpened();
           },
-          onmessage(message) {
+          onMessage: (frame) => {
             resetIdleTimeout();
-            clearStaleReconnectTimer();
-            const jsonStr = message.data.trim();
+            const jsonStr = frame.data.trim();
             if (!jsonStr) return;
             let event: Record<string, any>;
             try { event = JSON.parse(jsonStr); } catch { return; }
             handleStreamEvent(event);
           },
-          onerror(err) {
-            if (controller.signal.aborted || turnComplete) throw err;
-            if (isFatalSseSubscribeError(err)) {
-              abortReasonRef.current = "fatal";
-              throw err;
-            }
-            if (isTransientSseError(err)) {
-              sseRetryAttempt += 1;
-              addChatBreadcrumb("chat.sse", "sse.transient_retry", {
-                attempt: sseRetryAttempt,
-                raw: err instanceof Error ? err.message : String(err),
-              });
-              if (sseRetryAttempt > SSE_MAX_RETRY_ATTEMPTS) {
-                abortReasonRef.current = "fatal";
-                reportChatMessage("chat.sse_retry_exhausted", "error", {
-                  phase: "sse_subscribe",
-                  sessionId,
-                  agentId: snapshot.activeAgentId,
-                  attempt: sseRetryAttempt,
-                  clientRequestId,
-                  traceId: currentTraceId,
-                });
-                throw Object.assign(new Error("Kết nối stream bị gián đoạn nhiều lần."), {
-                  __chatErrorMeta: {
-                    code: "sse_retry_exhausted",
-                    retryable: true,
-                    rawMessage: err instanceof Error ? err.message : undefined,
-                  } satisfies ChatMessage["errorMeta"],
-                });
-              }
-              const idx = Math.min(sseRetryAttempt - 1, SSE_RETRY_BACKOFF_MS.length - 1);
-              return SSE_RETRY_BACKOFF_MS[idx];
-            }
-            abortReasonRef.current = "fatal";
-            throw err;
+          onError: (err) => {
+            addChatBreadcrumb("chat.sse", "sse.read_error", {
+              raw: err instanceof Error ? err.message : String(err),
+            });
           },
         },
-      );
+        { signal: controller.signal },
+      ).catch((err) => {
+        // If the initial fetch fails, the subscribeOpened promise never
+        // resolves — propagate the error so the awaiter unblocks and the
+        // outer catch can map it into a user-visible bubble.
+        rejectSubscribeOpened(err);
+        throw err;
+      });
+
+      // Block on the GET being live before sending the command. Bail
+      // early if the signal aborts during open (user clicked Stop, or
+      // session switched).
+      await subscribeOpened;
+
       const postPromise = fetch(
         `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}/messages?agent=${snapshot.activeAgentId}`,
         {
@@ -1406,6 +1518,18 @@ export function useGlobalChatMessages({
       });
     } finally {
       clearTurnTimers();
+      if (doneFallbackTimer) clearTimeout(doneFallbackTimer);
+      // Guarantee the in-flight bubble is never left in isStreaming=true when
+      // the turn ends. The `result` event handler already sets isStreaming=false
+      // for the happy path, but when the SSE stream closes without a `result`
+      // frame (network blip, server close, idle timeout) the hand-rolled reader
+      // returns normally — the catch block is skipped — so this is the only
+      // place that can clear the flag.
+      setMessages((prev) => {
+        const last = prev[prev.length - 1];
+        if (!last || last.role !== "assistant" || !last.isStreaming) return prev;
+        return [...prev.slice(0, -1), { ...last, isStreaming: false }];
+      });
       setIsStreaming(false);
       inFlightRef.current = false;
       abortRef.current = null;

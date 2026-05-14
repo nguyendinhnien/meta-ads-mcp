@@ -188,6 +188,34 @@ export const V2_ERROR_MESSAGES: Record<string, ErrorMessageEntry> = {
     message: "Anh đã dừng lượt này.",
     retryable: true,
   },
+
+  // BE Native SDK path (2026-05) — emits these when the agent runtime
+  // hits an internal limit or is rolled back via ops kill-switch.
+  native_sdk_disabled: {
+    message: "Chat agent đang offline cho bảo trì. Vui lòng thử lại sau.",
+    hint: "Ops kill-switch đang bật — chỉ kích hoạt trong rollback khẩn cấp.",
+    retryable: false,
+  },
+  unknown_tool_loop: {
+    message: "Agent gặp lỗi nội bộ. Em thử lại nhé?",
+    hint: "Model gọi tool name không tồn tại 2 turn liên tiếp — runtime bail.",
+    retryable: true,
+  },
+  max_rounds_reached: {
+    message: "Câu hỏi quá phức tạp, agent cần thêm thông tin từ anh.",
+    hint: "Tool-use loop vượt 8 round — chia nhỏ yêu cầu hoặc bổ sung context.",
+    retryable: true,
+  },
+  stream_failed: {
+    message: "Mất kết nối với agent. Vui lòng thử lại.",
+    hint: "Anthropic API hoặc network lỗi giữa stream.",
+    retryable: true,
+  },
+  stream_init_failed: {
+    message: "Mất kết nối với agent. Vui lòng thử lại.",
+    hint: "Anthropic API không khởi tạo được stream cho lượt này.",
+    retryable: true,
+  },
 };
 
 export function resolveErrorMessage(

@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import { deriveScopedGames, normalizeCrossWorkspaceScope, resolveCrossWorkspaceSelection } from "@/lib/cross-workspace-scope";
+import { resolveScope as resolveScopeCore, type ResolvedScope, type ScopeHint } from "@/lib/scope-resolver";
 import type { CrossWorkspaceGameScope } from "@/lib/types";
 import { useKeys } from "@/providers/keys-provider";
 import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
@@ -29,6 +30,12 @@ type V2ScopeContextValue = {
   hasCrossWorkspaceScope: boolean;
   resolveWorkspaceLabel: (workspaceCode: string) => string;
   resolveAdAccountLabel: (adAccountId: string) => string;
+  // Validate + complete a (workspace, ad_account, game) hint against the
+  // user's cross-workspace scope. Returns the resolved triple plus
+  // `fallback_fields` flagging which hint inputs we had to drop. Returns
+  // null when the user has no workspace access. Use for deeplinks and BE
+  // calls where the caller has partial context from a payload.
+  resolveScope: (hint: ScopeHint) => ResolvedScope | null;
   setScope: (workspaceCode: string, adAccountId?: string) => void;
 };
 
@@ -44,6 +51,7 @@ const V2ScopeContext = createContext<V2ScopeContextValue>({
   hasCrossWorkspaceScope: false,
   resolveWorkspaceLabel: (workspaceCode: string) => workspaceCode,
   resolveAdAccountLabel: (adAccountId: string) => adAccountId,
+  resolveScope: () => null,
   setScope: () => {},
 });
 
@@ -191,6 +199,11 @@ export function V2ScopeProvider({ children }: { children: React.ReactNode }) {
     return { workspaceCode: active.workspaceCode, adAccountId: adAccounts[0] };
   }, [crossScope, manualScope, resolvedSelection, scopeFromLegacy]);
 
+  const resolveScope = useCallback(
+    (hint: ScopeHint) => resolveScopeCore(crossScope, hint, { legacyGames: keys.games ?? [] }),
+    [crossScope, keys.games],
+  );
+
   const setScope = useCallback(
     (workspaceCode: string, adAccountId?: string) => {
       if (!workspaceCode) return;
@@ -260,6 +273,7 @@ export function V2ScopeProvider({ children }: { children: React.ReactNode }) {
       hasCrossWorkspaceScope: Boolean(crossScope),
       resolveWorkspaceLabel,
       resolveAdAccountLabel,
+      resolveScope,
       setScope,
     }),
     [
@@ -273,6 +287,7 @@ export function V2ScopeProvider({ children }: { children: React.ReactNode }) {
       crossScope,
       resolveWorkspaceLabel,
       resolveAdAccountLabel,
+      resolveScope,
       setScope,
     ],
   );

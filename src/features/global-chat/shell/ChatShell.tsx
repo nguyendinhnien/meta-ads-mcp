@@ -260,6 +260,16 @@ export function ChatShell() {
     inputRef.current?.prefill("");
   }, [activeSessionId]);
 
+  // Auto-focus the chat input on route mount and whenever a stream ends so
+  // the operator can keep typing without re-clicking the textarea. Mirrors
+  // C4 in handleNewChat — skip on mobile to avoid an uninvited soft-keyboard
+  // popup.
+  useEffect(() => {
+    if (isMobile) return;
+    if (isStreaming) return;
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }, [isStreaming, isMobile]);
+
   // Composer (structured form) and chat (agent brief-parse) are two
   // mutually exclusive entry paths. Once the user sends the first message
   // the agent is source of truth — collapse the composer so the preview
@@ -706,7 +716,10 @@ export function ChatShell() {
               chipArea={
                 <div className="flex flex-wrap items-center gap-2 px-3 py-2">
                   <AgentChip />
-                  <ScopeChips />
+                  <ScopeChips
+                    hasActiveSession={messages.length > 0}
+                    onSessionReset={handleNewChat}
+                  />
                 </div>
               }
               headerExtras={

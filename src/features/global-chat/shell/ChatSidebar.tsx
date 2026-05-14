@@ -47,6 +47,14 @@ import { useAutoSessionFlags } from "../lib/use-auto-session-flags";
 import { ClaudeFilesSection } from "@/features/dashboard/claude-files/components/claude-files-section";
 import type { SessionMeta } from "../chat-types";
 
+function BetaBadge() {
+  return (
+    <span className="ml-auto rounded-sm bg-amber-100 px-1 text-[10px] font-semibold uppercase leading-4 tracking-wide text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+      Beta
+    </span>
+  );
+}
+
 interface Props {
   sessions: SessionMeta[];
   activeId: string;
@@ -130,6 +138,7 @@ export function ChatSidebar({
                 <Link href="/v2/agents">
                   <BotIcon className="h-5 w-5" />
                   <span>Agents</span>
+                  <BetaBadge />
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -143,6 +152,7 @@ export function ChatSidebar({
                 <Link href="/v2/schedules">
                   <CalendarIcon className="h-5 w-5" />
                   <span>Schedules</span>
+                  <BetaBadge />
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -163,6 +173,7 @@ export function ChatSidebar({
                     <Link href="/knowledge/principles">
                       <BookOpenIcon className="h-5 w-5" />
                       <span>Knowledge Bases</span>
+                      <BetaBadge />
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -170,6 +181,7 @@ export function ChatSidebar({
                   <SidebarMenuButton onClick={() => setSkillsOpen(true)} tooltip="Skill Management" className="gap-3">
                     <LibraryIcon className="h-5 w-5" />
                     <span>Skill Management</span>
+                    <BetaBadge />
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>
