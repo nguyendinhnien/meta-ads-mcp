@@ -12,6 +12,16 @@ import {
 } from "lucide-react";
 
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   Command,
   CommandEmpty,
   CommandGroup,
@@ -38,10 +48,16 @@ import { selectScopeAdAccounts, selectScopeGames } from "../lib/scope-selectors"
  * other chips refresh from V2 when the workspace changes. agentScope is
  * kept as a localStorage cache the Schedule modal still snapshots from.
  */
-export function WorkspaceChip() {
+interface WorkspaceChipProps {
+  hasActiveSession?: boolean;
+  onSessionReset?: () => void;
+}
+
+export function WorkspaceChip({ hasActiveSession, onSessionReset }: WorkspaceChipProps) {
   const { selectedWorkspaceCode, workspaceOptions, setScope, resolveWorkspaceLabel } =
     useV2Scope();
   const [open, setOpen] = useState(false);
+  const [pendingCode, setPendingCode] = useState<string | null>(null);
 
   const hasSelection = selectedWorkspaceCode.length > 0;
   const activeLabel = hasSelection ? resolveWorkspaceLabel(selectedWorkspaceCode) : "Workspace";
@@ -49,39 +65,72 @@ export function WorkspaceChip() {
   const handlePick = (code: string) => {
     setOpen(false);
     if (code === selectedWorkspaceCode) return;
+    if (hasActiveSession && onSessionReset) {
+      setPendingCode(code);
+      return;
+    }
     setScope(code);
   };
 
+  const commit = () => {
+    if (!pendingCode) return;
+    onSessionReset?.();
+    setScope(pendingCode);
+    setPendingCode(null);
+  };
+
   return (
-    <ChipPopover
-      open={open}
-      onOpenChange={setOpen}
-      filled={hasSelection}
-      icon={<Building2Icon className="size-3.5" />}
-      label={activeLabel}
-      emptyLabel="Workspace"
-    >
-      <Command>
-        <CommandInput placeholder="Tìm workspace…" />
-        <CommandList>
-          <CommandEmpty>Không có workspace nào.</CommandEmpty>
-          <CommandGroup>
-            {workspaceOptions.map((w) => (
-              <CommandItem
-                key={w.workspaceCode}
-                value={`${w.label} ${w.workspaceCode}`}
-                onSelect={() => handlePick(w.workspaceCode)}
-              >
-                <span className="flex-1">{w.label}</span>
-                {w.workspaceCode === selectedWorkspaceCode && (
-                  <CheckIcon className="size-3.5 opacity-60" />
-                )}
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        </CommandList>
-      </Command>
-    </ChipPopover>
+    <>
+      <ChipPopover
+        open={open}
+        onOpenChange={setOpen}
+        filled={hasSelection}
+        icon={<Building2Icon className="size-3.5" />}
+        label={activeLabel}
+        emptyLabel="Workspace"
+      >
+        <Command>
+          <CommandInput placeholder="Tìm workspace…" />
+          <CommandList>
+            <CommandEmpty>Không có workspace nào.</CommandEmpty>
+            <CommandGroup>
+              {workspaceOptions.map((w) => (
+                <CommandItem
+                  key={w.workspaceCode}
+                  value={`${w.label} ${w.workspaceCode}`}
+                  onSelect={() => handlePick(w.workspaceCode)}
+                >
+                  <span className="flex-1">{w.label}</span>
+                  {w.workspaceCode === selectedWorkspaceCode && (
+                    <CheckIcon className="size-3.5 opacity-60" />
+                  )}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </ChipPopover>
+
+      <AlertDialog
+        open={pendingCode != null}
+        onOpenChange={(o) => {
+          if (!o) setPendingCode(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Đổi workspace?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Đổi workspace sẽ bắt đầu chat mới. Lịch sử hội thoại hiện tại được lưu lại trong sidebar.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Huỷ</AlertDialogCancel>
+            <AlertDialogAction onClick={commit}>Đổi workspace</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
 

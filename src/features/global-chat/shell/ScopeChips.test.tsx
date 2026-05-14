@@ -50,16 +50,20 @@ beforeEach(() => {
   agentScopeMock.setScope.mockReset();
 });
 
+function renderChips(props: { hasActiveSession?: boolean; onSessionReset?: () => void } = {}) {
+  return render(<ScopeChips {...props} />);
+}
+
 describe("ScopeChips · WorkspaceChip", () => {
   it("renders the resolved label of the selected workspace", () => {
-    render(<ScopeChips />);
+    renderChips();
     expect(screen.getByRole("button", { name: /Edit Workspace/i })).toHaveTextContent(
       "Workspace A",
     );
   });
 
   it("popover lists all workspaces and marks the active one with a CheckIcon", () => {
-    render(<ScopeChips />);
+    renderChips();
     fireEvent.click(screen.getByRole("button", { name: /Edit Workspace/i }));
     const items = screen.getAllByRole("option");
     expect(items).toHaveLength(2);
@@ -70,20 +74,47 @@ describe("ScopeChips · WorkspaceChip", () => {
   });
 
   it("picking the same workspace is a no-op (no setScope, popover closes)", () => {
-    render(<ScopeChips />);
+    renderChips();
     fireEvent.click(screen.getByRole("button", { name: /Edit Workspace/i }));
-    const activeItem = screen.getAllByRole("option")[0];
-    expect(activeItem).toHaveTextContent("Workspace A");
-    fireEvent.click(activeItem);
+    fireEvent.click(screen.getAllByRole("option")[0]);
     expect(v2ScopeMock.setScope).not.toHaveBeenCalled();
   });
 
   it("picking a different workspace with no active session calls setScope silently", () => {
-    render(<ScopeChips />);
+    renderChips();
     fireEvent.click(screen.getByRole("button", { name: /Edit Workspace/i }));
-    const otherItem = screen.getAllByRole("option")[1];
-    fireEvent.click(otherItem);
+    fireEvent.click(screen.getAllByRole("option")[1]);
     expect(v2ScopeMock.setScope).toHaveBeenCalledExactlyOnceWith("ws_b");
     expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("picking a different workspace with an active session opens the AlertDialog and does NOT call setScope yet", async () => {
+    const onSessionReset = vi.fn();
+    renderChips({ hasActiveSession: true, onSessionReset });
+    fireEvent.click(screen.getByRole("button", { name: /Edit Workspace/i }));
+    fireEvent.click(screen.getAllByRole("option")[1]);
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(v2ScopeMock.setScope).not.toHaveBeenCalled();
+    expect(onSessionReset).not.toHaveBeenCalled();
+  });
+
+  it("confirming the dialog calls onSessionReset then setScope", async () => {
+    const onSessionReset = vi.fn();
+    renderChips({ hasActiveSession: true, onSessionReset });
+    fireEvent.click(screen.getByRole("button", { name: /Edit Workspace/i }));
+    fireEvent.click(screen.getAllByRole("option")[1]);
+    fireEvent.click(await screen.findByRole("button", { name: /Đổi workspace$/i }));
+    expect(onSessionReset).toHaveBeenCalledTimes(1);
+    expect(v2ScopeMock.setScope).toHaveBeenCalledExactlyOnceWith("ws_b");
+  });
+
+  it("cancelling the dialog leaves selectedWorkspaceCode unchanged", async () => {
+    const onSessionReset = vi.fn();
+    renderChips({ hasActiveSession: true, onSessionReset });
+    fireEvent.click(screen.getByRole("button", { name: /Edit Workspace/i }));
+    fireEvent.click(screen.getAllByRole("option")[1]);
+    fireEvent.click(await screen.findByRole("button", { name: /Huỷ/i }));
+    expect(onSessionReset).not.toHaveBeenCalled();
+    expect(v2ScopeMock.setScope).not.toHaveBeenCalled();
   });
 });
