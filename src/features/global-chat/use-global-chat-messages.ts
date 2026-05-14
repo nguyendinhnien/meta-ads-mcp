@@ -866,6 +866,16 @@ export function useGlobalChatMessages({
       // content for preview bundles (BE workaround, see decomposePreviewBundle).
       const toolNameById = new Map<string, string>();
       let turnComplete = false;
+      // BE broadcasts the prior turn's terminal `done` event (tab_id=null) to
+      // any new SSE subscriber on the same session, so the second send in a
+      // session previously received `connected` + stale `done` instantly and
+      // FE aborted the POST before BE could process the new message — empty
+      // bubble every 2nd turn. Gate terminal-event handling on "have we seen
+      // any proof BE is processing THIS turn?" Any non-handshake event
+      // (message_added echo, agent_thinking_started, content, result, etc.)
+      // flips this; a naked `done` arriving before that proof is treated as
+      // replay and ignored.
+      let sawTurnEvent = false;
       // Inspect any incoming clarification (whether delivered as a top-level
       // SSE clarification_request event OR hoisted out of a tool_result of
       // mcp__campaign__raise_clarification) and stash a snapshot in the
@@ -914,6 +924,15 @@ export function useGlobalChatMessages({
           }
         }
         if (event.type === "done" || (event.type === "error" && event.blocking !== false)) {
+          if (!sawTurnEvent) {
+            // Stale terminal from BE's prior-turn broadcast — ignore so the
+            // POST for the new turn isn't aborted before BE processes it.
+            addChatBreadcrumb("chat.sse", `sse.stale_${event.type}_ignored`, {
+              session_id: sessionId,
+              trace_id: currentTraceId,
+            });
+            return;
+          }
           turnComplete = true;
           abortReasonRef.current = "completion";
           lastTurnEndAtRef.current = Date.now();
@@ -936,11 +955,26 @@ export function useGlobalChatMessages({
         // /abort endpoint propagated). Treat as terminal so the outer
         // abort cleanup runs; no need to mutate the bubble — the local
         // controller.abort path already wrote the "Anh đã dừng" meta.
+        // Same staleness guard as `done` — a replayed `aborted` from the
+        // prior turn shouldn't kill a fresh subscriber's POST.
         if (event.type === "aborted") {
+          if (!sawTurnEvent) {
+            addChatBreadcrumb("chat.sse", "sse.stale_aborted_ignored", {
+              session_id: sessionId,
+              trace_id: currentTraceId,
+            });
+            return;
+          }
           turnComplete = true;
           abortReasonRef.current = "completion";
           return;
         }
+
+        // Any non-handshake / non-terminal event proves BE is actively
+        // processing THIS turn (vs. replaying prior-turn state into the new
+        // subscriber). Flip the gate so subsequent `done`/blocking-error
+        // events are honored.
+        sawTurnEvent = true;
 
           if (event.type === "preview" && event.preview?.kind) {
             const previewEvent = event.preview as CampaignManagePreviewEvent;
