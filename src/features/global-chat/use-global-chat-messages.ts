@@ -519,12 +519,14 @@ export function useGlobalChatMessages({
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const inFlightRef = useRef(false);
-  // BE `is_active=True` session lock doesn't clear synchronously with the SSE
-  // `result` event — POST /messages within ~200ms of turn-end gets 409.
-  // Track turn-end timestamp + delay the next POST so BE has time to drain.
-  // Linear ticket [UA-platforms]: BE clear is_active in sync with result emit.
+  // BE emits `done` AFTER it drains the session lock — FE primary signal for
+  // turn-end (better than `result`, which fires while is_active=True still).
+  // Belt-and-suspenders: also enforce a small grace period after the `done`
+  // (or whichever terminal event arrives) so any residual BE state has time
+  // to flush before the next POST. Empirical: BE done lands ~200ms after
+  // result; setting grace = 800ms keeps total budget under 1s without 409s.
   const lastTurnEndAtRef = useRef(0);
-  const POST_GRACE_MS = 1000;
+  const POST_GRACE_MS = 800;
   // Track WHY the active controller was aborted so the outer catch can
   // surface the right UX. Without this, POST /messages failures abort SSE
   // silently and the user sees a stuck empty bubble.
@@ -660,18 +662,15 @@ export function useGlobalChatMessages({
       if (clarificationResponse) {
         // Agent is still active (is_active=True) — a concurrent POST would
         // return 409. Queue the response; the drain useEffect fires it via
-        // the normal sendMessage path once this turn's result event lands.
+        // the normal sendMessage path once this turn's done event lands.
         pendingClarificationRef.current = { text, clarificationResponse };
         setClarificationRequest(null);
       }
       return;
     }
-    // Claim the in-flight slot BEFORE the grace-period await so a second
-    // rapid-fire send sees inFlightRef=true and bails on the gate above
-    // instead of stacking and racing the same POST.
+    // Claim the slot BEFORE awaiting the grace so a second rapid-fire send
+    // hits the gate above instead of stacking.
     inFlightRef.current = true;
-    // BE is_active drain lag: see lastTurnEndAtRef. Wait the remainder so
-    // POST /messages doesn't hit 409. No-op for non-rapid sends.
     const sinceLastTurn = lastTurnEndAtRef.current === 0 ? Infinity : Date.now() - lastTurnEndAtRef.current;
     if (sinceLastTurn < POST_GRACE_MS) {
       await new Promise((r) => setTimeout(r, POST_GRACE_MS - sinceLastTurn));
@@ -763,6 +762,13 @@ export function useGlobalChatMessages({
       agent_id: snapshot.activeAgentId,
     });
 
+    // BE emits `result` once the agent's final reply is ready (FE renders the
+    // bubble immediately) but holds the session `is_active=True` until it
+    // emits a separate `done` event after state drain. Closing SSE on
+    // `result` triggers 409 on the next rapid POST — wait for `done`.
+    // Safety: if BE drops `done` (older path, network blip), force-close
+    // 3s after `result` so the turn doesn't hang.
+    let doneFallbackTimer: ReturnType<typeof setTimeout> | null = null;
     try {
       const accessToken = getAuthToken();
       const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -891,10 +897,27 @@ export function useGlobalChatMessages({
             null;
           if (id) currentTraceId = id;
         }
-        if (event.type === "result" || (event.type === "error" && event.blocking !== false)) {
+        if (event.type === "result") {
+          addChatBreadcrumb("chat.sse", "sse.result", {
+            session_id: sessionId,
+            trace_id: currentTraceId,
+            cost_usd: event.cost_usd,
+            duration_ms: event.duration_ms,
+            code: event.code,
+          });
+          if (!doneFallbackTimer) {
+            doneFallbackTimer = setTimeout(() => {
+              turnComplete = true;
+              abortReasonRef.current = "completion";
+              if (!controller.signal.aborted) controller.abort();
+            }, 3000);
+          }
+        }
+        if (event.type === "done" || (event.type === "error" && event.blocking !== false)) {
           turnComplete = true;
           abortReasonRef.current = "completion";
           lastTurnEndAtRef.current = Date.now();
+          if (doneFallbackTimer) { clearTimeout(doneFallbackTimer); doneFallbackTimer = null; }
           addChatBreadcrumb("chat.sse", `sse.${event.type}`, {
             session_id: sessionId,
             trace_id: currentTraceId,
@@ -1461,6 +1484,7 @@ export function useGlobalChatMessages({
       });
     } finally {
       clearTurnTimers();
+      if (doneFallbackTimer) clearTimeout(doneFallbackTimer);
       // Guarantee the in-flight bubble is never left in isStreaming=true when
       // the turn ends. The `result` event handler already sets isStreaming=false
       // for the happy path, but when the SSE stream closes without a `result`
