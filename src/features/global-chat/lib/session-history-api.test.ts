@@ -6,22 +6,21 @@ import { fetchSessionHistory, serverToClientMessage } from "./session-history-ap
 describe("serverToClientMessage", () => {
   test("maps a plain user message", () => {
     const server: ServerChatMessage = {
-      id: "m1",
-      session_id: "s1",
+      message_id: "msg_1",
       role: "user",
       content: "hi agent",
       created_at: "2026-05-14T08:00:00Z",
+      metadata: { streaming_v2: true, agent_id: "generalist" },
     };
-    expect(serverToClientMessage(server)).toEqual({
-      role: "user",
-      content: "hi agent",
-    });
+    const out = serverToClientMessage(server);
+    expect(out.role).toBe("user");
+    expect(out.content).toBe("hi agent");
+    expect(out.respondedByAgentId).toBe("generalist");
   });
 
-  test("maps an assistant message with tool calls, thinking blocks, and metadata", () => {
+  test("maps an assistant message with tool calls, thinking blocks, queue_ref, and agent attribution", () => {
     const server: ServerChatMessage = {
-      id: "m2",
-      session_id: "s1",
+      message_id: "msg_2",
       role: "assistant",
       content: "Đã tạo campaign.",
       created_at: "2026-05-14T08:00:05Z",
@@ -29,50 +28,57 @@ describe("serverToClientMessage", () => {
         { name: "create_campaign", input: { name: "X" }, result: "queued" },
       ],
       thinking_blocks: ["Cần verify ngân sách"],
-      metadata: { campaign_manage_url: "https://qa/..." },
+      metadata: {
+        agent_id: "create_campaign_agent",
+        campaign_manage_url: "https://qa/...",
+        queue_ref: {
+          queue_group_id: 7,
+          claimed_layer: "enqueued",
+          claimed_at: "2026-05-14T08:00:06Z",
+          queue_url: "https://qa/queue/7",
+        },
+      },
     };
     const out = serverToClientMessage(server);
-    expect(out.role).toBe("assistant");
-    expect(out.content).toBe("Đã tạo campaign.");
     expect(out.toolCalls).toEqual([
       { name: "create_campaign", input: { name: "X" }, result: "queued" },
     ]);
     expect(out.thinkingBlocks).toEqual(["Cần verify ngân sách"]);
     expect(out.metadata?.campaign_manage_url).toBe("https://qa/...");
+    expect(out.metadata?.queue_ref?.queue_group_id).toBe(7);
+    expect(out.respondedByAgentId).toBe("create_campaign_agent");
   });
 
-  test("maps a BE error payload into errorMeta preserving retryable=false", () => {
+  test("drops null/undefined optional fields and omits metadata when no FE-relevant key present", () => {
     const server: ServerChatMessage = {
-      id: "m3",
-      session_id: "s1",
-      role: "assistant",
-      content: "",
-      created_at: "2026-05-14T08:00:10Z",
-      error: { code: "rate_limited", message: "Quá nhiều yêu cầu", retryable: false },
-    };
-    const out = serverToClientMessage(server);
-    expect(out.errorMeta).toEqual({
-      code: "rate_limited",
-      message: "Quá nhiều yêu cầu",
-      retryable: false,
-    });
-  });
-
-  test("drops null/undefined optional fields rather than emitting empty arrays", () => {
-    const server: ServerChatMessage = {
-      id: "m4",
-      session_id: "s1",
+      message_id: "msg_3",
       role: "assistant",
       content: "ok",
       created_at: "2026-05-14T08:00:15Z",
       tool_calls: null,
       thinking_blocks: null,
+      metadata: null,
     };
     const out = serverToClientMessage(server);
     expect(out.toolCalls).toBeUndefined();
     expect(out.thinkingBlocks).toBeUndefined();
     expect(out.metadata).toBeUndefined();
-    expect(out.errorMeta).toBeUndefined();
+    expect(out.respondedByAgentId).toBeUndefined();
+  });
+
+  test("does NOT emit ChatMessage.metadata when BE metadata only carries agent_id / streaming_v2", () => {
+    // Real BE shape for sessions without tool use — agent_id alone shouldn't
+    // synthesize a queue_ref/campaign_manage_url envelope.
+    const server: ServerChatMessage = {
+      message_id: "msg_4",
+      role: "assistant",
+      content: "hello",
+      created_at: "2026-05-14T08:00:20Z",
+      metadata: { streaming_v2: true, agent_id: "generalist" },
+    };
+    const out = serverToClientMessage(server);
+    expect(out.metadata).toBeUndefined();
+    expect(out.respondedByAgentId).toBe("generalist");
   });
 });
 
@@ -90,9 +96,11 @@ describe("fetchSessionHistory", () => {
       new Response(
         JSON.stringify({
           messages: [
-            { id: "m1", session_id: "s1", role: "user", content: "hi", created_at: "2026-05-14T08:00:00Z" },
-            { id: "m2", session_id: "s1", role: "assistant", content: "hello", created_at: "2026-05-14T08:00:01Z" },
+            { message_id: "msg_1", role: "user", content: "hi", created_at: "2026-05-14T08:00:00Z", metadata: { streaming_v2: true, agent_id: "generalist" } },
+            { message_id: "msg_2", role: "assistant", content: "hello", created_at: "2026-05-14T08:00:01Z", metadata: null },
           ],
+          next_cursor: null,
+          has_more: false,
         }),
         { status: 200, headers: { "content-type": "application/json" } },
       ),
@@ -104,10 +112,9 @@ describe("fetchSessionHistory", () => {
       accessToken: "tok123",
     });
 
-    expect(result).toEqual([
-      { role: "user", content: "hi" },
-      { role: "assistant", content: "hello" },
-    ]);
+    expect(result).toHaveLength(2);
+    expect(result[0]).toMatchObject({ role: "user", content: "hi", respondedByAgentId: "generalist" });
+    expect(result[1]).toMatchObject({ role: "assistant", content: "hello" });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("https://api.test/sessions/s1/messages");

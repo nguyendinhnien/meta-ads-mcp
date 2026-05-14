@@ -1,3 +1,4 @@
+import type { AgentId } from "@/lib/types/agent-objects";
 import type {
   ChatMessage,
   ServerChatMessage,
@@ -25,18 +26,15 @@ export function serverToClientMessage(m: ServerChatMessage): ChatMessage {
   if (m.thinking_blocks && m.thinking_blocks.length > 0) {
     out.thinkingBlocks = [...m.thinking_blocks];
   }
+  // BE stores agent attribution in metadata.agent_id (PRD-06 SSE parity).
+  // Surface it as respondedByAgentId so the "replied by X" badge restores.
+  if (m.metadata?.agent_id) {
+    out.respondedByAgentId = m.metadata.agent_id as AgentId;
+  }
   if (m.metadata && (m.metadata.queue_ref || m.metadata.campaign_manage_url)) {
     out.metadata = {
       queue_ref: m.metadata.queue_ref,
       campaign_manage_url: m.metadata.campaign_manage_url,
-    };
-  }
-  if (m.error) {
-    out.errorMeta = {
-      code: m.error.code,
-      message: m.error.message,
-      hint: m.error.hint,
-      retryable: m.error.retryable,
     };
   }
   return out;
