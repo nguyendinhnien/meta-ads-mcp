@@ -28,6 +28,7 @@ import { useAgentScope } from "./lib/use-agent-scope";
 import { useModelSettings } from "./lib/use-model-settings";
 import { loadGlobalSessionMessages, saveGlobalSessionMessages } from "./global-chat-sessions";
 import { fetchWithRetry, mapNetworkError } from "./lib/network-errors";
+import { fetchSessionHistory } from "./lib/session-history-api";
 import { openSseStream } from "./lib/sse-stream";
 import {
   addChatBreadcrumb,
@@ -542,6 +543,49 @@ export function useGlobalChatMessages({
     justSwitchedRef.current = true;
     agentSessionRef.current = null;
     streamUrlRef.current = null;
+  }, [sessionId, userKey]);
+
+  // BE history fallback. Inbox sessions land on this device with empty
+  // localStorage because BE created them via a schedule run, not this
+  // browser. When local is empty AND user is authenticated, fetch
+  // GET /api/v2/sessions/{id}/messages and seed state. Functional
+  // setMessages guards the race against the user typing their first
+  // message during the fetch — if state is non-empty when the response
+  // arrives, we keep the user's draft and discard the BE payload.
+  useEffect(() => {
+    if (loadGlobalSessionMessages(userKey, sessionId).length > 0) return;
+    const accessToken = getAuthToken();
+    if (!accessToken) return;
+    const controller = new AbortController();
+    let cancelled = false;
+    (async () => {
+      try {
+        const history = await fetchSessionHistory({
+          baseUrl: generateBaseAgentApiUrl(),
+          sessionId,
+          accessToken,
+          signal: controller.signal,
+        });
+        if (cancelled || history.length === 0) return;
+        let seeded = false;
+        setMessages((current) => {
+          if (current.length > 0) return current;
+          seeded = true;
+          return history;
+        });
+        if (seeded) {
+          saveGlobalSessionMessages(userKey, sessionId, history);
+        }
+      } catch (err) {
+        if (err instanceof Error && err.name !== "AbortError") {
+          console.warn("[global-chat] history fallback failed", err);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [sessionId, userKey]);
 
   useEffect(() => {
