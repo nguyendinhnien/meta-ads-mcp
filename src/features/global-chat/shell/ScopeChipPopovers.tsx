@@ -46,6 +46,12 @@ export function WorkspaceChip() {
   const hasSelection = selectedWorkspaceCode.length > 0;
   const activeLabel = hasSelection ? resolveWorkspaceLabel(selectedWorkspaceCode) : "Workspace";
 
+  const handlePick = (code: string) => {
+    setOpen(false);
+    if (code === selectedWorkspaceCode) return;
+    setScope(code);
+  };
+
   return (
     <ChipPopover
       open={open}
@@ -64,10 +70,7 @@ export function WorkspaceChip() {
               <CommandItem
                 key={w.workspaceCode}
                 value={`${w.label} ${w.workspaceCode}`}
-                onSelect={() => {
-                  setScope(w.workspaceCode);
-                  setOpen(false);
-                }}
+                onSelect={() => handlePick(w.workspaceCode)}
               >
                 <span className="flex-1">{w.label}</span>
                 {w.workspaceCode === selectedWorkspaceCode && (

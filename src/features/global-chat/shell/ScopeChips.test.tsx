@@ -68,4 +68,22 @@ describe("ScopeChips · WorkspaceChip", () => {
     expect(items[0].querySelector("[data-lucide='check'], svg.lucide-check")).not.toBeNull();
     expect(items[1].querySelector("[data-lucide='check'], svg.lucide-check")).toBeNull();
   });
+
+  it("picking the same workspace is a no-op (no setScope, popover closes)", () => {
+    render(<ScopeChips />);
+    fireEvent.click(screen.getByRole("button", { name: /Edit Workspace/i }));
+    const activeItem = screen.getAllByRole("option")[0];
+    expect(activeItem).toHaveTextContent("Workspace A");
+    fireEvent.click(activeItem);
+    expect(v2ScopeMock.setScope).not.toHaveBeenCalled();
+  });
+
+  it("picking a different workspace with no active session calls setScope silently", () => {
+    render(<ScopeChips />);
+    fireEvent.click(screen.getByRole("button", { name: /Edit Workspace/i }));
+    const otherItem = screen.getAllByRole("option")[1];
+    fireEvent.click(otherItem);
+    expect(v2ScopeMock.setScope).toHaveBeenCalledExactlyOnceWith("ws_b");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
 });
