@@ -1118,7 +1118,13 @@ export function useGlobalChatMessages({
             }
             // BE: mcp__campaign__suggest_composer_redirect returns a CTA card
             // payload (not an SSE event). Same hoist pattern as clarification.
-            if (toolName === "mcp__campaign__suggest_composer_redirect") {
+            // Use substring match (mirror raise_clarification above) so we hit
+            // both the bare name emitted by the current native Anthropic path
+            // (`suggest_composer_redirect`) AND the legacy SDK-CLI prefixed
+            // form (`mcp__campaign__suggest_composer_redirect`). The previous
+            // strict equality silently dropped every redirect on the live
+            // native path → CTA card never rendered.
+            if (toolName && toolName.includes("suggest_composer_redirect")) {
               const parsed = extractComposerRedirectFromToolResult(event.content);
               if (parsed) setComposerRedirect(parsed);
             }
