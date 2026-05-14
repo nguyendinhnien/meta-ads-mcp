@@ -303,7 +303,15 @@ const SmartPerformanceDetails = ({
   // Sort state with localStorage
   const [sortState, handleSort] = useSortState("performance_details_sort", viewType);
 
-  const baseRequest = useMemo(() => buildUaDashboardRequest(filters, dateRange), [filters, dateRange]);
+  // selectedAdAccountIds flows through useDashboardApi closure into manage_accounts.
+  // It's not part of the request body, so we use a content signature to force
+  // baseRequest to re-memo (and downstream fetch effects to re-fire) when the
+  // user changes the ad-account selection.
+  const selectedAdAccountSignature = JSON.stringify(selectedAdAccountIds);
+  const baseRequest = useMemo(
+    () => buildUaDashboardRequest(filters, dateRange),
+    [filters, dateRange, selectedAdAccountSignature],
+  );
 
   const request = useMemo(
     () =>
@@ -1002,12 +1010,12 @@ const SmartPerformanceDetails = ({
         <section id="performance-details" className="mb-8 scroll-mt-20">
           <Card className="border-border bg-card">
             <CardHeader>
-              <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                <div>
-                  <CardTitle className="text-lg">Performance Details</CardTitle>
-                  <CardDescription>Detailed analytics with expandable day-by-day breakdown</CardDescription>
-                </div>
-                <div className="flex flex-wrap gap-2">
+              <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                <div className="flex flex-col gap-2">
+                  <div>
+                    <CardTitle className="text-lg">Performance Details</CardTitle>
+                    <CardDescription>Detailed analytics with expandable day-by-day breakdown</CardDescription>
+                  </div>
                   {availableAdAccounts.length > 0 && (
                     <MultiSelect
                       options={availableAdAccounts.map((a) => ({ value: a.id, label: a.name }))}
@@ -1017,9 +1025,12 @@ const SmartPerformanceDetails = ({
                       searchPlaceholder="Search account..."
                       maxDisplayItems={2}
                       showAsTags
-                      className="w-56"
+                      applyOnClose
+                      className="w-72"
                     />
                   )}
+                </div>
+                <div className="flex flex-wrap gap-2">
                   <input
                     type="text"
                     placeholder={`Search ${viewType} name...`}
