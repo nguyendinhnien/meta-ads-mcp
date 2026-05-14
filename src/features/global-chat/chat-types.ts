@@ -128,29 +128,33 @@ export type SessionMeta = {
 
 /**
  * Raw payload shape from `GET /api/v2/sessions/{id}/messages` (BE handler
- * `src/agent_sdk_v2/routers/chat_messages.py:17`). snake_case verbatim — the
- * transform layer in `lib/session-history-api.ts` maps to `ChatMessage`.
+ * `src/agent_sdk_v2/routers/chat_messages.py:17`, NIE-54 expansion).
+ * snake_case verbatim — `lib/session-history-api.ts` maps to `ChatMessage`.
  */
 export type ServerChatMessage = {
-  id: string;
-  session_id: string;
+  message_id: string;
   role: "user" | "assistant";
   content: string;
   created_at: string;
   tool_calls?: Array<{ name: string; input?: Record<string, unknown>; result?: string }> | null;
   thinking_blocks?: string[] | null;
+  /**
+   * BE merges agent runtime context (`streaming_v2`, `agent_id`,
+   * `memory_context`) with FE-relevant deep-link fields (`queue_ref`,
+   * `campaign_manage_url`). Treat all keys as optional/nullable.
+   */
   metadata?: {
+    streaming_v2?: boolean;
+    agent_id?: string;
+    memory_context?: Record<string, unknown>;
     queue_ref?: QueueRef;
     campaign_manage_url?: string;
-  } | null;
-  error?: {
-    code?: string;
-    message?: string;
-    hint?: string;
-    retryable?: boolean;
   } | null;
 };
 
 export type ServerSessionHistoryResponse = {
   messages: ServerChatMessage[];
+  /** Cursor for the next page; null when there's no more. FE doesn't paginate yet. */
+  next_cursor?: string | null;
+  has_more?: boolean;
 };
