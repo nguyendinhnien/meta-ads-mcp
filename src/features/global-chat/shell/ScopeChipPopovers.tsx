@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import {
+  Building2Icon,
+  CheckIcon,
   GamepadIcon,
   MegaphoneIcon,
   PlusIcon,
@@ -32,10 +34,54 @@ import { selectScopeAdAccounts, selectScopeGames } from "../lib/scope-selectors"
  * Command primitive). No drawer, no aggregated [Context] button — every
  * action is in-flow and reachable by keyboard.
  *
- * Workspace chip is intentionally absent: workspace context is taken from
- * shared /v2 scope provider (team-wide / cross-workspace) and shipped on
- * the body automatically.
+ * WorkspaceChip leads the strip and drives `useV2Scope().setScope`. The
+ * other chips refresh from V2 when the workspace changes. agentScope is
+ * kept as a localStorage cache the Schedule modal still snapshots from.
  */
+export function WorkspaceChip() {
+  const { selectedWorkspaceCode, workspaceOptions, setScope, resolveWorkspaceLabel } =
+    useV2Scope();
+  const [open, setOpen] = useState(false);
+
+  const hasSelection = selectedWorkspaceCode.length > 0;
+  const activeLabel = hasSelection ? resolveWorkspaceLabel(selectedWorkspaceCode) : "Workspace";
+
+  return (
+    <ChipPopover
+      open={open}
+      onOpenChange={setOpen}
+      filled={hasSelection}
+      icon={<Building2Icon className="size-3.5" />}
+      label={activeLabel}
+      emptyLabel="Workspace"
+    >
+      <Command>
+        <CommandInput placeholder="Tìm workspace…" />
+        <CommandList>
+          <CommandEmpty>Không có workspace nào.</CommandEmpty>
+          <CommandGroup>
+            {workspaceOptions.map((w) => (
+              <CommandItem
+                key={w.workspaceCode}
+                value={`${w.label} ${w.workspaceCode}`}
+                onSelect={() => {
+                  setScope(w.workspaceCode);
+                  setOpen(false);
+                }}
+              >
+                <span className="flex-1">{w.label}</span>
+                {w.workspaceCode === selectedWorkspaceCode && (
+                  <CheckIcon className="size-3.5 opacity-60" />
+                )}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        </CommandList>
+      </Command>
+    </ChipPopover>
+  );
+}
+
 export function GameChip() {
   const { scope, setScope } = useAgentScope();
   const { keys } = useKeys();
