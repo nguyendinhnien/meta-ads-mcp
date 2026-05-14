@@ -27,6 +27,7 @@ import {
 import { IntentReceipt } from "../preview/shared/IntentReceipt";
 import { PreviewProgressSkeleton } from "../preview/shared/PreviewProgressSkeleton";
 import { useGlobalChat } from "../GlobalChatContext";
+import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 import type { CampaignManagePreviewPayload } from "../global-chat-contract";
 import { AgentContextCard, type AgentContext } from "../preview/shared/AgentContextCard";
 import { isCampaignIntentTool } from "../preview-tool-contract";
@@ -113,7 +114,41 @@ export function ChatPreviewPane({
     setActivePreviewId,
     previewArtifacts,
   } = useGlobalChat();
+  const { resolveScope } = useV2Scope();
   const currentListId = bundle?.artifact_kind === "list_preview" ? bundle.previewId : null;
+  // Resolve the (workspace, ad_account) for list_preview deeplinks from the
+  // bundle's own filters_applied — a cross-workspace list may have rows in a
+  // workspace different from the user's active one. Resolver falls back to
+  // active when filters are missing or invalid. Returns null only when the
+  // user has no scope at all (legacy login / no provider) — in that case we
+  // keep the active-scope props as a defensive fallback.
+  const resolvedListScope = useMemo(() => {
+    if (bundle?.artifact_kind !== "list_preview") return null;
+    return resolveScope({
+      workspace_code: bundle.list_filters_applied?.workspace_code,
+      ad_account_id: bundle.list_filters_applied?.ad_account_id,
+    });
+  }, [bundle?.artifact_kind, bundle?.list_filters_applied?.workspace_code, bundle?.list_filters_applied?.ad_account_id, resolveScope]);
+  useEffect(() => {
+    if (
+      resolvedListScope?.fallback_used &&
+      resolvedListScope.fallback_fields.length > 0 &&
+      process.env.NODE_ENV !== "production"
+    ) {
+      console.warn(
+        "[deeplink] list_preview filters_applied missing/invalid — resolver fell back",
+        {
+          hint_ws: bundle?.list_filters_applied?.workspace_code,
+          hint_ad: bundle?.list_filters_applied?.ad_account_id,
+          resolved_ws: resolvedListScope.workspace_code,
+          resolved_ad: resolvedListScope.ad_account_id,
+          fallback_fields: resolvedListScope.fallback_fields,
+        },
+      );
+    }
+  }, [resolvedListScope, bundle?.list_filters_applied?.workspace_code, bundle?.list_filters_applied?.ad_account_id]);
+  const listActionBarWs = resolvedListScope?.workspace_code ?? workspaceCode;
+  const listActionBarAd = resolvedListScope?.ad_account_id ?? adAccountId;
   useEffect(() => {
     if (Object.keys(previewArtifacts).length === 0) {
       setSelectionByListId(new Map());
@@ -366,8 +401,8 @@ export function ChatPreviewPane({
                 for (const id of ids) handleRowActionWithStash(id, actionKind);
               }}
               onClear={clearListRowSelection}
-              workspaceCode={workspaceCode}
-              adAccountId={adAccountId}
+              workspaceCode={listActionBarWs}
+              adAccountId={listActionBarAd}
             />
           </div>
         ) : null

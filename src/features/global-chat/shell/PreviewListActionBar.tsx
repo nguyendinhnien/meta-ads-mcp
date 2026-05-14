@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import type { CampaignListRow } from "../global-chat-contract";
 import type { CampaignListRowAction } from "../preview/list/campaign-list-actions";
+import { buildLegacyUrl } from "../preview/list/legacy-urls";
 
 interface Props {
   selectedRows: CampaignListRow[];
@@ -35,7 +36,11 @@ export function PreviewListActionBar({ selectedRows, onAction, onClear, workspac
     const pauseDisabled = row.status === "PAUSED" || row.status === "ARCHIVED";
     const manageUrl =
       row.campaign_code && workspaceCode && adAccountId
-        ? `/fb/campaign-manage/?campaignCode=${row.campaign_code}&workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`
+        ? buildLegacyUrl("manage", {
+            workspaceCode,
+            adAccountId,
+            campaignCode: row.campaign_code,
+          })
         : null;
     return (
       <div className="space-y-2">
