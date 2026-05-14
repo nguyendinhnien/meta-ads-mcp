@@ -519,6 +519,12 @@ export function useGlobalChatMessages({
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const inFlightRef = useRef(false);
+  // BE `is_active=True` session lock doesn't clear synchronously with the SSE
+  // `result` event — POST /messages within ~200ms of turn-end gets 409.
+  // Track turn-end timestamp + delay the next POST so BE has time to drain.
+  // Linear ticket [UA-platforms]: BE clear is_active in sync with result emit.
+  const lastTurnEndAtRef = useRef(0);
+  const POST_GRACE_MS = 1000;
   // Track WHY the active controller was aborted so the outer catch can
   // surface the right UX. Without this, POST /messages failures abort SSE
   // silently and the user sees a stuck empty bubble.
@@ -660,7 +666,16 @@ export function useGlobalChatMessages({
       }
       return;
     }
+    // Claim the in-flight slot BEFORE the grace-period await so a second
+    // rapid-fire send sees inFlightRef=true and bails on the gate above
+    // instead of stacking and racing the same POST.
     inFlightRef.current = true;
+    // BE is_active drain lag: see lastTurnEndAtRef. Wait the remainder so
+    // POST /messages doesn't hit 409. No-op for non-rapid sends.
+    const sinceLastTurn = lastTurnEndAtRef.current === 0 ? Infinity : Date.now() - lastTurnEndAtRef.current;
+    if (sinceLastTurn < POST_GRACE_MS) {
+      await new Promise((r) => setTimeout(r, POST_GRACE_MS - sinceLastTurn));
+    }
 
     // Stale composer-redirect card from a previous turn auto-dismisses the
     // moment the user sends a new message — same lifecycle as clarification.
@@ -879,6 +894,7 @@ export function useGlobalChatMessages({
         if (event.type === "result" || (event.type === "error" && event.blocking !== false)) {
           turnComplete = true;
           abortReasonRef.current = "completion";
+          lastTurnEndAtRef.current = Date.now();
           addChatBreadcrumb("chat.sse", `sse.${event.type}`, {
             session_id: sessionId,
             trace_id: currentTraceId,
