@@ -117,4 +117,21 @@ describe("ScopeChips · WorkspaceChip", () => {
     expect(onSessionReset).not.toHaveBeenCalled();
     expect(v2ScopeMock.setScope).not.toHaveBeenCalled();
   });
+
+  it("cascade bridge: clears agentScope game/adAccount/campaign when V2 workspace changes", () => {
+    const { rerender } = renderChips();
+    expect(agentScopeMock.setScope).not.toHaveBeenCalled();
+    v2ScopeMock.selectedWorkspaceCode = "ws_b";
+    rerender(<ScopeChips />);
+    expect(agentScopeMock.setScope).toHaveBeenCalledExactlyOnceWith({
+      gameSlug: null,
+      adAccountIds: [],
+      campaignIds: [],
+    });
+  });
+
+  it("cascade bridge: does NOT fire on initial mount", () => {
+    renderChips();
+    expect(agentScopeMock.setScope).not.toHaveBeenCalled();
+  });
 });
