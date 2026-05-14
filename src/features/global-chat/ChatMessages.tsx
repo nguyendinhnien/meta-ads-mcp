@@ -34,28 +34,13 @@ const BOTTOM_THRESHOLD = 80;
 const SHOW_THINKING_IN_CHAT = true;
 const SHOW_TOOL_CALLS_IN_CHAT = true;
 
-// Pool of "đang phân tích" reassurance lines shown inside the empty
-// assistant bubble between the BE `presence` event and the first content /
-// thinking / tool chunk. Mirrors Claude Code's cycling-variants UX so the
-// wait feels alive rather than a static spinner. Kept intentionally
-// neutral — no claims about specific UA actions (dashboards, audiences,
-// budgets) because we don't actually know what the agent is doing during
-// reasoning warmup; mismatched copy would feel worse than no copy.
-const THINKING_VARIANTS = [
-  "💭 Em đang suy nghĩ…",
-  "🤔 Em đang phân tích…",
-  "🧠 Em đang ngẫm…",
-  "✨ Để em xem…",
-  "Em đang xử lý…",
-  "Em đang tính toán…",
-  "Em đang cân nhắc…",
-  "Em đang tổng hợp…",
-  "Em đang chuẩn bị…",
-  "Đợi em chút nhé…",
-  "Em đang xem qua…",
-  "Một chút thôi nhé…",
-];
-const THINKING_ROTATE_MS = 2500;
+// Static "đang xử lý" line shown inside the empty assistant bubble between
+// the BE `presence` event and the first content / thinking / tool chunk.
+// Previously rotated through 12 variants every 2.5s (Claude Code-style),
+// but with the Native SDK latency drop (chitchat 2-3s, warm 3-5s, cold
+// 10-12s) the rotation either fired 0-1 times (pointless) or fired enough
+// to make the wait feel longer ("ủa sao text đổi liên tục?"). Single
+// neutral line + animate-pulse is calmer.
 
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
@@ -110,22 +95,9 @@ function FeedbackButtons() {
 }
 
 function ThinkingIndicator() {
-  const [variantIdx, setVariantIdx] = useState(
-    () => Math.floor(Math.random() * THINKING_VARIANTS.length),
-  );
-  useEffect(() => {
-    const id = setInterval(() => {
-      setVariantIdx((prev) => {
-        // Always advance to a different index so the user sees real motion.
-        const offset = 1 + Math.floor(Math.random() * (THINKING_VARIANTS.length - 1));
-        return (prev + offset) % THINKING_VARIANTS.length;
-      });
-    }, THINKING_ROTATE_MS);
-    return () => clearInterval(id);
-  }, []);
   return (
     <span className="text-muted-foreground italic text-xs animate-pulse">
-      {THINKING_VARIANTS[variantIdx]}
+      Đang xử lý…
     </span>
   );
 }

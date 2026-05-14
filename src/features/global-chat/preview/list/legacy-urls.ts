@@ -2,6 +2,7 @@ export type LegacyUrlAction =
   | "list"
   | "edit"
   | "duplicate"
+  | "manage"
   | "campaign-creator"
   | "adset-creator"
   | "ad-creator";
@@ -27,6 +28,9 @@ export function buildLegacyUrl(action: LegacyUrlAction, params: LegacyUrlParams)
     case "duplicate":
       if (campaignCode) q.set("campaignCode", campaignCode);
       q.set("action", "copy");
+      return `/fb/campaign-manage?${q}`;
+    case "manage":
+      if (campaignCode) q.set("campaignCode", campaignCode);
       return `/fb/campaign-manage?${q}`;
     case "campaign-creator":
       return `/fb/campaign-creator?${q}`;

@@ -496,7 +496,15 @@ const CreativeAnalysis = ({
     setSearchNameSubmitted("");
   }, [viewType]);
 
-  const baseRequest = useMemo(() => buildUaDashboardRequest(filters, dateRange), [filters, dateRange]);
+  // selectedAdAccountIds flows through useDashboardApi closure into manage_accounts.
+  // It's not part of the request body, so we use a content signature to force
+  // baseRequest to re-memo (and downstream fetch effects to re-fire) when the
+  // user changes the ad-account selection.
+  const selectedAdAccountSignature = JSON.stringify(selectedAdAccountIds);
+  const baseRequest = useMemo(
+    () => buildUaDashboardRequest(filters, dateRange),
+    [filters, dateRange, selectedAdAccountSignature],
+  );
 
   const request = useMemo(
     () =>
@@ -1566,6 +1574,7 @@ const CreativeAnalysis = ({
                         searchPlaceholder="Search account..."
                         maxDisplayItems={2}
                         showAsTags
+                        applyOnClose
                         className="w-72"
                       />
                     </div>

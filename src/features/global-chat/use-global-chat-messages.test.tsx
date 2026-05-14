@@ -601,4 +601,71 @@ describe("useGlobalChatMessages", () => {
       { code: "asset_current", name: "Current", type: "image" },
     ]);
   });
+
+  test("seeds messages from BE when localStorage is empty for the session", async () => {
+    vi.mocked(fetch).mockReset();
+    vi.mocked(fetch).mockImplementation((input) => {
+      const url = String(input);
+      if (url.endsWith("/sessions/inbox-abc/messages")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              messages: [
+                { id: "m1", session_id: "inbox-abc", role: "user", content: "ping", created_at: "2026-05-14T08:00:00Z" },
+                { id: "m2", session_id: "inbox-abc", role: "assistant", content: "pong", created_at: "2026-05-14T08:00:01Z" },
+              ],
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          ),
+        );
+      }
+      return Promise.resolve(new Response(null, { status: 202 }));
+    });
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({
+        sessionId: "inbox-abc",
+        userKey: "user_1",
+      }),
+    );
+
+    await act(async () => {
+      await vi.runAllTimersAsync();
+    });
+
+    expect(result.current.messages).toEqual([
+      { role: "user", content: "ping" },
+      { role: "assistant", content: "pong" },
+    ]);
+
+    const historyCalls = vi
+      .mocked(fetch)
+      .mock.calls.filter(([url]) => String(url).endsWith("/sessions/inbox-abc/messages"));
+    expect(historyCalls).toHaveLength(1);
+  });
+
+  test("does NOT call BE history when localStorage already has messages for the session", async () => {
+    localStorage.setItem(
+      "global_chat_session:user_1:cached-session",
+      JSON.stringify([{ role: "user", content: "from cache" }]),
+    );
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({
+        sessionId: "cached-session",
+        userKey: "user_1",
+      }),
+    );
+
+    await act(async () => {
+      await vi.runAllTimersAsync();
+    });
+
+    expect(result.current.messages).toEqual([{ role: "user", content: "from cache" }]);
+
+    const historyCalls = vi
+      .mocked(fetch)
+      .mock.calls.filter(([url]) => String(url).endsWith("/sessions/cached-session/messages"));
+    expect(historyCalls).toHaveLength(0);
+  });
 });

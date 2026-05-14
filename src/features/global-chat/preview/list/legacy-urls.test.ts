@@ -23,6 +23,23 @@ describe("buildLegacyUrl", () => {
     expect(url).toContain("action=copy");
   });
 
+  it("builds manage URL with campaignCode and no action param", () => {
+    const url = buildLegacyUrl("manage", { ...base, campaignCode: "cmp_010" });
+    expect(url).toContain("/fb/campaign-manage");
+    expect(url).toContain("campaignCode=cmp_010");
+    expect(url).toContain("workspaceCode=WS1");
+    expect(url).toContain("adAccountId=ACT_123");
+    expect(url).not.toContain("action=");
+  });
+
+  it("builds manage URL without campaignCode when missing", () => {
+    const url = buildLegacyUrl("manage", base);
+    expect(url).toContain("/fb/campaign-manage");
+    expect(url).toContain("workspaceCode=WS1");
+    expect(url).not.toContain("campaignCode");
+    expect(url).not.toContain("action=");
+  });
+
   it("builds campaign-creator URL", () => {
     const url = buildLegacyUrl("campaign-creator", base);
     expect(url).toBe("/fb/campaign-creator?workspaceCode=WS1&adAccountId=ACT_123");

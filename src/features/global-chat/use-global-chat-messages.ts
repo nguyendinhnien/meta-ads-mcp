@@ -28,6 +28,7 @@ import { useAgentScope } from "./lib/use-agent-scope";
 import { useModelSettings } from "./lib/use-model-settings";
 import { loadGlobalSessionMessages, saveGlobalSessionMessages } from "./global-chat-sessions";
 import { fetchWithRetry, mapNetworkError } from "./lib/network-errors";
+import { fetchSessionHistory } from "./lib/session-history-api";
 import { openSseStream } from "./lib/sse-stream";
 import {
   addChatBreadcrumb,
@@ -144,16 +145,9 @@ function trimMessages(messages: ChatMessage[]): ChatMessage[] {
  * renders immediately without waiting for BE to ship the event bridge.
  */
 function extractCampaignCodeFromContent(content: unknown): string | undefined {
-  const blocks = Array.isArray(content) ? content : [content];
-  for (const block of blocks) {
-    const textField = (block as { text?: unknown })?.text;
-    let obj: Record<string, unknown> | null = null;
-    if (typeof textField === "string") {
-      try { obj = JSON.parse(textField); } catch { /* skip */ }
-    } else if (textField && typeof textField === "object" && !Array.isArray(textField)) {
-      obj = textField as Record<string, unknown>;
-    }
-    if (!obj) continue;
+  for (const text of unwrapToolResultTextBlocks(content)) {
+    let obj: Record<string, unknown>;
+    try { obj = JSON.parse(text); } catch { continue; }
     if (typeof obj.campaign_code === "string" && obj.campaign_code) return obj.campaign_code;
     const ref = obj.campaign_ref as Record<string, unknown> | undefined;
     if (typeof ref?.campaign_code === "string" && ref.campaign_code) return ref.campaign_code as string;
@@ -164,10 +158,7 @@ function extractCampaignCodeFromContent(content: unknown): string | undefined {
 }
 
 export function decomposePreviewBundle(resultContent: unknown): CampaignManagePreviewEvent[] {
-  const blocks = Array.isArray(resultContent) ? resultContent : [resultContent];
-  for (const block of blocks) {
-    const text = typeof block === "string" ? block : (block as { text?: string })?.text;
-    if (typeof text !== "string") continue;
+  for (const text of unwrapToolResultTextBlocks(resultContent)) {
     let parsed: Record<string, unknown>;
     try { parsed = JSON.parse(text); } catch { continue; }
     const rawUiAction = parsed.ui_action ?? (parsed.data as Record<string, unknown> | undefined)?.ui_action;
@@ -296,6 +287,52 @@ export function decomposePreviewBundle(resultContent: unknown): CampaignManagePr
 }
 
 /**
+ * Yield every JSON-string candidate inside a tool_result `content` payload.
+ *
+ * V2 BE contract (agent_sdk_v2/agents/message_handler.py:24-30 +
+ * routers/chat_stream.py:602-614) **specifies** `event.content` as the inner
+ * JSON string (Claude Code CLI is expected to flatten the MCP
+ * `[{type:"text",text}]` envelope before SDK emits). However, the local dev
+ * CLI does NOT flatten — observed wire shape is the full Anthropic envelope
+ * as a JSON-encoded string:
+ *   `'{"content":[{"type":"text","text":"<inner JSON>"}]}'`
+ * Confirmed 2026-05-14 via SSE capture for suggest_composer_redirect.
+ *
+ * The recursion handles all three shapes so FE keeps working regardless of
+ * which CLI version emits:
+ *   1. inner JSON string (BE-spec / flattened)            → single push
+ *   2. envelope string with nested {content:[...]}        → recurse in
+ *   3. list[dict] of `{type:"text",text}` blocks           → SDK multi-block
+ */
+function unwrapToolResultTextBlocks(resultContent: unknown): string[] {
+  const out: string[] = [];
+  const visit = (v: unknown, depth: number) => {
+    if (depth > 4) return;
+    if (typeof v === "string") {
+      out.push(v);
+      try {
+        const obj = JSON.parse(v);
+        if (obj && typeof obj === "object" && !Array.isArray(obj) && Array.isArray((obj as { content?: unknown }).content)) {
+          for (const inner of (obj as { content: unknown[] }).content) visit(inner, depth + 1);
+        }
+      } catch { /* not JSON, ignore */ }
+      return;
+    }
+    if (Array.isArray(v)) {
+      for (const item of v) visit(item, depth + 1);
+      return;
+    }
+    if (v && typeof v === "object") {
+      const o = v as Record<string, unknown>;
+      if (typeof o.text === "string") visit(o.text, depth + 1);
+      if (Array.isArray(o.content)) for (const item of o.content) visit(item, depth + 1);
+    }
+  };
+  visit(resultContent, 0);
+  return out;
+}
+
+/**
  * BE's `mcp__campaign__raise_clarification` tool returns the clarification
  * request shape INSIDE tool_result text content rather than as a top-level
  * `clarification_request` SSE event. Extract the embedded payload so the
@@ -306,10 +343,7 @@ export function decomposePreviewBundle(resultContent: unknown): CampaignManagePr
  * Outer shape we return to setClarificationRequest: the same fields minus `type`.
  */
 function extractClarificationFromToolResult(resultContent: unknown): ClarificationRequest | null {
-  const blocks = Array.isArray(resultContent) ? resultContent : [resultContent];
-  for (const block of blocks) {
-    const text = typeof block === "string" ? block : (block as { text?: string })?.text;
-    if (typeof text !== "string") continue;
+  for (const text of unwrapToolResultTextBlocks(resultContent)) {
     let parsed: Record<string, unknown>;
     try { parsed = JSON.parse(text); } catch { continue; }
     if (parsed.type !== "clarification_request") continue;
@@ -328,10 +362,7 @@ function extractClarificationFromToolResult(resultContent: unknown): Clarificati
  * `type === "composer_redirect"`, return the inner `data` field.
  */
 export function extractComposerRedirectFromToolResult(resultContent: unknown): ComposerRedirect | null {
-  const blocks = Array.isArray(resultContent) ? resultContent : [resultContent];
-  for (const block of blocks) {
-    const text = typeof block === "string" ? block : (block as { text?: string })?.text;
-    if (typeof text !== "string") continue;
+  for (const text of unwrapToolResultTextBlocks(resultContent)) {
     let parsed: Record<string, unknown>;
     try { parsed = JSON.parse(text); } catch { continue; }
     if (parsed.type !== "composer_redirect") continue;
@@ -488,6 +519,14 @@ export function useGlobalChatMessages({
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const inFlightRef = useRef(false);
+  // BE emits `done` AFTER it drains the session lock — FE primary signal for
+  // turn-end (better than `result`, which fires while is_active=True still).
+  // Belt-and-suspenders: also enforce a small grace period after the `done`
+  // (or whichever terminal event arrives) so any residual BE state has time
+  // to flush before the next POST. Empirical: BE done lands ~200ms after
+  // result; setting grace = 800ms keeps total budget under 1s without 409s.
+  const lastTurnEndAtRef = useRef(0);
+  const POST_GRACE_MS = 800;
   // Track WHY the active controller was aborted so the outer catch can
   // surface the right UX. Without this, POST /messages failures abort SSE
   // silently and the user sees a stuck empty bubble.
@@ -544,6 +583,49 @@ export function useGlobalChatMessages({
     streamUrlRef.current = null;
   }, [sessionId, userKey]);
 
+  // BE history fallback. Inbox sessions land on this device with empty
+  // localStorage because BE created them via a schedule run, not this
+  // browser. When local is empty AND user is authenticated, fetch
+  // GET /api/v2/sessions/{id}/messages and seed state. Functional
+  // setMessages guards the race against the user typing their first
+  // message during the fetch — if state is non-empty when the response
+  // arrives, we keep the user's draft and discard the BE payload.
+  useEffect(() => {
+    if (loadGlobalSessionMessages(userKey, sessionId).length > 0) return;
+    const accessToken = getAuthToken();
+    if (!accessToken) return;
+    const controller = new AbortController();
+    let cancelled = false;
+    (async () => {
+      try {
+        const history = await fetchSessionHistory({
+          baseUrl: generateBaseAgentApiUrl(),
+          sessionId,
+          accessToken,
+          signal: controller.signal,
+        });
+        if (cancelled || history.length === 0) return;
+        let seeded = false;
+        setMessages((current) => {
+          if (current.length > 0) return current;
+          seeded = true;
+          return history;
+        });
+        if (seeded) {
+          saveGlobalSessionMessages(userKey, sessionId, history);
+        }
+      } catch (err) {
+        if (err instanceof Error && err.name !== "AbortError") {
+          console.warn("[global-chat] history fallback failed", err);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [sessionId, userKey]);
+
   useEffect(() => {
     if (justSwitchedRef.current) {
       justSwitchedRef.current = false;
@@ -580,13 +662,19 @@ export function useGlobalChatMessages({
       if (clarificationResponse) {
         // Agent is still active (is_active=True) — a concurrent POST would
         // return 409. Queue the response; the drain useEffect fires it via
-        // the normal sendMessage path once this turn's result event lands.
+        // the normal sendMessage path once this turn's done event lands.
         pendingClarificationRef.current = { text, clarificationResponse };
         setClarificationRequest(null);
       }
       return;
     }
+    // Claim the slot BEFORE awaiting the grace so a second rapid-fire send
+    // hits the gate above instead of stacking.
     inFlightRef.current = true;
+    const sinceLastTurn = lastTurnEndAtRef.current === 0 ? Infinity : Date.now() - lastTurnEndAtRef.current;
+    if (sinceLastTurn < POST_GRACE_MS) {
+      await new Promise((r) => setTimeout(r, POST_GRACE_MS - sinceLastTurn));
+    }
 
     // Stale composer-redirect card from a previous turn auto-dismisses the
     // moment the user sends a new message — same lifecycle as clarification.
@@ -674,6 +762,13 @@ export function useGlobalChatMessages({
       agent_id: snapshot.activeAgentId,
     });
 
+    // BE emits `result` once the agent's final reply is ready (FE renders the
+    // bubble immediately) but holds the session `is_active=True` until it
+    // emits a separate `done` event after state drain. Closing SSE on
+    // `result` triggers 409 on the next rapid POST — wait for `done`.
+    // Safety: if BE drops `done` (older path, network blip), force-close
+    // 3s after `result` so the turn doesn't hang.
+    let doneFallbackTimer: ReturnType<typeof setTimeout> | null = null;
     try {
       const accessToken = getAuthToken();
       const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -802,9 +897,27 @@ export function useGlobalChatMessages({
             null;
           if (id) currentTraceId = id;
         }
-        if (event.type === "result" || (event.type === "error" && event.blocking !== false)) {
+        if (event.type === "result") {
+          addChatBreadcrumb("chat.sse", "sse.result", {
+            session_id: sessionId,
+            trace_id: currentTraceId,
+            cost_usd: event.cost_usd,
+            duration_ms: event.duration_ms,
+            code: event.code,
+          });
+          if (!doneFallbackTimer) {
+            doneFallbackTimer = setTimeout(() => {
+              turnComplete = true;
+              abortReasonRef.current = "completion";
+              if (!controller.signal.aborted) controller.abort();
+            }, 3000);
+          }
+        }
+        if (event.type === "done" || (event.type === "error" && event.blocking !== false)) {
           turnComplete = true;
           abortReasonRef.current = "completion";
+          lastTurnEndAtRef.current = Date.now();
+          if (doneFallbackTimer) { clearTimeout(doneFallbackTimer); doneFallbackTimer = null; }
           addChatBreadcrumb("chat.sse", `sse.${event.type}`, {
             session_id: sessionId,
             trace_id: currentTraceId,
@@ -1036,10 +1149,7 @@ export function useGlobalChatMessages({
               // so decomposePreviewBundle bails early and returns []. Instead,
               // extract queue_group_id directly (top-level or under queue_result
               // key) and synthesize the event using lastPreviewId as the bundle.
-              const blocks = Array.isArray(event.content) ? event.content : [event.content];
-              for (const block of blocks) {
-                const text = typeof block === "string" ? block : (block as { text?: string })?.text;
-                if (typeof text !== "string") continue;
+              for (const text of unwrapToolResultTextBlocks(event.content)) {
                 let parsed: Record<string, unknown>;
                 try { parsed = JSON.parse(text); } catch { continue; }
                 const qr =
@@ -1056,27 +1166,28 @@ export function useGlobalChatMessages({
                     approval_state: (qr.approval_state as string) ?? "auto",
                     data: qr.data as Record<string, unknown> | undefined,
                   });
+                  break;
                 }
-                break;
               }
             }
-            // BE workaround: mcp__campaign__raise_clarification returns the
-            // clarification payload inside tool_result text content instead of
-            // emitting a separate clarification_request SSE event. Intercept
-            // the tool_result and hoist the payload into state so widgets
-            // render. Also compatible with BE later emitting the proper event.
-            if (toolName && toolName.includes("raise_clarification")) {
-              const parsed = extractClarificationFromToolResult(event.content);
-              if (parsed) {
-                setClarificationRequest(parsed);
-                trackMemoryClarification(parsed);
+            // BE workaround: mcp__campaign__raise_clarification and
+            // mcp__campaign__suggest_composer_redirect return their widget
+            // payloads inside tool_result text content instead of emitting
+            // separate top-level SSE events. Hoist via the inner JSON `type`
+            // tag — robust against BE renaming/formatting the tool name
+            // (snake_case `suggest_composer_redirect`, prefixed
+            // `mcp__campaign__suggest_composer_redirect`, and the current
+            // title-case-with-spaces "Suggest composer redirect" all flow
+            // through). The previous substring match on tool name silently
+            // dropped every widget once BE switched to the pretty label.
+            {
+              const clarParsed = extractClarificationFromToolResult(event.content);
+              if (clarParsed) {
+                setClarificationRequest(clarParsed);
+                trackMemoryClarification(clarParsed);
               }
-            }
-            // BE: mcp__campaign__suggest_composer_redirect returns a CTA card
-            // payload (not an SSE event). Same hoist pattern as clarification.
-            if (toolName === "mcp__campaign__suggest_composer_redirect") {
-              const parsed = extractComposerRedirectFromToolResult(event.content);
-              if (parsed) setComposerRedirect(parsed);
+              const composerParsed = extractComposerRedirectFromToolResult(event.content);
+              if (composerParsed) setComposerRedirect(composerParsed);
             }
           }
 
@@ -1373,6 +1484,18 @@ export function useGlobalChatMessages({
       });
     } finally {
       clearTurnTimers();
+      if (doneFallbackTimer) clearTimeout(doneFallbackTimer);
+      // Guarantee the in-flight bubble is never left in isStreaming=true when
+      // the turn ends. The `result` event handler already sets isStreaming=false
+      // for the happy path, but when the SSE stream closes without a `result`
+      // frame (network blip, server close, idle timeout) the hand-rolled reader
+      // returns normally — the catch block is skipped — so this is the only
+      // place that can clear the flag.
+      setMessages((prev) => {
+        const last = prev[prev.length - 1];
+        if (!last || last.role !== "assistant" || !last.isStreaming) return prev;
+        return [...prev.slice(0, -1), { ...last, isStreaming: false }];
+      });
       setIsStreaming(false);
       inFlightRef.current = false;
       abortRef.current = null;
