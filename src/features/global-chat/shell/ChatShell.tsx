@@ -716,7 +716,10 @@ export function ChatShell() {
               chipArea={
                 <div className="flex flex-wrap items-center gap-2 px-3 py-2">
                   <AgentChip />
-                  <ScopeChips />
+                  <ScopeChips
+                    hasActiveSession={messages.length > 0}
+                    onSessionReset={handleNewChat}
+                  />
                 </div>
               }
               headerExtras={
