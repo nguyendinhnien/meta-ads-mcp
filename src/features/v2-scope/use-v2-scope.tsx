@@ -37,6 +37,11 @@ type V2ScopeContextValue = {
   // calls where the caller has partial context from a payload.
   resolveScope: (hint: ScopeHint) => ResolvedScope | null;
   setScope: (workspaceCode: string, adAccountId?: string) => void;
+  // Drops the user's manual workspace override. selectedScope falls back to
+  // the auto-resolved workspace (cross-scope resolution or legacy keys.workspace).
+  // If neither exists, selectedWorkspaceCode becomes "" and downstream chips
+  // empty out via the ScopeChips cascade effect.
+  clearScope: () => void;
 };
 
 const V2ScopeContext = createContext<V2ScopeContextValue>({
@@ -53,6 +58,7 @@ const V2ScopeContext = createContext<V2ScopeContextValue>({
   resolveAdAccountLabel: (adAccountId: string) => adAccountId,
   resolveScope: () => null,
   setScope: () => {},
+  clearScope: () => {},
 });
 
 export function V2ScopeProvider({ children }: { children: React.ReactNode }) {
@@ -221,6 +227,10 @@ export function V2ScopeProvider({ children }: { children: React.ReactNode }) {
     [crossScope],
   );
 
+  const clearScope = useCallback(() => {
+    setManualScope(null);
+  }, []);
+
   const gameOptions = useMemo(() => {
     if (crossScope && selectedScope?.workspaceCode) {
       return deriveScopedGames(crossScope, selectedScope.workspaceCode);
@@ -275,6 +285,7 @@ export function V2ScopeProvider({ children }: { children: React.ReactNode }) {
       resolveAdAccountLabel,
       resolveScope,
       setScope,
+      clearScope,
     }),
     [
       selectedScope,
@@ -289,6 +300,7 @@ export function V2ScopeProvider({ children }: { children: React.ReactNode }) {
       resolveAdAccountLabel,
       resolveScope,
       setScope,
+      clearScope,
     ],
   );
 
