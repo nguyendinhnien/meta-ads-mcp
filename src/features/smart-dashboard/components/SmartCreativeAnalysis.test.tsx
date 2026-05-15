@@ -114,6 +114,7 @@ vi.mock("@/components/layout/pages/dashboard/PerformanceDetails.table", () => ({
 describe("SmartCreativeAnalysis (legacy clone)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
     runInsightMock.mockResolvedValue("Insight content");
     getUaPerformanceDetailApiMock.mockResolvedValue({
       metadata: { total: 1, page: 1, page_size: 10, total_pages: 1 },
@@ -167,6 +168,37 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     fireEvent.click(insightButton);
 
     await waitFor(() => expect(runInsightMock).toHaveBeenCalled());
+  });
+
+  it("shows Regenerate button after insight succeeds", async () => {
+    render(
+      <SmartCreativeAnalysis
+        filters={{ game: "", geo: "", platform: "", channel: "" }}
+        dateRange={undefined}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /regenerate insight/i })).toBeNull();
+    const insightButton = screen.getByRole("button", { name: /^insight$/i });
+    await waitFor(() => expect(insightButton).not.toBeDisabled());
+    fireEvent.click(insightButton);
+    await waitFor(() => expect(runInsightMock).toHaveBeenCalledTimes(1));
+    await screen.findByRole("button", { name: /regenerate insight/i });
+  });
+
+  it("Regenerate button bypasses cache and re-runs insight", async () => {
+    render(
+      <SmartCreativeAnalysis
+        filters={{ game: "", geo: "", platform: "", channel: "" }}
+        dateRange={undefined}
+      />,
+    );
+    const insightButton = screen.getByRole("button", { name: /^insight$/i });
+    await waitFor(() => expect(insightButton).not.toBeDisabled());
+    fireEvent.click(insightButton);
+    await waitFor(() => expect(runInsightMock).toHaveBeenCalledTimes(1));
+    const regenButton = await screen.findByRole("button", { name: /regenerate insight/i });
+    fireEvent.click(regenButton);
+    await waitFor(() => expect(runInsightMock).toHaveBeenCalledTimes(2));
   });
 
   it("disables insight button with hint when no data", async () => {

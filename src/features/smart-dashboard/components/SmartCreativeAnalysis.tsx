@@ -14,6 +14,7 @@ import {
   MessageSquareIcon,
   PencilIcon,
   PlusIcon,
+  RefreshCwIcon,
   SparklesIcon,
   SettingsIcon,
   TrendingDownIcon,
@@ -748,7 +749,7 @@ const CreativeAnalysis = ({
     insightTopRows.length === 0 ? "Không đủ data để phân tích" : "";
   const isInsightDisabled = insightDisabledReason.length > 0;
 
-  const runInsight = useCallback(async () => {
+  const runInsight = useCallback(async (opts?: { skipCache?: boolean }) => {
     if (!workspaceCode || !adAccountId) {
       toast.error("Missing workspace or ad account context.");
       return;
@@ -762,24 +763,28 @@ const CreativeAnalysis = ({
       dateTo: toIsoDate(dateRange?.to),
     };
 
-    try {
-      const raw = localStorage.getItem(buildInsightCacheKey(instanceId));
-      if (raw) {
-        const parsed = JSON.parse(raw) as InsightCacheEntry;
-        if (
-          parsed.status === "success" &&
-          parsed.content &&
-          JSON.stringify(parsed.snapshot) === JSON.stringify(currentSnapshot)
-        ) {
-          setInsightStatus("success");
-          setInsightContent(parsed.content);
-          setInsightError("");
-          setInsightUpdatedAt(parsed.updatedAt ?? new Date().toISOString());
-          return;
+    // Regenerate flow bypasses the cache to force a fresh BE call even when
+    // the snapshot matches the prior successful run.
+    if (!opts?.skipCache) {
+      try {
+        const raw = localStorage.getItem(buildInsightCacheKey(instanceId));
+        if (raw) {
+          const parsed = JSON.parse(raw) as InsightCacheEntry;
+          if (
+            parsed.status === "success" &&
+            parsed.content &&
+            JSON.stringify(parsed.snapshot) === JSON.stringify(currentSnapshot)
+          ) {
+            setInsightStatus("success");
+            setInsightContent(parsed.content);
+            setInsightError("");
+            setInsightUpdatedAt(parsed.updatedAt ?? new Date().toISOString());
+            return;
+          }
         }
+      } catch {
+        // ignore parse errors and fall through to streaming
       }
-    } catch {
-      // ignore parse errors and fall through to streaming
     }
 
     const prompt = buildInsightPrompt({
@@ -1585,7 +1590,7 @@ const CreativeAnalysis = ({
                       variant="outline"
                       size="sm"
                       className="h-8 gap-1.5"
-                      onClick={runInsight}
+                      onClick={() => runInsight()}
                       disabled={isInsightDisabled}
                       title={insightDisabledReason || "Generate insight"}
                     >
@@ -1596,6 +1601,19 @@ const CreativeAnalysis = ({
                       )}
                       Insight
                     </Button>
+                    {insightStatus === "success" && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => runInsight({ skipCache: true })}
+                        title="Regenerate insight"
+                        aria-label="Regenerate insight"
+                      >
+                        <RefreshCwIcon className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
                     {isInsightDisabled && (
                       <span className="text-muted-foreground text-xs">{insightDisabledReason}</span>
                     )}
@@ -1918,7 +1936,13 @@ const CreativeAnalysis = ({
                   {insightStatus === "error" && (
                     <div className="flex flex-wrap items-center gap-3">
                       <p className="text-destructive text-sm">{insightError || "Insight failed."}</p>
-                      <Button type="button" variant="outline" size="sm" className="h-7" onClick={runInsight}>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-7"
+                        onClick={() => runInsight({ skipCache: true })}
+                      >
                         Retry
                       </Button>
                     </div>

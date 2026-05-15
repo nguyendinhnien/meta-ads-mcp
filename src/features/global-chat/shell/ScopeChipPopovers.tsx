@@ -54,10 +54,12 @@ interface WorkspaceChipProps {
 }
 
 export function WorkspaceChip({ hasActiveSession, onSessionReset }: WorkspaceChipProps) {
-  const { selectedWorkspaceCode, workspaceOptions, setScope, resolveWorkspaceLabel } =
+  const { selectedWorkspaceCode, workspaceOptions, setScope, clearScope, resolveWorkspaceLabel } =
     useV2Scope();
   const [open, setOpen] = useState(false);
-  const [pendingCode, setPendingCode] = useState<string | null>(null);
+  const [pendingAction, setPendingAction] = useState<
+    { kind: "switch"; code: string } | { kind: "clear" } | null
+  >(null);
 
   const hasSelection = selectedWorkspaceCode.length > 0;
   const activeLabel = hasSelection ? resolveWorkspaceLabel(selectedWorkspaceCode) : "Workspace";
@@ -66,18 +68,32 @@ export function WorkspaceChip({ hasActiveSession, onSessionReset }: WorkspaceChi
     setOpen(false);
     if (code === selectedWorkspaceCode) return;
     if (hasActiveSession && onSessionReset) {
-      setPendingCode(code);
+      setPendingAction({ kind: "switch", code });
       return;
     }
     setScope(code);
   };
 
-  const commit = () => {
-    if (!pendingCode) return;
-    onSessionReset?.();
-    setScope(pendingCode);
-    setPendingCode(null);
+  const handleClear = () => {
+    if (hasActiveSession && onSessionReset) {
+      setPendingAction({ kind: "clear" });
+      return;
+    }
+    clearScope();
   };
+
+  const commit = () => {
+    if (!pendingAction) return;
+    onSessionReset?.();
+    if (pendingAction.kind === "switch") {
+      setScope(pendingAction.code);
+    } else {
+      clearScope();
+    }
+    setPendingAction(null);
+  };
+
+  const isClear = pendingAction?.kind === "clear";
 
   return (
     <>
@@ -88,6 +104,7 @@ export function WorkspaceChip({ hasActiveSession, onSessionReset }: WorkspaceChi
         icon={<Building2Icon className="size-3.5" />}
         label={activeLabel}
         emptyLabel="Workspace"
+        onClear={hasSelection ? handleClear : undefined}
       >
         <Command>
           <CommandInput placeholder="Tìm workspace…" />
@@ -112,21 +129,25 @@ export function WorkspaceChip({ hasActiveSession, onSessionReset }: WorkspaceChi
       </ChipPopover>
 
       <AlertDialog
-        open={pendingCode != null}
+        open={pendingAction != null}
         onOpenChange={(o) => {
-          if (!o) setPendingCode(null);
+          if (!o) setPendingAction(null);
         }}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Đổi workspace?</AlertDialogTitle>
+            <AlertDialogTitle>{isClear ? "Xoá workspace?" : "Đổi workspace?"}</AlertDialogTitle>
             <AlertDialogDescription>
-              Đổi workspace sẽ bắt đầu chat mới. Lịch sử hội thoại hiện tại được lưu lại trong sidebar.
+              {isClear
+                ? "Xoá workspace sẽ bắt đầu chat mới. Lịch sử hội thoại hiện tại được lưu lại trong sidebar."
+                : "Đổi workspace sẽ bắt đầu chat mới. Lịch sử hội thoại hiện tại được lưu lại trong sidebar."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Huỷ</AlertDialogCancel>
-            <AlertDialogAction onClick={commit}>Đổi workspace</AlertDialogAction>
+            <AlertDialogAction onClick={commit}>
+              {isClear ? "Xoá workspace" : "Đổi workspace"}
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
