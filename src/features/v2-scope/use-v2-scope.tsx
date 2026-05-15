@@ -64,7 +64,14 @@ const V2ScopeContext = createContext<V2ScopeContextValue>({
 export function V2ScopeProvider({ children }: { children: React.ReactNode }) {
   const { keys } = useKeys();
   const { getListWorkspaces } = useApiWorkspace();
-  const [manualScope, setManualScope] = useState<{ workspaceCode: string; adAccountId: string } | null>(null);
+  // null  → use auto-resolved (crossScope.resolvedSelection) or legacy fallback
+  // {}    → user explicitly picked a workspace
+  // "cleared" → user explicitly cleared; skip auto/legacy fallback so the
+  //             WorkspaceChip can render its empty state instead of silently
+  //             reverting to whatever the resolver would pick.
+  const [manualScope, setManualScope] = useState<
+    { workspaceCode: string; adAccountId: string } | null | "cleared"
+  >(null);
   const [workspaceNameByCode, setWorkspaceNameByCode] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -195,6 +202,7 @@ export function V2ScopeProvider({ children }: { children: React.ReactNode }) {
   }, [keys.workspace]);
 
   const selectedScope = useMemo(() => {
+    if (manualScope === "cleared") return null;
     if (!crossScope) return manualScope ?? scopeFromLegacy;
 
     const active = manualScope ?? resolvedSelection;
@@ -228,7 +236,7 @@ export function V2ScopeProvider({ children }: { children: React.ReactNode }) {
   );
 
   const clearScope = useCallback(() => {
-    setManualScope(null);
+    setManualScope("cleared");
   }, []);
 
   const gameOptions = useMemo(() => {
