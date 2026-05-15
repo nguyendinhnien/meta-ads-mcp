@@ -16,6 +16,7 @@ const v2ScopeMock = vi.hoisted(() => ({
     code === "ws_a" ? "Workspace A" : code === "ws_b" ? "Workspace B" : code,
   resolveAdAccountLabel: (id: string) => id,
   setScope: vi.fn(),
+  clearScope: vi.fn(),
 }));
 
 const agentScopeMock = vi.hoisted(() => ({
@@ -47,6 +48,7 @@ vi.mock("@/providers/keys-provider", () => ({
 beforeEach(() => {
   v2ScopeMock.selectedWorkspaceCode = "ws_a";
   v2ScopeMock.setScope.mockReset();
+  v2ScopeMock.clearScope.mockReset();
   agentScopeMock.setScope.mockReset();
 });
 
@@ -133,5 +135,50 @@ describe("ScopeChips · WorkspaceChip", () => {
   it("cascade bridge: does NOT fire on initial mount", () => {
     renderChips();
     expect(agentScopeMock.setScope).not.toHaveBeenCalled();
+  });
+
+  it("renders inline Clear button when workspace is selected", () => {
+    renderChips();
+    expect(screen.getByRole("button", { name: /Clear Workspace/i })).toBeInTheDocument();
+  });
+
+  it("hides Clear button when no workspace is selected", () => {
+    v2ScopeMock.selectedWorkspaceCode = "";
+    renderChips();
+    expect(screen.queryByRole("button", { name: /Clear Workspace/i })).toBeNull();
+  });
+
+  it("clicking Clear with no active session calls clearScope silently", () => {
+    renderChips();
+    fireEvent.click(screen.getByRole("button", { name: /Clear Workspace/i }));
+    expect(v2ScopeMock.clearScope).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("clicking Clear with active session opens confirmation dialog and does NOT clear yet", async () => {
+    const onSessionReset = vi.fn();
+    renderChips({ hasActiveSession: true, onSessionReset });
+    fireEvent.click(screen.getByRole("button", { name: /Clear Workspace/i }));
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(v2ScopeMock.clearScope).not.toHaveBeenCalled();
+    expect(onSessionReset).not.toHaveBeenCalled();
+  });
+
+  it("confirming clear dialog calls onSessionReset then clearScope", async () => {
+    const onSessionReset = vi.fn();
+    renderChips({ hasActiveSession: true, onSessionReset });
+    fireEvent.click(screen.getByRole("button", { name: /Clear Workspace/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /Xoá workspace$/i }));
+    expect(onSessionReset).toHaveBeenCalledTimes(1);
+    expect(v2ScopeMock.clearScope).toHaveBeenCalledTimes(1);
+  });
+
+  it("cancelling clear dialog leaves workspace unchanged", async () => {
+    const onSessionReset = vi.fn();
+    renderChips({ hasActiveSession: true, onSessionReset });
+    fireEvent.click(screen.getByRole("button", { name: /Clear Workspace/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /Huỷ/i }));
+    expect(onSessionReset).not.toHaveBeenCalled();
+    expect(v2ScopeMock.clearScope).not.toHaveBeenCalled();
   });
 });
