@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decomposePreviewBundle } from "./use-global-chat-messages";
+import { decomposePreviewBundle } from "./tool-result-extractors";
 
 describe("decomposePreviewBundle", () => {
   it("extracts campaign_code and campaign_platform_id from top-level fields", () => {
@@ -85,5 +85,74 @@ describe("decomposePreviewBundle", () => {
         },
       },
     ]);
+  });
+
+  it("hoists canonical queue deeplink fields from queue_result", () => {
+    const events = decomposePreviewBundle([
+      {
+        text: JSON.stringify({
+          preview_id: "cmpm_abc123",
+          queue_result: {
+            preview_id: "cmpm_abc123",
+            queue_group_id: 1128,
+            queue_url: "/fb/approval-workflow/?workspaceCode=ws_be&adAccountId=act_be&idQueueGroup=1128",
+            workspace_code: "ws_be",
+            ad_account_id: "act_be",
+            stats: { total: 1 },
+            approval_state: "approverL1",
+          },
+        }),
+      },
+    ]);
+
+    expect(events).toContainEqual({
+      kind: "queue_result",
+      preview_id: "cmpm_abc123",
+      queue_group_id: 1128,
+      queue_url: "/fb/approval-workflow/?workspaceCode=ws_be&adAccountId=act_be&idQueueGroup=1128",
+      workspace_code: "ws_be",
+      ad_account_id: "act_be",
+      stats: { total: 1 },
+      approval_state: "approverL1",
+      data: undefined,
+    });
+  });
+
+  it("maps BE list_filters_applied into FE filters_applied", () => {
+    const events = decomposePreviewBundle([
+      {
+        text: JSON.stringify({
+          preview_id: "list_123",
+          artifact_kind: "list_preview",
+          rows: [],
+          total_count: 0,
+          has_more: false,
+          truncated: false,
+          list_filters_applied: {
+            scope_mode: "single_tenant",
+            workspace_code: "workspace_1",
+            ad_account_id: "act_1",
+            offset: 0,
+            limit: 25,
+          },
+        }),
+      },
+    ]);
+
+    expect(events).toContainEqual({
+      kind: "list_preview",
+      preview_id: "list_123",
+      rows: [],
+      total_count: 0,
+      has_more: false,
+      truncated: false,
+      filters_applied: {
+        scope_mode: "single_tenant",
+        workspace_code: "workspace_1",
+        ad_account_id: "act_1",
+        offset: 0,
+        limit: 25,
+      },
+    });
   });
 });

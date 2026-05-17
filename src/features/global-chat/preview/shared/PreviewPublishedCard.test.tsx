@@ -73,6 +73,54 @@ function makeBundle(): CampaignManagePreviewPayload {
 }
 
 describe("PreviewPublishedCard adset duplicate action", () => {
+  it("prefers canonical queue_url from queue_result over FE scope fallbacks", () => {
+    const bundle = makeBundle();
+    bundle.queueResult = {
+      kind: "queue_result",
+      preview_id: "preview_1",
+      queue_group_id: 1100,
+      queue_url: "/fb/approval-workflow/?workspaceCode=ws_be&adAccountId=act_be&from=2026-01-01&to=2026-05-16&idQueueGroup=1100",
+      workspace_code: "ws_be",
+      ad_account_id: "act_be",
+      stats: {},
+      approval_state: "approverL1",
+    };
+
+    render(
+      <PreviewPublishedCard
+        bundle={bundle}
+        queueGroupId={1100}
+        approvalState="approverL1"
+        workspaceCode="ws_fe"
+        adAccountId="act_fe"
+      />,
+    );
+
+    const link = screen.getByRole("link", { name: /xem queue #1100/i }) as HTMLAnchorElement;
+    const url = new URL(link.href);
+    expect(url.pathname).toBe("/fb/approval-workflow/");
+    expect(url.searchParams.get("workspaceCode")).toBe("ws_be");
+    expect(url.searchParams.get("adAccountId")).toBe("act_be");
+    expect(url.searchParams.get("idQueueGroup")).toBe("1100");
+  });
+
+  it("falls back to audit source_ref when workspace/ad-account props are missing for queue deeplink", () => {
+    render(
+      <PreviewPublishedCard
+        bundle={makeBundle()}
+        queueGroupId={1100}
+        approvalState="approverL1"
+      />,
+    );
+
+    const link = screen.getByRole("link", { name: /xem queue #1100/i }) as HTMLAnchorElement;
+    const url = new URL(link.href);
+    expect(url.pathname).toBe("/fb/approval-workflow/");
+    expect(url.searchParams.get("workspaceCode")).toBe("ws_1");
+    expect(url.searchParams.get("adAccountId")).toBe("act_1");
+    expect(url.searchParams.get("idQueueGroup")).toBe("1100");
+  });
+
   it("keeps duplicate adset handoff available after an auto-published edit preview", () => {
     const onSendChatMessage = vi.fn();
 

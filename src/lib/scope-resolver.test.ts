@@ -4,9 +4,13 @@ import { resolveScope } from "./scope-resolver";
 
 function makeScope(overrides: Partial<CrossWorkspaceScope> = {}): CrossWorkspaceScope {
   return {
-    scope_version: "v1",
+    scope_version: "v2",
     active: { workspace_code: "WS_A", ad_account_id: "ACT_A1" },
-    ad_account_to_workspace: { ACT_A1: "WS_A", ACT_A2: "WS_A", ACT_B1: "WS_B" },
+    ad_account_to_workspaces: {
+      ACT_A1: ["WS_A"],
+      ACT_A2: ["WS_A"],
+      ACT_B1: ["WS_B"],
+    },
     workspace_to_ad_accounts: { WS_A: ["ACT_A1", "ACT_A2"], WS_B: ["ACT_B1"] },
     jwt_workspaces: [],
     jwt_ad_accounts: [],
@@ -183,8 +187,68 @@ describe("resolveScope", () => {
   it("returns null when scope has no workspaces", () => {
     const empty = makeScope({
       workspace_to_ad_accounts: {},
-      ad_account_to_workspace: {},
+      ad_account_to_workspaces: {},
     });
     expect(resolveScope(empty, {})).toBeNull();
+  });
+
+  it("resolves ad-only hint to its sole owner workspace", () => {
+    const result = resolveScope(makeScope(), { ad_account_id: "ACT_B1" });
+    expect(result).toEqual({
+      workspace_code: "WS_B",
+      ad_account_id: "ACT_B1",
+      fallback_used: false,
+      fallback_fields: [],
+    });
+  });
+
+  it("prefers current workspace for ad-only hint when ad has multiple owners", () => {
+    const scope = makeScope({
+      ad_account_to_workspaces: {
+        ACT_A1: ["WS_A"],
+        ACT_A2: ["WS_A", "WS_B"],
+        ACT_B1: ["WS_B"],
+      },
+      workspace_to_ad_accounts: {
+        WS_A: ["ACT_A1", "ACT_A2"],
+        WS_B: ["ACT_B1", "ACT_A2"],
+      },
+    });
+    const result = resolveScope(
+      scope,
+      { ad_account_id: "ACT_A2" },
+      { preferredWorkspaceCode: "WS_B" },
+    );
+    expect(result).toEqual({
+      workspace_code: "WS_B",
+      ad_account_id: "ACT_A2",
+      fallback_used: false,
+      fallback_fields: [],
+    });
+  });
+
+  it("uses BE owner priority for ad-only hint when current workspace is not an owner", () => {
+    const scope = makeScope({
+      ad_account_to_workspaces: {
+        ACT_A1: ["WS_A"],
+        ACT_A2: ["WS_B", "WS_A"],
+        ACT_B1: ["WS_B"],
+      },
+      workspace_to_ad_accounts: {
+        WS_A: ["ACT_A1", "ACT_A2"],
+        WS_B: ["ACT_B1", "ACT_A2"],
+      },
+    });
+    const result = resolveScope(
+      scope,
+      { ad_account_id: "ACT_A2" },
+      { preferredWorkspaceCode: "WS_X" },
+    );
+    expect(result).toEqual({
+      workspace_code: "WS_B",
+      ad_account_id: "ACT_A2",
+      fallback_used: false,
+      fallback_fields: [],
+    });
   });
 });

@@ -5,6 +5,7 @@ import {
   submitComposerCreate,
   submitComposerEdit,
   artifactOutToPayload,
+  readComposerEditStructuredError,
 } from "./composer-submit";
 import type { ComposerEditRequest } from "./composer-submit";
 import type { ComposerSpec } from "./ComposerForm";
@@ -105,7 +106,7 @@ describe("submitComposerCreate", () => {
     const result = await submitComposerCreate(body, { accessToken: "jwt-x", baseUrl: "http://api.test" });
     expect(result).toEqual(fakeResponse);
     expect(fetchMock).toHaveBeenCalledWith(
-      "http://api.test/api/v1/preview/create",
+      "http://api.test/api/v2/preview/create",
       expect.objectContaining({
         method: "POST",
         headers: expect.objectContaining({
@@ -203,6 +204,51 @@ describe("submitComposerEdit", () => {
     await expect(submitComposerEdit(editBody, { baseUrl: "http://api.test" })).rejects.toThrow(
       /403.*campaign_not_in_ad_account/,
     );
+  });
+
+  it("exposes structured mismatch metadata for 403 detail object", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 403,
+      statusText: "Forbidden",
+      text: async () => JSON.stringify({
+        detail: {
+          code: "campaign_not_in_ad_account",
+          reason: "campaign_owner_scope_mismatch",
+          scope: {
+            session: { workspace_code: "ws_session", ad_account_id: "act_session" },
+            body: { workspace_code: "ws_body", ad_account_id: "act_body" },
+            effective: { workspace_code: "ws_effective", ad_account_id: "act_effective" },
+            campaign_owner: { workspace_code: "ws_owner", ad_account_id: "act_owner" },
+          },
+          legacy_detail: "campaign_not_in_ad_account",
+        },
+      }),
+    }) as unknown as typeof fetch;
+    await expect(async () => submitComposerEdit(editBody, { baseUrl: "http://api.test" })).rejects.toThrow(
+      /403.*campaign_not_in_ad_account/,
+    );
+    try {
+      await submitComposerEdit(editBody, { baseUrl: "http://api.test" });
+    } catch (err) {
+      const structured = readComposerEditStructuredError(err);
+      expect(structured).toMatchObject({
+        status: 403,
+        code: "campaign_not_in_ad_account",
+        reason: "campaign_owner_scope_mismatch",
+        legacy_detail: "campaign_not_in_ad_account",
+      });
+      expect(structured?.scope?.effective).toEqual({
+        workspace_code: "ws_effective",
+        ad_account_id: "act_effective",
+      });
+      expect(structured?.scope?.campaign_owner).toEqual({
+        workspace_code: "ws_owner",
+        ad_account_id: "act_owner",
+      });
+      return;
+    }
+    throw new Error("Expected submitComposerEdit to throw");
   });
 
   it("throws on 422 missing scope", async () => {
@@ -399,6 +445,127 @@ describe("artifactOutToPayload", () => {
     expect(payload!.editable_fields?.["campaigns[0].daily_budget"]?.edit_widget).toBe("number");
     expect(payload!.riskSummary?.totals).toEqual({ campaigns: 1, adsets: 1, ads: 3 });
     expect(payload!.riskSummary?.blocked_reasons).toEqual(["manual_confirm_required"]);
+  });
+
+  it("maps campaign refs, ui_action, list payload and supplemental preview events", () => {
+    const payload = artifactOutToPayload({
+      artifact_id: "art_ignored",
+      parent_version_id: "cmpm_parent",
+      data: {
+        preview_id: "cmpm_canonical",
+        campaign_ref: {
+          campaign_code: "camp_ref",
+          campaign_platform_id: "120241307586790705",
+        },
+        ui_action: {
+          type: "open_duplicate_adset_wizard",
+          source: { source_adset_id: "adset_1" },
+        },
+        campaign_diff: {
+          data: {
+            op: "campaign_bundle.edit",
+            source_campaign_id: "120241307586790705",
+            changed_fields: ["campaigns[0].daily_budget"],
+          },
+        },
+        execution_plan: {
+          data: {
+            surface: "fb_campaign_manage",
+            action: "edit",
+            creation_type: "manual_submit",
+            queue_contract: {
+              log_endpoint: "/api/v2/queue/log",
+              queue_endpoint: "/api/v2/queue",
+              creation_type: "manual_submit",
+            },
+            audit: {},
+            steps: ["validate", "enqueue"],
+            blocked_reasons: [],
+          },
+        },
+        queue_result: {
+          queue_group_id: 1128,
+          queue_url: "/fb/approval-workflow/?idQueueGroup=1128",
+          workspace_code: "ws_be",
+          ad_account_id: "act_be",
+          stats: { total: 1 },
+          approval_state: "approverL1",
+        },
+        agent_interpretation: {
+          data: {
+            summary: "Updated budget to 75",
+            parsed_fields: [],
+            missing_info: [],
+          },
+        },
+        reasoning_bundle: {
+          data: {
+            entries: [],
+          },
+        },
+        rows: [
+          { id: "row_1", campaign_code: "camp_ref", name: "Camp 1", status: "ACTIVE" },
+        ],
+        total_count: 2,
+        truncated: true,
+        filters_applied: {
+          offset: 0,
+          workspace_code: "ws_be",
+          ad_account_id: "act_be",
+        },
+      },
+    });
+
+    expect(payload).not.toBeNull();
+    expect(payload?.previewId).toBe("cmpm_canonical");
+    expect(payload?.parent_preview_id).toBe("cmpm_parent");
+    expect(payload?.campaign_code).toBe("camp_ref");
+    expect(payload?.campaign_platform_id).toBe("120241307586790705");
+    expect(payload?.ui_action?.type).toBe("open_duplicate_adset_wizard");
+    expect(payload?.campaignDiff?.kind).toBe("campaign_diff");
+    expect(payload?.executionPlan?.kind).toBe("execution_plan");
+    expect(payload?.queueResult?.queue_group_id).toBe(1128);
+    expect(payload?.agentInterpretation?.data.summary).toBe("Updated budget to 75");
+    expect(payload?.reasoningBundle?.data.entries).toEqual([]);
+    expect(payload?.list_rows).toHaveLength(1);
+    expect(payload?.list_total_count).toBe(2);
+    expect(payload?.list_truncated).toBe(true);
+    expect(payload?.list_has_more).toBe(true);
+    expect(payload?.list_filters_applied).toMatchObject({
+      workspace_code: "ws_be",
+      ad_account_id: "act_be",
+    });
+  });
+
+  it("prefers list_filters_applied over legacy filters_applied for list scope", () => {
+    const payload = artifactOutToPayload({
+      data: {
+        preview_id: "cmpm_scope",
+        artifact_kind: "list_preview",
+        rows: [{ id: "row_1", name: "Camp 1", status: "ACTIVE" }],
+        total_count: 1,
+        truncated: false,
+        has_more: false,
+        list_filters_applied: {
+          workspace_code: "ws_canonical",
+          ad_account_id: "act_canonical",
+          offset: 0,
+          limit: 25,
+        },
+        filters_applied: {
+          workspace_code: "ws_legacy",
+          ad_account_id: "act_legacy",
+          offset: 0,
+          limit: 25,
+        },
+      },
+    });
+
+    expect(payload).not.toBeNull();
+    expect(payload?.list_filters_applied).toMatchObject({
+      workspace_code: "ws_canonical",
+      ad_account_id: "act_canonical",
+    });
   });
 
   it("returns null when no artifact_id or data.preview_id is present", () => {

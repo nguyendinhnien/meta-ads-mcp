@@ -53,6 +53,52 @@ export type EditComposerSeed = {
   adAccountId?: string;
 };
 
+function readOptionalString(value: unknown): string | undefined {
+  return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+function asObject(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function resolveRedirectScope(redirect: ComposerRedirect): {
+  workspaceCode?: string;
+  adAccountId?: string;
+} {
+  const prefilledWorkspace = readOptionalString(redirect.prefilled.workspace_code);
+  const prefilledAd = readOptionalString(redirect.prefilled.ad_account_id);
+  if (prefilledWorkspace && prefilledAd) {
+    return { workspaceCode: prefilledWorkspace, adAccountId: prefilledAd };
+  }
+
+  const cs = asObject(redirect.prefilled.current_state);
+  const csCampaign = asObject(cs?.campaign);
+  const ownerScope =
+    asObject((redirect.prefilled as Record<string, unknown>).owner_scope)
+    ?? asObject(cs?.owner_scope)
+    ?? asObject(csCampaign?.owner_scope);
+  const csSourceRef = asObject(cs?.source_ref) ?? asObject(csCampaign?.source_ref);
+
+  const workspaceCode =
+    prefilledWorkspace
+    ?? readOptionalString(ownerScope?.workspace_code)
+    ?? readOptionalString(cs?.workspace_code)
+    ?? readOptionalString(csCampaign?.workspace_code)
+    ?? readOptionalString(csSourceRef?.workspace_code);
+  const adAccountId =
+    prefilledAd
+    ?? readOptionalString(ownerScope?.ad_account_id)
+    ?? readOptionalString(cs?.ad_account_id)
+    ?? readOptionalString(csCampaign?.ad_account_id)
+    ?? readOptionalString(csSourceRef?.ad_account_id)
+    ?? readOptionalString(cs?.source_ad_account_id)
+    ?? readOptionalString(csCampaign?.source_ad_account_id);
+
+  return { workspaceCode, adAccountId };
+}
+
 // BE Sprint 6 W2 dispatch promised the snapshot in the `current_state.{
 // campaign:{}, adsets[], ads[] }` shape with budgets in dollars (float) per
 // the BE↔FE↔LLM Option 2 contract — BE converts dollars↔cents only at the
@@ -160,11 +206,12 @@ export function mapRedirectToEditSeed(redirect: ComposerRedirect): EditComposerS
   }
   const cs = normalizeCurrentState(redirect.prefilled.current_state);
   if (!cs) return null;
+  const redirectScope = resolveRedirectScope(redirect);
   return {
     campaignRef: redirect.campaign_ref,
     intent: { summary: redirect.intent_summary, reason: redirect.reason },
-    workspaceCode: redirect.prefilled.workspace_code,
-    adAccountId: redirect.prefilled.ad_account_id,
+    workspaceCode: redirectScope.workspaceCode,
+    adAccountId: redirectScope.adAccountId,
     state: {
       original: cs,
       campaign: {

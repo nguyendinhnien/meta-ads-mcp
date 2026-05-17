@@ -1,18 +1,22 @@
 "use client";
 
+import { useMemo } from "react";
 import { ChevronLeftIcon, ChevronRightIcon, ListIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CampaignListRow } from "./list/CampaignListRow";
-import type { CampaignListRowAction } from "./list/campaign-list-actions";
+import type { CampaignListRowAction, CampaignListRowScope } from "./list/campaign-list-actions";
 import { describeListFilters } from "./list/format-list-filters";
+import { resolveCampaignListRowScope } from "./list/resolve-row-scope";
 import type { CampaignManagePreviewPayload } from "../global-chat-contract";
 
 interface Props {
   bundle: CampaignManagePreviewPayload;
   selectedIds: ReadonlySet<string>;
   onToggleSelect: (id: string) => void;
-  onRowAction: (campaignId: string, action: CampaignListRowAction) => void;
+  onRowAction: (campaignId: string, action: CampaignListRowAction, scope?: CampaignListRowScope) => void;
   onPageNav?: (direction: "next" | "prev") => void;
+  resolveScope?: (hint: { workspace_code?: string; ad_account_id?: string }) => CampaignListRowScope | null;
+  games?: Array<{ id: string; name: string }>;
 }
 
 const DEFAULT_LIMIT = 25;
@@ -29,8 +33,31 @@ export function ChatPreviewList({
   onToggleSelect,
   onRowAction,
   onPageNav,
+  resolveScope,
+  games = [],
 }: Props) {
   const rows = bundle.list_rows ?? [];
+  const gameNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const game of games) {
+      const id = typeof game.id === "string" ? game.id.trim() : "";
+      const name = typeof game.name === "string" ? game.name.trim() : "";
+      if (id && name) map.set(id, name);
+    }
+    return map;
+  }, [games]);
+  const sortedRows = rows
+    .map((row, index) => ({ row, index }))
+    .sort((a, b) => {
+      const aActive = a.row.status === "ACTIVE" ? 0 : 1;
+      const bActive = b.row.status === "ACTIVE" ? 0 : 1;
+      if (aActive !== bActive) return aActive - bActive;
+      const aBudget = a.row.daily_budget?.amount ?? -1;
+      const bBudget = b.row.daily_budget?.amount ?? -1;
+      if (aBudget !== bBudget) return bBudget - aBudget;
+      return a.index - b.index;
+    })
+    .map(({ row }) => row);
   const total = bundle.list_total_count ?? rows.length;
   const filterLabel = describeListFilters(bundle);
 
@@ -75,16 +102,33 @@ export function ChatPreviewList({
           </div>
         ) : (
           <div className="space-y-1.5 p-3">
-            {rows.map((row) => (
-              <CampaignListRow
-                key={row.id}
-                row={row}
-                isSelected={selectedIds.has(row.id)}
-                onSelect={() => onToggleSelect(row.id)}
-                onAction={(action) => onRowAction(row.id, action)}
-                workspaceCode={bundle.list_filters_applied?.workspace_code}
-                adAccountId={bundle.list_filters_applied?.ad_account_id}
-              />
+            {sortedRows.map((row) => (
+              (() => {
+                const rowScope = resolveCampaignListRowScope(row, {
+                  fallbackScope: {
+                    workspace_code: bundle.list_filters_applied?.workspace_code,
+                    ad_account_id: bundle.list_filters_applied?.ad_account_id,
+                  },
+                  resolveScope,
+                });
+                const workspaceCode = rowScope?.workspace_code;
+                const adAccountId = rowScope?.ad_account_id;
+                const scope = workspaceCode || adAccountId
+                  ? { workspace_code: workspaceCode, ad_account_id: adAccountId }
+                  : undefined;
+                return (
+                  <CampaignListRow
+                    key={row.id}
+                    row={row}
+                    isSelected={selectedIds.has(row.id)}
+                    onSelect={() => onToggleSelect(row.id)}
+                    onAction={(action) => onRowAction(row.id, action, scope)}
+                    workspaceCode={workspaceCode}
+                    adAccountId={adAccountId}
+                    gameNameById={gameNameById}
+                  />
+                );
+              })()
             ))}
           </div>
         )}

@@ -176,8 +176,10 @@ export function V2ScopeProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    for (const [adAccountId, workspaceCode] of Object.entries(crossScope.ad_account_to_workspace)) {
-      addOption(workspaceCode, adAccountId);
+    for (const [adAccountId, workspaces] of Object.entries(crossScope.ad_account_to_workspaces)) {
+      for (const workspaceCode of workspaces) {
+        addOption(workspaceCode, adAccountId);
+      }
     }
 
     const legacyWorkspaceCode = keys.workspace?.workspaceCode || "";
@@ -214,8 +216,12 @@ export function V2ScopeProvider({ children }: { children: React.ReactNode }) {
   }, [crossScope, manualScope, resolvedSelection, scopeFromLegacy]);
 
   const resolveScope = useCallback(
-    (hint: ScopeHint) => resolveScopeCore(crossScope, hint, { legacyGames: keys.games ?? [] }),
-    [crossScope, keys.games],
+    (hint: ScopeHint) =>
+      resolveScopeCore(crossScope, hint, {
+        legacyGames: keys.games ?? [],
+        preferredWorkspaceCode: selectedScope?.workspaceCode,
+      }),
+    [crossScope, keys.games, selectedScope?.workspaceCode],
   );
 
   const setScope = useCallback(

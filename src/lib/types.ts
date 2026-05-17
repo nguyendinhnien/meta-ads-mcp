@@ -42,7 +42,7 @@ export type CrossWorkspaceScope = {
     workspace_code: string;
     ad_account_id: string;
   };
-  ad_account_to_workspace: Record<string, string>;
+  ad_account_to_workspaces: Record<string, string[]>;
   workspace_to_ad_accounts: Record<string, string[]>;
   jwt_workspaces: string[];
   jwt_ad_accounts: string[];

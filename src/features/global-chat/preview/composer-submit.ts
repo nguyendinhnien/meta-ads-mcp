@@ -4,10 +4,16 @@ import type {
   AgentIntent,
   ArtifactKind,
   CampaignManageAdFields,
+  CampaignManageAgentInterpretationEvent,
   CampaignManageAdsetFields,
+  CampaignManageCampaignDiffEvent,
   CampaignManageCampaignPatch,
+  CampaignManageExecutionPlanEvent,
   CampaignManagePreviewPayload,
+  CampaignManageQueueResultEvent,
+  CampaignManageReasoningBundleEvent,
   CampaignManageRiskSummaryEvent,
+  CampaignManageUiAction,
   ComposerRedirectCampaignRef,
   EditableFieldSpec,
   FieldPath,
@@ -102,7 +108,7 @@ export async function submitComposerCreate(
   const base = options.baseUrl ?? process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API ?? "";
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (options.accessToken) headers["Authorization"] = `Bearer ${options.accessToken}`;
-  const res = await fetch(`${base}/api/v1/preview/create`, {
+  const res = await fetch(`${base}/api/v2/preview/create`, {
     method: "POST",
     headers,
     body: JSON.stringify(body),
@@ -115,9 +121,8 @@ export async function submitComposerCreate(
   return res.json();
 }
 
-// EDIT path — separate endpoint, separate request shape (diff payload). The
-// version split is intentional: composer_redirect EDIT mode is V2-only, while
-// CREATE submit still rides the V1 endpoint until that path is deprecated.
+// EDIT path — separate endpoint, separate request shape (diff payload). Both
+// CREATE and EDIT submit through V2 preview endpoints.
 export type ComposerEditRequest = {
   session_id: string;
   intent: ComposerIntent;
@@ -138,6 +143,102 @@ export type ComposerEditRequest = {
   ad_account_id?: string;
 };
 
+export type ComposerEditErrorScope = {
+  workspace_code?: string;
+  ad_account_id?: string;
+};
+
+export type ComposerEditStructuredError = {
+  status: number;
+  code?: string;
+  reason?: string;
+  legacy_detail?: string;
+  scope?: {
+    session?: ComposerEditErrorScope;
+    body?: ComposerEditErrorScope;
+    effective?: ComposerEditErrorScope;
+    campaign_owner?: ComposerEditErrorScope;
+  };
+};
+
+type ComposerEditError = Error & {
+  composerEditStructuredError?: ComposerEditStructuredError;
+};
+
+function readOptionalString(value: unknown): string | undefined {
+  return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+function parseNestedJson(raw: string): unknown {
+  const trimmed = raw.trim();
+  let current: unknown = trimmed;
+  for (let i = 0; i < 3; i++) {
+    if (typeof current !== "string") break;
+    try {
+      current = JSON.parse(current);
+    } catch {
+      break;
+    }
+  }
+  return current;
+}
+
+function normalizeScope(value: unknown): ComposerEditErrorScope | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const scope = value as Record<string, unknown>;
+  const workspace_code = readOptionalString(scope.workspace_code);
+  const ad_account_id = readOptionalString(scope.ad_account_id);
+  if (!workspace_code && !ad_account_id) return undefined;
+  return {
+    ...(workspace_code ? { workspace_code } : {}),
+    ...(ad_account_id ? { ad_account_id } : {}),
+  };
+}
+
+function extractComposerEditStructuredError(
+  parsedDetail: unknown,
+  status: number,
+): ComposerEditStructuredError | null {
+  if (!parsedDetail || typeof parsedDetail !== "object" || Array.isArray(parsedDetail)) return null;
+  const outer = parsedDetail as Record<string, unknown>;
+  const detail = outer.detail && typeof outer.detail === "object" && !Array.isArray(outer.detail)
+    ? (outer.detail as Record<string, unknown>)
+    : outer;
+  const code = readOptionalString(detail.code);
+  const reason = readOptionalString(detail.reason);
+  const legacyDetail = readOptionalString(detail.legacy_detail)
+    ?? readOptionalString(outer.detail)
+    ?? readOptionalString(outer.message);
+  const scopeRaw = detail.scope;
+  const scopeObj = scopeRaw && typeof scopeRaw === "object" && !Array.isArray(scopeRaw)
+    ? (scopeRaw as Record<string, unknown>)
+    : null;
+  const scope = scopeObj
+    ? {
+        ...(normalizeScope(scopeObj.session) ? { session: normalizeScope(scopeObj.session) } : {}),
+        ...(normalizeScope(scopeObj.body) ? { body: normalizeScope(scopeObj.body) } : {}),
+        ...(normalizeScope(scopeObj.effective) ? { effective: normalizeScope(scopeObj.effective) } : {}),
+        ...(normalizeScope(scopeObj.campaign_owner)
+          ? { campaign_owner: normalizeScope(scopeObj.campaign_owner) }
+          : {}),
+      }
+    : undefined;
+  if (!code && !reason && !legacyDetail && (!scope || Object.keys(scope).length === 0)) return null;
+  return {
+    status,
+    ...(code ? { code } : {}),
+    ...(reason ? { reason } : {}),
+    ...(legacyDetail ? { legacy_detail: legacyDetail } : {}),
+    ...(scope && Object.keys(scope).length > 0 ? { scope } : {}),
+  };
+}
+
+export function readComposerEditStructuredError(err: unknown): ComposerEditStructuredError | null {
+  if (!err || typeof err !== "object") return null;
+  const value = (err as ComposerEditError).composerEditStructuredError;
+  return value ?? null;
+}
+
 export async function submitComposerEdit(
   body: ComposerEditRequest,
   options: ComposerSubmitOptions = {},
@@ -152,8 +253,14 @@ export async function submitComposerEdit(
     signal: options.signal,
   });
   if (!res.ok) {
-    const detail = await res.text().catch(() => "");
-    throw new Error(`Composer edit failed (${res.status}): ${formatErrorDetail(detail) || res.statusText}`);
+    const detailRaw = await res.text().catch(() => "");
+    const parsedDetail = parseNestedJson(detailRaw);
+    const structured = extractComposerEditStructuredError(parsedDetail, res.status);
+    const error = new Error(
+      `Composer edit failed (${res.status}): ${formatErrorDetail(detailRaw) || res.statusText}`,
+    ) as ComposerEditError;
+    if (structured) error.composerEditStructuredError = structured;
+    throw error;
   }
   return res.json();
 }
@@ -165,15 +272,7 @@ export async function submitComposerEdit(
 function formatErrorDetail(raw: string): string {
   if (!raw) return "";
   const trimmed = raw.trim();
-  let current: unknown = trimmed;
-  for (let i = 0; i < 3; i++) {
-    if (typeof current !== "string") break;
-    try {
-      current = JSON.parse(current);
-    } catch {
-      break;
-    }
-  }
+  const current = parseNestedJson(raw);
   if (typeof current === "string") return current;
   if (Array.isArray(current)) {
     return current
@@ -200,9 +299,25 @@ function asObject(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
+function asNonEmptyString(value: unknown): string | undefined {
+  return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+function asNumber(value: unknown): number | undefined {
+  return typeof value === "number" ? value : undefined;
+}
+
+function asBoolean(value: unknown): boolean | undefined {
+  return typeof value === "boolean" ? value : undefined;
+}
+
+function pickObject(top: Record<string, unknown>, data: Record<string, unknown>, key: string): Record<string, unknown> | null {
+  return asObject(top[key]) ?? asObject(data[key]);
+}
+
 /**
  * Best-effort converter from BE's ArtifactOut (REST response of POST
- * /api/v1/preview/create) into the FE-facing CampaignManagePreviewPayload
+ * /api/v2/preview/create) into the FE-facing CampaignManagePreviewPayload
  * used by the preview pane. Tolerant of field absence because the exact
  * shape is still settling — anything v2-shaped we can find is hoisted,
  * the rest stays undefined.
@@ -216,11 +331,12 @@ export function artifactOutToPayload(raw: unknown): CampaignManagePreviewPayload
   // artifact_id here causes /agent/chat to return preview_not_found on Publish.
   const previewId =
     (typeof data.preview_id === "string" && (data.preview_id as string)) ||
+    (typeof top.preview_id === "string" && (top.preview_id as string)) ||
     (typeof top.artifact_id === "string" && top.artifact_id) ||
     "";
   if (!previewId) return null;
 
-  const riskSource = asObject(data.risk_summary);
+  const riskSource = pickObject(top, data, "risk_summary");
   let riskSummary: CampaignManageRiskSummaryEvent | undefined;
   if (riskSource) {
     const totalsSource = asObject(riskSource.totals) ?? {};
@@ -242,27 +358,137 @@ export function artifactOutToPayload(raw: unknown): CampaignManagePreviewPayload
     };
   }
 
-  const editableFields = asObject(data.editable_fields);
+  const campaignRef = pickObject(top, data, "campaign_ref");
+  const campaignPlatformId =
+    asNonEmptyString(top.campaign_platform_id)
+    ?? asNonEmptyString(data.campaign_platform_id)
+    ?? asNonEmptyString(campaignRef?.campaign_platform_id);
+  const campaignCode =
+    asNonEmptyString(top.campaign_code)
+    ?? asNonEmptyString(data.campaign_code)
+    ?? asNonEmptyString(campaignRef?.campaign_code);
+
+  const queueSource = pickObject(top, data, "queue_result");
+  let queueResult: CampaignManageQueueResultEvent | undefined;
+  if (queueSource && typeof queueSource.queue_group_id === "number") {
+    queueResult = {
+      kind: "queue_result",
+      preview_id: asNonEmptyString(queueSource.preview_id) ?? previewId,
+      queue_group_id: queueSource.queue_group_id,
+      ...(asNonEmptyString(queueSource.queue_url) ? { queue_url: asNonEmptyString(queueSource.queue_url) } : {}),
+      ...(asNonEmptyString(queueSource.workspace_code) ? { workspace_code: asNonEmptyString(queueSource.workspace_code) } : {}),
+      ...(asNonEmptyString(queueSource.ad_account_id) ? { ad_account_id: asNonEmptyString(queueSource.ad_account_id) } : {}),
+      stats: asObject(queueSource.stats) ?? {},
+      approval_state: asNonEmptyString(queueSource.approval_state) ?? "auto",
+      ...(asObject(queueSource.data) ? { data: asObject(queueSource.data) as Record<string, unknown> } : {}),
+    };
+  }
+
+  const campaignDiffSource = pickObject(top, data, "campaign_diff");
+  let campaignDiff: CampaignManageCampaignDiffEvent | undefined;
+  if (campaignDiffSource) {
+    const diffData = asObject(campaignDiffSource.data) ?? campaignDiffSource;
+    if (Object.keys(diffData).length > 0) {
+      campaignDiff = {
+        kind: "campaign_diff",
+        preview_id: asNonEmptyString(campaignDiffSource.preview_id) ?? previewId,
+        data: diffData as CampaignManageCampaignDiffEvent["data"],
+      };
+    }
+  }
+
+  const executionPlanSource = pickObject(top, data, "execution_plan");
+  let executionPlan: CampaignManageExecutionPlanEvent | undefined;
+  if (executionPlanSource) {
+    const epData = asObject(executionPlanSource.data) ?? executionPlanSource;
+    if (Object.keys(epData).length > 0) {
+      executionPlan = {
+        kind: "execution_plan",
+        preview_id: asNonEmptyString(executionPlanSource.preview_id) ?? previewId,
+        data: epData as CampaignManageExecutionPlanEvent["data"],
+      };
+    }
+  }
+
+  const agentInterpretationSource = pickObject(top, data, "agent_interpretation");
+  let agentInterpretation: CampaignManageAgentInterpretationEvent | undefined;
+  if (agentInterpretationSource) {
+    const aiData = asObject(agentInterpretationSource.data) ?? agentInterpretationSource;
+    if (Object.keys(aiData).length > 0) {
+      agentInterpretation = {
+        kind: "agent_interpretation",
+        preview_id: asNonEmptyString(agentInterpretationSource.preview_id) ?? previewId,
+        data: aiData as CampaignManageAgentInterpretationEvent["data"],
+      };
+    }
+  }
+
+  const reasoningSource = pickObject(top, data, "reasoning_bundle");
+  let reasoningBundle: CampaignManageReasoningBundleEvent | undefined;
+  if (reasoningSource) {
+    const reasoningData = asObject(reasoningSource.data) ?? reasoningSource;
+    if (Object.keys(reasoningData).length > 0) {
+      reasoningBundle = {
+        kind: "reasoning_bundle",
+        preview_id: asNonEmptyString(reasoningSource.preview_id) ?? previewId,
+        data: reasoningData as CampaignManageReasoningBundleEvent["data"],
+      };
+    }
+  }
+
+  const rows = Array.isArray(data.rows)
+    ? data.rows
+    : Array.isArray(top.rows)
+      ? top.rows
+      : undefined;
+  const listTotalCountRaw = asNumber(top.total_count) ?? asNumber(data.total_count);
+  const listTotalCount = listTotalCountRaw ?? (rows ? rows.length : undefined);
+  const listTruncated = asBoolean(top.truncated) ?? asBoolean(data.truncated);
+  const listFiltersApplied =
+    pickObject(top, data, "list_filters_applied")
+    ?? pickObject(top, data, "filters_applied");
+  const listOffset = asNumber(listFiltersApplied?.offset) ?? 0;
+  const listHasMoreRaw = asBoolean(top.has_more) ?? asBoolean(data.has_more);
+  const listHasMore =
+    listHasMoreRaw !== undefined
+      ? listHasMoreRaw
+      : rows && typeof listTotalCount === "number"
+        ? listOffset + rows.length < listTotalCount
+        : undefined;
+
+  const editableFields = pickObject(top, data, "editable_fields");
+  const uiAction = pickObject(top, data, "ui_action");
+  const parentPreviewId =
+    asNonEmptyString(top.parent_version_id)
+    ?? asNonEmptyString(top.parent_preview_id)
+    ?? asNonEmptyString(data.parent_preview_id);
+  const revision = asNumber(top.revision) ?? asNumber(data.revision);
 
   return {
     type: "campaign_manage",
     previewId,
     riskSummary,
+    campaignDiff,
+    executionPlan,
+    queueResult,
+    agentInterpretation,
+    reasoningBundle,
     artifact_kind: (top.artifact_kind as ArtifactKind) ?? (data.artifact_kind as ArtifactKind) ?? undefined,
     preview_state: (top.preview_state as PreviewState) ?? (data.preview_state as PreviewState) ?? undefined,
-    revision: typeof top.revision === "number"
-      ? top.revision
-      : typeof data.revision === "number"
-        ? (data.revision as number)
-        : undefined,
-    parent_preview_id:
-      typeof top.parent_version_id === "string"
-        ? (top.parent_version_id as string)
-        : null,
-    agent_intent: asObject(data.agent_intent) as AgentIntent | undefined,
+    revision,
+    parent_preview_id: parentPreviewId ?? null,
+    agent_intent: (pickObject(top, data, "agent_intent") as AgentIntent | null) ?? undefined,
     editable_fields: editableFields
       ? (editableFields as Record<FieldPath, EditableFieldSpec>)
       : undefined,
+    ui_action: (uiAction as CampaignManageUiAction | null) ?? undefined,
+    ...(campaignPlatformId ? { campaign_platform_id: campaignPlatformId } : {}),
+    ...(campaignCode ? { campaign_code: campaignCode } : {}),
+    ...(rows ? { list_rows: rows as CampaignManagePreviewPayload["list_rows"] } : {}),
+    ...(typeof listTotalCount === "number" ? { list_total_count: listTotalCount } : {}),
+    ...(typeof listTruncated === "boolean" ? { list_truncated: listTruncated } : {}),
+    ...(typeof listHasMore === "boolean" ? { list_has_more: listHasMore } : {}),
+    ...(listFiltersApplied ? { list_filters_applied: listFiltersApplied as CampaignManagePreviewPayload["list_filters_applied"] } : {}),
   };
 }
 
