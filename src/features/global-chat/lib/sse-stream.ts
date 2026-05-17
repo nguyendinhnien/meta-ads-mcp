@@ -107,7 +107,15 @@ export async function openSseStream(
       try {
         chunk = await reader.read();
       } catch (err) {
-        if (options.signal?.aborted) return;
+        if (options.signal?.aborted) {
+          // F-08: re-throw as AbortError so the caller's outer try/catch can
+          // run its abort-taxonomy logic (user / post_error / completion).
+          // Returning normally here would skip the catch entirely, leaving
+          // postErrorMetaRef unread and the "Anh đã dừng lượt này" UX silent.
+          throw err instanceof Error && err.name === "AbortError"
+            ? err
+            : new DOMException("Aborted", "AbortError");
+        }
         callbacks.onError?.(err);
         throw err;
       }
@@ -116,31 +124,43 @@ export async function openSseStream(
 
       buffer += decoder.decode(chunk.value, { stream: true });
 
-      // SSE frames are separated by a blank line (\n\n). Drain every
-      // complete frame the buffer currently holds, then wait for the
-      // next chunk.
-      let frameEnd: number;
-      while ((frameEnd = buffer.indexOf("\n\n")) !== -1) {
-        const frame = buffer.slice(0, frameEnd);
-        buffer = buffer.slice(frameEnd + 2);
+      // SSE frames are separated by a blank line. Per spec the separator
+      // is any of `\n\n`, `\r\n\r\n`, or `\r\r` — we accept all three so
+      // a reverse proxy / firewall that rewrites line endings to CRLF
+      // can't quietly stall the parser (buffer would otherwise grow
+      // unbounded with no event ever flushed).
+      let match: RegExpExecArray | null;
+      while ((match = FRAME_SEPARATOR.exec(buffer)) !== null) {
+        const frame = buffer.slice(0, match.index);
+        buffer = buffer.slice(match.index + match[0].length);
         const parsed = parseFrame(frame);
         if (!parsed) continue;
-        // OpenAI-style stream terminator. BE emits `data: [DONE]` as the
-        // final frame; stop reading immediately instead of waiting for
-        // the server to close the TCP connection.
-        if (parsed.data === "[DONE]") return;
+        // BE Agent v2 (NIE-37) migrated to JSON `{ type: "done" }` for end-
+        // of-turn signalling. The legacy `data: [DONE]` literal is still
+        // emitted in parallel until BE flips EMIT_DONE_SENTINEL=false
+        // (target 2026-07-31). Skip the sentinel here so the JSON `done`
+        // event drives reader close via the caller's controller.abort path.
+        if (parsed.data === "[DONE]") continue;
         callbacks.onMessage(parsed);
-        // Arm the force-close backstop on terminal frames. Cheap substring
-        // peek avoids re-parsing the JSON; false positives only cost a
-        // 5s no-op cancel of an already-closed reader.
-        if (
-          forceCloseTimer === null &&
-          (parsed.data.includes('"type":"result"') ||
-            parsed.data.includes('"type":"aborted"'))
-        ) {
-          forceCloseTimer = setTimeout(() => {
-            reader.cancel().catch(() => { /* ignore */ });
-          }, 5000);
+        // Arm the force-close backstop on terminal frames. Previously this
+        // used a substring peek (`parsed.data.includes('"type":"result"')`),
+        // which false-positived whenever an assistant text chunk happened to
+        // quote that JSON literal — e.g. a reply explaining BE SSE event
+        // shapes. The reader would cancel 5 s later, dropping any remaining
+        // text. Parse once and check the structural `type` field instead.
+        if (forceCloseTimer === null) {
+          let terminalType: string | null = null;
+          try {
+            const obj = JSON.parse(parsed.data);
+            if (obj && typeof obj === "object" && typeof (obj as { type?: unknown }).type === "string") {
+              terminalType = (obj as { type: string }).type;
+            }
+          } catch { /* non-JSON frame — definitely not terminal */ }
+          if (terminalType === "result" || terminalType === "aborted") {
+            forceCloseTimer = setTimeout(() => {
+              reader.cancel().catch(() => { /* ignore */ });
+            }, 5000);
+          }
         }
       }
     }
@@ -160,8 +180,14 @@ function appendTabId(streamUrl: string, tabId: string): string {
  * SseFrame. Returns null when the frame has no `data:` field — comments,
  * heartbeats, and `event:`-only frames are dropped.
  */
+// SSE spec line terminators: LF, CRLF, or CR. The frame separator is any
+// of those doubled. RegExp uses non-capturing groups so .exec returns just
+// the matched separator at match[0].
+const FRAME_SEPARATOR = /\r\n\r\n|\n\n|\r\r/;
+const LINE_SEPARATOR = /\r\n|\n|\r/;
+
 function parseFrame(frame: string): SseFrame | null {
-  const lines = frame.split("\n");
+  const lines = frame.split(LINE_SEPARATOR);
   const dataLines: string[] = [];
   let eventType: string | undefined;
   let id: string | undefined;

@@ -103,7 +103,7 @@ export function ClaudeFilesSection() {
   const isEmpty = root.children.length === 0 && root.files.length === 0;
 
   return (
-    <div className="flex min-h-0 flex-1 overflow-hidden">
+    <div className="flex h-full min-h-0 flex-1 overflow-hidden">
       {/* Left tree panel */}
       <div className="flex w-[220px] shrink-0 flex-col overflow-hidden border-r">
         {/* Panel header with upload buttons */}
@@ -166,7 +166,7 @@ export function ClaudeFilesSection() {
       </div>
 
       {/* Right editor panel */}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
         <ClaudeFilesEditor
           selectedFile={selectedFile}
           content={editorContent}

@@ -42,6 +42,9 @@ export function ChatPreviewCreate(props: Props) {
 
 function V2Create({ bundle, audiences, onRebuild }: Props & { bundle: CampaignManagePreviewPayload }) {
   const previewState = usePreviewState(bundle);
+  const sourceRef = bundle.executionPlan?.data.audit.source_ref;
+  const sourceCampaignId = bundle.campaignDiff?.data.source_campaign_id ?? sourceRef?.campaign_platform_id;
+  const sourceCampaignCode = sourceRef?.campaign_code ?? bundle.campaign_code;
   // Drop the "manual_confirm_required" soft gate — it's the standard CREATE
   // publish-prompt, not a real risk worth banner-surfacing.
   const blockedReasons = realBlockedReasons(bundle.riskSummary);
@@ -71,6 +74,10 @@ function V2Create({ bundle, audiences, onRebuild }: Props & { bundle: CampaignMa
             onEdit={previewState.editField}
             onReset={previewState.resetField}
             onLockedClick={() => {/* A3 wires StructuralChangeDialog */}}
+            campaignId={sourceCampaignId}
+            campaignCode={sourceCampaignCode}
+            workspaceCode={sourceRef?.workspace_code}
+            adAccountId={sourceRef?.ad_account_id}
           />
         ) : null}
 

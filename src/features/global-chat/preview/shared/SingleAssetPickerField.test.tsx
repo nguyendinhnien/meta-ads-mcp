@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { SingleAssetPickerField } from "./SingleAssetPickerField";
 
-vi.mock("@/components/layout/pages/campaign-manage/asset-browser", () => ({
-  AssetBrowser: ({ open, handleAddAd }: { open: boolean; handleAddAd?: (a: { assetCode: string }) => void }) =>
+vi.mock("./ComposerAssetBrowser", () => ({
+  ComposerAssetBrowser: ({ open, handleAddAd }: { open: boolean; handleAddAd?: (a: { assetCode: string }) => void }) =>
     open ? (
       <div data-testid="asset-browser">
         <button type="button" onClick={() => handleAddAd?.({ assetCode: "asset_picked" } as never)}>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AssetBrowser } from "@/components/layout/pages/campaign-manage/asset-browser";
+import { ComposerAssetBrowser } from "./ComposerAssetBrowser";
 import type { AssetConfig } from "@/lib/types";
 
 interface Props {
@@ -38,7 +38,7 @@ export function SingleAssetPickerField({ value, currentAsset, onChange, renderTr
     <>
       {renderTrigger(triggerOpen)}
       {open ? (
-        <AssetBrowser
+        <ComposerAssetBrowser
           open={open}
           setOpen={setOpen}
           defaultAssetsSelected={seeded}

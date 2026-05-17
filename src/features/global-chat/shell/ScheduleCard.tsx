@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { MoreHorizontalIcon, PencilIcon, PlayIcon } from "lucide-react";
+import { EyeIcon, ExternalLinkIcon, MoreHorizontalIcon, PencilIcon, PlayIcon } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -18,6 +18,7 @@ import {
   formatScheduleLocal,
 } from "../lib/schedule-serializer";
 import type { ScheduleDescriptor } from "@/lib/types/schedule";
+import type { ScheduleRunResultStatus } from "../lib/schedule-result-state";
 
 interface Props {
   schedule: ScheduleDescriptor;
@@ -25,8 +26,13 @@ interface Props {
   onEdit: (id: string) => void;
   onToggleActive: (id: string, next: boolean) => void;
   onRunNow: (id: string) => void;
+  onViewResult?: (id: string) => void;
   togglePending?: boolean;
   runNowPending?: boolean;
+  resultStatus?: ScheduleRunResultStatus;
+  resultPreview?: string | null;
+  resultWarning?: string | null;
+  resultError?: string | null;
 }
 
 const AGENT_BADGE: Record<string, { label: string; cls: string }> = {
@@ -40,8 +46,13 @@ export function ScheduleCard({
   onEdit,
   onToggleActive,
   onRunNow,
+  onViewResult,
   togglePending,
   runNowPending,
+  resultStatus = "idle",
+  resultPreview,
+  resultWarning,
+  resultError,
 }: Props) {
   const { resolveWorkspaceLabel, resolveAdAccountLabel } = useV2Scope();
   const badge =
@@ -50,11 +61,28 @@ export function ScheduleCard({
       cls: "bg-muted text-muted-foreground",
     };
   const lastRunUrl = schedule.inboxSessionId
-    ? `/chat?session=${encodeURIComponent(schedule.inboxSessionId)}`
+    ? `/v2/chat?session=${encodeURIComponent(schedule.inboxSessionId)}`
     : null;
 
   const workspaceLabel = resolveWorkspaceLabel(schedule.scope.workspaceCode);
   const adAccountLabel = resolveAdAccountLabel(schedule.scope.adAccountId);
+  const resultLabel =
+    resultStatus === "running"
+      ? "Running..."
+      : resultStatus === "waiting_inbox"
+        ? "Waiting for inbox"
+        : resultStatus === "loading_messages"
+          ? "Loading result"
+          : resultStatus === "session_not_found"
+            ? "Inbox not found"
+            : resultStatus === "missing_assistant"
+              ? "Missing assistant output"
+              : resultStatus === "empty"
+                ? "Empty result"
+                : resultStatus === "error"
+                  ? resultError ?? "Run failed"
+                  : null;
+  const canViewResult = Boolean(onViewResult && (schedule.inboxSessionId || resultStatus !== "idle"));
 
   return (
     <div
@@ -112,17 +140,50 @@ export function ScheduleCard({
         {` · ${adAccountLabel}`}
       </div>
 
+      {resultPreview || resultLabel || canViewResult ? (
+        <button
+          type="button"
+          onClick={() => onViewResult?.(schedule.id)}
+          disabled={!canViewResult}
+          className="w-full rounded-md border border-border bg-muted/50 px-2 py-1.5 text-left text-xs transition-colors hover:bg-muted disabled:cursor-default disabled:hover:bg-muted/50"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-medium text-foreground">
+              {resultLabel ?? "Last result"}
+            </span>
+            {canViewResult ? (
+              <span className="inline-flex items-center gap-1 text-muted-foreground">
+                <EyeIcon className="size-3" />
+                View result
+              </span>
+            ) : null}
+          </div>
+          {resultPreview ? (
+            <div className="mt-0.5 line-clamp-2 break-words text-muted-foreground">
+              {resultPreview}
+            </div>
+          ) : null}
+          {resultWarning ? (
+            <div className="mt-0.5 text-amber-600 dark:text-amber-300">
+              {resultWarning}
+            </div>
+          ) : null}
+        </button>
+      ) : null}
+
       <div className="flex items-center justify-between border-t border-border pt-2 text-xs text-muted-foreground">
         <span>
           Next: {formatScheduleLocal(schedule.nextRunAt, schedule.timezone)}
         </span>
-        {lastRunUrl ? (
-          <Link href={lastRunUrl} className="hover:underline">
-            Last: {formatRelative(schedule.lastRunAt)}
-          </Link>
-        ) : (
-          <span>Chưa chạy lần nào</span>
-        )}
+        <div className="flex items-center gap-2">
+          <span>{schedule.lastRunAt ? `Last: ${formatRelative(schedule.lastRunAt)}` : "Chưa chạy lần nào"}</span>
+          {lastRunUrl ? (
+            <Link href={lastRunUrl} className="inline-flex items-center gap-1 hover:underline">
+              <ExternalLinkIcon className="size-3" />
+              Open inbox
+            </Link>
+          ) : null}
+        </div>
       </div>
     </div>
   );

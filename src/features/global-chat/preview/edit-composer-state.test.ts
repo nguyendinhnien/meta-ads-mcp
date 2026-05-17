@@ -92,6 +92,62 @@ describe("mapRedirectToEditSeed", () => {
     const seed = mapRedirectToEditSeed(r)!;
     expect(seed.state.ads.ad_1.creative_ref).toBe("");
   });
+
+  it("falls back to current_state.source_ref scope when prefilled scope is missing", () => {
+    const r = baseRedirect();
+    delete r.prefilled.workspace_code;
+    delete r.prefilled.ad_account_id;
+    r.prefilled.current_state = {
+      ...r.prefilled.current_state!,
+      source_ref: {
+        workspace_code: "ws_from_source_ref",
+        ad_account_id: "act_from_source_ref",
+      },
+    } as unknown as ComposerRedirect["prefilled"]["current_state"];
+    const seed = mapRedirectToEditSeed(r)!;
+    expect(seed.workspaceCode).toBe("ws_from_source_ref");
+    expect(seed.adAccountId).toBe("act_from_source_ref");
+  });
+
+  it("falls back to owner_scope before source_ref when prefilled scope is missing", () => {
+    const r = baseRedirect();
+    delete r.prefilled.workspace_code;
+    delete r.prefilled.ad_account_id;
+    r.prefilled.current_state = {
+      ...r.prefilled.current_state!,
+      owner_scope: {
+        workspace_code: "ws_from_owner_scope",
+        ad_account_id: "act_from_owner_scope",
+      },
+      source_ref: {
+        workspace_code: "ws_from_source_ref",
+        ad_account_id: "act_from_source_ref",
+      },
+    } as unknown as ComposerRedirect["prefilled"]["current_state"];
+    const seed = mapRedirectToEditSeed(r)!;
+    expect(seed.workspaceCode).toBe("ws_from_owner_scope");
+    expect(seed.adAccountId).toBe("act_from_owner_scope");
+  });
+
+  it("prefers prefilled scope over fallback scope from current_state", () => {
+    const r = baseRedirect();
+    r.prefilled.workspace_code = "ws_prefilled";
+    r.prefilled.ad_account_id = "act_prefilled";
+    r.prefilled.current_state = {
+      ...r.prefilled.current_state!,
+      owner_scope: {
+        workspace_code: "ws_from_owner_scope",
+        ad_account_id: "act_from_owner_scope",
+      },
+      source_ref: {
+        workspace_code: "ws_from_source_ref",
+        ad_account_id: "act_from_source_ref",
+      },
+    } as unknown as ComposerRedirect["prefilled"]["current_state"];
+    const seed = mapRedirectToEditSeed(r)!;
+    expect(seed.workspaceCode).toBe("ws_prefilled");
+    expect(seed.adAccountId).toBe("act_prefilled");
+  });
 });
 
 describe("toEditOperation diff", () => {

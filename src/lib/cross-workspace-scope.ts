@@ -39,27 +39,46 @@ function normalizeWorkspaceToAdAccounts(
   return out;
 }
 
-function normalizeAdAccountToWorkspace(
-  rawAdToWorkspace: Record<string, unknown> | null,
-): Record<string, string> {
-  if (!rawAdToWorkspace) return {};
-  const out: Record<string, string> = {};
-  for (const [adAccountId, workspaceCode] of Object.entries(rawAdToWorkspace)) {
+function normalizeAdAccountToWorkspaces(
+  rawAdToWorkspaces: Record<string, unknown> | null,
+): Record<string, string[]> {
+  if (!rawAdToWorkspaces) return {};
+  const out: Record<string, string[]> = {};
+  for (const [adAccountId, owners] of Object.entries(rawAdToWorkspaces)) {
     if (!adAccountId) continue;
-    const workspace = asNonEmptyString(workspaceCode);
-    if (!workspace) continue;
-    out[adAccountId] = workspace;
+    const workspaces = toStringArray(owners);
+    if (workspaces.length === 0) continue;
+    out[adAccountId] = Array.from(new Set(workspaces));
   }
   return out;
 }
 
-function deriveWorkspaceToAdAccountsFromReverse(
-  adAccountToWorkspace: Record<string, string>,
+function deriveWorkspaceToAdAccountsFromOwners(
+  adAccountToWorkspaces: Record<string, string[]>,
 ): Record<string, string[]> {
   const out: Record<string, string[]> = {};
-  for (const [adAccountId, workspaceCode] of Object.entries(adAccountToWorkspace)) {
-    if (!out[workspaceCode]) out[workspaceCode] = [];
-    out[workspaceCode].push(adAccountId);
+  for (const [adAccountId, owners] of Object.entries(adAccountToWorkspaces)) {
+    for (const workspaceCode of owners) {
+      if (!out[workspaceCode]) out[workspaceCode] = [];
+      if (!out[workspaceCode].includes(adAccountId)) {
+        out[workspaceCode].push(adAccountId);
+      }
+    }
+  }
+  return out;
+}
+
+function deriveAdAccountToWorkspacesFromWorkspaceMap(
+  workspaceToAdAccounts: Record<string, string[]>,
+): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const [workspaceCode, adAccounts] of Object.entries(workspaceToAdAccounts)) {
+    for (const adAccountId of adAccounts) {
+      if (!out[adAccountId]) out[adAccountId] = [];
+      if (!out[adAccountId].includes(workspaceCode)) {
+        out[adAccountId].push(workspaceCode);
+      }
+    }
   }
   return out;
 }
@@ -94,15 +113,18 @@ export function normalizeCrossWorkspaceScope(raw: unknown): CrossWorkspaceScope 
   let activeAdAccountId = asNonEmptyString(active?.ad_account_id);
   if (!activeWorkspaceCode || !activeAdAccountId) return undefined;
 
-  const adAccountToWorkspace = normalizeAdAccountToWorkspace(asRecord(scope.ad_account_to_workspace));
+  let adAccountToWorkspaces = normalizeAdAccountToWorkspaces(asRecord(scope.ad_account_to_workspaces));
   let workspaceToAdAccounts = normalizeWorkspaceToAdAccounts(asRecord(scope.workspace_to_ad_accounts));
-  if (Object.keys(workspaceToAdAccounts).length === 0 && Object.keys(adAccountToWorkspace).length > 0) {
-    workspaceToAdAccounts = deriveWorkspaceToAdAccountsFromReverse(adAccountToWorkspace);
+  if (Object.keys(workspaceToAdAccounts).length === 0 && Object.keys(adAccountToWorkspaces).length > 0) {
+    workspaceToAdAccounts = deriveWorkspaceToAdAccountsFromOwners(adAccountToWorkspaces);
+  }
+  if (Object.keys(adAccountToWorkspaces).length === 0 && Object.keys(workspaceToAdAccounts).length > 0) {
+    adAccountToWorkspaces = deriveAdAccountToWorkspacesFromWorkspaceMap(workspaceToAdAccounts);
   }
 
   if (Object.keys(workspaceToAdAccounts).length === 0) return undefined;
 
-  const scopeVersion = asNonEmptyString(scope.scope_version) ?? "v1";
+  const scopeVersion = asNonEmptyString(scope.scope_version) ?? "v2";
   const generatedAt = asNonEmptyString(scope.generated_at) ?? new Date(0).toISOString();
   let fallbackUsed = Boolean(scope.fallback_used);
 
@@ -129,7 +151,7 @@ export function normalizeCrossWorkspaceScope(raw: unknown): CrossWorkspaceScope 
       workspace_code: activeWorkspaceCode,
       ad_account_id: activeAdAccountId,
     },
-    ad_account_to_workspace: adAccountToWorkspace,
+    ad_account_to_workspaces: adAccountToWorkspaces,
     workspace_to_ad_accounts: workspaceToAdAccounts,
     jwt_workspaces: toStringArray(scope.jwt_workspaces),
     jwt_ad_accounts: toStringArray(scope.jwt_ad_accounts),

@@ -19,7 +19,6 @@ import { cn } from "@/lib/utils";
 import type { CampaignListRow as Row } from "../../global-chat-contract";
 import type { CampaignListRowAction } from "./campaign-list-actions";
 import { buildLegacyUrl } from "./legacy-urls";
-import { objectiveLabel } from "./objective-labels";
 import { formatRelativeTime } from "./format-relative-time";
 
 interface Props {
@@ -29,6 +28,7 @@ interface Props {
   onAction: (action: CampaignListRowAction) => void;
   workspaceCode?: string;
   adAccountId?: string;
+  gameNameById?: ReadonlyMap<string, string>;
 }
 
 const STATUS_DOT: Record<Row["status"], string> = {
@@ -43,38 +43,111 @@ function currencySymbol(currency?: string) {
   return `${currency} `;
 }
 
-// BE Sprint-6 W2 (commit e968ae0) confirmed daily_budget.amount is in
-// units for BOTH paths — CBO passes through PHP-normalized units, ABO
-// converts the raw cents sum to units server-side. FE renders directly,
-// no math. `source` only drives the ABO badge, not the unit conversion.
+function formatMoneyMinorUnits(amount: number) {
+  const major = amount / 100;
+  const rounded = Math.round(major * 100) / 100;
+  return Number.isInteger(rounded) ? rounded.toFixed(0) : rounded.toFixed(2);
+}
+
+// `daily_budget.amount` arrives in minor currency units (USD cents). Convert
+// to major units for compact list display.
 function formatBudget(b: NonNullable<Row["daily_budget"]>) {
-  const text = b.amount % 1 === 0 ? b.amount.toFixed(0) : b.amount.toFixed(2);
+  const text = formatMoneyMinorUnits(b.amount);
   return `${currencySymbol(b.currency)}${text}/d`;
 }
 
-// BE Sprint-6 W2 commit e2b05f7: insights.cpi + insights.spend converted
-// to units server-side. FE renders directly. Symmetric with daily_budget
-// (e968ae0) — all monetary fields uniform units.
+// Insights CPI is already in major currency units from BE; render directly.
 function formatCpi(insights: NonNullable<Row["insights"]>) {
   if (insights.cpi === undefined) return null;
   return `${currencySymbol(insights.currency)}${insights.cpi.toFixed(2)} CPI`;
 }
 
-export function CampaignListRow({ row, isSelected, onSelect, onAction, workspaceCode, adAccountId }: Props) {
+// Insights spend is already in major currency units from BE.
+function formatSpend(insights: NonNullable<Row["insights"]>) {
+  if (insights.spend === undefined) return null;
+  return `${currencySymbol(insights.currency)}${insights.spend.toFixed(2)} spend`;
+}
+
+function formatCtr(insights: NonNullable<Row["insights"]>) {
+  if (insights.ctr === undefined) return null;
+  return `${insights.ctr.toFixed(1)}% CTR`;
+}
+
+function inferInsightWindowLabel(insights: NonNullable<Row["insights"]>): string | null {
+  const from = /^(\d{4})-(\d{2})-(\d{2})$/.exec(insights.date_from);
+  const to = /^(\d{4})-(\d{2})-(\d{2})$/.exec(insights.date_to);
+  if (!from || !to) return null;
+  const fromDate = Date.UTC(Number(from[1]), Number(from[2]) - 1, Number(from[3]));
+  const toDate = Date.UTC(Number(to[1]), Number(to[2]) - 1, Number(to[3]));
+  const diff = Math.floor((toDate - fromDate) / 86_400_000) + 1;
+  if (diff <= 0 || !Number.isFinite(diff)) return null;
+  return `${diff}d`;
+}
+
+const GAME_BADGE_PALETTE = [
+  "border-sky-300/60 bg-sky-100 text-sky-700",
+  "border-emerald-300/60 bg-emerald-100 text-emerald-700",
+  "border-rose-300/60 bg-rose-100 text-rose-700",
+  "border-amber-300/60 bg-amber-100 text-amber-700",
+  "border-cyan-300/60 bg-cyan-100 text-cyan-700",
+  "border-lime-300/60 bg-lime-100 text-lime-700",
+  "border-orange-300/60 bg-orange-100 text-orange-700",
+] as const;
+
+function extractGameIdFromCampaignName(campaignName: string): string | null {
+  if (!campaignName) return null;
+  const parts = campaignName.split("|");
+  if (parts.length < 6) return null;
+  const gameId = parts[5]?.trim();
+  return gameId && gameId.length > 0 ? gameId : null;
+}
+
+function resolveGameFromCampaignName(
+  campaignName: string,
+  gameNameById?: ReadonlyMap<string, string>,
+): { gameId: string; gameName: string } | null {
+  const gameId = extractGameIdFromCampaignName(campaignName);
+  if (!gameId || !gameNameById) return null;
+  const gameName = gameNameById.get(gameId)?.trim();
+  if (!gameName || gameName.length === 0) return null;
+  return { gameId, gameName };
+}
+
+function resolveGameBadgeTone(gameId: string): string {
+  let hash = 0;
+  for (let i = 0; i < gameId.length; i += 1) {
+    hash = (hash * 31 + gameId.charCodeAt(i)) >>> 0;
+  }
+  const index = hash % GAME_BADGE_PALETTE.length;
+  return GAME_BADGE_PALETTE[index];
+}
+
+export function CampaignListRow({
+  row,
+  isSelected,
+  onSelect,
+  onAction,
+  workspaceCode,
+  adAccountId,
+  gameNameById,
+}: Props) {
   const installs = row.insights?.installs;
-  const cpi = row.insights?.cpi;
-  const hasMeaningfulInsights =
-    (typeof installs === "number" && installs > 0) ||
-    (typeof cpi === "number" && cpi > 0);
-  const cpiLabel = hasMeaningfulInsights && row.insights ? formatCpi(row.insights) : null;
-  const objective = objectiveLabel(row.objective);
+  const installsLabel = typeof installs === "number" ? `${installs} inst` : null;
+  const cpiLabel = row.insights ? formatCpi(row.insights) : null;
+  const spendLabel = row.insights ? formatSpend(row.insights) : null;
+  const ctrLabel = row.insights ? formatCtr(row.insights) : null;
+  const insightWindowLabel = row.insights ? inferInsightWindowLabel(row.insights) : null;
+  const gameBadge = resolveGameFromCampaignName(row.name, gameNameById);
+  const gameBadgeTone = gameBadge ? resolveGameBadgeTone(gameBadge.gameId) : "";
+  const showInstallsInPrimary = Boolean(installsLabel) && !spendLabel && !cpiLabel;
   const updatedAtRel = formatRelativeTime(row.updated_at);
+  const campaignCode = row.campaign_code;
 
   const legacyUrls =
-    workspaceCode && adAccountId
+    campaignCode && workspaceCode && adAccountId
       ? {
-          edit: buildLegacyUrl("edit", { workspaceCode, adAccountId, campaignCode: row.id }),
-          duplicate: buildLegacyUrl("duplicate", { workspaceCode, adAccountId, campaignCode: row.id }),
+          edit: buildLegacyUrl("edit", { workspaceCode, adAccountId, campaignCode }),
+          duplicate: buildLegacyUrl("duplicate", { workspaceCode, adAccountId, campaignCode }),
         }
       : null;
 
@@ -100,14 +173,46 @@ export function CampaignListRow({ row, isSelected, onSelect, onAction, workspace
         title={row.status}
       />
       <div className="min-w-0 flex-1">
-        <div className="line-clamp-3 break-words text-sm font-medium leading-snug">
+        <div className="flex items-start gap-1.5">
+          {gameBadge ? (
+            <span
+              className={cn(
+                "mt-[1px] shrink-0 rounded-sm border px-1 text-[9px] font-medium uppercase tracking-wide",
+                gameBadgeTone,
+              )}
+              title={gameBadge.gameName}
+            >
+              {gameBadge.gameName}
+            </span>
+          ) : null}
+          <div className="truncate font-mono text-[11px] font-medium leading-snug text-foreground" title={row.id}>
+            {row.id}
+          </div>
+          {legacyUrls ? (
+            <a
+              href={legacyUrls.edit}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open campaign in legacy UI"
+              onClick={(e) => e.stopPropagation()}
+              className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-primary"
+            >
+              <ExternalLinkIcon className="h-3 w-3" />
+            </a>
+          ) : null}
+        </div>
+        <div className="mt-0.5 line-clamp-2 break-words text-xs leading-snug text-muted-foreground">
           {row.name}
         </div>
         <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-          {objective ? <span>{objective}</span> : null}
+          {insightWindowLabel ? (
+            <span className="rounded-sm border border-muted-foreground/30 bg-muted/40 px-1 text-[9px] font-medium uppercase tracking-wide">
+              {insightWindowLabel}
+            </span>
+          ) : null}
           {row.daily_budget ? (
             <span className="inline-flex items-center gap-1">
-              <span>{formatBudget(row.daily_budget)}</span>
+              <span className="font-semibold text-foreground">{formatBudget(row.daily_budget)}</span>
               {row.daily_budget.source === "adset_sum" ? (
                 <span
                   className="rounded-sm border border-muted-foreground/30 bg-muted/40 px-1 text-[9px] font-medium uppercase tracking-wide"
@@ -118,11 +223,16 @@ export function CampaignListRow({ row, isSelected, onSelect, onAction, workspace
               ) : null}
             </span>
           ) : null}
-          {hasMeaningfulInsights && typeof installs === "number" ? (
-            <span>{installs} inst</span>
-          ) : null}
+          {spendLabel ? <span>{spendLabel}</span> : null}
           {cpiLabel ? <span>{cpiLabel}</span> : null}
-          {updatedAtRel ? <span>{updatedAtRel}</span> : null}
+          {showInstallsInPrimary && installsLabel ? <span>{installsLabel}</span> : null}
+          {isSelected ? (
+            <>
+              {!showInstallsInPrimary && installsLabel ? <span>{installsLabel}</span> : null}
+              {ctrLabel ? <span>{ctrLabel}</span> : null}
+              {updatedAtRel ? <span>{updatedAtRel}</span> : null}
+            </>
+          ) : null}
         </div>
       </div>
       <DropdownMenu>

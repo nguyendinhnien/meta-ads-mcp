@@ -35,11 +35,11 @@ import { useKeyboardShortcut } from "../lib/use-keyboard-shortcut";
 import { useKeys } from "@/providers/keys-provider";
 import { getLastActionableUserMessage } from "../chat-commands";
 import { mergeCampaignManagePreview, type CampaignManagePreviewEvent } from "../global-chat-contract";
-import { createChatSession } from "../preview/create-session";
 import {
   artifactOutToPayload,
   buildComposerCreateBody,
   buildComposerTurn,
+  readComposerEditStructuredError,
   submitComposerCreate,
   submitComposerEdit,
   type ComposerEditRequest,
@@ -54,10 +54,17 @@ import { mapRedirectToEditSeed, type EditComposerSeed } from "../preview/edit-co
 import { getAuthToken } from "@/lib/utils";
 import {
   buildCampaignListActionMessage,
+  type CampaignListRowScope,
   type CampaignListRowAction,
 } from "../preview/list/campaign-list-actions";
 import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 import { parseChatBootstrapParams } from "./chat-bootstrap";
+import { addChatBreadcrumb } from "@/lib/observability/sentry-chat";
+
+function isComposerSessionNotFoundError(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : String(err);
+  return message.includes("(404)") && message.includes("session_not_found");
+}
 
 export function ChatShell() {
   const { keys } = useKeys();
@@ -96,6 +103,7 @@ export function ChatShell() {
     adAccountOptionsByWorkspace,
     gameOptions,
     hasCrossWorkspaceScope,
+    clearScope: clearV2Scope,
   } = useV2Scope();
 
   useEffect(() => {
@@ -174,16 +182,18 @@ export function ChatShell() {
 
   // ?newChat=1 is set by the Agents page "Use in chat" button so we land on
   // a fresh session (not the previously active one). We also allow
-  // ?agent=<slug> bootstrap so external routes (e.g. Smart Dashboard Insight)
-  // can force a specialist before opening the new chat.
+  // ?agent=<slug> and ?session=<id> bootstrap so external routes can force a
+  // specialist or open a specific inbox thread before normal chat rendering.
   useEffect(() => {
     const bootstrap = parseChatBootstrapParams(new URLSearchParams(searchParams.toString()));
-    if (!bootstrap.newChat && !bootstrap.agentId) return;
+    if (!bootstrap.newChat && !bootstrap.agentId && !bootstrap.sessionId) return;
 
     if (bootstrap.agentId) {
       setActiveAgent(bootstrap.agentId);
     }
-    if (bootstrap.newChat) {
+    if (bootstrap.sessionId) {
+      setActiveSessionId(bootstrap.sessionId);
+    } else if (bootstrap.newChat) {
       createSession();
     }
     router.replace("/v2/chat");
@@ -203,22 +213,18 @@ export function ChatShell() {
     );
   }, [upsertPreviewArtifact]);
 
-  // Shared BE agent session id between composer flow (/sessions +
-  // /preview/create) and chat flow (/agent/chat). Without this the two
-  // paths live in different BE sessions and the agent can't see a
-  // composer-created artifact in follow-up chat.
-  const agentSessionIdRef = useRef<string | null>(null);
-
+  // Chat + composer now share the current thread id directly (activeSessionId)
+  // so all preview/create/edit/publish actions stay on one session.
   const {
     messages, isStreaming, sendMessage, sendConfirmMessage,
     sendClarificationResponse, clearSession, abort, appendMessages,
+    ensureAgentSession,
   } = useGlobalChatMessages({
     sessionId: activeSessionId,
     userKey,
     onTitleUpdate: updateSessionTitle,
     onTimestampUpdate: updateSessionTimestamp,
     onPreview: handlePreviewEvent,
-    externalAgentSessionIdRef: agentSessionIdRef,
   });
 
   // Preview state survives F5 per-session. On session switch / mount, hydrate
@@ -249,14 +255,13 @@ export function ChatShell() {
     });
   }, [previewArtifacts, activePreviewId, userKey, activeSessionId]);
 
-  // Reset shared agent session id when the user switches localStorage
-  // session (new chat thread = new BE session). Also clear the chat
+  // Reset composer UI state when the user switches localStorage session
+  // (new chat thread). Also clear the chat
   // input — a quick-action prefill left hanging in the old session
   // would otherwise bleed into the new one.
   useEffect(() => {
     setComposerOpen(false);
     setComposerPrefill(null);
-    agentSessionIdRef.current = null;
     inputRef.current?.prefill("");
   }, [activeSessionId]);
 
@@ -310,31 +315,51 @@ export function ChatShell() {
       toast.error("Composer cần workspace + ad account trong scope /v2.");
       return;
     }
+    let editSessionIdForTelemetry: string | null = null;
+    let campaignPlatformIdForTelemetry: string | null = null;
     setComposerSubmitting(true);
     setEditComposerError(undefined);
     try {
       const accessToken = getAuthToken();
-      // BE's EDIT endpoint validates workspace_code from the session record,
-      // not the request body. The main chat session may lack workspace context
-      // (cross-workspace chat flow), so create a dedicated session for EDIT
-      // when the seed carries an explicit workspace from composer_redirect.
-      let editSessionId = agentSessionIdRef.current;
-      if (!editSessionId || editComposerSeed.workspaceCode) {
-        const session = await createChatSession(
-          { workspace_code: editWs, ad_account_id: editAd },
-          { accessToken },
-        );
-        editSessionId = session.session_id;
-        if (!agentSessionIdRef.current) agentSessionIdRef.current = editSessionId;
+      let composerSessionId = await ensureAgentSession({
+        workspaceCode: editWs,
+        adAccountId: editAd,
+      });
+      if (composerSessionId !== activeSessionId) {
+        addChatBreadcrumb("chat.composer_edit", "composer_edit.session_id_mismatch_override", {
+          ui_session_id: activeSessionId,
+          be_session_id: composerSessionId,
+        });
       }
       const fullBody: ComposerEditRequest = {
-        session_id: editSessionId,
+        session_id: composerSessionId,
         intent: { summary: editComposerSeed.intent.summary, assumptions: [] },
         ...body,
         workspace_code: editWs,
         ad_account_id: editAd,
       };
-      const raw = await submitComposerEdit(fullBody, { accessToken });
+      editSessionIdForTelemetry = fullBody.session_id;
+      campaignPlatformIdForTelemetry = fullBody.campaign_ref.campaign_platform_id;
+      let raw: unknown;
+      try {
+        raw = await submitComposerEdit(fullBody, { accessToken });
+      } catch (err) {
+        if (!isComposerSessionNotFoundError(err)) throw err;
+        addChatBreadcrumb("chat.composer_edit", "composer_edit.session_recover_retry", {
+          stale_session_id: fullBody.session_id,
+          ui_session_id: activeSessionId,
+          workspace_code: editWs,
+          ad_account_id: editAd,
+        });
+        composerSessionId = await ensureAgentSession({
+          workspaceCode: editWs,
+          adAccountId: editAd,
+          force: true,
+        });
+        fullBody.session_id = composerSessionId;
+        editSessionIdForTelemetry = composerSessionId;
+        raw = await submitComposerEdit(fullBody, { accessToken });
+      }
       const payload = artifactOutToPayload(raw);
       if (!payload) {
         toast.error("Preview response không hợp lệ — BE trả sai shape.");
@@ -345,6 +370,45 @@ export function ChatShell() {
       setComposerOpen(false);
       setEditComposerSeed(null);
     } catch (err) {
+      const structured = readComposerEditStructuredError(err);
+      if (structured?.code === "campaign_not_in_ad_account") {
+        const campaignOwnerScope = structured.scope?.campaign_owner;
+        const effectiveScope = structured.scope?.effective ?? {
+          workspace_code: editWs,
+          ad_account_id: editAd,
+        };
+        const ownerScopeLabel =
+          campaignOwnerScope?.workspace_code || campaignOwnerScope?.ad_account_id
+            ? `${campaignOwnerScope.workspace_code ?? "?"}/${campaignOwnerScope.ad_account_id ?? "?"}`
+            : "scope của campaign";
+        const effectiveScopeLabel =
+          effectiveScope.workspace_code || effectiveScope.ad_account_id
+            ? `${effectiveScope.workspace_code ?? "?"}/${effectiveScope.ad_account_id ?? "?"}`
+            : `${editWs}/${editAd}`;
+        const reasonSuffix =
+          structured.reason === "campaign_owner_scope_mismatch"
+            ? " (scope mismatch)"
+            : structured.reason === "campaign_lookup_error"
+              ? " (campaign lookup error)"
+              : "";
+        const message =
+          `Campaign không thuộc ad account hiện tại${reasonSuffix}. ` +
+          `Đang dùng ${effectiveScopeLabel}, campaign thuộc ${ownerScopeLabel}. ` +
+          "Anh switch đúng workspace/ad account của campaign rồi submit lại nhé.";
+        setEditComposerError(message);
+        addChatBreadcrumb("chat.composer_edit", "composer_edit.scope_mismatch", {
+          session_id: editSessionIdForTelemetry,
+          campaign_platform_id: campaignPlatformIdForTelemetry,
+          detail_code: structured.code,
+          detail_reason: structured.reason,
+          effective_scope: effectiveScope,
+          campaign_owner_scope: campaignOwnerScope ?? null,
+          session_scope: structured.scope?.session ?? null,
+          body_scope: structured.scope?.body ?? null,
+        });
+        toast.error(message);
+        return;
+      }
       const message = err instanceof Error ? err.message : String(err);
       setEditComposerError(message);
       toast.error(`Composer edit failed: ${message}`);
@@ -354,19 +418,30 @@ export function ChatShell() {
   };
 
   const handleComposerSubmit = async (spec: ComposerSpec) => {
-    if (!workspaceCode || !adAccountId) {
+    // Scope source of truth for composer submit:
+    // 1) explicit values chosen in Composer Step 1 (spec.*),
+    // 2) live composer scope state (onScopeChange),
+    // 3) active /v2 scope as last fallback.
+    // This prevents false-negative "missing scope" when /v2 chips are empty
+    // but composer already has a valid cross-workspace selection.
+    const submitWorkspaceCode = spec.workspace_code || composerScopeWs || workspaceCode;
+    const submitAdAccountId = spec.ad_account_id || composerScopeAd || adAccountId;
+    if (!submitWorkspaceCode || !submitAdAccountId) {
       toast.error("Composer cần workspace + ad account trong scope /v2.");
       return;
     }
     setComposerSubmitting(true);
     try {
       const accessToken = getAuthToken();
-      if (!agentSessionIdRef.current) {
-        const session = await createChatSession(
-          { workspace_code: workspaceCode, ad_account_id: adAccountId },
-          { accessToken },
-        );
-        agentSessionIdRef.current = session.session_id;
+      let composerSessionId = await ensureAgentSession({
+        workspaceCode: submitWorkspaceCode,
+        adAccountId: submitAdAccountId,
+      });
+      if (composerSessionId !== activeSessionId) {
+        addChatBreadcrumb("chat.composer_create", "composer_create.session_id_mismatch_override", {
+          ui_session_id: activeSessionId,
+          be_session_id: composerSessionId,
+        });
       }
       const labels = {
         gameName:
@@ -382,8 +457,42 @@ export function ChatShell() {
           (id) => composerAudiences.find((a) => a.id === id)?.name ?? id,
         ),
       };
-      const body = buildComposerCreateBody(agentSessionIdRef.current, spec, labels);
-      const raw = await submitComposerCreate(body, { accessToken });
+      let body = buildComposerCreateBody(
+        composerSessionId,
+        {
+          ...spec,
+          workspace_code: submitWorkspaceCode,
+          ad_account_id: submitAdAccountId,
+        },
+        labels,
+      );
+      let raw: unknown;
+      try {
+        raw = await submitComposerCreate(body, { accessToken });
+      } catch (err) {
+        if (!isComposerSessionNotFoundError(err)) throw err;
+        addChatBreadcrumb("chat.composer_create", "composer_create.session_recover_retry", {
+          stale_session_id: body.session_id,
+          ui_session_id: activeSessionId,
+          workspace_code: submitWorkspaceCode,
+          ad_account_id: submitAdAccountId,
+        });
+        composerSessionId = await ensureAgentSession({
+          workspaceCode: submitWorkspaceCode,
+          adAccountId: submitAdAccountId,
+          force: true,
+        });
+        body = buildComposerCreateBody(
+          composerSessionId,
+          {
+            ...spec,
+            workspace_code: submitWorkspaceCode,
+            ad_account_id: submitAdAccountId,
+          },
+          labels,
+        );
+        raw = await submitComposerCreate(body, { accessToken });
+      }
       const payload = artifactOutToPayload(raw);
       if (!payload) {
         toast.error("Preview response không hợp lệ — BE trả sai shape.");
@@ -459,11 +568,11 @@ export function ChatShell() {
     // otherwise the SSE loop keeps mutating messages after the new chat
     // renders, bleeding old chat's state into the new one.
     abort();
-    // Reset chips so a new chat starts with a clean composer scope. Workspace
-    // stays (team-wide) but agent/game/ad/campaign reset to defaults — chips
-    // from the prior chat shouldn't bleed into the new turn.
+    // Reset chips so a new chat starts with a clean composer scope. Clear V2
+    // workspace selection first so the Workspace chip returns to empty state.
+    clearV2Scope();
     clearAgent();
-    setScope({ gameSlug: null, adAccountIds: [], campaignIds: [] });
+    setScope({ workspaceCode: null, gameSlug: null, adAccountIds: [], campaignIds: [] });
     createSession();
     clearPreviewState();
     requestAnimationFrame(() => {
@@ -574,23 +683,25 @@ export function ChatShell() {
   // trail and the agent reuses its existing tool flow. View on FB is a pure
   // browser hop — no agent work, no chat side-effect.
   const handleListRowAction = useCallback(
-    (campaignId: string, action: CampaignListRowAction) => {
+    (campaignId: string, action: CampaignListRowAction, scope?: CampaignListRowScope) => {
+      const scopeAdAccountId = scope?.ad_account_id || adAccountId;
       switch (action) {
         case "edit":
-          sendMessage(`Edit campaign ${campaignId}`);
+          sendMessage(buildCampaignListActionMessage(campaignId, action, scope));
           return;
         case "duplicate":
-          sendMessage(`Duplicate campaign ${campaignId}`);
+          sendMessage(buildCampaignListActionMessage(campaignId, action, scope));
           return;
         case "pause":
         case "use_as_target":
-          sendMessage(buildCampaignListActionMessage(campaignId, action));
+          sendMessage(buildCampaignListActionMessage(campaignId, action, scope));
           return;
         case "view_fb": {
           const businessId = process.env.NEXT_PUBLIC_BUSINESS_ID ?? "";
+          if (!scopeAdAccountId) return;
           const url =
             `https://adsmanager.facebook.com/adsmanager/manage/campaigns` +
-            `?act=${adAccountId}&business_id=${businessId}&global_scope_id=${businessId}` +
+            `?act=${scopeAdAccountId}&business_id=${businessId}&global_scope_id=${businessId}` +
             `&selected_campaign_ids=${campaignId}`;
           window.open(url, "_blank", "noopener,noreferrer");
           return;
@@ -675,7 +786,7 @@ export function ChatShell() {
       <SidebarInset className="h-svh overflow-hidden">
         <ResizablePanelGroup direction="horizontal" className="flex-1 min-h-0">
           <ResizablePanel
-            defaultSize={isMobile ? 100 : 75}
+            defaultSize={isMobile ? 100 : 70}
             minSize={isMobile ? 60 : 40}
             className="min-h-0"
           >
@@ -742,7 +853,7 @@ export function ChatShell() {
           />
           <ResizablePanel
             ref={previewPanelRef}
-            defaultSize={isMobile ? 0 : 25}
+            defaultSize={isMobile ? 0 : 30}
             minSize={isMobile ? 40 : 20}
             maxSize={isMobile ? 100 : 55}
             collapsible
