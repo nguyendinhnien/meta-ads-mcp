@@ -1,5 +1,4 @@
 import { act, renderHook } from "@testing-library/react";
-import type { MutableRefObject } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { getListAssetsApi } from "@/lib/api";
@@ -12,7 +11,6 @@ const globalChatMock = vi.hoisted(() => ({
   recordClarificationAnswers: vi.fn(),
   setComposerRedirect: vi.fn(),
 }));
-const fetchEventSourceMock = vi.hoisted(() => vi.fn());
 const getListAssetsApiMock = vi.hoisted(() => vi.fn());
 const modelSettingsMock = vi.hoisted(() => ({
   settings: {
@@ -52,10 +50,6 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("sonner", () => ({
   toast: vi.fn(),
-}));
-
-vi.mock("@microsoft/fetch-event-source", () => ({
-  fetchEventSource: fetchEventSourceMock,
 }));
 
 vi.mock("@/lib/api", () => ({
@@ -110,6 +104,86 @@ vi.mock("@/features/v2-scope/use-v2-scope", () => ({
   useV2Scope: () => v2ScopeMock,
 }));
 
+// --- SSE test harness ---------------------------------------------------
+// Production transport is hand-rolled `openSseStream` (native fetch +
+// ReadableStream). To exercise it we mock globalThis.fetch and return a
+// Response whose body is a ReadableStream of SSE frames. `setSseFrames`
+// drives the next stream open; pass `keepOpen: true` for tests that need
+// the reader to hang until abort.
+
+const encoder = new TextEncoder();
+
+type SseSetup = {
+  frames: string[];
+  /** Stay open after emitting the initial frames; cancel only on signal abort. */
+  keepOpen?: boolean;
+  /** After emitting initial frames, throw the given error from the controller. */
+  errorAfter?: Error;
+};
+
+let nextSseSetup: SseSetup = { frames: [`data: {"type":"result","session_id":"be_session"}\n\n`] };
+
+function setSseFrames(setup: SseSetup) {
+  nextSseSetup = setup;
+}
+
+function frame(jsonData: string): string {
+  return `data: ${jsonData}\n\n`;
+}
+
+function buildSseResponse(signal: AbortSignal | undefined): Response {
+  const setup = nextSseSetup;
+  let i = 0;
+  let savedController: ReadableStreamDefaultController<Uint8Array> | null = null;
+  // Pull-based stream so the consumer drains each enqueue before the next
+  // pull decides whether to enqueue another, error, close, or hang. Using
+  // start() to enqueue everything up-front then immediately `controller.error()`
+  // discards queued data per the Streams spec, which would lose any partial
+  // text the test wants to preserve.
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      savedController = controller;
+    },
+    pull(controller) {
+      if (i < setup.frames.length) {
+        controller.enqueue(encoder.encode(setup.frames[i++]));
+        return;
+      }
+      if (setup.errorAfter) {
+        controller.error(setup.errorAfter);
+        return;
+      }
+      if (!setup.keepOpen) {
+        controller.close();
+        return;
+      }
+      // keepOpen — never resolve; the reader hangs until signal aborts.
+      return new Promise<void>(() => { /* never resolves */ });
+    },
+  });
+  if (signal) {
+    const onAbort = () => {
+      try {
+        savedController?.error(new DOMException("aborted", "AbortError"));
+      } catch { /* already closed/errored */ }
+    };
+    if (signal.aborted) onAbort();
+    else signal.addEventListener("abort", onAbort, { once: true });
+  }
+  return new Response(stream, {
+    status: 200,
+    headers: { "content-type": "text/event-stream" },
+  });
+}
+
+function isStreamSubscribe(url: string, method: string | undefined): boolean {
+  return (
+    (!method || method === "GET") &&
+    url.includes("/stream/sessions/") &&
+    !url.includes("/messages")
+  );
+}
+
 describe("useGlobalChatMessages", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -125,28 +199,20 @@ describe("useGlobalChatMessages", () => {
     v2ScopeMock.selectedAdAccountId = "act_1";
     searchParams = new URLSearchParams("workspaceCode=workspace_1&adAccountId=act_1");
     getListAssetsApiMock.mockResolvedValue({ data: { records: [] } });
-    fetchEventSourceMock.mockImplementation(async (_input, init) => {
-      await init?.onopen?.(
-        new Response(null, {
-          status: 200,
-          headers: { "content-type": "text/event-stream" },
-        }),
-      );
-      init?.onmessage?.({
-        id: "",
-        event: "",
-        data: '{"type":"result","session_id":"be_session"}',
-      });
-    });
+    nextSseSetup = { frames: [frame('{"type":"result","session_id":"be_session"}')] };
     vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
       const url = String(input);
-      if (init?.method === "POST" && url.endsWith("/sessions")) {
+      const method = init?.method;
+      if (method === "POST" && url.endsWith("/sessions")) {
         return Promise.resolve(
           new Response(JSON.stringify({ session_id: "be_session" }), {
             status: 200,
             headers: { "content-type": "application/json" },
           }),
         );
+      }
+      if (isStreamSubscribe(url, method)) {
+        return Promise.resolve(buildSseResponse(init?.signal ?? undefined));
       }
       return Promise.resolve(new Response(null, { status: 202 }));
     });
@@ -158,17 +224,22 @@ describe("useGlobalChatMessages", () => {
   });
 
   test("delays clarification responses before posting to the existing BE session", async () => {
-    const externalAgentSessionIdRef = {
-      current: "be_session",
-    } as MutableRefObject<string | null>;
     const { result } = renderHook(() =>
       useGlobalChatMessages({
         sessionId: "ui_session",
         userKey: "user_1",
-        externalAgentSessionIdRef,
       }),
     );
-    externalAgentSessionIdRef.current = "be_session";
+
+    const postMessagesCalls = () =>
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(
+          ([url, init]) =>
+            String(url).includes("/stream/sessions/") &&
+            String(url).includes("/messages") &&
+            init?.method === "POST",
+        );
 
     act(() => {
       result.current.sendClarificationResponse("req_choice", "Facebook", {
@@ -177,19 +248,25 @@ describe("useGlobalChatMessages", () => {
       });
     });
 
-    expect(fetch).not.toHaveBeenCalled();
+    // Filter on POST /messages — fetch is also exercised by the history
+    // fallback effect (GET /sessions/{id}/messages), which fires on mount
+    // and is unrelated to the clarification backoff under test.
+    expect(postMessagesCalls()).toHaveLength(0);
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(399);
     });
-    expect(fetch).not.toHaveBeenCalled();
+    expect(postMessagesCalls()).toHaveLength(0);
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1);
     });
 
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(fetchEventSourceMock).toHaveBeenCalledTimes(1);
+    const sseCalls = vi
+      .mocked(fetch)
+      .mock.calls.filter(([url, init]) => isStreamSubscribe(String(url), init?.method));
+    expect(sseCalls).toHaveLength(1);
+    expect(postMessagesCalls()).toHaveLength(1);
     const [, postInit] =
       vi
         .mocked(fetch)
@@ -227,7 +304,56 @@ describe("useGlobalChatMessages", () => {
     });
   });
 
-  test("subscribes to SSE with fetch-event-source so auth headers reach BE", async () => {
+  test("exposes BE session id for composer payloads after registration", async () => {
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({
+        sessionId: "ui_session",
+        userKey: "user_1",
+      }),
+    );
+
+    // Before first turn, fall back to UI-local session id.
+    expect(result.current.getActiveAgentSessionId()).toBe("ui_session");
+
+    await act(async () => {
+      await result.current.sendMessage("register be session");
+    });
+
+    // After /sessions registers, composer paths should reuse BE session id.
+    expect(result.current.getActiveAgentSessionId()).toBe("be_session");
+  });
+
+  test("can register BE session before first turn for composer submit", async () => {
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({
+        sessionId: "ui_session",
+        userKey: "user_1",
+      }),
+    );
+
+    expect(result.current.getActiveAgentSessionId()).toBe("ui_session");
+
+    let ensuredSessionId = "";
+    await act(async () => {
+      ensuredSessionId = await result.current.ensureAgentSession({
+        workspaceCode: "workspace_from_composer",
+        adAccountId: "act_from_composer",
+      });
+    });
+    expect(ensuredSessionId).toBe("be_session");
+    expect(result.current.getActiveAgentSessionId()).toBe("be_session");
+
+    const [, sessionInit] =
+      vi.mocked(fetch).mock.calls.find(([url]) => String(url).endsWith("/sessions")) ?? [];
+    const body = JSON.parse(sessionInit?.body as string);
+    expect(body).toMatchObject({
+      session_id: "ui_session",
+      workspace_code: "workspace_from_composer",
+      ad_account_id: "act_from_composer",
+    });
+  });
+
+  test("opens SSE subscribe before POST /messages with Authorization header", async () => {
     const { result } = renderHook(() =>
       useGlobalChatMessages({
         sessionId: "ui_session",
@@ -239,41 +365,83 @@ describe("useGlobalChatMessages", () => {
       await result.current.sendMessage("Tạo campaign giúp anh");
     });
 
-    expect(fetchEventSourceMock).toHaveBeenCalledTimes(1);
-    const [subscribeUrl, subscribeInit] = fetchEventSourceMock.mock.calls[0];
+    const sseCall = vi
+      .mocked(fetch)
+      .mock.calls.find(([url, init]) => isStreamSubscribe(String(url), init?.method));
+    expect(sseCall).toBeTruthy();
+    const [subscribeUrl, subscribeInit] = sseCall!;
     expect(String(subscribeUrl)).toContain("/stream/sessions/be_session");
-    expect(subscribeInit).toMatchObject({ method: "GET" });
-    // A6 — the custom fetch wrapper re-reads getAuthToken() per attempt and
-    // sets the header inside the request, so it's not on the init object.
-    expect(typeof subscribeInit?.fetch).toBe("function");
+    expect(subscribeInit?.method ?? "GET").toBe("GET");
+    expect((subscribeInit?.headers as Record<string, string>)?.Authorization).toBe("Bearer token");
+    expect((subscribeInit?.headers as Record<string, string>)?.Accept).toBe("text/event-stream");
 
     const postCall = vi
       .mocked(fetch)
       .mock.calls.find(
         ([url, init]) =>
           String(url).includes("/stream/sessions/be_session/messages") && init?.method === "POST",
-      );
+    );
     expect(postCall).toBeTruthy();
   });
 
-  test("renders assistant content when BE emits assistant_text event", async () => {
-    fetchEventSourceMock.mockImplementationOnce(async (_input, init) => {
-      await init?.onopen?.(
-        new Response(null, {
-          status: 200,
-          headers: { "content-type": "text/event-stream" },
-        }),
-      );
-      init?.onmessage?.({
-        id: "",
-        event: "",
-        data: '{"type":"assistant_text","content":"Daily review summary"}',
-      });
-      init?.onmessage?.({
-        id: "",
-        event: "",
-        data: '{"type":"result","session_id":"be_session"}',
-      });
+  test("falls back to turn session stream when BE stream_url points to a stale session", async () => {
+    const sentryChat = await import("@/lib/observability/sentry-chat");
+    vi.mocked(fetch).mockReset();
+    vi.mocked(fetch).mockImplementation((input, init) => {
+      const url = String(input);
+      const method = init?.method;
+      if (method === "POST" && url.endsWith("/sessions")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({
+            session_id: "be_session",
+            stream_url: "http://agent.test/api/v1/stream/sessions/stale_session",
+          }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+        );
+      }
+      if (isStreamSubscribe(url, method)) {
+        return Promise.resolve(buildSseResponse(init?.signal ?? undefined));
+      }
+      return Promise.resolve(new Response(null, { status: 202 }));
+    });
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({
+        sessionId: "ui_session",
+        userKey: "user_1",
+      }),
+    );
+
+    await act(async () => {
+      await result.current.sendMessage("sync stream and post");
+    });
+
+    const sseCall = vi
+      .mocked(fetch)
+      .mock.calls.find(([url, init]) => isStreamSubscribe(String(url), init?.method));
+    expect(sseCall).toBeTruthy();
+    expect(String(sseCall?.[0])).toContain("/stream/sessions/be_session");
+    expect(String(sseCall?.[0])).not.toContain("stale_session");
+    expect(sentryChat.addChatBreadcrumb).toHaveBeenCalledWith(
+      "chat.sse",
+      "sse.stream_url_session_mismatch_fallback",
+      expect.objectContaining({
+        expected_stream_session_id: "be_session",
+        stale_stream_session_id: "stale_session",
+      }),
+    );
+  });
+
+  test("renders assistant content when BE emits a finalized `text` event", async () => {
+    setSseFrames({
+      frames: [
+        // BE v2 emits `text` with finalized=true at end of each agent round.
+        // (`assistant_text` was a v1 Langfuse trace name, never on the wire.)
+        frame('{"type":"text","content":"Daily review summary","finalized":true}'),
+        frame('{"type":"result","session_id":"be_session"}'),
+      ],
     });
 
     const { result } = renderHook(() =>
@@ -323,29 +491,23 @@ describe("useGlobalChatMessages", () => {
     vi.mocked(fetch).mockReset();
     vi.mocked(fetch).mockImplementation((input, init) => {
       const url = String(input);
-      if (init?.method === "POST" && url.endsWith("/sessions")) {
+      const method = init?.method;
+      if (method === "POST" && url.endsWith("/sessions")) {
         return Promise.resolve(
           new Response(JSON.stringify({ session_id: "be_session" }), { status: 200 }),
         );
+      }
+      if (isStreamSubscribe(url, method)) {
+        // Stay open until the post-failure path triggers controller.abort,
+        // which then propagates to the reader via the signal hook below.
+        return Promise.resolve(buildSseResponse(init?.signal ?? undefined));
       }
       if (url.includes("/messages")) {
         return Promise.resolve(new Response(null, { status: 503 }));
       }
       return Promise.resolve(new Response(null, { status: 202 }));
     });
-    // SSE closes immediately on abort — emit nothing, let POST failure drive
-    // the abort path.
-    fetchEventSourceMock.mockImplementationOnce(async (_input, init) => {
-      await init?.onopen?.(new Response(null, { status: 200 }));
-      // Wait until controller aborts (which the post-failure path triggers).
-      await new Promise<void>((resolve) => {
-        const signal = init?.signal as AbortSignal | undefined;
-        if (!signal) return resolve();
-        if (signal.aborted) return resolve();
-        signal.addEventListener("abort", () => resolve(), { once: true });
-      });
-      throw new DOMException("aborted", "AbortError");
-    });
+    setSseFrames({ frames: [], keepOpen: true });
 
     const { result } = renderHook(() =>
       useGlobalChatMessages({ sessionId: "ui_session", userKey: "user_1" }),
@@ -356,9 +518,6 @@ describe("useGlobalChatMessages", () => {
     });
 
     const last = result.current.messages[result.current.messages.length - 1];
-    // We never replace the bubble with a raw "Failed to fetch" — anything
-    // surfaced must be tagged with an errorMeta and stop the streaming
-    // indicator so the user can retry.
     expect(last?.errorMeta).toBeTruthy();
     expect(last?.isStreaming).toBe(false);
     expect(sentryChat.reportChatMessage).toHaveBeenCalledWith(
@@ -369,16 +528,13 @@ describe("useGlobalChatMessages", () => {
   });
 
   test("trusts BE finalized flag to replace the streaming buffer", async () => {
-    fetchEventSourceMock.mockImplementationOnce(async (_input, init) => {
-      await init?.onopen?.(new Response(null, { status: 200 }));
-      init?.onmessage?.({ id: "", event: "", data: '{"type":"text","content":"Hello"}' });
-      init?.onmessage?.({ id: "", event: "", data: '{"type":"text","content":" world"}' });
-      init?.onmessage?.({
-        id: "",
-        event: "",
-        data: '{"type":"text","content":"Hello world!","finalized":true}',
-      });
-      init?.onmessage?.({ id: "", event: "", data: '{"type":"result","session_id":"be_session"}' });
+    setSseFrames({
+      frames: [
+        frame('{"type":"text","content":"Hello"}'),
+        frame('{"type":"text","content":" world"}'),
+        frame('{"type":"text","content":"Hello world!","finalized":true}'),
+        frame('{"type":"result","session_id":"be_session"}'),
+      ],
     });
 
     const { result } = renderHook(() =>
@@ -394,10 +550,9 @@ describe("useGlobalChatMessages", () => {
   });
 
   test("preserves partial assistant content when the stream errors mid-turn", async () => {
-    fetchEventSourceMock.mockImplementationOnce(async (_input, init) => {
-      await init?.onopen?.(new Response(null, { status: 200 }));
-      init?.onmessage?.({ id: "", event: "", data: '{"type":"text","content":"Em đang phân tích"}' });
-      throw new TypeError("Failed to fetch");
+    setSseFrames({
+      frames: [frame('{"type":"text","content":"Em đang phân tích"}')],
+      errorAfter: new TypeError("Failed to fetch"),
     });
 
     const { result } = renderHook(() =>
@@ -417,22 +572,14 @@ describe("useGlobalChatMessages", () => {
   });
 
   test("falls back to result.output text when streaming text chunks are missing", async () => {
-    fetchEventSourceMock.mockImplementationOnce(async (_input, init) => {
-      await init?.onopen?.(
-        new Response(null, {
-          status: 200,
-          headers: { "content-type": "text/event-stream" },
-        }),
-      );
-      init?.onmessage?.({
-        id: "",
-        event: "",
-        data: JSON.stringify({
+    setSseFrames({
+      frames: [
+        frame(JSON.stringify({
           type: "result",
           session_id: "be_session",
           output: '"**Scope:** tongits\\\\n- Spend: **$100**"',
-        }),
-      });
+        })),
+      ],
     });
 
     const { result } = renderHook(() =>
@@ -453,16 +600,10 @@ describe("useGlobalChatMessages", () => {
   });
 
   test("times out when SSE emits an initial event then never returns a result", async () => {
-    fetchEventSourceMock.mockImplementationOnce(async (_input, init) => {
-      await init?.onopen?.(new Response(null, { status: 200 }));
-      init?.onmessage?.({ id: "", event: "", data: '{"type":"presence","status":"thinking"}' });
-      await new Promise<void>((resolve) => {
-        const signal = init?.signal as AbortSignal | undefined;
-        if (!signal) return resolve();
-        if (signal.aborted) return resolve();
-        signal.addEventListener("abort", () => resolve(), { once: true });
-      });
-      throw new DOMException("aborted", "AbortError");
+    setSseFrames({
+      // BE v2 replaces the v1 `presence` warm-up with `agent_thinking_started`.
+      frames: [frame('{"type":"agent_thinking_started","stage":"preparing_context"}')],
+      keepOpen: true,
     });
 
     const { result } = renderHook(() =>
@@ -539,7 +680,10 @@ describe("useGlobalChatMessages", () => {
           String(url).includes("/messages") &&
           init?.method === "POST",
       );
-    expect(fetchEventSourceMock).toHaveBeenCalledTimes(1);
+    const sseCalls = vi
+      .mocked(fetch)
+      .mock.calls.filter(([url, init]) => isStreamSubscribe(String(url), init?.method));
+    expect(sseCalls).toHaveLength(1);
     expect(postCalls).toHaveLength(1);
   });
 
@@ -642,6 +786,509 @@ describe("useGlobalChatMessages", () => {
       .mocked(fetch)
       .mock.calls.filter(([url]) => String(url).endsWith("/sessions/inbox-abc/messages"));
     expect(historyCalls).toHaveLength(1);
+  });
+
+  test("B2: malformed SSE frame leaves a breadcrumb instead of disappearing silently", async () => {
+    const sentryChat = await import("@/lib/observability/sentry-chat");
+    setSseFrames({
+      frames: [
+        // truncated JSON — `}` missing
+        frame('{"type":"text","content":"hi'),
+        frame('{"type":"result","session_id":"be_session"}'),
+      ],
+    });
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({ sessionId: "ui_session", userKey: "user_1" }),
+    );
+
+    await act(async () => {
+      await result.current.sendMessage("ping");
+    });
+
+    expect(sentryChat.addChatBreadcrumb).toHaveBeenCalledWith(
+      "chat.sse",
+      "sse.parse_error",
+      expect.objectContaining({
+        session_id: "ui_session",
+        raw_len: expect.any(Number),
+        preview: expect.stringContaining('{"type":"text"'),
+      }),
+    );
+  });
+
+  test("B3: unknown SSE event.type leaves a breadcrumb (text-loss canary)", async () => {
+    const sentryChat = await import("@/lib/observability/sentry-chat");
+    setSseFrames({
+      frames: [
+        frame('{"type":"future_event_we_dont_know","foo":"bar"}'),
+        frame('{"type":"result","session_id":"be_session"}'),
+      ],
+    });
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({ sessionId: "ui_session", userKey: "user_1" }),
+    );
+
+    await act(async () => {
+      await result.current.sendMessage("ping");
+    });
+
+    expect(sentryChat.addChatBreadcrumb).toHaveBeenCalledWith(
+      "chat.sse",
+      "sse.unknown_event_type",
+      expect.objectContaining({
+        event_type: "future_event_we_dont_know",
+        keys: expect.arrayContaining(["type", "foo"]),
+      }),
+    );
+  });
+
+  test("B5: stale `result` event from prior-turn broadcast does not abort the new turn", async () => {
+    const sentryChat = await import("@/lib/observability/sentry-chat");
+    // First frame is a result from the prior turn's broadcast (no preceding
+    // events on THIS subscriber — sawTurnEvent is still false). The hook
+    // must ignore it and keep streaming real text from this turn.
+    setSseFrames({
+      frames: [
+        frame('{"type":"result","session_id":"prior-turn","cost_usd":0.1}'),
+        frame('{"type":"text","content":"real text after stale result"}'),
+        frame('{"type":"result","session_id":"be_session"}'),
+      ],
+    });
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({ sessionId: "ui_session", userKey: "user_1" }),
+    );
+
+    await act(async () => {
+      await result.current.sendMessage("ping");
+    });
+
+    const last = result.current.messages[result.current.messages.length - 1];
+    expect(last?.role).toBe("assistant");
+    expect(last?.content).toBe("real text after stale result");
+    expect(sentryChat.addChatBreadcrumb).toHaveBeenCalledWith(
+      "chat.sse",
+      "sse.stale_result_ignored",
+      expect.objectContaining({ session_id: "ui_session" }),
+    );
+  });
+
+  test("B6: extractSseText accepts Anthropic SDK content_block_delta shape", async () => {
+    // BE forwards Anthropic SDK output as-is: text hides inside block.delta.
+    setSseFrames({
+      frames: [
+        frame(JSON.stringify({
+          type: "text",
+          content: [
+            { type: "content_block_delta", delta: { type: "text_delta", text: "Hello " } },
+            { type: "content_block_delta", delta: { type: "text_delta", text: "world" } },
+          ],
+        })),
+        frame('{"type":"result","session_id":"be_session"}'),
+      ],
+    });
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({ sessionId: "ui_session", userKey: "user_1" }),
+    );
+
+    await act(async () => {
+      await result.current.sendMessage("ping");
+    });
+
+    const last = result.current.messages[result.current.messages.length - 1];
+    expect(last?.content).toBe("Hello world");
+  });
+
+  test("F-01: aborts the in-flight stream when the hook unmounts mid-turn", async () => {
+    setSseFrames({
+      frames: [frame('{"type":"text","content":"streaming…"}')],
+      keepOpen: true,
+    });
+
+    const { result, unmount } = renderHook(() =>
+      useGlobalChatMessages({ sessionId: "ui_session", userKey: "user_1" }),
+    );
+
+    let sendPromise: Promise<void> | undefined;
+    await act(async () => {
+      sendPromise = result.current.sendMessage("hi");
+      await Promise.resolve();
+    });
+
+    // Mid-turn the user navigates away — hook unmounts. The cleanup must
+    // abort the controller so the SSE reader exits and stops dispatching
+    // setMessages against a dead component.
+    unmount();
+    await act(async () => {
+      await sendPromise?.catch(() => undefined);
+    });
+
+    // Nothing to assert on `messages` (state is unmounted); the meaningful
+    // assertion is that the promise above settled — without F-01 the
+    // reader would hang on the keepOpen stream and act(...) would time out.
+    expect(true).toBe(true);
+  });
+
+  test("F-01: aborts the in-flight stream when sessionId switches mid-turn", async () => {
+    setSseFrames({
+      frames: [frame('{"type":"text","content":"session A text"}')],
+      keepOpen: true,
+    });
+
+    const { result, rerender } = renderHook(
+      (props: { sessionId: string; userKey: string }) =>
+        useGlobalChatMessages(props),
+      { initialProps: { sessionId: "session_a", userKey: "user_1" } },
+    );
+
+    let sendPromise: Promise<void> | undefined;
+    await act(async () => {
+      sendPromise = result.current.sendMessage("hi");
+      await Promise.resolve();
+    });
+
+    // Switch session mid-turn (mimics sidebar onSelect).
+    setSseFrames({
+      frames: [frame('{"type":"result","session_id":"be_session"}')],
+    });
+    rerender({ sessionId: "session_b", userKey: "user_1" });
+
+    await act(async () => {
+      await sendPromise?.catch(() => undefined);
+    });
+
+    // Session B's messages must NOT contain session A's streaming text —
+    // the cleanup effect aborted A's stream and reset state for B.
+    const sessionBContents = result.current.messages.map((m) => m.content);
+    expect(sessionBContents.join("|")).not.toContain("session A text");
+  });
+
+  test("F-05: rejects untrusted absolute stream_url from BE and falls back to default", async () => {
+    const sentryChat = await import("@/lib/observability/sentry-chat");
+    vi.mocked(fetch).mockReset();
+    vi.mocked(fetch).mockImplementation((input, init) => {
+      const url = String(input);
+      const method = init?.method;
+      if (method === "POST" && url.endsWith("/sessions")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              session_id: "be_session",
+              // BE-supplied URL points at an attacker origin.
+              stream_url: "https://attacker.example/api/v1/stream/sessions/be_session",
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          ),
+        );
+      }
+      if (isStreamSubscribe(url, method)) {
+        return Promise.resolve(buildSseResponse(init?.signal ?? undefined));
+      }
+      return Promise.resolve(new Response(null, { status: 202 }));
+    });
+    setSseFrames({ frames: [frame('{"type":"result","session_id":"be_session"}')] });
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({ sessionId: "ui_session", userKey: "user_1" }),
+    );
+
+    await act(async () => {
+      await result.current.sendMessage("ping");
+    });
+
+    // The actual SSE subscribe must NOT hit the attacker origin.
+    const sseCalls = vi
+      .mocked(fetch)
+      .mock.calls.filter(([url, init]) => isStreamSubscribe(String(url), init?.method));
+    expect(sseCalls).toHaveLength(1);
+    expect(String(sseCalls[0][0])).not.toContain("attacker.example");
+    expect(String(sseCalls[0][0])).toContain("agent.test");
+    expect(sentryChat.addChatBreadcrumb).toHaveBeenCalledWith(
+      "chat.sse",
+      "sse.stream_url_origin_rejected",
+      expect.objectContaining({
+        rejected_origin: "https://attacker.example",
+      }),
+    );
+  });
+
+  test("F-05: honors stream_url when its origin matches the trusted API host", async () => {
+    vi.mocked(fetch).mockReset();
+    vi.mocked(fetch).mockImplementation((input, init) => {
+      const url = String(input);
+      const method = init?.method;
+      if (method === "POST" && url.endsWith("/sessions")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              session_id: "be_session",
+              // Same origin as generateBaseAgentApiUrl() (http://agent.test).
+              stream_url: "http://agent.test/api/v1/stream/sessions/be_session",
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          ),
+        );
+      }
+      if (isStreamSubscribe(url, method)) {
+        return Promise.resolve(buildSseResponse(init?.signal ?? undefined));
+      }
+      return Promise.resolve(new Response(null, { status: 202 }));
+    });
+    setSseFrames({ frames: [frame('{"type":"result","session_id":"be_session"}')] });
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({ sessionId: "ui_session", userKey: "user_1" }),
+    );
+
+    await act(async () => {
+      await result.current.sendMessage("ping");
+    });
+
+    const sseCalls = vi
+      .mocked(fetch)
+      .mock.calls.filter(([url, init]) => isStreamSubscribe(String(url), init?.method));
+    expect(sseCalls).toHaveLength(1);
+    // BE's /api/v1 path honored verbatim (same origin = trusted).
+    expect(String(sseCalls[0][0])).toContain("/api/v1/stream/sessions/be_session");
+  });
+
+  test("B5: turn 2 ignores prior turn's terminal events rebroadcast on subscribe", async () => {
+    // Reproduces the "bubble trống after messages liên tiếp" symptom: BE
+    // rebroadcasts the previous turn's `result` + `done` to any new SSE
+    // subscriber on the same session. Without the inline-output guard
+    // those stale terminals would close turn 2's placeholder before any
+    // real text arrived, leaving the bubble empty.
+    setSseFrames({
+      frames: [
+        frame('{"type":"text","content":"list:cam_1,cam_2"}'),
+        frame('{"type":"result","session_id":"be_session"}'),
+        frame('{"type":"done"}'),
+      ],
+    });
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({ sessionId: "ui_session", userKey: "user_1" }),
+    );
+    await act(async () => {
+      await result.current.sendMessage("list camp cho anh");
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(900); // past POST_GRACE_MS
+    });
+
+    setSseFrames({
+      frames: [
+        // STALE rebroadcast of turn 1 terminals — both carry the same
+        // session_id as turn 2 expects, so only the "no inline output"
+        // signal distinguishes them from a legitimate result-only turn.
+        frame('{"type":"result","session_id":"be_session"}'),
+        frame('{"type":"done"}'),
+        // REAL turn 2 events.
+        frame('{"type":"text","content":"top 5: cam_1, cam_3, cam_5, cam_7, cam_9"}'),
+        frame('{"type":"result","session_id":"be_session"}'),
+        frame('{"type":"done"}'),
+      ],
+    });
+
+    await act(async () => {
+      await result.current.sendMessage("chọn top 5 camp");
+    });
+
+    const turn2Assistant = result.current.messages[result.current.messages.length - 1];
+    expect(turn2Assistant?.role).toBe("assistant");
+    expect(turn2Assistant?.content).toContain("top 5: cam_1, cam_3");
+    expect(turn2Assistant?.content).not.toContain("list:cam_1,cam_2");
+  });
+
+  test("B7: empty stream (stale terminals only) surfaces retryable empty_response error", async () => {
+    // Reproduces the production failure where BE rebroadcasts the prior
+    // turn's `done` to a new subscriber and then closes the stream without
+    // pushing any real events for the new POST. Stale done is correctly
+    // dropped by the sawTurnEvent guard, but without an empty-response
+    // fallback the bubble was left permanently blank — no content, no
+    // errorMeta, no retry CTA.
+    setSseFrames({
+      frames: [frame('{"type":"done"}')],
+    });
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({ sessionId: "ui_session", userKey: "user_1" }),
+    );
+
+    await act(async () => {
+      await result.current.sendMessage("anything");
+    });
+
+    const last = result.current.messages[result.current.messages.length - 1];
+    expect(last?.role).toBe("assistant");
+    expect(last?.content).toBe("");
+    expect(last?.isStreaming).toBe(false);
+    expect(last?.errorMeta?.code).toBe("empty_response");
+    expect(last?.errorMeta?.retryable).toBe(true);
+  });
+
+  test("race: stale done closes first stream early, hook re-subscribes and still receives turn events", async () => {
+    vi.mocked(fetch).mockReset();
+    let streamSubscribeCount = 0;
+    vi.mocked(fetch).mockImplementation((input, init) => {
+      const url = String(input);
+      const method = init?.method;
+      if (method === "POST" && url.endsWith("/sessions")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ session_id: "be_session" }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+        );
+      }
+      if (isStreamSubscribe(url, method)) {
+        streamSubscribeCount += 1;
+        if (streamSubscribeCount === 1) {
+          setSseFrames({
+            frames: [frame('{"type":"done","event_id":"evt_done_old"}')],
+          });
+        } else {
+          setSseFrames({
+            frames: [
+              frame('{"type":"text","content":"turn mới đã tới","event_id":"evt_text_new"}'),
+              frame('{"type":"result","session_id":"be_session","event_id":"evt_result_new"}'),
+              frame('{"type":"done","event_id":"evt_done_new"}'),
+            ],
+          });
+        }
+        return Promise.resolve(buildSseResponse(init?.signal ?? undefined));
+      }
+      return Promise.resolve(new Response(null, { status: 202 }));
+    });
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({ sessionId: "ui_session", userKey: "user_1" }),
+    );
+
+    await act(async () => {
+      await result.current.sendMessage("ping");
+    });
+
+    const last = result.current.messages[result.current.messages.length - 1];
+    expect(streamSubscribeCount).toBe(2);
+    expect(last?.role).toBe("assistant");
+    expect(last?.content).toContain("turn mới đã tới");
+    expect(last?.errorMeta).toBeUndefined();
+  });
+
+  test("race: stale agent_switched does not unlock stale done; hook re-subscribes and still receives turn events", async () => {
+    vi.mocked(fetch).mockReset();
+    sessionStorage.setItem("globalChat.tabId", "tab-mine");
+    let streamSubscribeCount = 0;
+    vi.mocked(fetch).mockImplementation((input, init) => {
+      const url = String(input);
+      const method = init?.method;
+      if (method === "POST" && url.endsWith("/sessions")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ session_id: "be_session" }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+        );
+      }
+      if (isStreamSubscribe(url, method)) {
+        streamSubscribeCount += 1;
+        if (streamSubscribeCount === 1) {
+          setSseFrames({
+            frames: [
+              frame('{"type":"agent_switched","from_agent_id":"generalist","to_agent_id":"daily_ua_manager","tab_id":"tab-mine","event_id":"evt_switched_old"}'),
+              frame('{"type":"done","event_id":"evt_done_old"}'),
+            ],
+          });
+        } else {
+          setSseFrames({
+            frames: [
+              frame('{"type":"text","content":"agent mới đã trả lời","tab_id":"tab-mine","event_id":"evt_text_new"}'),
+              frame('{"type":"result","session_id":"be_session","event_id":"evt_result_new"}'),
+              frame('{"type":"done","event_id":"evt_done_new"}'),
+            ],
+          });
+        }
+        return Promise.resolve(buildSseResponse(init?.signal ?? undefined));
+      }
+      return Promise.resolve(new Response(null, { status: 202 }));
+    });
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({ sessionId: "ui_session", userKey: "user_1" }),
+    );
+
+    await act(async () => {
+      await result.current.sendMessage("ping");
+    });
+
+    const last = result.current.messages[result.current.messages.length - 1];
+    expect(streamSubscribeCount).toBe(2);
+    expect(last?.role).toBe("assistant");
+    expect(last?.content).toContain("agent mới đã trả lời");
+    expect(last?.errorMeta).toBeUndefined();
+  });
+
+  test("dedupe: replayed SSE envelope with same event_id is ignored", async () => {
+    setSseFrames({
+      frames: [
+        frame('{"type":"text","content":"Hello ","event_id":"evt_dup"}'),
+        frame('{"type":"text","content":"Hello ","event_id":"evt_dup"}'),
+        frame('{"type":"text","content":"world","event_id":"evt_world"}'),
+        frame('{"type":"result","session_id":"be_session","event_id":"evt_result"}'),
+      ],
+    });
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({ sessionId: "ui_session", userKey: "user_1" }),
+    );
+
+    await act(async () => {
+      await result.current.sendMessage("ping");
+    });
+
+    const last = result.current.messages[result.current.messages.length - 1];
+    expect(last?.content).toBe("Hello world");
+  });
+
+  test("Phase 3.3: tab-scoped event with mismatched tab_id is dropped via shouldRenderForTab", async () => {
+    const sentryChat = await import("@/lib/observability/sentry-chat");
+    // sessionStorage tab id is "tab-mine"; BE sends one event scoped to a
+    // DIFFERENT tab (should drop) + one broadcast event (tab_id=null,
+    // should render) + the real turn's events with our tab_id.
+    sessionStorage.setItem("globalChat.tabId", "tab-mine");
+    setSseFrames({
+      frames: [
+        // Tab-scoped to a different tab — must be dropped.
+        frame('{"type":"text","content":"belongs to other tab","tab_id":"tab-other"}'),
+        // Broadcast (tab_id=null) — must render.
+        frame('{"type":"text","content":"broadcast OK","tab_id":null}'),
+        // Tab-scoped to OUR tab — must render.
+        frame('{"type":"text","content":" and ours","tab_id":"tab-mine"}'),
+        frame('{"type":"result","session_id":"be_session"}'),
+      ],
+    });
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({ sessionId: "ui_session", userKey: "user_1" }),
+    );
+
+    await act(async () => {
+      await result.current.sendMessage("ping");
+    });
+
+    const last = result.current.messages[result.current.messages.length - 1];
+    expect(last?.content).toBe("broadcast OK and ours");
+    expect(sentryChat.addChatBreadcrumb).toHaveBeenCalledWith(
+      "chat.sse",
+      "sse.tab_mismatch_ignored",
+      expect.objectContaining({
+        event_tab_id: "tab-other",
+        current_tab_id: "tab-mine",
+      }),
+    );
   });
 
   test("does NOT call BE history when localStorage already has messages for the session", async () => {

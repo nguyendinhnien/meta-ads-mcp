@@ -6,7 +6,7 @@ import { ChatPreviewEdit } from "../preview/ChatPreviewEdit";
 import { ChatPreviewDuplicate } from "../preview/ChatPreviewDuplicate";
 import { ChatPreviewCreate } from "../preview/ChatPreviewCreate";
 import { ChatPreviewList } from "../preview/ChatPreviewList";
-import type { CampaignListRowAction } from "../preview/list/campaign-list-actions";
+import type { CampaignListRowAction, CampaignListRowScope } from "../preview/list/campaign-list-actions";
 import { BackToListBanner } from "../preview/list/BackToListBanner";
 import { describeListFilters } from "../preview/list/format-list-filters";
 import { ComposerForm, type ComposerSpec } from "../preview/ComposerForm";
@@ -80,7 +80,7 @@ interface Props {
   onDiscard: () => void;
   // Triggered when a row action (Edit / Duplicate / Pause / View on FB) is
   // chosen from inside a list_preview artifact. Only required for list bundles.
-  onListRowAction?: (campaignId: string, action: CampaignListRowAction) => void;
+  onListRowAction?: (campaignId: string, action: CampaignListRowAction, scope?: CampaignListRowScope) => void;
   // Triggered by Prev/Next pagination buttons inside ChatPreviewList. Wired
   // to sendMessage with phrases the agent prompt knows ("Show next page" /
   // "Show previous page") so the agent re-calls the list tool with new offset.
@@ -149,6 +149,16 @@ export function ChatPreviewPane({
   }, [resolvedListScope, bundle?.list_filters_applied?.workspace_code, bundle?.list_filters_applied?.ad_account_id]);
   const listActionBarWs = resolvedListScope?.workspace_code ?? workspaceCode;
   const listActionBarAd = resolvedListScope?.ad_account_id ?? adAccountId;
+  const listScopeHasCanonicalFilters =
+    bundle?.artifact_kind === "list_preview" &&
+    Boolean(bundle.list_filters_applied?.workspace_code) &&
+    Boolean(bundle.list_filters_applied?.ad_account_id);
+  const listScopeFellBackOnTenant =
+    resolvedListScope?.fallback_used === true &&
+    resolvedListScope.fallback_fields.some((f) => f === "workspace" || f === "ad_account");
+  const shouldShowListManageLink =
+    listScopeHasCanonicalFilters &&
+    !listScopeFellBackOnTenant;
   useEffect(() => {
     if (Object.keys(previewArtifacts).length === 0) {
       setSelectionByListId(new Map());
@@ -215,7 +225,7 @@ export function ChatPreviewPane({
   // artifact today — harmless because the banner condition is "active
   // artifact is non-list AND stashed list still exists".
   const handleRowActionWithStash = useCallback(
-    (id: string, action: CampaignListRowAction) => {
+    (id: string, action: CampaignListRowAction, scope?: CampaignListRowScope) => {
       if (
         action !== "view_fb" &&
         action !== "use_as_target" &&
@@ -224,7 +234,7 @@ export function ChatPreviewPane({
       ) {
         setActiveListId(bundle.previewId);
       }
-      onListRowAction?.(id, action);
+      onListRowAction?.(id, action, scope);
     },
     [bundle, setActiveListId, onListRowAction],
   );
@@ -322,6 +332,8 @@ export function ChatPreviewPane({
           onToggleSelect={toggleListRowSelection}
           onRowAction={handleRowActionWithStash}
           onPageNav={onPageNav}
+          resolveScope={resolveScope}
+          games={games}
         />
       );
     }
@@ -347,7 +359,7 @@ export function ChatPreviewPane({
     }
     if (action === "copy" || bundle.artifact_kind === "duplicate_preview") return <ChatPreviewDuplicate {...sharedProps} />;
     return <ChatPreviewCreate {...sharedProps} lastAssistantMessage={lastAssistantMessage} />;
-  }, [paneState, bundle, action, hasOpenDuplicateAdsetWizardAction, confirmState, queueGroupId, workspaceCode, adAccountId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, composerPrefill, editComposerSeed, editComposerError, agentActive, agentContext, onComposerSubmit, onEditComposerSubmit, onComposerClose, intentRows, selectedListRowIds, toggleListRowSelection, handleRowActionWithStash, onPageNav, onSendChatMessage]);
+  }, [paneState, bundle, action, hasOpenDuplicateAdsetWizardAction, confirmState, queueGroupId, workspaceCode, adAccountId, confirmErrorMessage, workspaceAssets, lastAssistantMessage, onRebuild, games, countries, apps, pages, audiences, composerSubmitting, composerAudiencesLoading, composerPrefill, editComposerSeed, editComposerError, agentActive, agentContext, onComposerSubmit, onEditComposerSubmit, onComposerClose, intentRows, selectedListRowIds, toggleListRowSelection, handleRowActionWithStash, onPageNav, onSendChatMessage, resolveScope]);
 
   // Context card is pinned top — independent of artifact state so it keeps
   // updating while the agent is still in a clarification loop and no bundle
@@ -397,12 +409,14 @@ export function ChatPreviewPane({
           <div className="border-t p-3 shrink-0">
             <PreviewListActionBar
               selectedRows={(bundle.list_rows ?? []).filter((r) => selectedListRowIds.has(r.id))}
-              onAction={(actionKind, ids) => {
-                for (const id of ids) handleRowActionWithStash(id, actionKind);
+              onAction={(actionKind, ids, scope) => {
+                for (const id of ids) handleRowActionWithStash(id, actionKind, ids.length === 1 ? scope : undefined);
               }}
               onClear={clearListRowSelection}
               workspaceCode={listActionBarWs}
               adAccountId={listActionBarAd}
+              showManageLink={shouldShowListManageLink}
+              resolveScope={resolveScope}
             />
           </div>
         ) : null

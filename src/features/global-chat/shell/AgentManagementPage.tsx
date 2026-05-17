@@ -130,13 +130,13 @@ export function AgentManagementPage() {
             </Button>
             <Button
               size="sm"
+              variant="outline"
               className="ml-auto h-9 gap-1"
-              onClick={() => setCreateOpen(true)}
-              disabled={!AGENT_CRUD_ENABLED}
-              title={!AGENT_CRUD_ENABLED ? AGENT_CRUD_DISABLED_TOOLTIP : undefined}
+              disabled
+              title="Create Agent coming soon"
             >
               <PlusIcon className="size-3.5" />
-              <span>Create Agent</span>
+              <span>Create Agent · Coming soon</span>
             </Button>
           </div>
 

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ImageIcon, PlayIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { AssetConfig } from "@/lib/types";
-import { AssetBrowser } from "@/components/layout/pages/campaign-manage/asset-browser";
+import { ComposerAssetBrowser } from "./ComposerAssetBrowser";
 
 interface AssetPickerFieldProps {
   value: AssetConfig[];
@@ -88,7 +88,7 @@ export function AssetPickerField({ value, onChange, disabled, workspaceCode, adA
         </ul>
       ) : null}
 
-      <AssetBrowser
+      <ComposerAssetBrowser
         open={open}
         setOpen={setOpen}
         defaultAssetsSelected={value}

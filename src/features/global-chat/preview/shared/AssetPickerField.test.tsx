@@ -5,8 +5,8 @@ import type { AssetConfig } from "@/lib/types";
 
 // The modal itself is a heavy component with network fetches; mock it for
 // wrapper tests so we only exercise the trigger + chip surface.
-vi.mock("@/components/layout/pages/campaign-manage/asset-browser", () => ({
-  AssetBrowser: ({
+vi.mock("./ComposerAssetBrowser", () => ({
+  ComposerAssetBrowser: ({
     open,
     handleAddAds,
   }: {

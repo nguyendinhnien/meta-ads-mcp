@@ -17,11 +17,37 @@ vi.mock("@/components/ui/dropdown-menu", () => ({
 
 const baseRow = {
   id: "cmp_001",
+  campaign_code: "campaign_001",
   name: "Zombie Defense VN",
   status: "ACTIVE" as const,
 };
 
 describe("CampaignListRow — deeplinks", () => {
+  it("shows campaign_id with header deeplink and keeps campaign name as subtitle", () => {
+    render(
+      <CampaignListRow
+        row={{
+          ...baseRow,
+          id: "120236646734630705",
+          campaign_code: "campaign_sbxt54cikbq5yzkmw1gftux3t",
+          name: "A|116||AND|IN|479|xxx|2025-04-11||BR||honv1 #4",
+        }}
+        isSelected={false}
+        onSelect={() => {}}
+        onAction={() => {}}
+        workspaceCode="WS1"
+        adAccountId="ACT_123"
+        gameNameById={new Map([["479", "Cacheta BR"]])}
+      />,
+    );
+    expect(screen.getByText("Cacheta BR")).toBeInTheDocument();
+    expect(screen.getByText("120236646734630705")).toBeInTheDocument();
+    expect(screen.getByText("A|116||AND|IN|479|xxx|2025-04-11||BR||honv1 #4")).toBeInTheDocument();
+    const headerLink = screen.getByRole("link", { name: /open campaign in legacy ui/i });
+    expect(headerLink).toHaveAttribute("href", expect.stringContaining("campaignCode=campaign_sbxt54cikbq5yzkmw1gftux3t"));
+    expect(headerLink).toHaveAttribute("href", expect.stringContaining("action=edit"));
+  });
+
   it("renders ExternalLink for edit when workspaceCode + adAccountId provided", () => {
     render(
       <CampaignListRow
@@ -35,7 +61,7 @@ describe("CampaignListRow — deeplinks", () => {
     );
     const link = screen.getByRole("link", { name: /open edit in legacy ui/i });
     expect(link).toHaveAttribute("href", expect.stringContaining("action=edit"));
-    expect(link).toHaveAttribute("href", expect.stringContaining("campaignCode=cmp_001"));
+    expect(link).toHaveAttribute("href", expect.stringContaining("campaignCode=campaign_001"));
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
@@ -53,7 +79,22 @@ describe("CampaignListRow — deeplinks", () => {
     );
     const link = screen.getByRole("link", { name: /open duplicate in legacy ui/i });
     expect(link).toHaveAttribute("href", expect.stringContaining("action=copy"));
-    expect(link).toHaveAttribute("href", expect.stringContaining("campaignCode=cmp_001"));
+    expect(link).toHaveAttribute("href", expect.stringContaining("campaignCode=campaign_001"));
+  });
+
+  it("hides ExternalLinks when campaign_code is missing", () => {
+    render(
+      <CampaignListRow
+        row={{ id: baseRow.id, name: baseRow.name, status: baseRow.status }}
+        isSelected={false}
+        onSelect={() => {}}
+        onAction={() => {}}
+        workspaceCode="WS1"
+        adAccountId="ACT_123"
+      />,
+    );
+    expect(screen.queryByRole("link", { name: /open edit in legacy ui/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /open duplicate in legacy ui/i })).not.toBeInTheDocument();
   });
 
   it("hides ExternalLinks when workspaceCode is missing", () => {
@@ -98,5 +139,77 @@ describe("CampaignListRow — deeplinks", () => {
     const link = screen.getByRole("link", { name: /open edit in legacy ui/i });
     fireEvent.click(link);
     expect(onAction).not.toHaveBeenCalled();
+  });
+});
+
+describe("CampaignListRow — budget formatting", () => {
+  it("renders daily_budget.amount in cents as dollars", () => {
+    render(
+      <CampaignListRow
+        row={{
+          ...baseRow,
+          daily_budget: { amount: 5400, currency: "USD" },
+        }}
+        isSelected={false}
+        onSelect={() => {}}
+        onAction={() => {}}
+      />,
+    );
+    expect(screen.getByText("$54/d")).toBeInTheDocument();
+  });
+
+  it("renders compact inline 7d insight preview on unselected rows", () => {
+    render(
+      <CampaignListRow
+        row={{
+          ...baseRow,
+          objective: "OUTCOME_APP_PROMOTION",
+          insights: {
+            date_from: "2026-05-01",
+            date_to: "2026-05-07",
+            spend: 123.45,
+            installs: 99,
+            cpi: 1.25,
+            ctr: 3.4,
+            currency: "USD",
+          },
+        }}
+        isSelected={false}
+        onSelect={() => {}}
+        onAction={() => {}}
+      />,
+    );
+
+    expect(screen.getByText("7d")).toBeInTheDocument();
+    expect(screen.getByText("$123.45 spend")).toBeInTheDocument();
+    expect(screen.getByText("$1.25 CPI")).toBeInTheDocument();
+    expect(screen.queryByText("99 inst")).not.toBeInTheDocument();
+    expect(screen.queryByText("3.4% CTR")).not.toBeInTheDocument();
+    expect(screen.queryByText("App installs")).not.toBeInTheDocument();
+  });
+
+  it("expands secondary metrics when row is selected", () => {
+    render(
+      <CampaignListRow
+        row={{
+          ...baseRow,
+          insights: {
+            date_from: "2026-05-01",
+            date_to: "2026-05-07",
+            spend: 123.45,
+            installs: 99,
+            cpi: 1.25,
+            ctr: 3.4,
+            currency: "USD",
+          },
+        }}
+        isSelected
+        onSelect={() => {}}
+        onAction={() => {}}
+      />,
+    );
+
+    expect(screen.getByText("99 inst")).toBeInTheDocument();
+    expect(screen.getByText("3.4% CTR")).toBeInTheDocument();
   });
 });

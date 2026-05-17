@@ -20,6 +20,7 @@ export type ResolvedScope = {
 
 export type ScopeResolveOptions = {
   legacyGames?: GameConfig[];
+  preferredWorkspaceCode?: string;
 };
 
 type GameRecord = { game_id: string; game_slug: string; workspace_code?: string };
@@ -77,6 +78,17 @@ export function resolveScope(
   const workspaceKeys = Object.keys(workspaceMap).sort();
   if (workspaceKeys.length === 0) return null;
 
+  const ownersForAdAccount = (adAccountId: string): string[] => {
+    const fromScope = crossScope.ad_account_to_workspaces[adAccountId] ?? [];
+    const validFromScope = fromScope.filter((workspaceCode) =>
+      workspaceMap[workspaceCode]?.includes(adAccountId),
+    );
+    if (validFromScope.length > 0) return validFromScope;
+    return workspaceKeys.filter((workspaceCode) =>
+      workspaceMap[workspaceCode]?.includes(adAccountId),
+    );
+  };
+
   const fallbackFields: FallbackField[] = [];
   const pushFallback = (f: FallbackField) => {
     if (!fallbackFields.includes(f)) fallbackFields.push(f);
@@ -118,6 +130,20 @@ export function resolveScope(
       workspaceConstrainedByHint = true;
     } else {
       pushFallback("workspace");
+      workspace_code = pickActiveOrFirst();
+    }
+  } else if (hint.ad_account_id) {
+    const owners = ownersForAdAccount(hint.ad_account_id);
+    if (owners.length > 0) {
+      workspace_code =
+        owners.length > 1 && options.preferredWorkspaceCode && owners.includes(options.preferredWorkspaceCode)
+          ? options.preferredWorkspaceCode
+          : owners[0];
+      workspaceConstrainedByHint = true;
+    } else if (resolvedGame?.workspace_code && workspaceMap[resolvedGame.workspace_code]) {
+      workspace_code = resolvedGame.workspace_code;
+      workspaceConstrainedByHint = true;
+    } else {
       workspace_code = pickActiveOrFirst();
     }
   } else if (resolvedGame?.workspace_code && workspaceMap[resolvedGame.workspace_code]) {

@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronDownIcon, ChevronRightIcon, TargetIcon, AlertTriangleIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronRightIcon, TargetIcon, AlertTriangleIcon, InfoIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import type { AgentIntent } from "../../global-chat-contract";
 import type { ToolCall } from "../../chat-types";
@@ -23,6 +24,31 @@ interface Props {
 }
 
 type Section = "assumptions" | "principles" | "cases" | "memoryRecalls" | null;
+
+function describeIntentSource(source: AgentIntent["source"]): { label: string; description: string } {
+  if (source === "composer_form") {
+    return {
+      label: "Composer Form",
+      description: "Intent was derived from values entered in the composer form.",
+    };
+  }
+  if (source === "source_campaign") {
+    return {
+      label: "Source Campaign",
+      description: "Intent was inferred from the selected source campaign snapshot.",
+    };
+  }
+  if (source === "duplicate_source") {
+    return {
+      label: "Duplicate Source",
+      description: "Intent came from the source context of a duplicate flow.",
+    };
+  }
+  return {
+    label: "User Brief",
+    description: "Intent was parsed directly from the user's chat brief.",
+  };
+}
 
 function uniqueBy<T>(arr: T[], key: (item: T) => string): T[] {
   const seen = new Set<string>();
@@ -54,16 +80,37 @@ export function AgentContextCard({ intent, context }: Props) {
   const hasAnyChip =
     assumptions.length + ambiguities.length
       + principles.length + cases.length + memoryRecalls.length > 0;
+  const sourceHint = intent ? describeIntentSource(intent.source) : null;
 
   return (
     <div className="rounded-md border bg-muted/30 text-xs">
       <div className="flex items-center gap-2 p-2">
         <TargetIcon className="h-3.5 w-3.5 text-primary shrink-0" />
         <div className="flex-1 min-w-0 font-medium">Context</div>
-        {intent ? (
-          <Badge variant="outline" className="text-[10px] shrink-0 font-mono">
-            {intent.source}
-          </Badge>
+        {intent && sourceHint ? (
+          <Popover>
+            <PopoverTrigger
+              type="button"
+              aria-label="Show intent source hint"
+              className="ml-auto flex h-5 w-5 items-center justify-center rounded text-muted-foreground/60 transition hover:bg-muted hover:text-foreground"
+            >
+              <InfoIcon className="h-3 w-3" />
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-72 space-y-2 p-3 text-[11px]">
+              <div className="space-y-0.5">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  Intent source
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Badge variant="outline" className="text-[9px] font-mono">
+                    {intent.source}
+                  </Badge>
+                  <span className="text-foreground">{sourceHint.label}</span>
+                </div>
+              </div>
+              <p className="text-muted-foreground">{sourceHint.description}</p>
+            </PopoverContent>
+          </Popover>
         ) : null}
       </div>
 

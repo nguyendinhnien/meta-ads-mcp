@@ -188,6 +188,9 @@ export type CampaignManageQueueResultEvent = {
   kind: "queue_result";
   preview_id: string;
   queue_group_id: number;
+  queue_url?: string;
+  workspace_code?: string;
+  ad_account_id?: string;
   stats: Record<string, unknown>;
   approval_state: string;
   data?: Record<string, unknown> & { audit?: CampaignManageAudit };
@@ -245,6 +248,14 @@ export type CampaignListRow = {
   id: string;
   /** Internal campaign slug — used to build Campaign Manage deeplinks. */
   campaign_code?: string;
+  // Optional row-level scope for mixed-tenant list payloads. Single-tenant
+  // lists can omit this and rely on list_filters_applied workspace/ad pair.
+  // BE v2 may send ad_account_id without workspace_code; FE resolves owner
+  // workspace via /auth/me scope.ad_account_to_workspaces precedence.
+  scope?: {
+    workspace_code?: string;
+    ad_account_id?: string;
+  };
   name: string;
   status: "ACTIVE" | "PAUSED" | "ARCHIVED";
   objective?: string;
@@ -269,9 +280,21 @@ export type CampaignListRow = {
   updated_at?: string;
 };
 
+export type CampaignListScopeMode = "single_tenant" | "multi_tenant";
+
 export type CampaignListFiltersApplied = {
+  // Canonical tenant scope for single-tenant list payloads. Historically
+  // optional for backward compatibility, but new BE emitters SHOULD include
+  // both fields when scope_mode is absent or "single_tenant".
   workspace_code?: string;
   ad_account_id?: string;
+  // Scope metadata for list payloads that may aggregate rows from multiple
+  // workspace/ad-account sources.
+  scope_mode?: CampaignListScopeMode;
+  scope_set?: Array<{
+    workspace_code: string;
+    ad_account_id: string;
+  }>;
   status?: "active" | "paused" | "archived" | "all";
   date_from?: string;
   date_to?: string;

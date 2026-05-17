@@ -9,9 +9,9 @@ import {
 describe("cross-workspace-scope", () => {
   it("normalizes a full scope payload", () => {
     const normalized = normalizeCrossWorkspaceScope({
-      scope_version: "v1",
+      scope_version: "v2",
       active: { workspace_code: "WS_A", ad_account_id: "ACT_1" },
-      ad_account_to_workspace: { ACT_1: "WS_A", ACT_2: "WS_B" },
+      ad_account_to_workspaces: { ACT_1: ["WS_A"], ACT_2: ["WS_B"] },
       workspace_to_ad_accounts: { WS_A: ["ACT_1"], WS_B: ["ACT_2"] },
       jwt_workspaces: ["WS_A", "WS_B"],
       jwt_ad_accounts: ["ACT_1", "ACT_2"],
@@ -25,15 +25,16 @@ describe("cross-workspace-scope", () => {
 
     expect(normalized).toBeDefined();
     expect(normalized?.active.workspace_code).toBe("WS_A");
+    expect(normalized?.ad_account_to_workspaces.ACT_2).toEqual(["WS_B"]);
     expect(normalized?.workspace_to_ad_accounts.WS_B).toEqual(["ACT_2"]);
     expect(normalized?.games).toHaveLength(2);
   });
 
-  it("derives workspace_to_ad_accounts from ad_account_to_workspace", () => {
+  it("derives workspace_to_ad_accounts from ad_account_to_workspaces", () => {
     const normalized = normalizeCrossWorkspaceScope({
-      scope_version: "v1",
+      scope_version: "v2",
       active: { workspace_code: "WS_A", ad_account_id: "ACT_1" },
-      ad_account_to_workspace: { ACT_1: "WS_A", ACT_2: "WS_A" },
+      ad_account_to_workspaces: { ACT_1: ["WS_A"], ACT_2: ["WS_A"] },
       workspace_to_ad_accounts: {},
       games: [],
       fallback_used: false,
@@ -43,11 +44,29 @@ describe("cross-workspace-scope", () => {
     expect(normalized?.workspace_to_ad_accounts.WS_A).toEqual(["ACT_1", "ACT_2"]);
   });
 
+  it("derives ad_account_to_workspaces from workspace_to_ad_accounts", () => {
+    const normalized = normalizeCrossWorkspaceScope({
+      scope_version: "v2",
+      active: { workspace_code: "WS_A", ad_account_id: "ACT_1" },
+      ad_account_to_workspaces: {},
+      workspace_to_ad_accounts: {
+        WS_A: ["ACT_1", "ACT_2"],
+        WS_B: ["ACT_2"],
+      },
+      games: [],
+      fallback_used: false,
+      generated_at: "2026-05-12T06:00:00.000Z",
+    });
+
+    expect(normalized?.ad_account_to_workspaces.ACT_1).toEqual(["WS_A"]);
+    expect(normalized?.ad_account_to_workspaces.ACT_2).toEqual(["WS_A", "WS_B"]);
+  });
+
   it("resolves from valid bootstrap pair first", () => {
     const scope = normalizeCrossWorkspaceScope({
-      scope_version: "v1",
+      scope_version: "v2",
       active: { workspace_code: "WS_A", ad_account_id: "ACT_1" },
-      ad_account_to_workspace: {},
+      ad_account_to_workspaces: {},
       workspace_to_ad_accounts: {
         WS_A: ["ACT_1"],
         WS_B: ["ACT_2", "ACT_3"],
@@ -71,9 +90,9 @@ describe("cross-workspace-scope", () => {
 
   it("falls back deterministically when active pair is invalid", () => {
     const scope = normalizeCrossWorkspaceScope({
-      scope_version: "v1",
+      scope_version: "v2",
       active: { workspace_code: "WS_X", ad_account_id: "ACT_X" },
-      ad_account_to_workspace: {},
+      ad_account_to_workspaces: {},
       workspace_to_ad_accounts: {
         WS_B: ["ACT_3", "ACT_2"],
       },
@@ -92,9 +111,9 @@ describe("cross-workspace-scope", () => {
 
   it("filters games by selected workspace while keeping shared games", () => {
     const scope = normalizeCrossWorkspaceScope({
-      scope_version: "v1",
+      scope_version: "v2",
       active: { workspace_code: "WS_A", ad_account_id: "ACT_1" },
-      ad_account_to_workspace: {},
+      ad_account_to_workspaces: {},
       workspace_to_ad_accounts: {
         WS_A: ["ACT_1"],
       },
@@ -111,4 +130,3 @@ describe("cross-workspace-scope", () => {
     expect(games.map((g) => g.app_name)).toEqual(["game.shared", "game.ws-a"]);
   });
 });
-

@@ -99,6 +99,8 @@ function V2Edit({ bundle, onRebuild, onSendChatMessage }: Props & { bundle: Camp
   const [duplicateSource, setDuplicateSource] = useState<DuplicateAdsetRef | null>(null);
   const [handledUiActionKey, setHandledUiActionKey] = useState<string | null>(null);
   const sourceRef = bundle.executionPlan?.data.audit.source_ref;
+  const sourceCampaignId = bundle.campaignDiff?.data.source_campaign_id ?? sourceRef?.campaign_platform_id;
+  const sourceCampaignCode = sourceRef?.campaign_code ?? bundle.campaign_code;
   const campaignQuery = useMemo(() => deriveDuplicateCampaignQuery(bundle), [bundle]);
   const duplicateUiAction = useMemo(() => readDuplicateUiAction(bundle), [bundle]);
   const adsetDuplicateRefs = useMemo(
@@ -141,6 +143,10 @@ function V2Edit({ bundle, onRebuild, onSendChatMessage }: Props & { bundle: Camp
             onLockedClick={() => {/* A3 */}}
             adsetDuplicateRefs={adsetDuplicateRefs}
             onDuplicateAdset={onSendChatMessage ? setDuplicateSource : undefined}
+            campaignId={sourceCampaignId}
+            campaignCode={sourceCampaignCode}
+            workspaceCode={sourceRef?.workspace_code}
+            adAccountId={sourceRef?.ad_account_id}
           />
         ) : null}
 
