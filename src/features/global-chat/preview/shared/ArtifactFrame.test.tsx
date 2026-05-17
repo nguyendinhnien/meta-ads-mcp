@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { ArtifactFrame } from "./ArtifactFrame";
 
 describe("ArtifactFrame", () => {
-  it("renders title + state + revision + body; ids exposed via popover", () => {
+  it("renders title + body; revision and ids exposed via popover", () => {
     render(
       <ArtifactFrame
         title="EDIT PREVIEW"
@@ -15,13 +15,12 @@ describe("ArtifactFrame", () => {
       </ArtifactFrame>,
     );
     expect(screen.getByText("EDIT PREVIEW")).toBeInTheDocument();
-    // "proposed" state renders as "ready to review" badge in the A2 UI.
-    expect(screen.getByText(/ready to review/i)).toBeInTheDocument();
-    expect(screen.getByText(/rev 2/)).toBeInTheDocument();
     expect(screen.getByText("body content")).toBeInTheDocument();
-    // previewId moved into the info popover; click trigger to surface it.
+    // preview metadata lives inside the info popover.
+    expect(screen.queryByText(/rev 2/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByLabelText(/show preview ids/i));
     expect(screen.getByText("cmpm_abc123")).toBeInTheDocument();
+    expect(screen.getByText(/rev 2/)).toBeInTheDocument();
   });
 
   it("renders parent preview id inside the info popover when provided", () => {

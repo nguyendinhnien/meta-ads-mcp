@@ -16,10 +16,8 @@ interface Props {
   bundle: CampaignManagePreviewPayload;
   queueGroupId: number;
   approvalState?: string;
-  // Needed to build the approval-workflow URL: the list page filters by
-  // workspaceCode + adAccountId + a date range, then InfoModal opens for
-  // the matching idQueueGroup row. Both should always be present in chat
-  // shell scope; the link button hides if either is missing.
+  // Optional FE scope fallback for queue deeplink when BE doesn't emit
+  // canonical queue_url / workspace_code / ad_account_id in queue_result.
   workspaceCode?: string;
   adAccountId?: string;
   onSendChatMessage?: (text: string) => void;
@@ -49,6 +47,10 @@ function buildQueueUrl(workspaceCode: string, adAccountId: string, queueGroupId:
   return `/fb/approval-workflow/?${params.toString()}`;
 }
 
+function asNonEmptyString(value: unknown): string | undefined {
+  return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
 // Shown after the preview has been published to the queue — replaces the
 // workspace field list with a confirmation summary. A2 scope: one-way,
 // cannot un-publish from here; the user moves on via chat or New chat.
@@ -62,11 +64,23 @@ export function PreviewPublishedCard({
 }: Props) {
   const totals = bundle.riskSummary?.totals ?? { campaigns: 0, adsets: 0, ads: 0 };
   const approval = approvalState ? APPROVAL_LABEL[approvalState] ?? approvalState : "Queued";
-  const queueUrl = workspaceCode && adAccountId
-    ? buildQueueUrl(workspaceCode, adAccountId, queueGroupId)
-    : null;
-  const [duplicateSource, setDuplicateSource] = useState<DuplicateAdsetRef | null>(null);
+  const queueResult = bundle.queueResult;
   const sourceRef = bundle.executionPlan?.data.audit.source_ref;
+  const canonicalQueueUrl = asNonEmptyString(queueResult?.queue_url);
+  const queueWorkspaceCode =
+    asNonEmptyString(queueResult?.workspace_code)
+    ?? sourceRef?.workspace_code
+    ?? workspaceCode;
+  const queueAdAccountId =
+    asNonEmptyString(queueResult?.ad_account_id)
+    ?? sourceRef?.ad_account_id
+    ?? adAccountId;
+  const queueUrl = canonicalQueueUrl ?? (
+    queueWorkspaceCode && queueAdAccountId
+      ? buildQueueUrl(queueWorkspaceCode, queueAdAccountId, queueGroupId)
+      : null
+  );
+  const [duplicateSource, setDuplicateSource] = useState<DuplicateAdsetRef | null>(null);
   const campaignQuery = useMemo(() => deriveDuplicateCampaignQuery(bundle), [bundle]);
   const adsetDuplicateRefs = useMemo(
     () => collectAdsetDuplicateRefsFromBundle(bundle),

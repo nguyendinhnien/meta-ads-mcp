@@ -62,7 +62,7 @@ export function ClaudeFilesEditor({
   const language = mimeTypeToMonacoLanguage(selectedFile.mime_type);
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
       {/* Toolbar */}
       <div className="flex shrink-0 items-center justify-between gap-2 border-b px-3 py-2">
         <div className="flex min-w-0 items-center gap-1.5 text-xs">
@@ -103,33 +103,36 @@ export function ClaudeFilesEditor({
       </div>
 
       {/* Editor body */}
-      <div className="relative flex min-h-0 flex-1">
+      <div className="relative min-h-0 flex-1 overflow-hidden">
         {isContentLoading && (
           <div className="bg-background/60 absolute inset-0 z-10 flex items-center justify-center">
             <Loader2Icon className="text-muted-foreground size-4 animate-spin" />
           </div>
         )}
-        <MonacoEditor
-          height="100%"
-          language={language}
-          value={content}
-          theme="vs-dark"
-          onChange={(val) => onChange(val ?? "")}
-          onMount={(editor) => {
-            // Monaco calls editor.dispose() on unmount via @monaco-editor/react,
-            // which cleans up all listeners including this one.
-            editor.onDidChangeCursorPosition((e) => {
-              setCursorInfo(`Ln ${e.position.lineNumber}, Col ${e.position.column}`);
-            });
-          }}
-          options={{
-            minimap: { enabled: false },
-            fontSize: 13,
-            wordWrap: "on",
-            scrollBeyondLastLine: false,
-            automaticLayout: true,
-          }}
-        />
+        <div className="absolute inset-0">
+          <MonacoEditor
+            height="100%"
+            width="100%"
+            language={language}
+            value={content}
+            theme="vs-dark"
+            onChange={(val) => onChange(val ?? "")}
+            onMount={(editor) => {
+              // Monaco calls editor.dispose() on unmount via @monaco-editor/react,
+              // which cleans up all listeners including this one.
+              editor.onDidChangeCursorPosition((e) => {
+                setCursorInfo(`Ln ${e.position.lineNumber}, Col ${e.position.column}`);
+              });
+            }}
+            options={{
+              minimap: { enabled: false },
+              fontSize: 13,
+              wordWrap: "on",
+              scrollBeyondLastLine: false,
+              automaticLayout: true,
+            }}
+          />
+        </div>
       </div>
 
       {/* Status bar */}

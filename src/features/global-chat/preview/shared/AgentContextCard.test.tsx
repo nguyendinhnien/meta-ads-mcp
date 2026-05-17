@@ -16,14 +16,16 @@ function makeIntent(overrides: Partial<AgentIntent> = {}): AgentIntent {
 }
 
 describe("AgentContextCard", () => {
-  it("renders 'Context' title + source badge + summary line", () => {
+  it("renders 'Context' title + source hint + summary line", () => {
     render(<AgentContextCard intent={makeIntent()} />);
     expect(screen.getByText("Context")).toBeInTheDocument();
     expect(screen.getByText(/CREATE campaign/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /show intent source hint/i }));
     expect(screen.getByText("composer_form")).toBeInTheDocument();
+    expect(screen.getByText("Composer Form")).toBeInTheDocument();
   });
 
-  it("renders 'Context' title without intent + drops source badge + summary", () => {
+  it("renders 'Context' title without intent + drops source hint + summary", () => {
     render(
       <AgentContextCard
         context={{
@@ -32,7 +34,7 @@ describe("AgentContextCard", () => {
       />,
     );
     expect(screen.getByText("Context")).toBeInTheDocument();
-    expect(screen.queryByText(/composer_form/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /show intent source hint/i })).not.toBeInTheDocument();
   });
 
   it("assumptions chip shows count + expands on click", () => {

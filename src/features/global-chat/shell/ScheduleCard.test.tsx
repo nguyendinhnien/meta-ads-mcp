@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { ScheduleCard } from "./ScheduleCard";
@@ -51,5 +51,30 @@ describe("ScheduleCard", () => {
       screen.getByText("Next: 11/05/2026 09:00 Asia/Ho_Chi_Minh"),
     ).toBeInTheDocument();
     expect(screen.queryByText(/02:00/)).not.toBeInTheDocument();
+  });
+
+  it("renders result preview and calls onViewResult", () => {
+    const onViewResult = vi.fn();
+    render(
+      <ScheduleCard
+        schedule={{ ...schedule, inboxSessionId: "inbox_1" }}
+        agentDisplayName="Daily UA Manager"
+        onEdit={vi.fn()}
+        onToggleActive={vi.fn()}
+        onRunNow={vi.fn()}
+        onViewResult={onViewResult}
+        resultStatus="ready"
+        resultPreview="Latest assistant result"
+      />,
+    );
+
+    fireEvent.click(screen.getByText("Latest assistant result"));
+
+    expect(screen.getByText("View result")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /open inbox/i })).toHaveAttribute(
+      "href",
+      "/v2/chat?session=inbox_1",
+    );
+    expect(onViewResult).toHaveBeenCalledWith("sched_1");
   });
 });

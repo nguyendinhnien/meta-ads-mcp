@@ -1,11 +1,12 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { CopyIcon, LockIcon, PlayIcon } from "lucide-react";
+import { CopyIcon, ExternalLinkIcon, LockIcon, PlayIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { EditableFieldSpec, FieldPath } from "../../global-chat-contract";
 import type { DuplicateAdsetRef } from "../duplicate-adset-intent";
+import { buildLegacyUrl } from "../list/legacy-urls";
 import { AdSummaryRow } from "./AdSummaryRow";
 import { AssetPreviewModal } from "./AssetPreviewModal";
 import { EditableAutoNameRow } from "./EditableAutoNameRow";
@@ -101,6 +102,12 @@ interface Props {
   onFieldOverride?: (path: FieldPath, next: string | null) => void;
   adsetDuplicateRefs?: DuplicateAdsetRef[];
   onDuplicateAdset?: (ref: DuplicateAdsetRef) => void;
+  // Optional campaign context for header replacement ("CAMPAIGN" →
+  // campaign_id + manage deeplink).
+  campaignId?: string;
+  campaignCode?: string;
+  workspaceCode?: string;
+  adAccountId?: string;
   // Callbacks retained for API stability; A2 render is read-only so they
   // are not invoked. A3 reintroduces editable widgets that will call
   // these for local edits + validate round-trip.
@@ -123,6 +130,8 @@ const CREATIVE_MEDIA_TYPE_RE = /^((?:.+\.)?ads\[\d+\])\.creative_media_type$/;
 const CREATIVE_REF_RE = /^((?:.+\.)?ads\[(\d+)\])\.creative_ref$/;
 const ADSET_DAILY_BUDGET_RE = /^(?:campaigns\[(\d+)\]\.)?adsets\[\d+\]\.daily_budget$/;
 const CAMPAIGN_DAILY_BUDGET_RE = /^campaigns\[(\d+)\]\.daily_budget$/;
+const CAMPAIGN_ID_PATH_RE = /^campaigns\[\d+\]\.(campaign_id|campaign_platform_id|id)$/;
+const CAMPAIGN_CODE_PATH_RE = /^campaigns\[\d+\]\.(campaign_code|code)$/;
 
 function resolveValue(spec: EditableFieldSpec): unknown {
   return spec.locked_display_current ?? spec.current_value ?? spec.agent_suggested_value;
@@ -223,6 +232,10 @@ export function EditableFieldsGroups({
   onFieldOverride,
   adsetDuplicateRefs,
   onDuplicateAdset,
+  campaignId,
+  campaignCode,
+  workspaceCode,
+  adAccountId,
 }: Props) {
   const [internalOverrides, setInternalOverrides] = useState<Record<FieldPath, string>>({});
   const overrides = fieldOverrides ?? internalOverrides;
@@ -253,6 +266,32 @@ export function EditableFieldsGroups({
     () => pairAdCreativeMeta(Object.entries(fields) as Row[]),
     [fields],
   );
+  const campaignIdFromFields = useMemo(() => {
+    for (const [path, spec] of Object.entries(fields) as Row[]) {
+      if (!CAMPAIGN_ID_PATH_RE.test(path)) continue;
+      const value = resolveValue(spec);
+      if (typeof value === "string" && value.length > 0) return value;
+    }
+    return undefined;
+  }, [fields]);
+  const campaignCodeFromFields = useMemo(() => {
+    for (const [path, spec] of Object.entries(fields) as Row[]) {
+      if (!CAMPAIGN_CODE_PATH_RE.test(path)) continue;
+      const value = resolveValue(spec);
+      if (typeof value === "string" && value.length > 0) return value;
+    }
+    return undefined;
+  }, [fields]);
+  const resolvedCampaignId = campaignId ?? campaignIdFromFields;
+  const resolvedCampaignCode = campaignCode ?? campaignCodeFromFields;
+  const campaignManageUrl = useMemo(() => {
+    if (!workspaceCode || !adAccountId || !resolvedCampaignCode) return null;
+    return buildLegacyUrl("edit", {
+      workspaceCode,
+      adAccountId,
+      campaignCode: resolvedCampaignCode,
+    });
+  }, [workspaceCode, adAccountId, resolvedCampaignCode]);
   const changed = useMemo(() => new Set(changedPaths ?? []), [changedPaths]);
 
   // Campaign-level daily_budget is usually empty because budget lives on adsets;
@@ -745,7 +784,24 @@ export function EditableFieldsGroups({
     return (
       <section>
         <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          <span>Campaign</span>
+          {resolvedCampaignId ? (
+            <span className="max-w-[16rem] truncate font-mono normal-case tracking-normal text-foreground" title={resolvedCampaignId}>
+              {resolvedCampaignId}
+            </span>
+          ) : (
+            <span>Campaign</span>
+          )}
+          {campaignManageUrl ? (
+            <a
+              href={campaignManageUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open campaign in Campaign Manage"
+              className="rounded p-0.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            >
+              <ExternalLinkIcon className="h-3 w-3" />
+            </a>
+          ) : null}
           <div className="flex-1 border-t border-border/60" />
         </div>
         <div className="space-y-1">

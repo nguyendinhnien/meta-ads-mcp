@@ -95,6 +95,33 @@ describe("EditableFieldsGroups", () => {
     expect(screen.getByText(/Ads\s*·\s*1/)).toBeInTheDocument();
   });
 
+  it("replaces campaign header with campaign_id and renders deeplink when scope is available", () => {
+    render(
+      <EditableFieldsGroups
+        fields={{
+          "campaigns[0].status": field({ edit_widget: "toggle", agent_suggested_value: true }),
+        }}
+        campaignId="120236646734630705"
+        campaignCode="campaign_sbxt54cikbq5yzkmw1gftux3t"
+        workspaceCode="workspace_xd6ydywv6xk6wgyth9r5wson7"
+        adAccountId="301031781327416"
+        fieldErrors={{}}
+        onEdit={noop}
+        onReset={noop}
+        onLockedClick={noop}
+      />,
+    );
+
+    expect(screen.getByText("120236646734630705")).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: /open campaign in campaign manage/i });
+    const href = link.getAttribute("href") ?? "";
+    expect(href).toContain("/fb/campaign-manage");
+    expect(href).toContain("campaignCode=campaign_sbxt54cikbq5yzkmw1gftux3t");
+    expect(href).toContain("workspaceCode=workspace_xd6ydywv6xk6wgyth9r5wson7");
+    expect(href).toContain("adAccountId=301031781327416");
+    expect(href).toContain("action=edit");
+  });
+
   it("renders values with human labels + currency formatting (cents → $X)", () => {
     render(
       <EditableFieldsGroups

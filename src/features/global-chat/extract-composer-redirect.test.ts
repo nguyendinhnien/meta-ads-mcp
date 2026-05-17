@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { extractComposerRedirectFromToolResult } from "./use-global-chat-messages";
+import {
+  extractCanonicalScopeFromToolResult,
+  extractComposerRedirectFromToolResult,
+} from "./tool-result-extractors";
 
 const wrapText = (data: Record<string, unknown>): unknown => [
   { text: JSON.stringify({ type: "composer_redirect", data }) },
@@ -91,5 +94,57 @@ describe("extractComposerRedirectFromToolResult", () => {
       }),
     );
     expect(out).toBeNull();
+  });
+
+  it("backfills prefilled scope from owner_scope when missing", () => {
+    const out = extractComposerRedirectFromToolResult(
+      wrapText({
+        reason: "edit",
+        intent_summary: "Edit campaign",
+        mode: "EDIT",
+        campaign_ref: { campaign_code: "campaign_aaa", campaign_platform_id: "1202" },
+        owner_scope: { workspace_code: "ws_owner", ad_account_id: "act_owner" },
+        prefilled: {
+          current_state: {
+            campaign: { name: "n", status: "ACTIVE", daily_budget: 50, objective: "OUTCOME_APP_PROMOTION" },
+            adsets: [],
+            ads: [],
+          },
+        },
+      }),
+    );
+    expect(out?.prefilled.workspace_code).toBe("ws_owner");
+    expect(out?.prefilled.ad_account_id).toBe("act_owner");
+  });
+});
+
+describe("extractCanonicalScopeFromToolResult", () => {
+  it("extracts owner_scope when present", () => {
+    const scope = extractCanonicalScopeFromToolResult([{
+      text: JSON.stringify({
+        owner_scope: { workspace_code: "ws_owner", ad_account_id: "act_owner" },
+      }),
+    }]);
+    expect(scope).toEqual({ workspace_code: "ws_owner", ad_account_id: "act_owner" });
+  });
+
+  it("extracts execution_plan audit source_ref when present", () => {
+    const scope = extractCanonicalScopeFromToolResult([{
+      text: JSON.stringify({
+        execution_plan: {
+          data: {
+            audit: {
+              source_ref: { workspace_code: "ws_ep", ad_account_id: "act_ep" },
+            },
+          },
+        },
+      }),
+    }]);
+    expect(scope).toEqual({ workspace_code: "ws_ep", ad_account_id: "act_ep" });
+  });
+
+  it("returns null when no canonical pair exists", () => {
+    const scope = extractCanonicalScopeFromToolResult([{ text: JSON.stringify({ campaign_code: "cmp_1" }) }]);
+    expect(scope).toBeNull();
   });
 });
