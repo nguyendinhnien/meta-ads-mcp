@@ -24,7 +24,6 @@ import {
   buildUaPerformanceRequest,
   useDashboardApi,
 } from "@/lib/hooks/use-api-smart-dashboard";
-import { MultiSelect } from "@/components/ui/multi-select";
 import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import type {
@@ -1017,17 +1016,21 @@ const SmartPerformanceDetails = ({
                     <CardDescription>Detailed analytics with expandable day-by-day breakdown</CardDescription>
                   </div>
                   {availableAdAccounts.length > 0 && (
-                    <MultiSelect
-                      options={availableAdAccounts.map((a) => ({ value: a.id, label: a.name }))}
-                      values={selectedAdAccountIds}
-                      onChange={onAdAccountsChange}
-                      placeholder="Ad accounts"
-                      searchPlaceholder="Search account..."
-                      maxDisplayItems={2}
-                      showAsTags
-                      applyOnClose
-                      className="w-72"
-                    />
+                    <Select
+                      value={selectedAdAccountIds[0] ?? ""}
+                      onValueChange={(value) => onAdAccountsChange(value ? [value] : [])}
+                    >
+                      <SelectTrigger className="w-72">
+                        <SelectValue placeholder="Ad account" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableAdAccounts.map((account) => (
+                          <SelectItem key={account.id} value={account.id}>
+                            {account.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-2">

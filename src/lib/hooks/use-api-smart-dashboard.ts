@@ -25,7 +25,6 @@ const generateBaseDashboardApiUrl = () => {
 export type DashboardAdAccountInfo = {
   ad_account_id: string;
   workspace_code: string;
-  manage_accounts: string[];
 };
 
 export type DashboardFilters = {
@@ -200,10 +199,9 @@ export type DashboardApiScope = "selected" | "scan_all";
 // ---- The main hook ----
 export function useDashboardApi(options?: {
   scope?: DashboardApiScope;
-  // Multi-select override for scan_all mode — when provided, BE aggregates
-  // only across these accounts instead of every account the user can access.
-  // Empty/undefined falls back to the full account list (current scan_all
-  // semantics).
+  // Smart dashboard currently enforces single ad-account selection.
+  // When multiple values are provided (legacy state), only the first one
+  // is used as ad_account_id in scan_all mode.
   selectedAdAccountIds?: string[];
 }) {
   const scope: DashboardApiScope = options?.scope ?? "selected";
@@ -213,28 +211,26 @@ export function useDashboardApi(options?: {
   const {
     selectedWorkspaceCode,
     selectedAdAccountId,
-    adAccountOptionsByWorkspace,
     gameOptions,
     hasCrossWorkspaceScope,
   } = useV2Scope();
 
   // Shared extra params injected into every request
   const sharedParams = useMemo(() => {
+    const pickSingleAdAccountId = (ids: string[] | undefined): string | undefined => {
+      if (!ids || ids.length === 0) return undefined;
+      const first = ids.find((id) => typeof id === "string" && id.length > 0);
+      return first || undefined;
+    };
+
     if (scope === "scan_all") {
-      // Cross-workspace scan: BE aggregates over every ad account the user can
-      // access. Send the full account list and omit single-scope fields.
-      const allAdAccountIds = Object.values(adAccountOptionsByWorkspace)
-        .flat()
-        .map((adAccount) => adAccount.adAccountId);
-      const accountsToUse =
-        selectedAdAccountIdsOption && selectedAdAccountIdsOption.length > 0
-          ? selectedAdAccountIdsOption
-          : allAdAccountIds;
+      // Cross-workspace scan with optional single-account narrowing via
+      // ad_account_id.
+      const adAccountIdToUse = pickSingleAdAccountId(selectedAdAccountIdsOption);
       return {
         workspace_code: undefined,
-        ad_account_id: undefined,
+        ad_account_id: adAccountIdToUse,
         manage_games: gameOptions.map((game) => game.app_name),
-        manage_accounts: accountsToUse,
       };
     }
 
@@ -243,10 +239,6 @@ export function useDashboardApi(options?: {
         workspace_code: selectedWorkspaceCode || undefined,
         ad_account_id: selectedAdAccountId || undefined,
         manage_games: gameOptions.map((game) => game.app_name),
-        manage_accounts:
-          adAccountOptionsByWorkspace[selectedWorkspaceCode]?.map(
-            (adAccount) => adAccount.adAccountId,
-          ) ?? [],
       };
     }
 
@@ -267,7 +259,6 @@ export function useDashboardApi(options?: {
       workspace_code: workspaceCode || undefined,
       ad_account_id: adAccountId || undefined,
       manage_games: gameNames,
-      manage_accounts: keys.workspace?.manageAdAccounts.map((a) => a.id) ?? [],
     };
   }, [
     scope,
@@ -275,11 +266,9 @@ export function useDashboardApi(options?: {
     hasCrossWorkspaceScope,
     selectedWorkspaceCode,
     selectedAdAccountId,
-    adAccountOptionsByWorkspace,
     gameOptions,
     keys.userInfo?.manageGames,
     keys.workspace?.manageGames,
-    keys.workspace?.manageAdAccounts,
     keys.games,
     searchParams,
   ]);
@@ -292,7 +281,6 @@ export function useDashboardApi(options?: {
         workspace_code: sharedParams.workspace_code,
         ad_account_id: sharedParams.ad_account_id,
         manage_games: sharedParams.manage_games,
-        manage_accounts: sharedParams.manage_accounts,
       },
       paramsSerializer: (params) =>
         qs.stringify(params, { skipNulls: true, arrayFormat: "repeat" }),
@@ -335,7 +323,6 @@ export function useDashboardApi(options?: {
         params: {
           ...request,
           manage_games: sharedParams.manage_games,
-          manage_accounts: sharedParams.manage_accounts,
         },
         paramsSerializer: (params) =>
           qs.stringify(params, { skipNulls: true, arrayFormat: "repeat" }),
@@ -360,7 +347,6 @@ export function useDashboardApi(options?: {
           workspace_code: sharedParams.workspace_code,
           ad_account_id: sharedParams.ad_account_id,
           manage_games: sharedParams.manage_games,
-          manage_accounts: sharedParams.manage_accounts,
         },
         paramsSerializer: (params) =>
           qs.stringify(params, { skipNulls: true, arrayFormat: "repeat" }),
@@ -385,7 +371,6 @@ export function useDashboardApi(options?: {
           workspace_code: sharedParams.workspace_code,
           ad_account_id: sharedParams.ad_account_id,
           manage_games: sharedParams.manage_games,
-          manage_accounts: sharedParams.manage_accounts,
         },
         paramsSerializer: (params) =>
           qs.stringify(params, { skipNulls: true, arrayFormat: "repeat" }),
@@ -417,7 +402,6 @@ export function useDashboardApi(options?: {
           workspace_code: sharedParams.workspace_code,
           ad_account_id: sharedParams.ad_account_id,
           manage_games: sharedParams.manage_games,
-          manage_accounts: sharedParams.manage_accounts,
         },
         paramsSerializer: (params) =>
           qs.stringify(params, { skipNulls: true, arrayFormat: "repeat" }),
@@ -450,7 +434,6 @@ export function useDashboardApi(options?: {
           workspace_code: sharedParams.workspace_code,
           ad_account_id: sharedParams.ad_account_id,
           manage_games: sharedParams.manage_games,
-          manage_accounts: sharedParams.manage_accounts,
         },
         paramsSerializer: (params) =>
           qs.stringify(params, { skipNulls: true, arrayFormat: "repeat" }),

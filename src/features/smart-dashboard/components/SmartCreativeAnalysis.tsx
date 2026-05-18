@@ -27,7 +27,6 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { MultiSelect } from "@/components/ui/multi-select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
@@ -1571,17 +1570,21 @@ const CreativeAnalysis = ({
                   </div>
                   {availableAdAccounts && availableAdAccounts.length > 0 && selectedAdAccountIds && onAdAccountsChange && (
                     <div className="mt-2">
-                      <MultiSelect
-                        options={availableAdAccounts.map((a) => ({ value: a.id, label: a.name }))}
-                        values={selectedAdAccountIds}
-                        onChange={onAdAccountsChange}
-                        placeholder="Ad accounts"
-                        searchPlaceholder="Search account..."
-                        maxDisplayItems={2}
-                        showAsTags
-                        applyOnClose
-                        className="w-72"
-                      />
+                      <Select
+                        value={selectedAdAccountIds[0] ?? ""}
+                        onValueChange={(value) => onAdAccountsChange(value ? [value] : [])}
+                      >
+                        <SelectTrigger className="w-72">
+                          <SelectValue placeholder="Ad account" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {availableAdAccounts.map((account) => (
+                            <SelectItem key={account.id} value={account.id}>
+                              {account.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                   )}
                   <div className="mt-2 flex flex-wrap items-center gap-2">

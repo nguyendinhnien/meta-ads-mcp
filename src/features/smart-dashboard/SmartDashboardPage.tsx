@@ -31,9 +31,8 @@ const CREATIVE_INSTANCE_NAME_PREFIX = "Campaign Insights";
 type CreativeInstance = {
   id: string;
   name: string;
-  // Per-card ad-account chip selection. `undefined` = use all available
-  // accounts (default scan_all behavior). Empty array also falls back to
-  // all to avoid sending an empty `manage_accounts` to BE.
+  // Per-card ad-account selection. Smart Dashboard now enforces single
+  // selection per card.
   selectedAdAccountIds?: string[];
 };
 
@@ -61,6 +60,17 @@ function getNextCreativeInstanceName(instances: CreativeInstance[]): string {
 
 function getDefaultDateRange(): DateRange {
   return { from: addDays(new Date(), -14), to: new Date() };
+}
+
+function dedupeAdAccountsById(accounts: Array<{ id: string; name: string }>): Array<{ id: string; name: string }> {
+  const seen = new Set<string>();
+  const result: Array<{ id: string; name: string }> = [];
+  for (const account of accounts) {
+    if (!account.id || seen.has(account.id)) continue;
+    seen.add(account.id);
+    result.push(account);
+  }
+  return result;
 }
 
 function loadStoredFilters(): Pick<Filters, "game" | "geo" | "platform"> {
@@ -106,7 +116,9 @@ function loadStoredCreativeInstances(): CreativeInstance[] {
       const id = typeof candidate.id === "string" && candidate.id.trim() !== "" ? candidate.id : null;
       if (!id) continue;
       const ids = Array.isArray(candidate.selectedAdAccountIds)
-        ? candidate.selectedAdAccountIds.filter((v): v is string => typeof v === "string" && v.length > 0)
+        ? candidate.selectedAdAccountIds
+          .filter((v): v is string => typeof v === "string" && v.length > 0)
+          .slice(0, 1)
         : undefined;
       normalized.push({
         id,
@@ -155,9 +167,10 @@ export function SmartDashboardPage() {
   const { adAccountOptionsByWorkspace, allGameOptions } = useV2Scope();
   const availableAdAccounts = useMemo(() => {
     if (!filters.game || filters.game === "All") {
-      return Object.values(adAccountOptionsByWorkspace)
+      const raw = Object.values(adAccountOptionsByWorkspace)
         .flat()
         .map((a) => ({ id: a.adAccountId, name: a.label }));
+      return dedupeAdAccountsById(raw);
     }
     const matchingWorkspaces = new Set(
       allGameOptions
@@ -169,13 +182,15 @@ export function SmartDashboardPage() {
     // safest fallback is to keep every option visible so the user isn't
     // stranded with an empty chip popover.
     if (matchingWorkspaces.size === 0) {
-      return Object.values(adAccountOptionsByWorkspace)
+      const raw = Object.values(adAccountOptionsByWorkspace)
         .flat()
         .map((a) => ({ id: a.adAccountId, name: a.label }));
+      return dedupeAdAccountsById(raw);
     }
-    return Object.entries(adAccountOptionsByWorkspace)
+    const raw = Object.entries(adAccountOptionsByWorkspace)
       .filter(([workspaceCode]) => matchingWorkspaces.has(workspaceCode))
       .flatMap(([, accounts]) => accounts.map((a) => ({ id: a.adAccountId, name: a.label })));
+    return dedupeAdAccountsById(raw);
   }, [adAccountOptionsByWorkspace, allGameOptions, filters.game]);
   const availableAdAccountIds = useMemo(
     () => availableAdAccounts.map((a) => a.id),
@@ -184,43 +199,53 @@ export function SmartDashboardPage() {
 
   // Resolve effective per-card selection: intersect the cached selection with
   // currently visible accounts so a stored id from another game doesn't leak
-  // into the active scope. Empty intersection falls back to scan_all over the
-  // filtered list (default behavior).
+  // into the active scope. Always keep exactly one selected account whenever
+  // options are available.
   const resolveEffectiveSelection = useCallback(
     (stored: string[] | undefined) => {
-      if (!stored || stored.length === 0) return availableAdAccountIds;
+      if (availableAdAccountIds.length === 0) return [];
+      if (!stored || stored.length === 0) return [availableAdAccountIds[0]];
       const intersect = stored.filter((id) => availableAdAccountIds.includes(id));
-      return intersect.length > 0 ? intersect : availableAdAccountIds;
+      return intersect.length > 0 ? [intersect[0]] : [availableAdAccountIds[0]];
     },
     [availableAdAccountIds],
   );
 
   const handleCardAdAccountsChange = useCallback((instanceId: string, ids: string[]) => {
+    const nextId = ids[0];
     setCreativeInstances((prev) =>
       prev.map((item) =>
-        item.id === instanceId ? { ...item, selectedAdAccountIds: ids } : item,
+        item.id === instanceId
+          ? { ...item, selectedAdAccountIds: nextId ? [nextId] : [] }
+          : item,
       ),
     );
   }, []);
 
-  // Performance Details tab — page-level chips state, cached in its own
-  // localStorage key (the tab has a single instance so card-level cache
-  // doesn't apply). `null` sentinel = uninitialized → default to all once
-  // availableAdAccountIds resolves.
+  // Performance Details tab — page-level selection state (single account),
+  // cached in its own localStorage key.
   const [perfSelectedAdAccountIds, setPerfSelectedAdAccountIds] = useState<string[] | null>(() => {
     if (typeof window === "undefined") return null;
     try {
       const raw = window.localStorage.getItem(SMART_DASHBOARD_PERF_ACCOUNTS_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === "string") : null;
+      if (!Array.isArray(parsed)) return null;
+      const ids = parsed.filter((v): v is string => typeof v === "string" && v.length > 0);
+      return ids.length > 0 ? [ids[0]] : null;
     } catch {
       return null;
     }
   });
   useEffect(() => {
     if (perfSelectedAdAccountIds === null && availableAdAccountIds.length > 0) {
-      setPerfSelectedAdAccountIds(availableAdAccountIds);
+      setPerfSelectedAdAccountIds([availableAdAccountIds[0]]);
+      return;
+    }
+    if (perfSelectedAdAccountIds && perfSelectedAdAccountIds.length > 0) {
+      if (!availableAdAccountIds.includes(perfSelectedAdAccountIds[0])) {
+        setPerfSelectedAdAccountIds(availableAdAccountIds.length > 0 ? [availableAdAccountIds[0]] : []);
+      }
     }
   }, [perfSelectedAdAccountIds, availableAdAccountIds]);
   useEffect(() => {
@@ -234,6 +259,11 @@ export function SmartDashboardPage() {
       // Ignore quota / disabled storage
     }
   }, [perfSelectedAdAccountIds]);
+
+  const handlePerformanceAdAccountChange = useCallback((ids: string[]) => {
+    const nextId = ids[0];
+    setPerfSelectedAdAccountIds(nextId ? [nextId] : []);
+  }, []);
 
   const handleFilterChange = (key: string, value: string) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
@@ -385,12 +415,12 @@ export function SmartDashboardPage() {
               dateRange={dateRange}
               availableAdAccounts={availableAdAccounts}
               selectedAdAccountIds={resolveEffectiveSelection(perfSelectedAdAccountIds ?? undefined)}
-              onAdAccountsChange={setPerfSelectedAdAccountIds}
+              onAdAccountsChange={handlePerformanceAdAccountChange}
             />
           </TabsContent>
 
           <TabsContent value="ua-overall" className="mt-0">
-            <UAOverallSection filters={filters} dateRange={dateRange} apiVariant="v2" />
+            <UAOverallSection filters={filters} dateRange={dateRange} />
           </TabsContent>
         </Tabs>
       </div>
