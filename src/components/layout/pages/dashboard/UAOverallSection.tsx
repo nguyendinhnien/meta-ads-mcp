@@ -19,7 +19,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import { type DashboardFilters, buildUaDashboardRequest, useDashboardApi } from "@/lib/hooks/use-api-dashboard";
-import { useDashboardApiV2 } from "@/lib/hooks/use-api-dashboard-v2";
 import type { UaDashboardChartData, UaDashboardResponseDto } from "@/lib/type-dashboard";
 
 import { useKeys } from "@/providers/keys-provider";
@@ -88,15 +87,11 @@ const CustomTooltipWithActions = ({ active, payload, label, formatter }: any) =>
 interface UAOverallSectionProps {
   filters: DashboardFilters;
   dateRange: DateRange | undefined;
-  apiVariant?: "legacy" | "v2";
 }
 
-const UAOverallSection = ({ filters, dateRange, apiVariant = "legacy" }: UAOverallSectionProps) => {
+const UAOverallSection = ({ filters, dateRange }: UAOverallSectionProps) => {
   const { keys } = useKeys();
-  const legacyApi = useDashboardApi();
-  const v2Api = useDashboardApiV2();
-  const getUaOverallApi =
-    apiVariant === "v2" ? v2Api.getUaOverallApi : legacyApi.getUaOverallApi;
+  const { getUaOverallApi } = useDashboardApi();
   const [conversionMetric, setConversionMetric] = useState<"cv" | "arpd" | "arppd">("cv");
   const [data, setData] = useState<UaDashboardResponseDto | null>(null);
   const [loading, setLoading] = useState(true);
