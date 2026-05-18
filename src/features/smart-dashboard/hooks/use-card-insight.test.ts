@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { buildInsightPrompt, reduceInsightEvent } from "./use-card-insight";
 
 describe("use-card-insight helpers", () => {
-  it("buildInsightPrompt includes context and top 10 rows", () => {
+  it("buildInsightPrompt includes context and top 10 rows for roas preset", () => {
     const rows = Array.from({ length: 11 }, (_, index) => ({
       id: `cmp_${index + 1}`,
       name: `Campaign ${index + 1}`,
@@ -31,11 +31,43 @@ describe("use-card-insight helpers", () => {
     expect(prompt).toContain("Scope: cross-workspace scan");
     expect(prompt).not.toContain("Workspace:");
     expect(prompt).not.toContain("AdAccount:");
-    expect(prompt).toContain("Filters: game=game_a, geo=US, platform=ios, channel=all");
+    expect(prompt).toContain("Filters: game=game_a, geo=US, platform=ios");
     expect(prompt).toContain("Date range: 2026-05-01 to 2026-05-12");
     expect(prompt).toContain("1. Campaign 1");
     expect(prompt).toContain("10. Campaign 10");
     expect(prompt).not.toContain("11. Campaign 11");
+    expect(prompt).toContain("spend=100 | cpd=2 | roas1=0");
+  });
+
+  it("buildInsightPrompt uses cpi metrics when preset is cpi", () => {
+    const prompt = buildInsightPrompt({
+      filters: { game: "", geo: "", platform: "", channel: "" } as any,
+      dateRange: undefined,
+      viewType: "campaign",
+      metricPreset: "cpi",
+      rows: [
+        {
+          id: "cmp_1",
+          name: "Campaign CPI",
+          status: "active",
+          spend_cpi: 12.34,
+          cpi: 1.23,
+          cpm: 4.56,
+          ctr: 7.89,
+          cti: 0.12,
+          spend_roas: 0,
+          cpd: 0,
+          roas_1: 0,
+          roas_3: 0,
+          roas_7: 0,
+          cv_7: 0,
+        },
+      ] as any,
+    });
+
+    expect(prompt).toContain("Metric preset: cpi");
+    expect(prompt).toContain("spend=12.34 | cpi=1.23 | cpm=4.56 | ctr=7.89 | cti=0.12");
+    expect(prompt).not.toContain("roas1=");
   });
 
   it("reduceInsightEvent parses streaming text and done states", () => {

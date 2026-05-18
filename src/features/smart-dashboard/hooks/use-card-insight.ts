@@ -66,6 +66,16 @@ function formatMetric(value: unknown): string {
   return `${Math.round(value * 100) / 100}`;
 }
 
+function buildRowMetricLine(
+  row: UaPerformanceEntityDto,
+  metricPreset: "cpi" | "roas",
+): string {
+  if (metricPreset === "cpi") {
+    return `spend=${formatMetric(row.spend_cpi)} | cpi=${formatMetric(row.cpi)} | cpm=${formatMetric(row.cpm)} | ctr=${formatMetric(row.ctr)} | cti=${formatMetric(row.cti)}`;
+  }
+  return `spend=${formatMetric(row.spend_roas)} | cpd=${formatMetric(row.cpd)} | roas1=${formatMetric(row.roas_1)} | roas3=${formatMetric(row.roas_3)} | roas7=${formatMetric(row.roas_7)} | cv7=${formatMetric(row.cv_7)}`;
+}
+
 export function buildInsightPrompt(input: BuildInsightPromptInput): string {
   const topN = input.topN ?? 10;
   const rows = input.rows.slice(0, topN);
@@ -74,7 +84,7 @@ export function buildInsightPrompt(input: BuildInsightPromptInput): string {
   const rowLines = rows.length
     ? rows
       .map((row, index) => {
-        return `${index + 1}. ${row.name || "-"} | status=${row.status || "-"} | spend=${formatMetric(row.spend_roas)} | cpd=${formatMetric(row.cpd)} | roas1=${formatMetric(row.roas_1)} | roas3=${formatMetric(row.roas_3)} | roas7=${formatMetric(row.roas_7)} | cv7=${formatMetric(row.cv_7)}`;
+        return `${index + 1}. ${row.name || "-"} | status=${row.status || "-"} | ${buildRowMetricLine(row, input.metricPreset)}`;
       })
       .join("\n")
     : "No rows available.";
