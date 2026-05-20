@@ -54,6 +54,7 @@ function readDuplicateUiAction(bundle: CampaignManagePreviewPayload): {
   workspaceCode?: string;
   adAccountId?: string;
   campaignQuery?: DuplicateAdsetCampaignQuery;
+  targetCampaignId?: string;
 } | null {
   const action = bundle.ui_action;
   if (action?.type !== "open_duplicate_adset_wizard") return null;
@@ -64,6 +65,7 @@ function readDuplicateUiAction(bundle: CampaignManagePreviewPayload): {
   if (!sourceAdsetId || !sourceCampaignId) return null;
   const indexValue = source?.index;
   const budgetStrategy = readString(campaignQuery, "budgetStrategy", "budget_strategy");
+  const targetCampaignId = readString(action, "target_campaign_id");
 
   return {
     source: {
@@ -84,6 +86,7 @@ function readDuplicateUiAction(bundle: CampaignManagePreviewPayload): {
         ? budgetStrategy
         : undefined,
     },
+    targetCampaignId,
   };
 }
 
@@ -160,6 +163,7 @@ function V2Edit({ bundle, onRebuild, onSendChatMessage }: Props & { bundle: Camp
             workspaceCode={duplicateUiAction?.workspaceCode ?? sourceRef?.workspace_code}
             adAccountId={duplicateUiAction?.adAccountId ?? sourceRef?.ad_account_id}
             campaignQuery={duplicateUiAction?.campaignQuery ?? campaignQuery}
+            targetCampaignId={duplicateUiAction?.targetCampaignId}
             onSubmitIntent={(message) => onSendChatMessage?.(message)}
           />
         ) : null}

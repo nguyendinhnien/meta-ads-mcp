@@ -35,9 +35,10 @@ function toolLabel(name: string) {
 
 function TruncatedText({ text, limit = 200 }: { text: string; limit?: number }) {
   const [exp, setExp] = useState(false);
-  if (text.length <= limit) return <span>{text}</span>;
+  if (text.length <= limit)
+    return <span className="break-words [overflow-wrap:anywhere]">{text}</span>;
   return (
-    <span>
+    <span className="break-words [overflow-wrap:anywhere]">
       {exp ? text : `${text.slice(0, limit)}…`}
       <button
         type="button"
@@ -80,7 +81,7 @@ export default function ChatActionsStrip({
 
   if (expanded) {
     return (
-      <div className="mb-2 rounded-lg border bg-card overflow-hidden text-xs">
+      <div className="mb-2 min-w-0 overflow-hidden rounded-lg border bg-card text-xs">
         <button
           type="button"
           onClick={() => setExpanded(false)}
@@ -96,12 +97,12 @@ export default function ChatActionsStrip({
             <button
               type="button"
               onClick={() => setThinkingOpen((v) => !v)}
-              className="flex items-center gap-2.5 px-3 py-1 w-full text-foreground hover:bg-muted/40 transition-colors"
+              className="flex w-full min-w-0 items-center gap-2.5 px-3 py-1 text-foreground transition-colors hover:bg-muted/40"
             >
               <span className="inline-flex size-6 items-center justify-center rounded border bg-muted shrink-0">
                 <BrainIcon className="size-3.5 text-muted-foreground" />
               </span>
-              <span className="flex-1 text-left">
+              <span className="flex-1 min-w-0 truncate text-left">
                 {stillRunning && !hasTools ? "Đang suy nghĩ…" : "Thought for a few seconds"}
               </span>
               {stillRunning && !hasTools ? (
@@ -110,14 +111,15 @@ export default function ChatActionsStrip({
                 <CheckIcon className="size-3.5 text-muted-foreground shrink-0" />
               )}
             </button>
-            {thinkingOpen && thinkingBlocks!.map((text, i) => (
-              <p
-                key={i}
-                className="mx-3 mb-1 border-l-2 border-border pl-3 text-[11px] italic leading-relaxed text-muted-foreground"
-              >
-                {text}
-              </p>
-            ))}
+            {thinkingOpen &&
+              thinkingBlocks!.map((text, i) => (
+                <p
+                  key={i}
+                  className="text-muted-foreground mx-3 mb-1 border-l-2 border-border pl-3 text-[11px] italic leading-relaxed break-words [overflow-wrap:anywhere]"
+                >
+                  {text}
+                </p>
+              ))}
           </div>
         )}
 
@@ -126,7 +128,7 @@ export default function ChatActionsStrip({
           const Icon = toolIcon(tc.name);
           return (
             <div key={i} className="mb-1 px-3">
-              <div className="flex items-center gap-2.5 py-1 text-foreground">
+              <div className="flex min-w-0 items-center gap-2.5 py-1 text-foreground">
                 <span className="inline-flex size-6 items-center justify-center rounded border bg-muted shrink-0">
                   <Icon className="size-3.5 text-muted-foreground" />
                 </span>
@@ -138,12 +140,12 @@ export default function ChatActionsStrip({
                 )}
               </div>
               {tc.input && (
-                <div className="ml-8 mt-0.5 overflow-x-auto break-all rounded bg-muted p-1.5 font-mono text-[10px] text-muted-foreground">
+                <div className="text-muted-foreground ml-8 mt-0.5 max-w-full overflow-x-auto break-all rounded bg-muted p-1.5 font-mono text-[10px]">
                   <TruncatedText text={JSON.stringify(tc.input)} limit={120} />
                 </div>
               )}
               {tc.result && (
-                <div className="ml-8 mt-0.5 overflow-x-auto break-all rounded bg-muted p-1.5 font-mono text-[10px] text-muted-foreground">
+                <div className="text-muted-foreground ml-8 mt-0.5 max-w-full overflow-x-auto break-all rounded bg-muted p-1.5 font-mono text-[10px]">
                   <TruncatedText text={tc.result} />
                 </div>
               )}
@@ -152,9 +154,7 @@ export default function ChatActionsStrip({
         })}
 
         {/* Cost chip in expanded footer */}
-        {meta && (
-          <div className="border-t px-3 py-2 text-[10px] text-muted-foreground">{meta}</div>
-        )}
+        {meta && <div className="border-t px-3 py-2 text-[10px] text-muted-foreground">{meta}</div>}
       </div>
     );
   }
@@ -164,7 +164,7 @@ export default function ChatActionsStrip({
     <button
       type="button"
       onClick={() => setExpanded(true)}
-      className="flex items-center gap-1.5 mb-2 group"
+      className="group mb-2 flex w-full min-w-0 items-center gap-1.5 text-left"
       aria-label={`${totalCount} actions — click to expand`}
     >
       {hasThinking && (
@@ -177,12 +177,12 @@ export default function ChatActionsStrip({
           <WrenchIcon className="size-3 text-muted-foreground" />
         </span>
       )}
-      <span className="text-xs text-muted-foreground ml-0.5">
+      <span className="text-muted-foreground ml-0.5 min-w-0 truncate text-xs">
         {activeToolCall
           ? `${toolLabel(activeToolCall.name)}…`
           : stillRunning
-          ? "Đang suy nghĩ…"
-          : `${totalCount} action${totalCount !== 1 ? "s" : ""}`}
+            ? "Đang suy nghĩ…"
+            : `${totalCount} action${totalCount !== 1 ? "s" : ""}`}
       </span>
     </button>
   );
