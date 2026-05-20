@@ -525,6 +525,7 @@ describe("useGlobalChatMessages", () => {
       "warning",
       expect.objectContaining({ status: 503 }),
     );
+    expect(sentryChat.reportChatError).not.toHaveBeenCalled();
   });
 
   test("trusts BE finalized flag to replace the streaming buffer", async () => {

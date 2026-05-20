@@ -72,24 +72,23 @@ type FormValues = z.infer<typeof formSchema>;
 export function AppEditor({
   mode,
   initial,
-  isAdmin,
+  canManageApps,
 }: {
   mode: "create" | "edit";
   initial?: App;
-  isAdmin: boolean;
+  canManageApps: boolean;
 }) {
   const router = useRouter();
   const { isLoading, createApp, updateApp, archiveApp } = useApiAppV2();
   const { keys } = useKeys();
 
   // Game-level natural keys (slug, e.g. `tonk_us`) the current user can register
-  // an app under. Admin sees the full workspace pool; others see the intersection
-  // of workspace.manageGames and userInfo.manageGames — same admin-override
-  // pattern as machine-automation/home.tsx:305-322.
+  // an app under. Knowledge app managers see the full workspace pool; others
+  // see the intersection of workspace.manageGames and userInfo.manageGames.
   const scopedGames = useMemo(() => {
     const games = keys?.games ?? [];
     const workspaceGames = keys?.workspace?.manageGames;
-    const userGames = keys?.userInfo?.permission?.admin
+    const userGames = canManageApps
       ? workspaceGames
       : keys?.userInfo?.manageGames;
     if (!Array.isArray(games) || !Array.isArray(workspaceGames) || !Array.isArray(userGames)) {
@@ -98,7 +97,7 @@ export function AppEditor({
     return games.filter(
       (g) => workspaceGames.includes(g.appNameID) && userGames.includes(g.appNameID),
     );
-  }, [keys?.games, keys?.workspace?.manageGames, keys?.userInfo?.manageGames, keys?.userInfo?.permission?.admin]);
+  }, [canManageApps, keys?.games, keys?.workspace?.manageGames, keys?.userInfo?.manageGames]);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -116,7 +115,7 @@ export function AppEditor({
   });
 
   const onSubmit = async (values: FormValues) => {
-    if (!isAdmin) return;
+    if (!canManageApps) return;
     const ltv =
       values.current_ltv_d30 === "" || values.current_ltv_d30 === undefined
         ? null
@@ -153,7 +152,7 @@ export function AppEditor({
   };
 
   const handleArchive = async () => {
-    if (!initial || !isAdmin) return;
+    if (!initial || !canManageApps) return;
     const res = await archiveApp(initial.id);
     if (res.result === "success") {
       toast.success(VI_LABELS.toast_archive_success);
@@ -164,7 +163,7 @@ export function AppEditor({
   };
 
   const isEdit = mode === "edit";
-  const canDelete = isEdit && isAdmin && (initial?.active ?? false);
+  const canDelete = isEdit && canManageApps && (initial?.active ?? false);
 
   return (
     <Form {...form}>
@@ -172,7 +171,7 @@ export function AppEditor({
         <EntityEditor
           mode={mode}
           isSubmitting={isLoading}
-          canEdit={isAdmin}
+          canEdit={canManageApps}
           canDelete={canDelete}
           onCancel={() => router.push("/knowledge/apps")}
           onDelete={canDelete ? handleArchive : undefined}
@@ -212,7 +211,7 @@ export function AppEditor({
                     <Select
                       value={field.value || undefined}
                       onValueChange={field.onChange}
-                      disabled={!isAdmin || noScope}
+                      disabled={!canManageApps || noScope}
                     >
                       <FormControl>
                         <SelectTrigger aria-describedby="appName-help">
@@ -250,7 +249,7 @@ export function AppEditor({
                 <FormControl>
                   <Input
                     {...field}
-                    disabled={!isAdmin}
+                    disabled={!canManageApps}
                     placeholder={VI_LABELS.field_genre_placeholder}
                   />
                 </FormControl>
@@ -272,7 +271,7 @@ export function AppEditor({
                       field.onChange(next.map((t) => t.toUpperCase()))
                     }
                     placeholder={VI_LABELS.field_target_markets_placeholder}
-                    disabled={!isAdmin}
+                    disabled={!canManageApps}
                   />
                 </FormControl>
                 <FormDescription>
@@ -294,7 +293,7 @@ export function AppEditor({
                     <Input
                       type="number"
                       step="0.0001"
-                      disabled={!isAdmin}
+                      disabled={!canManageApps}
                       placeholder={VI_LABELS.field_current_ltv_d30_placeholder}
                       value={field.value ?? ""}
                       onChange={(e) =>
@@ -318,7 +317,7 @@ export function AppEditor({
                   <Select
                     value={field.value}
                     onValueChange={field.onChange}
-                    disabled={!isAdmin}
+                    disabled={!canManageApps}
                   >
                     <FormControl>
                       <SelectTrigger>

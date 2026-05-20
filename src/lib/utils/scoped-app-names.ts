@@ -8,15 +8,30 @@ export type ScopedAppNamesInput = {
   userInfo?: UserConfig;
 };
 
-// Same admin-override pattern as AppEditor + machine-automation: admin sees the
-// workspace pool, others see workspace ∩ user intersection. Returns appName set
-// (display names), not appNameIDs.
+const KNOWLEDGE_APP_MANAGER_ROLES = new Set<string>([
+  "admin",
+  "approverL1",
+  "approverL2",
+]);
+
+export function canManageKnowledgeApps(
+  userInfo: UserConfig | null | undefined,
+): boolean {
+  return (
+    userInfo?.permission?.admin === 1 ||
+    KNOWLEDGE_APP_MANAGER_ROLES.has(userInfo?.governanceRole ?? "")
+  );
+}
+
+// Same governance-role override as Principles: managers see the workspace pool,
+// others see workspace/user intersection. Returns appName set (display names),
+// not appNameIDs.
 export function computeScopedAppNames(
   keys: ScopedAppNamesInput | null | undefined,
 ): Set<string> {
   const games = keys?.games ?? [];
   const ws = keys?.workspace?.manageGames;
-  const ug = keys?.userInfo?.permission?.admin
+  const ug = canManageKnowledgeApps(keys?.userInfo)
     ? ws
     : keys?.userInfo?.manageGames;
   if (!Array.isArray(games) || !Array.isArray(ws) || !Array.isArray(ug)) {

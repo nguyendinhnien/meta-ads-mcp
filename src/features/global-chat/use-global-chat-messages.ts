@@ -1321,10 +1321,11 @@ export function useGlobalChatMessages({
           "name" in err &&
           (err as { name?: unknown }).name === "AbortError");
       // D3 — surface unexpected failures to Sentry. Skip pure user-aborts
-      // and happy-path completions (both abort the controller intentionally).
+      // and aborts we trigger intentionally to unwind the stream reader.
       const shouldReport =
         !isAbort ||
         (abortReasonRef.current !== "user" &&
+          abortReasonRef.current !== "post_error" &&
           abortReasonRef.current !== "completion" &&
           abortReasonRef.current !== "discarded");
       if (shouldReport) {
