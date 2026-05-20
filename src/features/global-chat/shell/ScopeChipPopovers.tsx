@@ -5,6 +5,7 @@ import {
   Building2Icon,
   CheckIcon,
   GamepadIcon,
+  HistoryIcon,
   MegaphoneIcon,
   PlusIcon,
   WalletIcon,
@@ -53,6 +54,8 @@ interface WorkspaceChipProps {
   onSessionReset?: () => void;
 }
 
+const AGENT_SCOPE_STORAGE_KEY = "globalChat.agentScope";
+
 export function WorkspaceChip({ hasActiveSession, onSessionReset }: WorkspaceChipProps) {
   const { selectedWorkspaceCode, workspaceOptions, setScope, clearScope, resolveWorkspaceLabel } =
     useV2Scope();
@@ -63,6 +66,18 @@ export function WorkspaceChip({ hasActiveSession, onSessionReset }: WorkspaceChi
 
   const hasSelection = selectedWorkspaceCode.length > 0;
   const activeLabel = hasSelection ? resolveWorkspaceLabel(selectedWorkspaceCode) : "Workspace";
+  const recentlyCachedWorkspaceCode = (() => {
+    if (typeof window === "undefined") return selectedWorkspaceCode;
+    try {
+      const raw = window.localStorage.getItem(AGENT_SCOPE_STORAGE_KEY);
+      if (!raw) return selectedWorkspaceCode;
+      const parsed = JSON.parse(raw) as { workspaceCode?: unknown };
+      if (typeof parsed.workspaceCode !== "string") return selectedWorkspaceCode;
+      return parsed.workspaceCode;
+    } catch {
+      return selectedWorkspaceCode;
+    }
+  })();
 
   const handlePick = (code: string) => {
     setOpen(false);
@@ -118,6 +133,15 @@ export function WorkspaceChip({ hasActiveSession, onSessionReset }: WorkspaceChi
                   onSelect={() => handlePick(w.workspaceCode)}
                 >
                   <span className="flex-1">{w.label}</span>
+                  {w.workspaceCode === recentlyCachedWorkspaceCode && (
+                    <span
+                      aria-label="Recently cached"
+                      title="Recently cached"
+                      className="mr-1 inline-flex items-center rounded border border-emerald-200 bg-emerald-50 p-0.5 text-emerald-700"
+                    >
+                      <HistoryIcon className="size-2.5" />
+                    </span>
+                  )}
                   {w.workspaceCode === selectedWorkspaceCode && (
                     <CheckIcon className="size-3.5 opacity-60" />
                   )}

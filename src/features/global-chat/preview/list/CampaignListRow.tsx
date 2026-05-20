@@ -7,6 +7,7 @@ import {
   PencilIcon,
   PauseIcon,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -151,15 +152,28 @@ export function CampaignListRow({
         }
       : null;
 
+  const handleSelect = () => {
+    onSelect();
+    if (!navigator.clipboard?.writeText) return;
+    void navigator.clipboard
+      .writeText(row.id)
+      .then(() => {
+        toast("Copied", { duration: 1200 });
+      })
+      .catch(() => {
+        toast("Unable to copy", { duration: 1200 });
+      });
+  };
+
   return (
     <div
       role="button"
       tabIndex={0}
-      onClick={onSelect}
+      onClick={handleSelect}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          onSelect();
+          handleSelect();
         }
       }}
       title={row.id}
