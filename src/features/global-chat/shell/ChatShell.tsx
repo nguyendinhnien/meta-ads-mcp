@@ -87,7 +87,7 @@ export function ChatShell() {
   const [previewCollapsed, setPreviewCollapsed] = useState(false);
   const [chatContainerWidth, setChatContainerWidth] = useState(0);
   const previewMobileDefaultedRef = useRef(false);
-  const chatContainerRef = useRef<HTMLElement | null>(null);
+  const chatContainerRef = useRef<HTMLDivElement | null>(null);
   const autoCollapsedByWidthRef = useRef(false);
   const manualPreviewExpandedRef = useRef(false);
   const autoPanelTransitionRef = useRef<"collapse" | "expand" | null>(null);
