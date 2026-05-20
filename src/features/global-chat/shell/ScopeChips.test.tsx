@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { ScopeChips } from "./ScopeChips";
 
 const v2ScopeMock = vi.hoisted(() => ({
@@ -55,6 +55,7 @@ vi.mock("@/providers/keys-provider", () => ({
 }));
 
 beforeEach(() => {
+  localStorage.clear();
   v2ScopeMock.selectedWorkspaceCode = "ws_a";
   v2ScopeMock.gameOptions = [
     { game_id: "g1", app_name: "game_a_one", scope: "manual" as const },
@@ -78,12 +79,14 @@ describe("ScopeChips · WorkspaceChip", () => {
   });
 
   it("popover lists all workspaces and marks the active one with a CheckIcon", () => {
+    localStorage.setItem("globalChat.agentScope", JSON.stringify({ workspaceCode: "ws_b" }));
     renderChips();
     fireEvent.click(screen.getByRole("button", { name: /Edit Workspace/i }));
     const items = screen.getAllByRole("option");
     expect(items).toHaveLength(2);
     expect(items[0]).toHaveTextContent("Workspace A");
     expect(items[1]).toHaveTextContent("Workspace B");
+    expect(within(items[1]).getByLabelText("Recently cached")).toBeInTheDocument();
     expect(items[0].querySelector("[data-lucide='check'], svg.lucide-check")).not.toBeNull();
     expect(items[1].querySelector("[data-lucide='check'], svg.lucide-check")).toBeNull();
   });

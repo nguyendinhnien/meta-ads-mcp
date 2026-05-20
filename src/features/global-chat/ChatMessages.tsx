@@ -2,7 +2,15 @@
 
 import { memo, useEffect, useRef, useState } from "react";
 import type { AgentId } from "@/lib/types/agent-objects";
-import { ArrowDownIcon, CheckIcon, CopyIcon, ExternalLinkIcon, Loader2Icon, ThumbsDownIcon, ThumbsUpIcon } from "lucide-react";
+import {
+  ArrowDownIcon,
+  CheckIcon,
+  CopyIcon,
+  ExternalLinkIcon,
+  Loader2Icon,
+  ThumbsDownIcon,
+  ThumbsUpIcon,
+} from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -95,11 +103,7 @@ function FeedbackButtons() {
 }
 
 function ThinkingIndicator() {
-  return (
-    <span className="text-muted-foreground italic text-xs animate-pulse">
-      Đang xử lý…
-    </span>
-  );
+  return <span className="text-muted-foreground italic text-xs animate-pulse">Đang xử lý…</span>;
 }
 
 interface AssistantBubbleProps {
@@ -120,11 +124,11 @@ const AssistantBubble = memo(function AssistantBubble({
   onClearAgent,
 }: AssistantBubbleProps) {
   return (
-    <div className="group/msg flex items-start gap-2">
-      <div className="bg-primary text-primary-foreground flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold">
+    <div className="group/msg flex w-full min-w-0 items-start gap-2">
+      <div className="bg-primary text-primary-foreground mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold">
         ✦
       </div>
-      <div className="flex min-w-0 max-w-[92%] flex-col gap-1">
+      <div className="flex w-full min-w-0 max-w-3xl flex-col gap-1.5">
         <ChatActionsStrip
           thinkingBlocks={SHOW_THINKING_IN_CHAT ? msg.thinkingBlocks : undefined}
           toolCalls={SHOW_TOOL_CALLS_IN_CHAT ? msg.toolCalls : undefined}
@@ -133,7 +137,7 @@ const AssistantBubble = memo(function AssistantBubble({
         />
         {msg.subAgents && msg.subAgents.length > 0 && <ChatSubAgents subAgents={msg.subAgents} />}
         <div
-          className="rounded-lg border border-border bg-card px-3 py-2 text-sm leading-relaxed text-foreground"
+          className="w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-border/80 bg-card px-3.5 py-2.5 text-sm leading-relaxed text-foreground shadow-[0_1px_0_rgba(0,0,0,0.02)]"
           aria-live={msg.isStreaming ? "polite" : undefined}
           aria-busy={msg.isStreaming || undefined}
         >
@@ -141,10 +145,14 @@ const AssistantBubble = memo(function AssistantBubble({
             <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
               {msg.content}
             </ReactMarkdown>
-          ) : msg.errorMeta ? null : msg.isStreaming && msg.analysisStatus === "thinking" && !msg.thinkingBlocks?.length ? (
+          ) : msg.errorMeta ? null : msg.isStreaming &&
+            msg.analysisStatus === "thinking" &&
+            !msg.thinkingBlocks?.length ? (
             <ThinkingIndicator />
           ) : (
-            msg.isStreaming && <Loader2Icon className="text-muted-foreground h-3 w-3 animate-spin" />
+            msg.isStreaming && (
+              <Loader2Icon className="text-muted-foreground h-3 w-3 animate-spin" />
+            )
           )}
           {msg.errorMeta ? (
             <div className={msg.content ? "mt-2" : undefined}>
@@ -158,15 +166,16 @@ const AssistantBubble = memo(function AssistantBubble({
               href={msg.metadata.campaign_manage_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 flex items-center gap-1 text-xs text-primary hover:underline w-fit"
+              className="mt-2 flex w-fit max-w-full items-center gap-1 text-xs text-primary [overflow-wrap:anywhere] hover:underline"
             >
               <ExternalLinkIcon className="h-3 w-3" />
               Mở trong Campaign Manage
             </a>
           )}
           {msg.respondedByAgentId && msg.respondedByAgentId !== activeAgentId && (
-            <div className="mt-1.5 text-xs italic text-muted-foreground">
-              Trả lời bởi {getAgentById(msg.respondedByAgentId)?.displayName ?? msg.respondedByAgentId}
+            <div className="text-muted-foreground mt-1.5 text-xs italic break-words">
+              Trả lời bởi{" "}
+              {getAgentById(msg.respondedByAgentId)?.displayName ?? msg.respondedByAgentId}
             </div>
           )}
           {msg.errorMeta?.code === "UNKNOWN_AGENT" && (
@@ -182,7 +191,7 @@ const AssistantBubble = memo(function AssistantBubble({
           )}
         </div>
         {!msg.isStreaming && (
-          <div className="flex gap-0.5 opacity-0 transition-opacity group-hover/msg:opacity-100">
+          <div className="flex gap-0.5 sm:opacity-0 sm:transition-opacity sm:group-hover/msg:opacity-100">
             <CopyButton text={msg.content} />
             <FeedbackButtons />
           </div>
@@ -194,12 +203,12 @@ const AssistantBubble = memo(function AssistantBubble({
 
 const UserBubble = memo(function UserBubble({ content }: { content: string }) {
   return (
-    <div className="group/msg flex justify-end">
-      <div className="flex flex-col items-end gap-0.5 w-fit max-w-[96%]">
-        <div className="rounded-lg px-3 py-2 text-sm leading-relaxed bg-primary text-primary-foreground whitespace-pre-line break-words">
+    <div className="group/msg flex w-full min-w-0 justify-end">
+      <div className="flex w-fit min-w-0 max-w-[min(100%,42rem)] flex-col items-end gap-0.5">
+        <div className="bg-primary text-primary-foreground max-w-full rounded-2xl px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
           {content}
         </div>
-        <div className="flex gap-0.5 opacity-0 transition-opacity group-hover/msg:opacity-100">
+        <div className="flex gap-0.5 sm:opacity-0 sm:transition-opacity sm:group-hover/msg:opacity-100">
           <CopyButton text={content} />
         </div>
       </div>
@@ -290,7 +299,8 @@ export default function ChatMessages({ messages, sessionId, onRetry }: ChatMessa
           </div>
           <p className="text-base font-medium">Hỏi em gì cũng được về UA của anh.</p>
           <p className="text-muted-foreground text-sm">
-            Em phân tích campaign performance, gợi ý optimize, hoặc tạo/sửa campaign trực tiếp trong chat.
+            Em phân tích campaign performance, gợi ý optimize, hoặc tạo/sửa campaign trực tiếp trong
+            chat.
           </p>
         </div>
       </div>
@@ -298,35 +308,36 @@ export default function ChatMessages({ messages, sessionId, onRetry }: ChatMessa
   }
 
   return (
-    <div ref={rootRef} className="relative min-h-0 flex-1">
-      <ScrollArea className="h-full p-3">
-      <div className="flex flex-col gap-3 pb-6">
-        {messages.map((msg, idx) => (
-          <div key={idx}>
-            {msg.role === "assistant" ? (
-              <AssistantBubble
-                msg={msg}
-                onRetry={onRetry}
-                activeAgentId={scope.activeAgentId}
-                onClearAgent={clearAgent}
-              />
-            ) : (
-              <UserBubble content={msg.content} />
-            )}
-          </div>
-        ))}
-      </div>
+    <div ref={rootRef} className="relative flex-1 min-h-0 min-w-0 overflow-hidden">
+      <ScrollArea className="h-full min-w-0">
+        <div className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-3 px-3 pb-8 pt-3 sm:px-4">
+          {messages.map((msg, idx) => (
+            <div key={idx} className="min-w-0">
+              {msg.role === "assistant" ? (
+                <AssistantBubble
+                  msg={msg}
+                  onRetry={onRetry}
+                  activeAgentId={scope.activeAgentId}
+                  onClearAgent={clearAgent}
+                />
+              ) : (
+                <UserBubble content={msg.content} />
+              )}
+            </div>
+          ))}
+        </div>
       </ScrollArea>
       {!atBottom ? (
         <Button
           type="button"
-          size="icon"
+          size="sm"
           variant="secondary"
           onClick={() => scrollToBottom("smooth")}
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 h-8 w-8 rounded-full shadow-md"
+          className="absolute bottom-4 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full border px-3 shadow-md"
           aria-label="Cuộn xuống tin nhắn mới nhất"
         >
           <ArrowDownIcon className="h-4 w-4" />
+          <span className="text-xs font-medium">Mới nhất</span>
         </Button>
       ) : null}
     </div>
