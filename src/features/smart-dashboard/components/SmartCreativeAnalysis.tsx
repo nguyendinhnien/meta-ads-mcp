@@ -401,39 +401,6 @@ const CreativeAnalysis = ({
   }, [displayName]);
 
   useEffect(() => {
-    if (insightStatus !== "success" && insightStatus !== "error") return;
-    const payload: InsightCacheEntry = {
-      status: insightStatus,
-      content: insightContent,
-      error: insightError || undefined,
-      updatedAt: insightUpdatedAt || new Date().toISOString(),
-      snapshot: {
-        viewType,
-        metricPreset,
-        filters,
-        dateFrom: toIsoDate(dateRange?.from),
-        dateTo: toIsoDate(dateRange?.to),
-      },
-    };
-    try {
-      localStorage.setItem(buildInsightCacheKey(instanceId), JSON.stringify(payload));
-    } catch {
-      // ignore localStorage quota errors
-    }
-  }, [
-    dateRange?.from,
-    dateRange?.to,
-    filters,
-    insightContent,
-    insightError,
-    insightStatus,
-    insightUpdatedAt,
-    instanceId,
-    metricPreset,
-    viewType,
-  ]);
-
-  useEffect(() => {
     return () => {
       abortInsightStream();
     };
@@ -738,12 +705,58 @@ const CreativeAnalysis = ({
   }, [filteredData, customGroups, groupedMemberIds]);
 
   const insightTopRows = useMemo(
-    () =>
-      normalViewData
-        .filter((item) => !String(item.id).startsWith("group_"))
-        .slice(0, INSIGHT_TOP_ROWS),
+    () => normalViewData.slice(0, INSIGHT_TOP_ROWS),
     [normalViewData],
   );
+  const insightRowSignature = useMemo(
+    () =>
+      JSON.stringify(
+        insightTopRows.map((row) => ({
+          id: row.id,
+          status: row.status,
+          spendCpi: row.spend_cpi,
+          spendRoas: row.spend_roas,
+          cpi: row.cpi,
+          roas7: row.roas_7,
+          cv7: row.cv_7,
+        })),
+      ),
+    [insightTopRows],
+  );
+  useEffect(() => {
+    if (insightStatus !== "success" && insightStatus !== "error") return;
+    const payload: InsightCacheEntry = {
+      status: insightStatus,
+      content: insightContent,
+      error: insightError || undefined,
+      updatedAt: insightUpdatedAt || new Date().toISOString(),
+      snapshot: {
+        viewType,
+        metricPreset,
+        filters,
+        dateFrom: toIsoDate(dateRange?.from),
+        dateTo: toIsoDate(dateRange?.to),
+        rowSignature: insightRowSignature,
+      },
+    };
+    try {
+      localStorage.setItem(buildInsightCacheKey(instanceId), JSON.stringify(payload));
+    } catch {
+      // ignore localStorage quota errors
+    }
+  }, [
+    dateRange?.from,
+    dateRange?.to,
+    filters,
+    insightContent,
+    insightError,
+    insightStatus,
+    insightUpdatedAt,
+    insightRowSignature,
+    instanceId,
+    metricPreset,
+    viewType,
+  ]);
   const insightDisabledReason =
     insightTopRows.length === 0 ? "Không đủ data để phân tích" : "";
   const isInsightDisabled = insightDisabledReason.length > 0;
@@ -760,6 +773,7 @@ const CreativeAnalysis = ({
       filters,
       dateFrom: toIsoDate(dateRange?.from),
       dateTo: toIsoDate(dateRange?.to),
+      rowSignature: insightRowSignature,
     };
 
     // Regenerate flow bypasses the cache to force a fresh BE call even when
@@ -825,6 +839,7 @@ const CreativeAnalysis = ({
     filters,
     insightTopRows,
     instanceId,
+    insightRowSignature,
     metricPreset,
     runInsightStream,
     setActiveAgent,
