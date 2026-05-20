@@ -34,6 +34,7 @@ interface Props {
   workspaceCode?: string;
   adAccountId?: string;
   campaignQuery?: DuplicateAdsetCampaignQuery;
+  targetCampaignId?: string;
   onSubmitIntent: (message: string) => void;
 }
 
@@ -53,6 +54,7 @@ export function DuplicateAdsetWizard({
   workspaceCode,
   adAccountId,
   campaignQuery,
+  targetCampaignId,
   onSubmitIntent,
 }: Props) {
   const { getListCampaigns, isLoading, isError } = useApiCampaign();
@@ -72,11 +74,16 @@ export function DuplicateAdsetWizard({
 
   useEffect(() => {
     if (!open) return;
-    setMode("original");
+    if (targetCampaignId) {
+      setMode("existing");
+      setSelectedIds([targetCampaignId]);
+    } else {
+      setMode("original");
+      setSelectedIds([]);
+    }
     setCopies(1);
     setSearch("");
-    setSelectedIds([]);
-  }, [open, source.source_adset_id]);
+  }, [open, source.source_adset_id, targetCampaignId]);
 
   useEffect(() => {
     if (!open || !workspaceCode || !adAccountId) return;
@@ -88,10 +95,14 @@ export function DuplicateAdsetWizard({
       gameId: campaignGameId,
       budgetStrategy: campaignBudgetStrategy,
       limit: 10000,
+      include_ids: targetCampaignId ? [targetCampaignId] : undefined,
     }).then((responseData) => {
       if (cancelled) return;
       const next = ((responseData?.campaigns ?? []) as CampaignConfig[])
         .filter((campaign) => {
+          const id = campaignId(campaign);
+          if (targetCampaignId && id === targetCampaignId) return true;
+
           const budgetStrategy = campaignBudgetStrategy;
           const budgetCompatible =
             !budgetStrategy ||
@@ -99,7 +110,7 @@ export function DuplicateAdsetWizard({
           const hasIosCapacity =
             !campaign.campaignName.includes("|IOS|") || campaign.totalAdsets < 5;
           return (
-            Boolean(campaignId(campaign)) &&
+            Boolean(id) &&
             Boolean(campaign.optimizationGoal) &&
             budgetCompatible &&
             hasIosCapacity
@@ -111,7 +122,7 @@ export function DuplicateAdsetWizard({
       if (!cancelled) setCampaigns([]);
     });
     return () => { cancelled = true; };
-  }, [open, workspaceCode, adAccountId, campaignPlatform, campaignGameId, campaignBudgetStrategy]);
+  }, [open, workspaceCode, adAccountId, campaignPlatform, campaignGameId, campaignBudgetStrategy, targetCampaignId]);
 
   const filteredCampaigns = useMemo(() => {
     const q = search.trim().toLowerCase();

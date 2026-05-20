@@ -40,8 +40,13 @@ describe("CampaignListRow — deeplinks", () => {
         gameNameById={new Map([["479", "Cacheta BR"]])}
       />,
     );
-    expect(screen.getByText("Cacheta BR")).toBeInTheDocument();
-    expect(screen.getByText("120236646734630705")).toBeInTheDocument();
+    const campaignId = screen.getByText("120236646734630705");
+    const gameBadge = screen.getByText("Cacheta BR");
+    expect(campaignId).toBeInTheDocument();
+    expect(campaignId).toHaveClass("whitespace-nowrap");
+    expect(campaignId).not.toHaveClass("truncate");
+    expect(gameBadge).toBeInTheDocument();
+    expect(campaignId.compareDocumentPosition(gameBadge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText("A|116||AND|IN|479|xxx|2025-04-11||BR||honv1 #4")).toBeInTheDocument();
     const headerLink = screen.getByRole("link", { name: /open campaign in legacy ui/i });
     expect(headerLink).toHaveAttribute("href", expect.stringContaining("campaignCode=campaign_sbxt54cikbq5yzkmw1gftux3t"));

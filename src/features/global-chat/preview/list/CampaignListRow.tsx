@@ -173,7 +173,13 @@ export function CampaignListRow({
         title={row.status}
       />
       <div className="min-w-0 flex-1">
-        <div className="flex items-start gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-start gap-1.5">
+          <div
+            className="shrink-0 whitespace-nowrap font-mono text-[10px] font-medium leading-snug text-foreground sm:text-[11px]"
+            title={row.id}
+          >
+            {row.id}
+          </div>
           {gameBadge ? (
             <span
               className={cn(
@@ -185,9 +191,6 @@ export function CampaignListRow({
               {gameBadge.gameName}
             </span>
           ) : null}
-          <div className="truncate font-mono text-[11px] font-medium leading-snug text-foreground" title={row.id}>
-            {row.id}
-          </div>
           {legacyUrls ? (
             <a
               href={legacyUrls.edit}

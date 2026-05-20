@@ -162,4 +162,29 @@ describe("DuplicateAdsetWizard", () => {
       expect(screen.getByText(/no campaign found/i)).toBeInTheDocument();
     });
   });
+
+  it("pre-selects existing campaign when targetCampaignId is provided", async () => {
+    getListCampaigns.mockResolvedValueOnce({
+      campaigns: [
+        { campaignPlatformId: "camp_2", campaignName: "Target Two", optimizationGoal: "APP_INSTALLS", dailyBudget: 0, totalAdsets: 1 },
+      ],
+    });
+    const { onSubmitIntent } = renderWizard({ targetCampaignId: "camp_2" });
+
+    expect(getListCampaigns).toHaveBeenCalledWith(expect.objectContaining({
+      include_ids: ["camp_2"],
+    }));
+
+    await screen.findByRole("checkbox", { name: /target two/i });
+    expect(screen.getByRole("checkbox", { name: /target two/i })).toBeChecked();
+
+    const duplicateButton = screen.getByRole("button", { name: /^duplicate$/i });
+    expect(duplicateButton).not.toBeDisabled();
+
+    fireEvent.click(duplicateButton);
+
+    expect(onSubmitIntent).toHaveBeenCalledTimes(1);
+    const payload = JSON.parse(onSubmitIntent.mock.calls[0][0].slice(onSubmitIntent.mock.calls[0][0].indexOf("{")));
+    expect(payload.target_campaign_ids).toEqual(["camp_2"]);
+  });
 });
