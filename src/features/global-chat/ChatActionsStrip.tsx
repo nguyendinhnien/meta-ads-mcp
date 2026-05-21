@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   BrainIcon,
   CheckIcon,
@@ -68,6 +68,19 @@ export default function ChatActionsStrip({
   const [expanded, setExpanded] = useState(false);
   const [thinkingOpen, setThinkingOpen] = useState(false);
 
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    if (!isStreaming) {
+      setElapsed(0);
+      return;
+    }
+    const start = Date.now();
+    const interval = setInterval(() => {
+      setElapsed(Math.round((Date.now() - start) / 1000));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [isStreaming]);
+
   const hasThinking = (thinkingBlocks?.length ?? 0) > 0;
   const hasTools = (toolCalls?.length ?? 0) > 0;
   const meta = resultMeta ? metaLabel(resultMeta) : null;
@@ -104,6 +117,7 @@ export default function ChatActionsStrip({
               </span>
               <span className="flex-1 min-w-0 truncate text-left">
                 {stillRunning && !hasTools ? "Đang suy nghĩ…" : "Thought for a few seconds"}
+                {isStreaming && stillRunning && !hasTools && elapsed > 0 && ` (${elapsed}s)`}
               </span>
               {stillRunning && !hasTools ? (
                 <Loader2Icon className="size-3.5 text-muted-foreground shrink-0 animate-spin" />
@@ -132,7 +146,10 @@ export default function ChatActionsStrip({
                 <span className="inline-flex size-6 items-center justify-center rounded border bg-muted shrink-0">
                   <Icon className="size-3.5 text-muted-foreground" />
                 </span>
-                <span className="flex-1 truncate font-medium">{toolLabel(tc.name)}</span>
+                <span className="flex-1 truncate font-medium">
+                  {toolLabel(tc.name)}
+                  {tc.isRunning && isStreaming && elapsed > 0 && ` (${elapsed}s)`}
+                </span>
                 {tc.isRunning ? (
                   <Loader2Icon className="size-3.5 text-muted-foreground shrink-0 animate-spin" />
                 ) : (
@@ -183,6 +200,7 @@ export default function ChatActionsStrip({
           : stillRunning
             ? "Đang suy nghĩ…"
             : `${totalCount} action${totalCount !== 1 ? "s" : ""}`}
+        {isStreaming && elapsed > 0 && ` (${elapsed}s)`}
       </span>
     </button>
   );

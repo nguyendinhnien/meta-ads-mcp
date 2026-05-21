@@ -15,6 +15,7 @@ export function serverToClientMessage(m: ServerChatMessage): ChatMessage {
   const out: ChatMessage = {
     role: m.role,
     content: m.content ?? "",
+    createdAt: m.created_at,
   };
   if (m.tool_calls && m.tool_calls.length > 0) {
     out.toolCalls = m.tool_calls.map((t) => ({

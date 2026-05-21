@@ -499,7 +499,7 @@ export function useGlobalChatMessages({
     // moment the user sends a new message — same lifecycle as clarification.
     setComposerRedirect(null);
 
-    const userMsg: ChatMessage = { role: "user", content: text };
+    const userMsg: ChatMessage = { role: "user", content: text, createdAt: new Date().toISOString() };
     const history = trimMessages([...messages, userMsg]);
     setMessages(history);
     setIsStreaming(true);
@@ -525,6 +525,7 @@ export function useGlobalChatMessages({
       subAgents: [],
       isStreaming: true,
       respondedByAgentId: snapshot.activeAgentId,
+      createdAt: new Date().toISOString(),
     }]);
 
     const controller = new AbortController();
@@ -657,6 +658,12 @@ export function useGlobalChatMessages({
       const MAX_EARLY_STREAM_CLOSE_RECONNECTS = 2;
       let earlyStreamCloseReconnects = 0;
       let sawStaleTerminalReplay = false;
+      // If the stream closes mid-turn before completion (e.g. due to gateway timeout)
+      // but after we have seen proof of turn processing, attempt to reconnect and continue.
+      const MAX_PREMATURE_CLOSE_RECONNECTS = 5;
+      let prematureCloseReconnects = 0;
+      let sawResultEvent = false;
+      let sawTextEvent = false;
       // Inspect any incoming clarification (whether delivered as a top-level
       // SSE clarification_request event OR hoisted out of a tool_result of
       // mcp__campaign__raise_clarification) and stash a snapshot in the
@@ -744,6 +751,9 @@ export function useGlobalChatMessages({
             null;
           if (id) currentTraceId = id;
         }
+        if (event.type === "text" || event.type === "stream_delta") {
+          sawTextEvent = true;
+        }
         // B5: gate `result` the same way `done`/`aborted` are gated below.
         // BE rebroadcasts the prior turn's terminal events to any new SSE
         // subscriber on the same session, so an unguarded `result` from the
@@ -777,6 +787,7 @@ export function useGlobalChatMessages({
           }
         }
         if (event.type === "result") {
+          sawResultEvent = true;
           addChatBreadcrumb("chat.sse", "sse.result", {
             session_id: sessionId,
             trace_id: currentTraceId,
@@ -1336,21 +1347,44 @@ export function useGlobalChatMessages({
       for (;;) {
         await subscription.subscribePromise;
         if (controller.signal.aborted || turnComplete) break;
-        if (sawTurnEvent) break;
-        if (!sawStaleTerminalReplay) break;
-        if (earlyStreamCloseReconnects >= MAX_EARLY_STREAM_CLOSE_RECONNECTS) {
-          addChatBreadcrumb("chat.sse", "sse.early_close_reconnect_exhausted", {
+
+        // Case A: Stream closed early prior to seeing proof events (stale terminal replay).
+        if (!sawTurnEvent) {
+          if (!sawStaleTerminalReplay) break;
+          if (earlyStreamCloseReconnects >= MAX_EARLY_STREAM_CLOSE_RECONNECTS) {
+            addChatBreadcrumb("chat.sse", "sse.early_close_reconnect_exhausted", {
+              session_id: sessionId,
+              trace_id: currentTraceId,
+              reconnect_attempts: earlyStreamCloseReconnects,
+            });
+            break;
+          }
+          earlyStreamCloseReconnects += 1;
+          addChatBreadcrumb("chat.sse", "sse.early_close_reconnect", {
             session_id: sessionId,
             trace_id: currentTraceId,
-            reconnect_attempts: earlyStreamCloseReconnects,
+            reconnect_attempt: earlyStreamCloseReconnects,
+          });
+          subscription = openSubscription();
+          await subscription.subscribeOpened;
+          continue;
+        }
+
+        // Case B: Stream closed prematurely mid-turn after seeing proof events but before completion.
+        if (sawResultEvent || sawTextEvent) break;
+        if (prematureCloseReconnects >= MAX_PREMATURE_CLOSE_RECONNECTS) {
+          addChatBreadcrumb("chat.sse", "sse.premature_close_reconnect_exhausted", {
+            session_id: sessionId,
+            trace_id: currentTraceId,
+            reconnect_attempts: prematureCloseReconnects,
           });
           break;
         }
-        earlyStreamCloseReconnects += 1;
-        addChatBreadcrumb("chat.sse", "sse.early_close_reconnect", {
+        prematureCloseReconnects += 1;
+        addChatBreadcrumb("chat.sse", "sse.premature_close_reconnect", {
           session_id: sessionId,
           trace_id: currentTraceId,
-          reconnect_attempt: earlyStreamCloseReconnects,
+          reconnect_attempt: prematureCloseReconnects,
         });
         subscription = openSubscription();
         await subscription.subscribeOpened;
