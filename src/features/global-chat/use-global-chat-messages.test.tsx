@@ -779,8 +779,8 @@ describe("useGlobalChatMessages", () => {
     });
 
     expect(result.current.messages).toEqual([
-      { role: "user", content: "ping" },
-      { role: "assistant", content: "pong" },
+      { role: "user", content: "ping", createdAt: "2026-05-14T08:00:00Z" },
+      { role: "assistant", content: "pong", createdAt: "2026-05-14T08:00:01Z" },
     ]);
 
     const historyCalls = vi
@@ -1232,6 +1232,60 @@ describe("useGlobalChatMessages", () => {
     expect(last?.errorMeta).toBeUndefined();
   });
 
+  test("race: mid-turn premature stream close triggers re-subscription and completes successfully", async () => {
+    vi.mocked(fetch).mockReset();
+    let streamSubscribeCount = 0;
+    vi.mocked(fetch).mockImplementation((input, init) => {
+      const url = String(input);
+      const method = init?.method;
+      if (method === "POST" && url.endsWith("/sessions")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ session_id: "be_session" }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+        );
+      }
+      if (isStreamSubscribe(url, method)) {
+        streamSubscribeCount += 1;
+        if (streamSubscribeCount === 1) {
+          // Push a proof event indicating active turn processing, then close/EOF
+          setSseFrames({
+            frames: [
+              frame('{"type":"tool_use","id":"tool_1","name":"calling_something"}'),
+            ],
+            keepOpen: false, // will close after emitting frames (simulating Nginx timeout / close)
+          });
+        } else {
+          // Reconnected stream returns the actual content and completion events
+          setSseFrames({
+            frames: [
+              frame('{"type":"text","content":"Đây là kết quả của tool","event_id":"evt_text_new"}'),
+              frame('{"type":"result","session_id":"be_session","event_id":"evt_result_new"}'),
+              frame('{"type":"done","event_id":"evt_done_new"}'),
+            ],
+          });
+        }
+        return Promise.resolve(buildSseResponse(init?.signal ?? undefined));
+      }
+      return Promise.resolve(new Response(null, { status: 202 }));
+    });
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({ sessionId: "ui_session", userKey: "user_1" }),
+    );
+
+    await act(async () => {
+      await result.current.sendMessage("ping");
+    });
+
+    const last = result.current.messages[result.current.messages.length - 1];
+    expect(streamSubscribeCount).toBe(2);
+    expect(last?.role).toBe("assistant");
+    expect(last?.content).toContain("Đây là kết quả của tool");
+    expect(last?.errorMeta).toBeUndefined();
+  });
+
   test("dedupe: replayed SSE envelope with same event_id is ignored", async () => {
     setSseFrames({
       frames: [
@@ -1368,8 +1422,8 @@ describe("useGlobalChatMessages", () => {
 
     // It should overwrite the stale local history with the healed history from BE
     expect(result.current.messages).toEqual([
-      { role: "user", content: "hello" },
-      { role: "assistant", content: "healed reply" },
+      { role: "user", content: "hello", createdAt: "2026-05-14T08:00:00Z" },
+      { role: "assistant", content: "healed reply", createdAt: "2026-05-14T08:00:01Z" },
     ]);
 
     const historyCalls = vi
