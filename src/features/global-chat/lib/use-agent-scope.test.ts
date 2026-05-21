@@ -131,7 +131,7 @@ describe("reconcile", () => {
     ],
   };
 
-  it("removes game slug not in workspace.gameSlugs", () => {
+  it("preserves game slug even if not in workspace.gameSlugs (workspace-independent)", () => {
     const scope: AgentScope = {
       ...DEFAULT_AGENT_SCOPE,
       workspaceCode: "ws_a",
@@ -139,7 +139,7 @@ describe("reconcile", () => {
       adAccountIds: ["act_1"],
     };
     const repaired = reconcile(scope, baseWs);
-    expect(repaired.gameSlug).toBeNull();
+    expect(repaired.gameSlug).toBe("removed_game");
     expect(repaired.adAccountIds).toEqual(["act_1"]);
   });
 
