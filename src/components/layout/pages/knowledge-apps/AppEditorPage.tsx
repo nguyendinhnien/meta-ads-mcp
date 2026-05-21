@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useApiAppV2 } from "@/lib/hooks/use-api-app-v2";
 import { useKeys } from "@/providers/keys-provider";
 import type { App } from "@/lib/types/app";
+import { canManageKnowledgeApps } from "@/lib/utils/scoped-app-names";
 import { AppEditor } from "./AppEditor";
 import { VI_LABELS } from "./strings";
 
@@ -16,7 +17,7 @@ export function AppEditorPage({
 }) {
   const { keys } = useKeys();
   const userInfo = keys?.userInfo;
-  const isAdmin = userInfo?.permission?.admin === 1;
+  const canManageApps = canManageKnowledgeApps(userInfo);
 
   const { getApp } = useApiAppV2();
   const [app, setApp] = useState<App | undefined>(undefined);
@@ -42,6 +43,16 @@ export function AppEditorPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appId, mode]);
 
+  if (!userInfo || !canManageApps) {
+    return (
+      <div className="flex h-full w-full flex-col items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold">403</h1>
+        </div>
+      </div>
+    );
+  }
+
   if (!loaded) {
     return (
       <div className="p-6 text-muted-foreground">{VI_LABELS.btn_submitting}</div>
@@ -61,7 +72,7 @@ export function AppEditorPage({
           ? VI_LABELS.page_title_new
           : VI_LABELS.page_title_edit}
       </h1>
-      <AppEditor mode={mode} initial={app} isAdmin={isAdmin} />
+      <AppEditor mode={mode} initial={app} canManageApps={canManageApps} />
     </div>
   );
 }

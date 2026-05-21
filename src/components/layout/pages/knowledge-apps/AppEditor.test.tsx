@@ -60,15 +60,15 @@ beforeEach(() => {
 
 describe("AppEditor (mode=create)", () => {
   it("renders Vietnamese form fields + submit button", () => {
-    render(<AppEditor mode="create" isAdmin={true} />);
+    render(<AppEditor mode="create" canManageApps={true} />);
     expect(screen.getByText("Tên app")).toBeInTheDocument();
     expect(screen.getByText("Thị trường mục tiêu")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tạo app" })).toBeInTheDocument();
   });
 
-  it("populates appName dropdown with scoped game slugs only (intersection of workspace + user manageGames)", () => {
-    keysMock.keys = scopedKeys(["g1", "g2", "g3"], ["g1", "g2"], false);
-    render(<AppEditor mode="create" isAdmin={true} />);
+  it("populates appName dropdown with workspace game slugs for managers", () => {
+    keysMock.keys = scopedKeys(["g1", "g2"], ["g1"], false);
+    render(<AppEditor mode="create" canManageApps={true} />);
     fireEvent.click(screen.getByRole("combobox", { name: "Tên app" }));
     const listbox = screen.getByRole("listbox");
     expect(within(listbox).getByText("tonk_us")).toBeInTheDocument();
@@ -76,9 +76,9 @@ describe("AppEditor (mode=create)", () => {
     expect(within(listbox).queryByText("mahjong_jp")).not.toBeInTheDocument();
   });
 
-  it("admin sees the full workspace pool regardless of personal manageGames", () => {
-    keysMock.keys = scopedKeys(["g1", "g2", "g3"], [], true);
-    render(<AppEditor mode="create" isAdmin={true} />);
+  it("manager sees the full workspace pool regardless of personal manageGames", () => {
+    keysMock.keys = scopedKeys(["g1", "g2", "g3"], [], false);
+    render(<AppEditor mode="create" canManageApps={true} />);
     fireEvent.click(screen.getByRole("combobox", { name: "Tên app" }));
     const listbox = screen.getByRole("listbox");
     expect(within(listbox).getByText("tonk_us")).toBeInTheDocument();
@@ -88,7 +88,7 @@ describe("AppEditor (mode=create)", () => {
 
   it("disables appName trigger and shows no-scope helper when user has no scoped games", () => {
     keysMock.keys = scopedKeys(["g1"], ["g999"], false);
-    render(<AppEditor mode="create" isAdmin={true} />);
+    render(<AppEditor mode="create" canManageApps={false} />);
     expect(screen.getByRole("combobox", { name: "Tên app" })).toBeDisabled();
     expect(
       screen.getByText(/Không có game trong scope của bạn/i),
@@ -97,7 +97,7 @@ describe("AppEditor (mode=create)", () => {
 
   it("submits the chosen game.appName slug as the form value", async () => {
     createMock.mockResolvedValue({ result: "success" });
-    render(<AppEditor mode="create" isAdmin={true} />);
+    render(<AppEditor mode="create" canManageApps={true} />);
     fireEvent.click(screen.getByRole("combobox", { name: "Tên app" }));
     fireEvent.click(screen.getByRole("option", { name: "tonk_us" }));
 
@@ -118,8 +118,8 @@ describe("AppEditor (mode=create)", () => {
     });
   });
 
-  it("hides submit + archive buttons for non-admin", () => {
-    render(<AppEditor mode="create" isAdmin={false} />);
+  it("hides submit + archive buttons for non-manager", () => {
+    render(<AppEditor mode="create" canManageApps={false} />);
     expect(
       screen.queryByRole("button", { name: "Tạo app" }),
     ).not.toBeInTheDocument();
@@ -142,7 +142,7 @@ describe("AppEditor (mode=edit)", () => {
   };
 
   it("disables appName field on edit per F-5 immutable BE constraint", () => {
-    render(<AppEditor mode="edit" initial={sampleApp} isAdmin={true} />);
+    render(<AppEditor mode="edit" initial={sampleApp} canManageApps={true} />);
     const inputs = screen.getAllByRole("textbox");
     expect(inputs[0]).toBeDisabled();
     expect(inputs[0]).toHaveValue("subway_surfers");
@@ -151,8 +151,8 @@ describe("AppEditor (mode=edit)", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows archive button only when active=true + admin", () => {
-    render(<AppEditor mode="edit" initial={sampleApp} isAdmin={true} />);
+  it("shows archive button only when active=true + manager", () => {
+    render(<AppEditor mode="edit" initial={sampleApp} canManageApps={true} />);
     expect(
       screen.getByRole("button", { name: "Lưu trữ app" }),
     ).toBeInTheDocument();
@@ -163,7 +163,7 @@ describe("AppEditor (mode=edit)", () => {
       <AppEditor
         mode="edit"
         initial={{ ...sampleApp, active: false }}
-        isAdmin={true}
+        canManageApps={true}
       />,
     );
     expect(

@@ -9,8 +9,8 @@ import { useKeys } from "@/providers/keys-provider";
 
 // Knowledge Management layout — read access for all authenticated roles
 // per BA scope lock 2026-04-29 (UA operator visible). Write actions are
-// gated per-component by `userInfo.permission.admin === 1` (matches BE
-// require_workspace_role(["admin"]) on POST/PUT/DELETE).
+// gated per-component by governance role allowlists, with legacy
+// `userInfo.permission.admin === 1` as fallback where BE still accepts it.
 
 export default function KnowledgeLayout({
   children,
