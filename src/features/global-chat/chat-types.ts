@@ -71,6 +71,8 @@ export type EnforcementBadgeSlot =
 export type ChatMessage = {
   role: "user" | "assistant";
   content: string;
+  /** ISO timestamp when the message was created */
+  createdAt?: string;
   /** True while SSE chunks are still arriving for this message */
   isStreaming?: boolean;
   /** Agent thinking/reasoning blocks */

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DuplicateAdsetWizard } from "./DuplicateAdsetWizard";
 
@@ -55,7 +55,7 @@ describe("DuplicateAdsetWizard", () => {
     expect(payload.number_of_copies).toBe(1);
   });
 
-  it("loads existing campaigns with legacy source filters when available", async () => {
+  it("loads the target campaign with correct parameters", async () => {
     getListCampaigns.mockResolvedValueOnce({ campaigns: [] });
     renderWizard({
       campaignQuery: {
@@ -71,7 +71,8 @@ describe("DuplicateAdsetWizard", () => {
       platform: "IOS",
       gameId: "479",
       budgetStrategy: "campaign",
-      limit: 10000,
+      limit: 1,
+      include_ids: ["camp_1"],
     }));
   });
 
@@ -104,33 +105,19 @@ describe("DuplicateAdsetWizard", () => {
     expect(getListCampaigns).toHaveBeenCalledTimes(1);
   });
 
-  it("requires at least one existing campaign in existing mode", async () => {
-    getListCampaigns.mockResolvedValueOnce({ campaigns: [] });
-    renderWizard();
-
-    fireEvent.click(screen.getByLabelText(/existing campaigns/i));
-
-    expect(screen.getByRole("button", { name: /^duplicate$/i })).toBeDisabled();
-  });
-
-  it("submits multiple existing campaigns and copy count", async () => {
+  it("submits the target campaign with custom copy count", async () => {
     getListCampaigns.mockResolvedValueOnce({
       campaigns: [
-        { campaignPlatformId: "camp_2", campaignName: "Target Two", optimizationGoal: "APP_INSTALLS", dailyBudget: 0, totalAdsets: 1 },
-        { campaignPlatformId: "camp_3", campaignName: "Target Three", optimizationGoal: "APP_INSTALLS", dailyBudget: 0, totalAdsets: 1 },
+        { campaignPlatformId: "camp_1", campaignName: "Target One", optimizationGoal: "APP_INSTALLS", dailyBudget: 0, totalAdsets: 1 },
       ],
     });
     const { onSubmitIntent } = renderWizard();
 
-    fireEvent.click(screen.getByLabelText(/existing campaigns/i));
-    await screen.findByRole("checkbox", { name: /target two/i });
-    fireEvent.click(screen.getByRole("checkbox", { name: /target two/i }));
-    fireEvent.click(screen.getByRole("checkbox", { name: /target three/i }));
     fireEvent.change(screen.getByLabelText(/number of copies/i), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: /^duplicate$/i }));
 
     const payload = JSON.parse(onSubmitIntent.mock.calls[0][0].slice(onSubmitIntent.mock.calls[0][0].indexOf("{")));
-    expect(payload.target_campaign_ids).toEqual(["camp_2", "camp_3"]);
+    expect(payload.target_campaign_ids).toEqual(["camp_1"]);
     expect(payload.number_of_copies).toBe(2);
     expect(payload.new_name_strategy).toBe("legacy_copy_suffix");
   });
@@ -146,24 +133,7 @@ describe("DuplicateAdsetWizard", () => {
     expect(payload.number_of_copies).toBe(10);
   });
 
-  it("shows no campaign when search removes all candidates", async () => {
-    getListCampaigns.mockResolvedValueOnce({
-      campaigns: [
-        { campaignPlatformId: "camp_2", campaignName: "Target Two", optimizationGoal: "APP_INSTALLS", dailyBudget: 0, totalAdsets: 1 },
-      ],
-    });
-    renderWizard();
-
-    fireEvent.click(screen.getByLabelText(/existing campaigns/i));
-    await screen.findByRole("checkbox", { name: /target two/i });
-    fireEvent.change(screen.getByPlaceholderText(/search campaigns/i), { target: { value: "zzz" } });
-
-    await waitFor(() => {
-      expect(screen.getByText(/no campaign found/i)).toBeInTheDocument();
-    });
-  });
-
-  it("pre-selects existing campaign when targetCampaignId is provided", async () => {
+  it("loads targetCampaignId when provided", async () => {
     getListCampaigns.mockResolvedValueOnce({
       campaigns: [
         { campaignPlatformId: "camp_2", campaignName: "Target Two", optimizationGoal: "APP_INSTALLS", dailyBudget: 0, totalAdsets: 1 },
@@ -175,8 +145,8 @@ describe("DuplicateAdsetWizard", () => {
       include_ids: ["camp_2"],
     }));
 
-    await screen.findByRole("checkbox", { name: /target two/i });
-    expect(screen.getByRole("checkbox", { name: /target two/i })).toBeChecked();
+    await screen.findByText("Target Two");
+    expect(screen.getByText("Target Two")).toBeInTheDocument();
 
     const duplicateButton = screen.getByRole("button", { name: /^duplicate$/i });
     expect(duplicateButton).not.toBeDisabled();

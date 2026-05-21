@@ -102,6 +102,19 @@ function FeedbackButtons() {
   );
 }
 
+function formatMessageTime(createdAt?: string): string {
+  if (!createdAt) return "";
+  try {
+    const d = new Date(createdAt);
+    if (isNaN(d.getTime())) return "";
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mm = String(d.getMinutes()).padStart(2, "0");
+    return `${hh}:${mm}`;
+  } catch {
+    return "";
+  }
+}
+
 function ThinkingIndicator() {
   return <span className="text-muted-foreground italic text-xs animate-pulse">Đang xử lý…</span>;
 }
@@ -190,26 +203,33 @@ const AssistantBubble = memo(function AssistantBubble({
             </div>
           )}
         </div>
-        {!msg.isStreaming && (
-          <div className="flex gap-0.5 sm:opacity-0 sm:transition-opacity sm:group-hover/msg:opacity-100">
-            <CopyButton text={msg.content} />
-            <FeedbackButtons />
-          </div>
-        )}
+        <div className="flex items-center justify-between mt-1 px-1 text-[10px] text-muted-foreground select-none">
+          {formatMessageTime(msg.createdAt) ? <span>{formatMessageTime(msg.createdAt)}</span> : <span />}
+          {!msg.isStreaming && (
+            <div className="flex gap-0.5 sm:opacity-0 sm:transition-opacity sm:group-hover/msg:opacity-100">
+              <CopyButton text={msg.content} />
+              <FeedbackButtons />
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
 });
 
-const UserBubble = memo(function UserBubble({ content }: { content: string }) {
+const UserBubble = memo(function UserBubble({ content, createdAt }: { content: string; createdAt?: string }) {
+  const timeStr = formatMessageTime(createdAt);
   return (
     <div className="group/msg flex w-full min-w-0 justify-end">
       <div className="flex w-fit min-w-0 max-w-[min(100%,42rem)] flex-col items-end gap-0.5">
         <div className="bg-primary text-primary-foreground max-w-full rounded-2xl px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
           {content}
         </div>
-        <div className="flex gap-0.5 sm:opacity-0 sm:transition-opacity sm:group-hover/msg:opacity-100">
-          <CopyButton text={content} />
+        <div className="flex items-center gap-2 mt-1 px-1 text-[10px] text-muted-foreground select-none">
+          {timeStr && <span>{timeStr}</span>}
+          <div className="flex gap-0.5 sm:opacity-0 sm:transition-opacity sm:group-hover/msg:opacity-100">
+            <CopyButton text={content} />
+          </div>
         </div>
       </div>
     </div>
@@ -321,7 +341,7 @@ export default function ChatMessages({ messages, sessionId, onRetry }: ChatMessa
                   onClearAgent={clearAgent}
                 />
               ) : (
-                <UserBubble content={msg.content} />
+                <UserBubble content={msg.content} createdAt={msg.createdAt} />
               )}
             </div>
           ))}
