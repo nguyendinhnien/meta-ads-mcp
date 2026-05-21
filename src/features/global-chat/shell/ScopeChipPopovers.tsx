@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   Building2Icon,
   CheckIcon,
@@ -36,7 +36,7 @@ import { useKeys } from "@/providers/keys-provider";
 import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 
 import { useAgentScope } from "../lib/use-agent-scope";
-import { selectScopeAdAccounts, selectScopeGames } from "../lib/scope-selectors";
+import { selectScopeAdAccounts } from "../lib/scope-selectors";
 
 /**
  * Refined-minimalism scope chips. Each scope dimension owns a tiny popover
@@ -182,18 +182,43 @@ export function WorkspaceChip({ hasActiveSession, onSessionReset }: WorkspaceChi
 export function GameChip() {
   const { scope, setScope } = useAgentScope();
   const { keys } = useKeys();
-  const { gameOptions, hasCrossWorkspaceScope } = useV2Scope();
+  const { allGameOptions, hasCrossWorkspaceScope } = useV2Scope();
   const [open, setOpen] = useState(false);
 
-  const games = hasCrossWorkspaceScope
-    ? gameOptions.map((g) => ({ slug: g.app_name, name: g.app_name }))
-    : selectScopeGames(keys);
+  const games = useMemo(() => {
+    const list = hasCrossWorkspaceScope
+      ? allGameOptions.map((g) => ({ slug: g.app_name, name: g.app_name }))
+      : (keys.games ?? []).map((g) => ({ slug: g.appName, name: g.appName }));
+    const seen = new Set<string>();
+    return list.filter((g) => {
+      if (!g.slug || seen.has(g.slug)) return false;
+      seen.add(g.slug);
+      return true;
+    });
+  }, [hasCrossWorkspaceScope, allGameOptions, keys.games]);
+
+  const gamesKey = games.map((g) => g.slug).join(",");
+
+  useEffect(() => {
+    if (games.length > 0) {
+      const cached = localStorage.getItem("globalChat.lastSelectedGameSlug");
+      const isCachedValid = cached ? games.some((g) => g.slug === cached) : false;
+      const isCurrentValid = scope.gameSlug ? games.some((g) => g.slug === scope.gameSlug) : false;
+
+      if (!isCurrentValid) {
+        const nextSlug = isCachedValid && cached ? cached : games[0].slug;
+        setScope({ gameSlug: nextSlug });
+      }
+    }
+  }, [gamesKey, scope.gameSlug, setScope]);
+
   const activeGame = scope.gameSlug
     ? games.find((g) => g.slug === scope.gameSlug) ?? null
     : null;
 
   const handlePick = (slug: string) => {
-    setScope({ gameSlug: slug === scope.gameSlug ? null : slug });
+    setScope({ gameSlug: slug });
+    localStorage.setItem("globalChat.lastSelectedGameSlug", slug);
     setOpen(false);
   };
 
@@ -205,7 +230,6 @@ export function GameChip() {
       icon={<GamepadIcon className="size-3.5" />}
       label={activeGame?.name ?? scope.gameSlug ?? "Game"}
       emptyLabel="Game"
-      onClear={scope.gameSlug != null ? () => setScope({ gameSlug: null }) : undefined}
     >
       <Command>
         <CommandInput placeholder="Tìm game…" />

@@ -21,9 +21,7 @@ const schedule: ScheduleDescriptor = {
   scope: {
     workspaceCode: "ws_a",
     adAccountId: "act_1",
-    gameName: "cachetapro_br",
-    campaignIds: [],
-    metricWindow: { preset: "yesterday", timezone: "Asia/Ho_Chi_Minh" },
+    gameCode: "cacheta_br",
   },
   frequency: "daily",
   runTime: "09:00",

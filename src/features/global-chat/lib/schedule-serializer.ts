@@ -54,9 +54,7 @@ export function fromBackendOut(raw: ScheduleOut): ScheduleDescriptor {
     scope: {
       workspaceCode: raw.scope.workspace_code,
       adAccountId: raw.scope.ad_account_id,
-      gameName: raw.scope.game_name,
-      campaignIds: raw.scope.campaign_ids,
-      metricWindow: raw.scope.metric_window,
+      gameCode: raw.scope.game_code,
     },
     frequency: raw.frequency,
     runTime: raw.run_time,

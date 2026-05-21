@@ -184,6 +184,17 @@ function isStreamSubscribe(url: string, method: string | undefined): boolean {
   );
 }
 
+function latestPostMessageBody(): Record<string, any> {
+  const [, postInit] =
+    vi
+      .mocked(fetch)
+      .mock.calls.find(
+        ([url, init]) =>
+          String(url).includes("/stream/sessions/be_session/messages") && init?.method === "POST",
+      ) ?? [];
+  return JSON.parse(postInit?.body as string);
+}
+
 describe("useGlobalChatMessages", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -194,6 +205,14 @@ describe("useGlobalChatMessages", () => {
       model: "claude-sonnet-4-6",
       thinking: false,
       plan: false,
+    };
+    agentScopeMock.scope = {
+      activeAgentId: "generalist",
+      workspaceCode: null,
+      gameSlug: null,
+      adAccountIds: [],
+      campaignIds: [],
+      metricWindow: { preset: "last_7d" },
     };
     v2ScopeMock.selectedWorkspaceCode = "workspace_1";
     v2ScopeMock.selectedAdAccountId = "act_1";
@@ -297,11 +316,9 @@ describe("useGlobalChatMessages", () => {
     const [, sessionInit] =
       vi.mocked(fetch).mock.calls.find(([url]) => String(url).endsWith("/sessions")) ?? [];
     const body = JSON.parse(sessionInit?.body as string);
-    expect(body).toMatchObject({
-      session_id: "ui_session",
-      workspace_code: "workspace_1",
-      ad_account_id: "act_1",
-    });
+    expect(body.session_id).toBe("ui_session");
+    expect(body.workspace_code).toBeUndefined();
+    expect(body.ad_account_id).toBeUndefined();
   });
 
   test("exposes BE session id for composer payloads after registration", async () => {
@@ -346,11 +363,9 @@ describe("useGlobalChatMessages", () => {
     const [, sessionInit] =
       vi.mocked(fetch).mock.calls.find(([url]) => String(url).endsWith("/sessions")) ?? [];
     const body = JSON.parse(sessionInit?.body as string);
-    expect(body).toMatchObject({
-      session_id: "ui_session",
-      workspace_code: "workspace_from_composer",
-      ad_account_id: "act_from_composer",
-    });
+    expect(body.session_id).toBe("ui_session");
+    expect(body.workspace_code).toBeUndefined();
+    expect(body.ad_account_id).toBeUndefined();
   });
 
   test("opens SSE subscribe before POST /messages with Authorization header", async () => {
@@ -382,6 +397,38 @@ describe("useGlobalChatMessages", () => {
           String(url).includes("/stream/sessions/be_session/messages") && init?.method === "POST",
     );
     expect(postCall).toBeTruthy();
+  });
+
+  test("sends selected game_code without defaulting to cacheta_br", async () => {
+    agentScopeMock.scope.gameSlug = "cachetapro_br";
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({
+        sessionId: "ui_session",
+        userKey: "user_1",
+      }),
+    );
+
+    await act(async () => {
+      await result.current.sendMessage("Tạo campaign giúp anh");
+    });
+
+    expect(latestPostMessageBody().game_code).toBe("cachetapro_br");
+  });
+
+  test("omits game_code when no game chip is selected", async () => {
+    agentScopeMock.scope.gameSlug = null;
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({
+        sessionId: "ui_session",
+        userKey: "user_1",
+      }),
+    );
+
+    await act(async () => {
+      await result.current.sendMessage("Tạo campaign giúp anh");
+    });
+
+    expect(latestPostMessageBody()).not.toHaveProperty("game_code");
   });
 
   test("falls back to turn session stream when BE stream_url points to a stale session", async () => {

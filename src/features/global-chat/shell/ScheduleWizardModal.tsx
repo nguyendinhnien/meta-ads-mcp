@@ -10,7 +10,7 @@ import { useAgentScope } from "../lib/use-agent-scope";
 import { createScheduleRequest } from "../lib/schedule-mutations";
 import { isValidIanaTimezone } from "../lib/schedule-serializer";
 import { getAgentById } from "../lib/agent-catalog";
-import { GameChip, AdAccountChip } from "./ScopeChipPopovers";
+import { GameChip } from "./ScopeChipPopovers";
 import {
   ScheduleFormFields,
   type ScheduleFormErrors,
@@ -123,9 +123,7 @@ export function ScheduleWizardModal({ open, onClose, onCreated }: Props) {
         scope: {
           workspace_code: workspaceCode,
           ad_account_id: adAccountId,
-          game_name: scope.gameSlug,
-          campaign_ids: scope.campaignIds,
-          metric_window: { preset: value.preset, timezone: value.timezone },
+          ...(scope.gameSlug ? { game_code: scope.gameSlug } : {}),
         },
         frequency: value.frequency,
         run_time: value.runTime,
@@ -202,7 +200,6 @@ export function ScheduleWizardModal({ open, onClose, onCreated }: Props) {
               <Label>Scope</Label>
               <div className="flex flex-wrap items-center gap-1.5 mt-1">
                 <GameChip />
-                <AdAccountChip />
               </div>
               {!adAccountId && (
                 <p className="mt-1 text-xs text-destructive">

@@ -33,7 +33,6 @@ function toFormValue(s: ScheduleDescriptor): ScheduleFormValue {
     description: s.description ?? "",
     active: s.active,
     prompt: s.prompt,
-    preset: s.scope.metricWindow.preset,
     frequency: s.frequency,
     runTime: s.runTime,
     timezone: s.timezone,
@@ -82,7 +81,7 @@ export function ScheduleEditModal({ schedule, open, onClose, onSaved }: Props) {
   const workspaceLabel = resolveWorkspaceLabel(schedule.scope.workspaceCode);
   const adAccountLabel = resolveAdAccountLabel(schedule.scope.adAccountId);
   const scopeText = `${workspaceLabel}${
-    schedule.scope.gameName ? ` / ${schedule.scope.gameName}` : ""
+    schedule.scope.gameCode ? ` / ${schedule.scope.gameCode}` : ""
   } / ${adAccountLabel}`;
 
   const handleSave = async () => {
@@ -154,7 +153,6 @@ export function ScheduleEditModal({ schedule, open, onClose, onSaved }: Props) {
               }
               errors={errors}
               disabled={submitting}
-              lockedFields={["preset"]}
             />
 
             {topError && <p className="text-sm text-destructive">{topError}</p>}

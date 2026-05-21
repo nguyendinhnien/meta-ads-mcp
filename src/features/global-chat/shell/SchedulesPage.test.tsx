@@ -106,9 +106,7 @@ const descriptor: ScheduleDescriptor = {
   scope: {
     workspaceCode: "ws_a",
     adAccountId: "act_1",
-    gameName: null,
-    campaignIds: [],
-    metricWindow: { preset: "yesterday", timezone: "Asia/Ho_Chi_Minh" },
+    gameCode: "cacheta_br",
   },
   frequency: "daily",
   runTime: "09:00",
@@ -131,9 +129,7 @@ const scheduleOut = (inboxSessionId: string | null): ScheduleOut => ({
   scope: {
     workspace_code: "ws_a",
     ad_account_id: "act_1",
-    game_name: null,
-    campaign_ids: [],
-    metric_window: { preset: "yesterday", timezone: "Asia/Ho_Chi_Minh" },
+    game_code: "cacheta_br",
   },
   frequency: "daily",
   run_time: "09:00",

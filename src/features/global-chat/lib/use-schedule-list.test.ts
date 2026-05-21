@@ -23,9 +23,7 @@ const sampleOut = {
   scope: {
     workspace_code: "ws",
     ad_account_id: "act",
-    game_name: null,
-    campaign_ids: [],
-    metric_window: { preset: "yesterday", timezone: "UTC" },
+    game_code: "cacheta_br",
   },
   frequency: "daily",
   run_time: "09:00",
