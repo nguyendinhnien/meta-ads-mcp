@@ -525,6 +525,7 @@ describe("useGlobalChatMessages", () => {
       "warning",
       expect.objectContaining({ status: 503 }),
     );
+    expect(sentryChat.reportChatError).not.toHaveBeenCalled();
   });
 
   test("trusts BE finalized flag to replace the streaming buffer", async () => {
@@ -1294,7 +1295,7 @@ describe("useGlobalChatMessages", () => {
   test("does NOT call BE history when localStorage already has messages for the session", async () => {
     localStorage.setItem(
       "global_chat_session:user_1:cached-session",
-      JSON.stringify([{ role: "user", content: "from cache" }]),
+      JSON.stringify([{ role: "assistant", content: "from cache" }]),
     );
 
     const { result } = renderHook(() =>
@@ -1308,11 +1309,294 @@ describe("useGlobalChatMessages", () => {
       await vi.runAllTimersAsync();
     });
 
-    expect(result.current.messages).toEqual([{ role: "user", content: "from cache" }]);
+    expect(result.current.messages).toEqual([{ role: "assistant", content: "from cache" }]);
 
     const historyCalls = vi
       .mocked(fetch)
       .mock.calls.filter(([url]) => String(url).endsWith("/sessions/cached-session/messages"));
     expect(historyCalls).toHaveLength(0);
+  });
+
+  test("self-healing: fetches from BE if local history ends in user role or assistant errorMeta", async () => {
+    // Setup local history with a failed assistant message
+    localStorage.setItem(
+      "global_chat_session:user_1:failed-session",
+      JSON.stringify([
+        { role: "user", content: "hello" },
+        { role: "assistant", content: "", errorMeta: { code: "some_error" } }
+      ])
+    );
+
+    vi.mocked(fetch).mockReset();
+    vi.mocked(fetch).mockImplementation((input, init) => {
+      const url = String(input);
+      const method = init?.method;
+      if (url.endsWith("/sessions/failed-session/messages")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              messages: [
+                { id: "m1", session_id: "failed-session", role: "user", content: "hello", created_at: "2026-05-14T08:00:00Z" },
+                { id: "m2", session_id: "failed-session", role: "assistant", content: "healed reply", created_at: "2026-05-14T08:00:01Z" },
+              ],
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          ),
+        );
+      }
+      if (method === "POST" && url.endsWith("/sessions")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ session_id: "failed-session" }), { status: 200 }),
+        );
+      }
+      if (isStreamSubscribe(url, method)) {
+        return Promise.resolve(buildSseResponse(init?.signal ?? undefined));
+      }
+      return Promise.resolve(new Response(null, { status: 202 }));
+    });
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({
+        sessionId: "failed-session",
+        userKey: "user_1",
+      }),
+    );
+
+    await act(async () => {
+      await vi.runAllTimersAsync();
+    });
+
+    // It should overwrite the stale local history with the healed history from BE
+    expect(result.current.messages).toEqual([
+      { role: "user", content: "hello" },
+      { role: "assistant", content: "healed reply" },
+    ]);
+
+    const historyCalls = vi
+      .mocked(fetch)
+      .mock.calls.filter(([url, init]) => String(url).endsWith("/sessions/failed-session/messages") && init?.method === "GET");
+    expect(historyCalls).toHaveLength(1);
+  });
+
+  test("self-healing: does not overwrite if user started new interaction during fetch", async () => {
+    // Setup local history with a stale user message (no assistant response yet)
+    localStorage.setItem(
+      "global_chat_session:user_1:stale-session",
+      JSON.stringify([
+        { role: "user", content: "hello" }
+      ])
+    );
+
+    let resolveFetch!: (res: Response) => void;
+    const fetchPromise = new Promise<Response>((resolve) => {
+      resolveFetch = resolve;
+    });
+
+    vi.mocked(fetch).mockReset();
+    vi.mocked(fetch).mockImplementation((input, init) => {
+      const url = String(input);
+      const method = init?.method;
+      if (url.endsWith("/sessions/stale-session/messages") && method === "GET") {
+        return fetchPromise;
+      }
+      if (method === "POST" && url.endsWith("/sessions")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ session_id: "stale-session" }), { status: 200 }),
+        );
+      }
+      if (isStreamSubscribe(url, method)) {
+        return Promise.resolve(buildSseResponse(init?.signal ?? undefined));
+      }
+      return Promise.resolve(new Response(null, { status: 202 }));
+    });
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({
+        sessionId: "stale-session",
+        userKey: "user_1",
+      }),
+    );
+
+    // Simulate user typing a new message and sending it before the fetch finishes
+    await act(async () => {
+      // In the middle of the fetch, we mutate the messages state to simulate user interaction
+      await result.current.sendMessage("new user message");
+    });
+
+    // Now resolve the fetch with BE history
+    await act(async () => {
+      resolveFetch(
+        new Response(
+          JSON.stringify({
+            messages: [
+              { id: "m1", session_id: "stale-session", role: "user", content: "hello", created_at: "2026-05-14T08:00:00Z" },
+              { id: "m2", session_id: "stale-session", role: "assistant", content: "hello there", created_at: "2026-05-14T08:00:01Z" },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        )
+      );
+      await vi.runAllTimersAsync();
+    });
+
+    // The messages state should retain the user's new message and assistant placeholder instead of being overwritten
+    const contents = result.current.messages.map(m => m.content);
+    expect(contents).toContain("new user message");
+    expect(contents).not.toContain("hello there");
+  });
+
+  test("auto-retry: retries on 409 conflict up to 3 times and succeeds", async () => {
+    vi.mocked(fetch).mockReset();
+    let postAttempts = 0;
+    let triggerStreamEmit: (() => void) | null = null;
+
+    vi.mocked(fetch).mockImplementation((input, init) => {
+      const url = String(input);
+      const method = init?.method;
+      if (method === "POST" && url.endsWith("/sessions")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ session_id: "be_session" }), { status: 200 }),
+        );
+      }
+      if (isStreamSubscribe(url, method)) {
+        let streamController: ReadableStreamDefaultController<Uint8Array> | null = null;
+        const stream = new ReadableStream<Uint8Array>({
+          start(controller) {
+            streamController = controller;
+            triggerStreamEmit = () => {
+              try {
+                controller.enqueue(encoder.encode(frame('{"type":"text","content":"retry successful content"}')));
+                controller.enqueue(encoder.encode(frame('{"type":"result","session_id":"be_session"}')));
+                controller.enqueue(encoder.encode(frame('{"type":"done"}')));
+                controller.close();
+              } catch {}
+            };
+          },
+          pull(controller) {
+            return new Promise<void>(() => {});
+          }
+        });
+        if (init?.signal) {
+          init.signal.addEventListener("abort", () => {
+            try {
+              streamController?.error(new DOMException("aborted", "AbortError"));
+            } catch {}
+          });
+        }
+        return Promise.resolve(new Response(stream, {
+          status: 200,
+          headers: { "content-type": "text/event-stream" },
+        }));
+      }
+      if (url.includes("/messages")) {
+        if (method === "POST") {
+          postAttempts++;
+          if (postAttempts < 3) {
+            // Fail the first 2 attempts with 409 Conflict
+            return Promise.resolve(new Response(null, { status: 409 }));
+          }
+          if (triggerStreamEmit) {
+            queueMicrotask(() => {
+              triggerStreamEmit?.();
+            });
+          }
+          return Promise.resolve(new Response(null, { status: 202 }));
+        }
+        // GET history fallback
+        return Promise.resolve(new Response(JSON.stringify({ messages: [] }), { status: 200 }));
+      }
+      return Promise.resolve(new Response(null, { status: 202 }));
+    });
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({ sessionId: "ui_session", userKey: "user_1" }),
+    );
+
+    let sendPromise: Promise<void> | undefined;
+    await act(async () => {
+      sendPromise = result.current.sendMessage("retry test");
+      await Promise.resolve();
+    });
+
+    // Advance timer by 400ms for first retry, then 900ms for second retry
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400); // Trigger 2nd attempt (fails with 409)
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(900); // Trigger 3rd attempt (succeeds with 202)
+    });
+
+    await act(async () => {
+      await sendPromise;
+    });
+
+    expect(postAttempts).toBe(3);
+    const last = result.current.messages[result.current.messages.length - 1];
+    expect(last?.errorMeta).toBeUndefined(); // Completed successfully without showing error
+    expect(last?.content).toBe("retry successful content");
+  });
+
+  test("auto-retry: surfaces error after 3 failed retries (4 attempts total)", async () => {
+    const sentryChat = await import("@/lib/observability/sentry-chat");
+    vi.mocked(fetch).mockReset();
+    let postAttempts = 0;
+    vi.mocked(fetch).mockImplementation((input, init) => {
+      const url = String(input);
+      const method = init?.method;
+      if (method === "POST" && url.endsWith("/sessions")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ session_id: "be_session" }), { status: 200 }),
+        );
+      }
+      if (isStreamSubscribe(url, method)) {
+        return Promise.resolve(buildSseResponse(init?.signal ?? undefined));
+      }
+      if (url.includes("/messages")) {
+        if (method === "POST") {
+          postAttempts++;
+          return Promise.resolve(new Response(null, { status: 409 }));
+        }
+        // GET history fallback
+        return Promise.resolve(new Response(JSON.stringify({ messages: [] }), { status: 200 }));
+      }
+      return Promise.resolve(new Response(null, { status: 202 }));
+    });
+
+    // Mock SSE stream to remain open to allow retry timer loop to execute
+    setSseFrames({ frames: [], keepOpen: true });
+
+    const { result } = renderHook(() =>
+      useGlobalChatMessages({ sessionId: "ui_session", userKey: "user_1" }),
+    );
+
+    let sendPromise: Promise<void> | undefined;
+    await act(async () => {
+      sendPromise = result.current.sendMessage("always 409");
+      await Promise.resolve();
+    });
+
+    // Advance timers for all retries: 400ms, 900ms, 1800ms
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400); // Attempt 2
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(900); // Attempt 3
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1800); // Attempt 4 (final failure)
+    });
+
+    await act(async () => {
+      await sendPromise;
+    });
+
+    expect(postAttempts).toBe(4);
+    const last = result.current.messages[result.current.messages.length - 1];
+    expect(last?.errorMeta?.code).toBe("post_messages_failed");
+    expect(sentryChat.reportChatMessage).toHaveBeenCalledWith(
+      "chat.post_failed",
+      "warning",
+      expect.objectContaining({ status: 409 }),
+    );
   });
 });

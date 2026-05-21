@@ -78,6 +78,7 @@ export function useKnowledgeCounts(): KnowledgeCounts {
       keys?.workspace?.manageGames,
       keys?.userInfo?.manageGames,
       keys?.userInfo?.permission?.admin,
+      keys?.userInfo?.governanceRole,
     ],
   );
 

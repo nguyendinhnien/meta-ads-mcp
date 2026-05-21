@@ -170,6 +170,46 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     await waitFor(() => expect(runInsightMock).toHaveBeenCalled());
   });
 
+  it("keeps insight enabled and includes grouped rows in prompt", async () => {
+    localStorage.setItem(
+      "creative_groups::default::campaign",
+      JSON.stringify([
+        {
+          id: "group_1",
+          name: "Grouped Campaign",
+          memberIds: ["cmp_1"],
+          memberNames: ["Campaign A"],
+          status: "active",
+          metrics: {
+            spend_roas: 150,
+            cpd: 2.2,
+            roas_1: 0.15,
+            roas_3: 0.25,
+            roas_7: 0.35,
+            cv_7: 12,
+          },
+        },
+      ]),
+    );
+
+    render(
+      <SmartCreativeAnalysis
+        filters={{ game: "", geo: "", platform: "", channel: "" }}
+        dateRange={undefined}
+      />,
+    );
+
+    await waitFor(() => expect(getUaPerformanceDetailApiMock).toHaveBeenCalled());
+    const insightButton = screen.getByRole("button", { name: /^insight$/i });
+    await waitFor(() => expect(insightButton).not.toBeDisabled());
+
+    fireEvent.click(insightButton);
+
+    await waitFor(() => expect(runInsightMock).toHaveBeenCalledTimes(1));
+    const firstCallArg = runInsightMock.mock.calls[0]?.[0];
+    expect(firstCallArg?.prompt).toContain("Grouped Campaign");
+  });
+
   it("shows Regenerate button after insight succeeds", async () => {
     render(
       <SmartCreativeAnalysis

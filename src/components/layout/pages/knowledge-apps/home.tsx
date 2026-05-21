@@ -4,7 +4,10 @@ import { toast } from "sonner";
 import { useApiAppV2 } from "@/lib/hooks/use-api-app-v2";
 import { useKeys } from "@/providers/keys-provider";
 import type { App } from "@/lib/types/app";
-import { computeScopedAppNames } from "@/lib/utils/scoped-app-names";
+import {
+  canManageKnowledgeApps,
+  computeScopedAppNames,
+} from "@/lib/utils/scoped-app-names";
 import { AppsHeader } from "./header";
 import { AppsList } from "./list";
 import { VI_LABELS } from "./strings";
@@ -23,7 +26,7 @@ export const AppsAdminSection = () => {
 function MainComponent() {
   const { keys } = useKeys();
   const userInfo = keys?.userInfo;
-  const isAdmin = userInfo?.permission?.admin === 1;
+  const canManageApps = canManageKnowledgeApps(userInfo);
 
   const { isLoading, isError, listApps } = useApiAppV2();
 
@@ -42,6 +45,7 @@ function MainComponent() {
       keys?.workspace?.manageGames,
       keys?.userInfo?.manageGames,
       keys?.userInfo?.permission?.admin,
+      keys?.userInfo?.governanceRole,
     ],
   );
 
@@ -89,7 +93,7 @@ function MainComponent() {
         search={search}
         active={active}
         scope={scope}
-        canCreate={isAdmin}
+        canCreate={canManageApps}
         onSearchChange={setSearch}
         onActiveChange={setActive}
         onScopeChange={setScope}
