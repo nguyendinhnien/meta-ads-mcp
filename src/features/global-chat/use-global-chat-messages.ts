@@ -324,7 +324,17 @@ export function useGlobalChatMessages({
   // message during the fetch — if state is non-empty when the response
   // arrives, we keep the user's draft and discard the BE payload.
   useEffect(() => {
-    if (loadGlobalSessionMessages(userKey, sessionId).length > 0) return;
+    const localMsgs = loadGlobalSessionMessages(userKey, sessionId);
+    const hasStaleOrFailedLocalHistory = (() => {
+      if (localMsgs.length === 0) return true;
+      const last = localMsgs[localMsgs.length - 1];
+      if (last.role === "user") return true;
+      if (last.role === "assistant" && last.errorMeta) return true;
+      return false;
+    })();
+
+    if (!hasStaleOrFailedLocalHistory) return;
+
     const accessToken = getAuthToken();
     if (!accessToken) return;
     const controller = new AbortController();
@@ -340,7 +350,10 @@ export function useGlobalChatMessages({
         if (cancelled || history.length === 0) return;
         let seeded = false;
         setMessages((current) => {
-          if (current.length > 0) return current;
+          const hasNewInteraction = current.length > localMsgs.length || 
+            (current.length > 0 && localMsgs.length > 0 && 
+             current[current.length - 1].content !== localMsgs[localMsgs.length - 1].content);
+          if (hasNewInteraction) return current;
           seeded = true;
           return history;
         });
@@ -1228,33 +1241,62 @@ export function useGlobalChatMessages({
       // session switched).
       await subscription.subscribeOpened;
 
-      const postPromise = fetch(
-        `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}/messages?agent=${snapshot.activeAgentId}`,
-        {
-          method: "POST",
-          headers: { ...headers, "X-Client-Request-Id": clientRequestId },
-          body: JSON.stringify({
-            content: text,
-            tab_id: tabId,
-            // Opt into BE V2 streaming pipeline (NIE-37 B2): unlocks
-            // the agent_thinking_started events FE renders as a
-            // skeleton + stage label below, saving 1–2s of perceived
-            // latency vs. the empty bubble. Default-off on BE so
-            // pre-opt-in clients still work.
-            metadata: { streaming_v2: true },
-            model,
-            thinking,
-            plan,
-            game_name: snapshot.gameSlug,
-            campaign_ids: snapshot.campaignIds,
-            metric_window: snapshot.metricWindow,
-            ...contextField,
-            ...(lastPreviewId ? { last_preview_id: lastPreviewId } : {}),
-            ...(clarificationResponse ? { clarification_response: clarificationResponse } : {}),
-          }),
-          signal: controller.signal,
-        },
-      );
+      const executePostWithRetry = async (attempt: number = 1): Promise<Response> => {
+        try {
+          const res = await fetch(
+            `${generateBaseAgentApiUrl()}/stream/sessions/${encodeURIComponent(turnSessionId)}/messages?agent=${snapshot.activeAgentId}`,
+            {
+              method: "POST",
+              headers: { ...headers, "X-Client-Request-Id": clientRequestId },
+              body: JSON.stringify({
+                content: text,
+                tab_id: tabId,
+                metadata: { streaming_v2: true },
+                model,
+                thinking,
+                plan,
+                game_name: snapshot.gameSlug,
+                campaign_ids: snapshot.campaignIds,
+                metric_window: snapshot.metricWindow,
+                ...contextField,
+                ...(lastPreviewId ? { last_preview_id: lastPreviewId } : {}),
+                ...(clarificationResponse ? { clarification_response: clarificationResponse } : {}),
+              }),
+              signal: controller.signal,
+            }
+          );
+
+          if (res.status === 409 && attempt <= 3) {
+            const backoffDelay = attempt === 1 ? 400 : attempt === 2 ? 900 : 1800;
+            addChatBreadcrumb("chat.post_retry", "retry.409_conflict", {
+              session_id: sessionId,
+              agent_id: snapshot.activeAgentId,
+              client_id: clientRequestId,
+              attempt,
+              next_delay_ms: backoffDelay,
+            });
+            await new Promise<void>((resolve, reject) => {
+              const onAbort = () => {
+                clearTimeout(timer);
+                controller.signal.removeEventListener("abort", onAbort);
+                reject(new DOMException("Aborted", "AbortError"));
+              };
+              const timer = setTimeout(() => {
+                controller.signal.removeEventListener("abort", onAbort);
+                resolve();
+              }, backoffDelay);
+              controller.signal.addEventListener("abort", onAbort);
+            });
+            return executePostWithRetry(attempt + 1);
+          }
+
+          return res;
+        } catch (err) {
+          throw err;
+        }
+      };
+
+      const postPromise = executePostWithRetry(1);
       postPromise.then((postRes) => {
         if (!postRes.ok && !controller.signal.aborted) {
           // Surface the failure into the assistant bubble — without this the
@@ -1275,7 +1317,7 @@ export function useGlobalChatMessages({
           controller.abort();
         }
       }).catch((err) => {
-        if ((err as Error).name === "AbortError") return;
+        if (err instanceof Error && err.name === "AbortError") return;
         const mapped = mapNetworkError(err);
         postErrorMetaRef.current = {
           ...mapped,
