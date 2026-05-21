@@ -34,7 +34,10 @@ import {
 import { useKeyboardShortcut } from "../lib/use-keyboard-shortcut";
 import { useKeys } from "@/providers/keys-provider";
 import { getLastActionableUserMessage } from "../chat-commands";
-import { mergeCampaignManagePreview, type CampaignManagePreviewEvent } from "../global-chat-contract";
+import {
+  mergeCampaignManagePreview,
+  type CampaignManagePreviewEvent,
+} from "../global-chat-contract";
 import {
   artifactOutToPayload,
   buildComposerCreateBody,
@@ -60,6 +63,11 @@ import {
 import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 import { parseChatBootstrapParams } from "./chat-bootstrap";
 import { addChatBreadcrumb } from "@/lib/observability/sentry-chat";
+import {
+  derivePreviewAutoAction,
+  PREVIEW_AUTO_COLLAPSE_WIDTH,
+  shouldResetManualPreviewOverride,
+} from "./preview-pane-autocollapse";
 
 function isComposerSessionNotFoundError(err: unknown): boolean {
   const message = err instanceof Error ? err.message : String(err);
@@ -77,11 +85,18 @@ export function ChatShell() {
   // until the operator explicitly toggles preview. Saves the unreadable 93px
   // panel on a 375px-viewport phone.
   const [previewCollapsed, setPreviewCollapsed] = useState(false);
+  const [chatContainerWidth, setChatContainerWidth] = useState(0);
   const previewMobileDefaultedRef = useRef(false);
+  const chatContainerRef = useRef<HTMLDivElement | null>(null);
+  const autoCollapsedByWidthRef = useRef(false);
+  const manualPreviewExpandedRef = useRef(false);
+  const autoPanelTransitionRef = useRef<"collapse" | "expand" | null>(null);
   useEffect(() => {
     if (previewMobileDefaultedRef.current) return;
     if (isMobile) {
       setPreviewCollapsed(true);
+      autoCollapsedByWidthRef.current = false;
+      manualPreviewExpandedRef.current = false;
       previewMobileDefaultedRef.current = true;
     }
   }, [isMobile]);
@@ -91,9 +106,53 @@ export function ChatShell() {
   const togglePreviewPane = useCallback(() => {
     const panel = previewPanelRef.current;
     if (!panel) return;
-    if (panel.isCollapsed()) panel.expand();
-    else panel.collapse();
+    autoCollapsedByWidthRef.current = false;
+    if (panel.isCollapsed()) {
+      manualPreviewExpandedRef.current = chatContainerWidth <= PREVIEW_AUTO_COLLAPSE_WIDTH;
+      panel.expand();
+      return;
+    }
+    manualPreviewExpandedRef.current = false;
+    panel.collapse();
+  }, [chatContainerWidth]);
+
+  useEffect(() => {
+    const container = chatContainerRef.current;
+    if (!container) return;
+    const syncWidth = () => setChatContainerWidth(container.clientWidth);
+    syncWidth();
+    const ro = new ResizeObserver(syncWidth);
+    ro.observe(container);
+    return () => ro.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (isMobile) return;
+    if (shouldResetManualPreviewOverride(chatContainerWidth)) {
+      manualPreviewExpandedRef.current = false;
+    }
+    const panel = previewPanelRef.current;
+    if (!panel) return;
+    const action = derivePreviewAutoAction({
+      containerWidth: chatContainerWidth,
+      isMobile,
+      isPreviewCollapsed: previewCollapsed,
+      autoCollapsedByWidth: autoCollapsedByWidthRef.current,
+      manualExpandedOverride: manualPreviewExpandedRef.current,
+    });
+    if (action === "collapse") {
+      autoCollapsedByWidthRef.current = true;
+      manualPreviewExpandedRef.current = false;
+      autoPanelTransitionRef.current = "collapse";
+      panel.collapse();
+      return;
+    }
+    if (action === "expand") {
+      autoCollapsedByWidthRef.current = false;
+      autoPanelTransitionRef.current = "expand";
+      panel.expand();
+    }
+  }, [chatContainerWidth, isMobile, previewCollapsed]);
 
   const { scope, setScope, clearAgent, setActiveAgent } = useAgentScope();
   const searchParams = useSearchParams();
@@ -122,10 +181,10 @@ export function ChatShell() {
       : selectScopeGames(keys).map((g) => g.slug);
     const manageAdAccounts = hasCrossWorkspaceScope
       ? (adAccountOptionsByWorkspace[workspaceCode] ?? []).map((a) => ({
-        id: a.adAccountId,
-        name: a.label,
-        type: "facebook" as const,
-      }))
+          id: a.adAccountId,
+          name: a.label,
+          type: "facebook" as const,
+        }))
       : (keys.workspace?.manageAdAccounts ?? []);
     const repaired = reconcile(scope, {
       workspaceCode,
@@ -157,10 +216,15 @@ export function ChatShell() {
   ]);
 
   const {
-    upsertPreviewArtifact, activePreviewId, previewArtifacts,
-    clarificationRequest, setClarificationRequest, clearPreviewState,
+    upsertPreviewArtifact,
+    activePreviewId,
+    previewArtifacts,
+    clarificationRequest,
+    setClarificationRequest,
+    clearPreviewState,
     setActivePreviewId,
-    composerRedirect, setComposerRedirect,
+    composerRedirect,
+    setComposerRedirect,
   } = useGlobalChat();
   const [composerPrefill, setComposerPrefill] = useState<Partial<ComposerSpec> | null>(null);
   // EDIT-mode composer: opens parallel to CREATE composer but with a different
@@ -176,8 +240,14 @@ export function ChatShell() {
   const userKey = keys.userInfo?.email ?? "";
 
   const {
-    sessions, activeSessionId, setActiveSessionId,
-    createSession, deleteSession, updateSessionTitle, updateSessionTimestamp, pinSession,
+    sessions,
+    activeSessionId,
+    setActiveSessionId,
+    createSession,
+    deleteSession,
+    updateSessionTitle,
+    updateSessionTimestamp,
+    pinSession,
   } = useGlobalChatSessions(userKey);
 
   // ?newChat=1 is set by the Agents page "Use in chat" button so we land on
@@ -197,7 +267,7 @@ export function ChatShell() {
       createSession();
     }
     router.replace("/v2/chat");
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Updater form (not value form): an in-flight SSE stream captures this
@@ -207,17 +277,26 @@ export function ChatShell() {
   // for the same preview_id (e.g. artifact_meta after list_preview) would
   // merge against null and wipe what the 1st event just wrote. The updater
   // closes over `prev` from the React setter, which is always fresh.
-  const handlePreviewEvent = useCallback((payload: CampaignManagePreviewEvent) => {
-    upsertPreviewArtifact(payload.preview_id, (existing) =>
-      mergeCampaignManagePreview(existing, payload),
-    );
-  }, [upsertPreviewArtifact]);
+  const handlePreviewEvent = useCallback(
+    (payload: CampaignManagePreviewEvent) => {
+      upsertPreviewArtifact(payload.preview_id, (existing) =>
+        mergeCampaignManagePreview(existing, payload),
+      );
+    },
+    [upsertPreviewArtifact],
+  );
 
   // Chat + composer now share the current thread id directly (activeSessionId)
   // so all preview/create/edit/publish actions stay on one session.
   const {
-    messages, isStreaming, sendMessage, sendConfirmMessage,
-    sendClarificationResponse, clearSession, abort, appendMessages,
+    messages,
+    isStreaming,
+    sendMessage,
+    sendConfirmMessage,
+    sendClarificationResponse,
+    clearSession,
+    abort,
+    appendMessages,
     ensureAgentSession,
   } = useGlobalChatMessages({
     sessionId: activeSessionId,
@@ -284,7 +363,8 @@ export function ChatShell() {
   // appends a message, which would otherwise auto-close the composer the
   // same frame it opens.
   useEffect(() => {
-    if (messages.length > 0 && composerPrefill === null && editComposerSeed === null) setComposerOpen(false);
+    if (messages.length > 0 && composerPrefill === null && editComposerSeed === null)
+      setComposerOpen(false);
   }, [messages.length, composerPrefill, editComposerSeed]);
 
   const handleCreateComposer = (prefilled?: Partial<ComposerSpec>) => {
@@ -303,9 +383,7 @@ export function ChatShell() {
     setComposerOpen(true);
   };
 
-  const handleEditSubmit = async (
-    body: Omit<ComposerEditRequest, "session_id" | "intent">,
-  ) => {
+  const handleEditSubmit = async (body: Omit<ComposerEditRequest, "session_id" | "intent">) => {
     if (!editComposerSeed) return;
     // Prefer workspace/ad account from the redirect seed (cross-workspace EDIT)
     // and fall back to URL query params for same-workspace edits.
@@ -445,8 +523,8 @@ export function ChatShell() {
       }
       const labels = {
         gameName:
-          keys.games?.find((g) => g.appNameID === spec.game_id)?.appName
-          ?? gameOptions.find((g) => g.game_id === spec.game_id)?.app_name,
+          keys.games?.find((g) => g.appNameID === spec.game_id)?.appName ??
+          gameOptions.find((g) => g.game_id === spec.game_id)?.app_name,
         countryName: keys.countries
           ?.filter((c) => spec.country_codes.includes(c.code))
           .map((c) => c.name)
@@ -602,8 +680,11 @@ export function ChatShell() {
 
   const handleConfirm = async (previewId: string) => {
     setIsConfirming(true);
-    try { await sendConfirmMessage(previewId); }
-    finally { setIsConfirming(false); }
+    try {
+      await sendConfirmMessage(previewId);
+    } finally {
+      setIsConfirming(false);
+    }
   };
 
   // Walk messages once; aggregate every assistant turn's tool calls +
@@ -614,13 +695,13 @@ export function ChatShell() {
   // AgentContextCard dedupes tools by name so the concatenation doesn't
   // make its chips noisy.
   const { lastAssistantMessage, agentContext, lastUserMessage } = useMemo(() => {
-    const allTools: NonNullable<typeof messages[number]["toolCalls"]> = [];
+    const allTools: NonNullable<(typeof messages)[number]["toolCalls"]> = [];
     const allThinking: string[] = [];
-    const allPrinciples: NonNullable<typeof messages[number]["citedPrinciples"]> = [];
-    const allCases: NonNullable<typeof messages[number]["citedCases"]> = [];
-    const allMemoryRecalls: NonNullable<typeof messages[number]["memoryRecalls"]> = [];
-    let lastAssistant: typeof messages[number] | undefined;
-    let lastUser: typeof messages[number] | undefined;
+    const allPrinciples: NonNullable<(typeof messages)[number]["citedPrinciples"]> = [];
+    const allCases: NonNullable<(typeof messages)[number]["citedCases"]> = [];
+    const allMemoryRecalls: NonNullable<(typeof messages)[number]["memoryRecalls"]> = [];
+    let lastAssistant: (typeof messages)[number] | undefined;
+    let lastUser: (typeof messages)[number] | undefined;
     for (const m of messages) {
       if (m.role === "assistant") {
         if (m.toolCalls?.length) allTools.push(...m.toolCalls);
@@ -711,7 +792,7 @@ export function ChatShell() {
     [sendMessage, adAccountId],
   );
 
-  const bundle = activePreviewId ? previewArtifacts[activePreviewId] ?? null : null;
+  const bundle = activePreviewId ? (previewArtifacts[activePreviewId] ?? null) : null;
   // BE emits queue_group_id: 0 when queue creation fails. Treat it as
   // undefined so the published-card gate / confirm-state derivation don't
   // mistake the failure for a successful publish.
@@ -727,11 +808,10 @@ export function ChatShell() {
   // lines 164-181). Fall back to unfiltered lists if workspace hasn't
   // hydrated yet so the user sees *something* instead of a blank list.
   const composerGames = useMemo(
-    () => (
+    () =>
       hasCrossWorkspaceScope && gameOptions.length > 0
         ? gameOptions.map((g) => ({ id: g.game_id, name: g.app_name }))
-        : selectComposerGames(keys)
-    ),
+        : selectComposerGames(keys),
     [hasCrossWorkspaceScope, gameOptions, keys],
   );
   const composerCountries = useMemo(() => selectComposerCountries(keys), [keys]);
@@ -784,129 +864,148 @@ export function ChatShell() {
         onRename={updateSessionTitle}
       />
       <SidebarInset className="h-svh overflow-hidden">
-        <ResizablePanelGroup direction="horizontal" className="flex-1 min-h-0">
-          <ResizablePanel
-            defaultSize={isMobile ? 100 : 70}
-            minSize={isMobile ? 60 : 40}
-            className="min-h-0"
-          >
-            <ChatThread
-              title={sessions.find((s) => s.id === activeSessionId)?.title ?? "New chat"}
-              messages={messages}
-              sessionId={activeSessionId}
-              isStreaming={isStreaming}
-              clarification={clarificationRequest}
-              composerRedirect={composerRedirect}
-              lastUserMessage={lastUserMessage}
-              onSend={sendMessage}
-              onStop={handleStop}
-              onNewChat={handleNewChat}
-              onClearSession={handleClearChat}
-              onOpenHelp={() => setHelpOpen(true)}
-              onClarificationSubmit={(rid, label, value) => {
-                setClarificationRequest(null);
-                sendClarificationResponse(rid, label, value);
-              }}
-              onClarificationCancel={() => setClarificationRequest(null)}
-              onComposerRedirectOpen={(redirect) => {
-                setComposerRedirect(null);
-                if (redirect.mode === "EDIT") {
-                  const seed = mapRedirectToEditSeed(redirect);
-                  if (!seed) {
-                    toast.error("Không lấy được state campaign — anh thử lại nhé.");
+        <div ref={chatContainerRef} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <ResizablePanelGroup direction="horizontal" className="flex-1 min-h-0">
+            <ResizablePanel
+              defaultSize={isMobile ? 100 : 70}
+              minSize={isMobile ? 60 : 40}
+              className="min-h-0"
+            >
+              <ChatThread
+                title={sessions.find((s) => s.id === activeSessionId)?.title ?? "New chat"}
+                messages={messages}
+                sessionId={activeSessionId}
+                isStreaming={isStreaming}
+                clarification={clarificationRequest}
+                composerRedirect={composerRedirect}
+                lastUserMessage={lastUserMessage}
+                onSend={sendMessage}
+                onStop={handleStop}
+                onNewChat={handleNewChat}
+                onClearSession={handleClearChat}
+                onOpenHelp={() => setHelpOpen(true)}
+                onClarificationSubmit={(rid, label, value) => {
+                  setClarificationRequest(null);
+                  sendClarificationResponse(rid, label, value);
+                }}
+                onClarificationCancel={() => setClarificationRequest(null)}
+                onComposerRedirectOpen={(redirect) => {
+                  setComposerRedirect(null);
+                  if (redirect.mode === "EDIT") {
+                    const seed = mapRedirectToEditSeed(redirect);
+                    if (!seed) {
+                      toast.error("Không lấy được state campaign — anh thử lại nhé.");
+                      return;
+                    }
+                    handleEditComposer(seed);
                     return;
                   }
-                  handleEditComposer(seed);
+                  handleCreateComposer(mapRedirectPrefillToComposerSpec(redirect.prefilled));
+                }}
+                onRetry={handleRebuild}
+                inputRef={inputRef}
+                onOpenComposer={() => handleCreateComposer()}
+                chipArea={
+                  <div className="flex flex-wrap items-center gap-2 px-3 py-2">
+                    <AgentChip />
+                    <ScopeChips
+                      hasActiveSession={messages.length > 0}
+                      onSessionReset={handleNewChat}
+                    />
+                  </div>
+                }
+                headerExtras={
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7"
+                    onClick={togglePreviewPane}
+                    aria-label={previewCollapsed ? "Show preview pane" : "Hide preview pane"}
+                    title={previewCollapsed ? "Show preview pane" : "Hide preview pane"}
+                  >
+                    {previewCollapsed ? <PanelRightOpenIcon /> : <PanelRightCloseIcon />}
+                  </Button>
+                }
+              />
+            </ResizablePanel>
+            <ResizableHandle
+              withHandle
+              className={previewCollapsed || isMobile ? "hidden" : undefined}
+            />
+            <ResizablePanel
+              ref={previewPanelRef}
+              defaultSize={isMobile ? 0 : 30}
+              minSize={isMobile ? 40 : 20}
+              maxSize={isMobile ? 100 : 55}
+              collapsible
+              collapsedSize={0}
+              onCollapse={() => {
+                setPreviewCollapsed(true);
+                if (autoPanelTransitionRef.current === "collapse") {
+                  autoPanelTransitionRef.current = null;
                   return;
                 }
-                handleCreateComposer(mapRedirectPrefillToComposerSpec(redirect.prefilled));
+                autoCollapsedByWidthRef.current = false;
+                manualPreviewExpandedRef.current = false;
               }}
-              onRetry={handleRebuild}
-              inputRef={inputRef}
-              onOpenComposer={() => handleCreateComposer()}
-              chipArea={
-                <div className="flex flex-wrap items-center gap-2 px-3 py-2">
-                  <AgentChip />
-                  <ScopeChips
-                    hasActiveSession={messages.length > 0}
-                    onSessionReset={handleNewChat}
-                  />
-                </div>
-              }
-              headerExtras={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7"
-                  onClick={togglePreviewPane}
-                  aria-label={previewCollapsed ? "Show preview pane" : "Hide preview pane"}
-                  title={previewCollapsed ? "Show preview pane" : "Hide preview pane"}
-                >
-                  {previewCollapsed ? <PanelRightOpenIcon /> : <PanelRightCloseIcon />}
-                </Button>
-              }
-            />
-          </ResizablePanel>
-          <ResizableHandle
-            withHandle
-            className={previewCollapsed || isMobile ? "hidden" : undefined}
-          />
-          <ResizablePanel
-            ref={previewPanelRef}
-            defaultSize={isMobile ? 0 : 30}
-            minSize={isMobile ? 40 : 20}
-            maxSize={isMobile ? 100 : 55}
-            collapsible
-            collapsedSize={0}
-            onCollapse={() => setPreviewCollapsed(true)}
-            onExpand={() => setPreviewCollapsed(false)}
-            className="min-h-0"
-          >
-            <ChatPreviewPane
-              bundle={bundle}
-              isConfirming={isConfirming}
-              confirmErrorMessage={lastErrorMeta?.rawMessage}
-              queueGroupId={queueGroupId}
-              workspaceCode={workspaceCode}
-              adAccountId={adAccountId}
-              lastAssistantMessage={lastAssistantMessage}
-              agentContext={agentContext}
-              composerOpen={composerOpen}
-              composerSubmitting={composerSubmitting}
-              composerAudiencesLoading={composerAudiencesLoading}
-              agentActive={isStreaming && !clarificationRequest}
-              games={composerGames}
-              countries={composerCountries}
-              apps={composerApps}
-              pages={composerPages}
-              audiences={composerAudiences}
-              composerAdsetBudgetLimit={composerAdsetBudgetLimit}
-              composerPersistenceKey={
-                userKey && activeSessionId ? `${userKey}:${activeSessionId}` : undefined
-              }
-              composerWorkspaces={composerWorkspaces}
-              composerAdAccounts={composerAdAccounts}
-              onComposerScopeChange={handleComposerScopeChange}
-              composerPrefill={composerPrefill}
-              editComposerSeed={editComposerSeed}
-              editComposerError={editComposerError}
-              onComposerSubmit={handleComposerSubmit}
-              onEditComposerSubmit={handleEditSubmit}
-              onComposerClose={() => {
-                setComposerOpen(false);
-                setComposerPrefill(null);
-                setEditComposerSeed(null);
-                setEditComposerError(undefined);
+              onExpand={() => {
+                setPreviewCollapsed(false);
+                if (autoPanelTransitionRef.current === "expand") {
+                  autoPanelTransitionRef.current = null;
+                  return;
+                }
+                autoCollapsedByWidthRef.current = false;
+                manualPreviewExpandedRef.current =
+                  chatContainerWidth <= PREVIEW_AUTO_COLLAPSE_WIDTH;
               }}
-              onConfirm={handleConfirm}
-              onRebuild={handleRebuild}
-              onDiscard={clearPreviewState}
-              onListRowAction={handleListRowAction}
-              onPageNav={handlePageNav}
-              onSendChatMessage={sendMessage}
-            />
-          </ResizablePanel>
-        </ResizablePanelGroup>
+              className="min-h-0"
+            >
+              <ChatPreviewPane
+                bundle={bundle}
+                isConfirming={isConfirming}
+                confirmErrorMessage={lastErrorMeta?.rawMessage}
+                queueGroupId={queueGroupId}
+                workspaceCode={workspaceCode}
+                adAccountId={adAccountId}
+                lastAssistantMessage={lastAssistantMessage}
+                agentContext={agentContext}
+                composerOpen={composerOpen}
+                composerSubmitting={composerSubmitting}
+                composerAudiencesLoading={composerAudiencesLoading}
+                agentActive={isStreaming && !clarificationRequest}
+                games={composerGames}
+                countries={composerCountries}
+                apps={composerApps}
+                pages={composerPages}
+                audiences={composerAudiences}
+                composerAdsetBudgetLimit={composerAdsetBudgetLimit}
+                composerPersistenceKey={
+                  userKey && activeSessionId ? `${userKey}:${activeSessionId}` : undefined
+                }
+                composerWorkspaces={composerWorkspaces}
+                composerAdAccounts={composerAdAccounts}
+                onComposerScopeChange={handleComposerScopeChange}
+                composerPrefill={composerPrefill}
+                editComposerSeed={editComposerSeed}
+                editComposerError={editComposerError}
+                onComposerSubmit={handleComposerSubmit}
+                onEditComposerSubmit={handleEditSubmit}
+                onComposerClose={() => {
+                  setComposerOpen(false);
+                  setComposerPrefill(null);
+                  setEditComposerSeed(null);
+                  setEditComposerError(undefined);
+                }}
+                onConfirm={handleConfirm}
+                onRebuild={handleRebuild}
+                onDiscard={clearPreviewState}
+                onListRowAction={handleListRowAction}
+                onPageNav={handlePageNav}
+                onSendChatMessage={sendMessage}
+              />
+            </ResizablePanel>
+          </ResizablePanelGroup>
+        </div>
       </SidebarInset>
 
       <KeyboardHelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />

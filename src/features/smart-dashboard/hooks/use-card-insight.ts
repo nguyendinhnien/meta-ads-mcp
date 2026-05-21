@@ -26,6 +26,7 @@ export type InsightCacheEntry = {
     filters: DashboardFilters;
     dateFrom?: string;
     dateTo?: string;
+    rowSignature?: string;
   };
 };
 

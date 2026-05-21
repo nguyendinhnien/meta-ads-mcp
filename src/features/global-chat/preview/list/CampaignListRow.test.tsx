@@ -1,6 +1,9 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { CampaignListRow } from "./CampaignListRow";
+
+const toastMock = vi.hoisted(() => vi.fn());
+const writeTextMock = vi.hoisted(() => vi.fn());
 
 // Radix DropdownMenu uses pointer events + portals — not reliable in jsdom
 // without user-event. Mock to keep content always visible so we can test
@@ -15,12 +18,26 @@ vi.mock("@/components/ui/dropdown-menu", () => ({
   DropdownMenuSeparator: () => <hr />,
 }));
 
+vi.mock("sonner", () => ({
+  toast: toastMock,
+}));
+
 const baseRow = {
   id: "cmp_001",
   campaign_code: "campaign_001",
   name: "Zombie Defense VN",
   status: "ACTIVE" as const,
 };
+
+beforeEach(() => {
+  toastMock.mockReset();
+  writeTextMock.mockReset();
+  writeTextMock.mockResolvedValue(undefined);
+  Object.defineProperty(window.navigator, "clipboard", {
+    configurable: true,
+    value: { writeText: writeTextMock },
+  });
+});
 
 describe("CampaignListRow — deeplinks", () => {
   it("shows campaign_id with header deeplink and keeps campaign name as subtitle", () => {
@@ -40,8 +57,13 @@ describe("CampaignListRow — deeplinks", () => {
         gameNameById={new Map([["479", "Cacheta BR"]])}
       />,
     );
-    expect(screen.getByText("Cacheta BR")).toBeInTheDocument();
-    expect(screen.getByText("120236646734630705")).toBeInTheDocument();
+    const campaignId = screen.getByText("120236646734630705");
+    const gameBadge = screen.getByText("Cacheta BR");
+    expect(campaignId).toBeInTheDocument();
+    expect(campaignId).toHaveClass("whitespace-nowrap");
+    expect(campaignId).not.toHaveClass("truncate");
+    expect(gameBadge).toBeInTheDocument();
+    expect(campaignId.compareDocumentPosition(gameBadge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText("A|116||AND|IN|479|xxx|2025-04-11||BR||honv1 #4")).toBeInTheDocument();
     const headerLink = screen.getByRole("link", { name: /open campaign in legacy ui/i });
     expect(headerLink).toHaveAttribute("href", expect.stringContaining("campaignCode=campaign_sbxt54cikbq5yzkmw1gftux3t"));
@@ -139,6 +161,29 @@ describe("CampaignListRow — deeplinks", () => {
     const link = screen.getByRole("link", { name: /open edit in legacy ui/i });
     fireEvent.click(link);
     expect(onAction).not.toHaveBeenCalled();
+    expect(writeTextMock).not.toHaveBeenCalled();
+  });
+
+  it("clicking row copies campaign id and shows copied toast", async () => {
+    const onSelect = vi.fn();
+    render(
+      <CampaignListRow
+        row={baseRow}
+        isSelected={false}
+        onSelect={onSelect}
+        onAction={() => {}}
+      />,
+    );
+
+    const rowButton = document.querySelector<HTMLDivElement>('div[role="button"][title="cmp_001"]');
+    expect(rowButton).toBeTruthy();
+    fireEvent.click(rowButton!);
+
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(writeTextMock).toHaveBeenCalledWith("cmp_001");
+    await waitFor(() => {
+      expect(toastMock).toHaveBeenCalledWith("Copied", expect.objectContaining({ duration: 1200 }));
+    });
   });
 });
 
