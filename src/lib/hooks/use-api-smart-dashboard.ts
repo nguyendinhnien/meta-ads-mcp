@@ -196,6 +196,26 @@ export type UaPerformanceGroupRequestDto = Omit<UaPerformanceRequestDto, "page" 
 
 export type DashboardApiScope = "selected" | "scan_all";
 
+export type CompilePromptRequestDto = {
+  instanceId: string;
+  viewType: "campaign" | "adset" | "ad";
+  metricPreset: string;
+  filters: DashboardFilters;
+  date_range: {
+    from: string;
+    to: string;
+  };
+  campaignData?: any[];
+  adsetData?: any[];
+  adData?: any[];
+};
+
+export type CompilePromptResponseDto = {
+  success: boolean;
+  compiled_prompt: string;
+  insights: string;
+};
+
 // ---- The main hook ----
 export function useDashboardApi(options?: {
   scope?: DashboardApiScope;
@@ -217,19 +237,12 @@ export function useDashboardApi(options?: {
 
   // Shared extra params injected into every request
   const sharedParams = useMemo(() => {
-    const pickSingleAdAccountId = (ids: string[] | undefined): string | undefined => {
-      if (!ids || ids.length === 0) return undefined;
-      const first = ids.find((id) => typeof id === "string" && id.length > 0);
-      return first || undefined;
-    };
-
     if (scope === "scan_all") {
-      // Cross-workspace scan with optional single-account narrowing via
+      // Cross-workspace scan with multiple-account narrowing via
       // ad_account_id.
-      const adAccountIdToUse = pickSingleAdAccountId(selectedAdAccountIdsOption);
       return {
         workspace_code: undefined,
-        ad_account_id: adAccountIdToUse,
+        ad_account_id: selectedAdAccountIdsOption,
         manage_games: gameOptions.map((game) => game.app_name),
       };
     }
@@ -449,6 +462,30 @@ export function useDashboardApi(options?: {
     }
   };
 
+  const compilePromptApi = async (
+    body: CompilePromptRequestDto,
+  ): Promise<CompilePromptResponseDto> => {
+    const url = generateBaseDashboardApiUrl() + `/insights/compile-prompt`;
+    try {
+      const response = await axiosInstance.post(url, body, {
+        params: {
+          workspace_code: sharedParams.workspace_code,
+          ad_account_id: sharedParams.ad_account_id,
+          manage_games: sharedParams.manage_games,
+        },
+        paramsSerializer: (params) =>
+          qs.stringify(params, { skipNulls: true, arrayFormat: "repeat" }),
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+      return response.data;
+    } catch (error) {
+      console.error("compilePromptApi Error:", error);
+      throw error;
+    }
+  };
+
   return {
     getUaOverallApi,
     getUaAiAnalysisApi,
@@ -457,5 +494,6 @@ export function useDashboardApi(options?: {
     getUaPerformanceDailyApi,
     getUaPerformanceBreakdownApi,
     getUaPerformanceGroupApi,
+    compilePromptApi,
   };
 }

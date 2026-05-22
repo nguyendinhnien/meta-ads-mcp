@@ -7,6 +7,7 @@ const getUaPerformanceDetailApiMock = vi.fn();
 const getUaPerformanceDailyApiMock = vi.fn();
 const getUaPerformanceGroupApiMock = vi.fn();
 const runInsightMock = vi.fn();
+const compilePromptApiMock = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -65,6 +66,7 @@ vi.mock("@/lib/hooks/use-api-smart-dashboard", () => ({
     getUaPerformanceDetailApi: getUaPerformanceDetailApiMock,
     getUaPerformanceDailyApi: getUaPerformanceDailyApiMock,
     getUaPerformanceGroupApi: getUaPerformanceGroupApiMock,
+    compilePromptApi: compilePromptApiMock,
   }),
 }));
 
@@ -116,6 +118,11 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     vi.clearAllMocks();
     localStorage.clear();
     runInsightMock.mockResolvedValue("Insight content");
+    compilePromptApiMock.mockResolvedValue({
+      success: true,
+      compiled_prompt: "Mock compiled prompt",
+      insights: "Insight content",
+    });
     getUaPerformanceDetailApiMock.mockResolvedValue({
       metadata: { total: 1, page: 1, page_size: 10, total_pages: 1 },
       items: [
@@ -147,7 +154,7 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
 
     expect(screen.getByText("Custom Analysis")).toBeInTheDocument();
     expect(screen.getByText("Campaign")).toBeInTheDocument();
-    expect(screen.getByText("ROAS-view")).toBeInTheDocument();
+    expect(screen.getByText("CPI-view")).toBeInTheDocument();
     expect(screen.getByTitle("Edit name")).toBeInTheDocument();
     expect(screen.getByTitle("Card actions")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /insight/i })).toBeInTheDocument();
@@ -167,7 +174,7 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     await waitFor(() => expect(insightButton).not.toBeDisabled());
     fireEvent.click(insightButton);
 
-    await waitFor(() => expect(runInsightMock).toHaveBeenCalled());
+    await waitFor(() => expect(compilePromptApiMock).toHaveBeenCalled());
   });
 
   it("keeps insight enabled and includes grouped rows in prompt", async () => {
@@ -205,9 +212,9 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
 
     fireEvent.click(insightButton);
 
-    await waitFor(() => expect(runInsightMock).toHaveBeenCalledTimes(1));
-    const firstCallArg = runInsightMock.mock.calls[0]?.[0];
-    expect(firstCallArg?.prompt).toContain("Grouped Campaign");
+    await waitFor(() => expect(compilePromptApiMock).toHaveBeenCalledTimes(1));
+    const firstCallArg = compilePromptApiMock.mock.calls[0]?.[0];
+    expect(firstCallArg?.campaignData?.[0]?.name).toBe("Grouped Campaign");
   });
 
   it("shows Regenerate button after insight succeeds", async () => {
@@ -221,7 +228,7 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     const insightButton = screen.getByRole("button", { name: /^insight$/i });
     await waitFor(() => expect(insightButton).not.toBeDisabled());
     fireEvent.click(insightButton);
-    await waitFor(() => expect(runInsightMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(compilePromptApiMock).toHaveBeenCalledTimes(1));
     await screen.findByRole("button", { name: /regenerate insight/i });
   });
 
@@ -235,10 +242,10 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     const insightButton = screen.getByRole("button", { name: /^insight$/i });
     await waitFor(() => expect(insightButton).not.toBeDisabled());
     fireEvent.click(insightButton);
-    await waitFor(() => expect(runInsightMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(compilePromptApiMock).toHaveBeenCalledTimes(1));
     const regenButton = await screen.findByRole("button", { name: /regenerate insight/i });
     fireEvent.click(regenButton);
-    await waitFor(() => expect(runInsightMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(compilePromptApiMock).toHaveBeenCalledTimes(2));
   });
 
   it("disables insight button with hint when no data", async () => {

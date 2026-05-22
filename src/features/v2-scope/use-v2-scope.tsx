@@ -246,40 +246,93 @@ export function V2ScopeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const gameOptions = useMemo(() => {
-    if (crossScope && selectedScope?.workspaceCode) {
-      return deriveScopedGames(crossScope, selectedScope.workspaceCode);
-    }
-    return [];
-  }, [crossScope, selectedScope?.workspaceCode]);
-
-  const allGameOptions = useMemo(() => {
-    const seen = new Set<string>();
-    const out: CrossWorkspaceGameScope[] = [];
-    if (crossScope) {
-      for (const game of crossScope.games) {
-        const key = `${game.game_id}::${game.app_name}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        out.push(game);
+    if (!crossScope || !selectedScope?.workspaceCode) return [];
+    
+    const rawScopedGames = deriveScopedGames(crossScope, selectedScope.workspaceCode);
+    
+    const legacyFriendlyNames = new Map<string, string>();
+    for (const game of keys.games ?? []) {
+      const id = String(game.appNameID).trim();
+      const name = String(game.appName).trim();
+      const isFallbackName = id === name || /^\d+$/.test(name);
+      if (id && name && !isFallbackName) {
+        legacyFriendlyNames.set(id, name);
       }
     }
 
-    // Fallback/merge path: some environments may return an incomplete
-    // cross_workspace_scope.games list. Merge user-managed games from the
-    // legacy general-data catalog so Smart Dashboard doesn't drop options.
-    const legacyManagedGameIds = new Set(keys.userInfo?.manageGames ?? []);
+    const isFallback = (name: string, id: string) => {
+      const trimmedName = name.trim();
+      const trimmedId = id.trim();
+      return trimmedName === trimmedId || /^\d+$/.test(trimmedName);
+    };
+
+    return rawScopedGames.map((game) => {
+      const friendlyName = legacyFriendlyNames.get(String(game.game_id));
+      if (friendlyName && isFallback(game.app_name, game.game_id)) {
+        return {
+          ...game,
+          app_name: friendlyName,
+        };
+      }
+      return game;
+    });
+  }, [crossScope, selectedScope?.workspaceCode, keys.games]);
+
+  const allGameOptions = useMemo(() => {
+    const gamesMap = new Map<string, CrossWorkspaceGameScope>();
+
+    // 1. Build friendly names map from legacy database catalog (with string normalization)
+    const friendlyNames = new Map<string, string>();
     for (const game of keys.games ?? []) {
-      if (!legacyManagedGameIds.has(game.appNameID)) continue;
-      const key = `${game.appNameID}::${game.appName}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      out.push({
-        game_id: game.appNameID,
-        app_name: game.appName,
-        scope: "cross_jwt",
-      });
+      const id = String(game.appNameID).trim();
+      const name = String(game.appName).trim();
+      const isFallbackName = id === name || /^\d+$/.test(name);
+      if (id && name && !isFallbackName) {
+        friendlyNames.set(id, name);
+      }
     }
 
+    const isFallback = (name: string, id: string) => {
+      const trimmedName = name.trim();
+      const trimmedId = id.trim();
+      return trimmedName === trimmedId || /^\d+$/.test(trimmedName);
+    };
+
+    // 2. Populate from crossScope.games and upgrade fallback names if a friendly name exists
+    if (crossScope) {
+      for (const game of crossScope.games) {
+        const gameIdStr = String(game.game_id).trim();
+        const friendlyName = friendlyNames.get(gameIdStr);
+        if (friendlyName && isFallback(game.app_name, game.game_id)) {
+          gamesMap.set(gameIdStr, {
+            ...game,
+            app_name: friendlyName,
+          });
+        } else {
+          gamesMap.set(gameIdStr, game);
+        }
+      }
+    }
+
+    // 3. Fallback/merge path: add games from legacy catalog that are managed but missing
+    const legacyManagedGameIds = new Set(
+      (keys.userInfo?.manageGames ?? []).map((id) => String(id).trim())
+    );
+    for (const game of keys.games ?? []) {
+      const gameIdStr = String(game.appNameID).trim();
+      if (!legacyManagedGameIds.has(gameIdStr)) continue;
+      
+      const existing = gamesMap.get(gameIdStr);
+      if (!existing) {
+        gamesMap.set(gameIdStr, {
+          game_id: gameIdStr,
+          app_name: game.appName,
+          scope: "cross_jwt",
+        });
+      }
+    }
+
+    const out = Array.from(gamesMap.values());
     out.sort((a, b) => a.app_name.localeCompare(b.app_name));
     return out;
   }, [crossScope, keys.userInfo?.manageGames, keys.games]);

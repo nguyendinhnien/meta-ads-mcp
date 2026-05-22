@@ -9,6 +9,7 @@ import {
   ChevronDownIcon,
   EllipsisIcon,
   ExternalLinkIcon,
+  InfoIcon,
   Loader2Icon,
   Maximize2Icon,
   MessageSquareIcon,
@@ -23,6 +24,7 @@ import {
 } from "lucide-react";
 import type { DateRange } from "react-day-picker";
 import { toast } from "sonner";
+import { MultiSelect } from "@/components/ui/multi-select";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -89,6 +91,7 @@ import {
 } from "@/components/layout/pages/dashboard/PerformanceDetails.table";
 import { GroupDetailsDialog, GroupedRow, RowGroupingManager } from "@/components/layout/pages/dashboard/RowGroupingManager";
 import { loadLS, saveLS } from "@/components/layout/pages/dashboard/local-storage";
+import { MarkdownRenderer } from "@/components/custom/markdown-renderer";
 
 type MetricPreset = "cpi" | "roas";
 type ViewType = "ad" | "adset" | "campaign";
@@ -277,12 +280,12 @@ const CreativeAnalysis = ({
   onAdAccountsChange,
 }: PerformanceDetailsProps) => {
   const router = useRouter();
-  const { getUaPerformanceDetailApi, getUaPerformanceDailyApi, getUaPerformanceGroupApi } = useDashboardApi({
+  const { getUaPerformanceDetailApi, getUaPerformanceDailyApi, getUaPerformanceGroupApi, compilePromptApi } = useDashboardApi({
     scope: "scan_all",
     selectedAdAccountIds,
   });
   const { keys } = useKeys();
-  const { selectedWorkspaceCode, selectedAdAccountId, setScope } = useV2Scope();
+  const { selectedWorkspaceCode, selectedAdAccountId, setScope, allGameOptions, resolveWorkspaceLabel } = useV2Scope();
   const { setActiveAgent } = useAgentScope();
   const { run: runInsightStream, abort: abortInsightStream } = useCardInsightRuntime();
   // Action targets (bulk edit, FB redirect, chat session) still need a single
@@ -299,7 +302,7 @@ const CreativeAnalysis = ({
 
   const { doCreateQueueBulkFacebook, isLoading: isLoadingQueue } = useApiQueue();
 
-  const [metricPreset, setMetricPreset] = useState<MetricPreset>("roas");
+  const [metricPreset, setMetricPreset] = useState<MetricPreset>("cpi");
   const [viewType, setViewType] = useState<ViewType>("campaign");
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
 
@@ -376,6 +379,34 @@ const CreativeAnalysis = ({
   const customGroups = useMemo(() => {
     return groupsByScope[scopeKey] || [];
   }, [groupsByScope, scopeKey]);
+
+  const adAccountTooltipText = useMemo(() => {
+    const game = filters.game;
+    if (!game || game === "All") {
+      return "Hiển thị tất cả tài khoản quảng cáo của tất cả game và workspace.";
+    }
+    const matchingWorkspaces = allGameOptions
+      .filter((g) => g.app_name === game)
+      .map((g) => g.workspace_code)
+      .filter((code): code is string => typeof code === "string" && code.length > 0);
+    
+    const uniqueCodes = Array.from(new Set(matchingWorkspaces));
+    if (uniqueCodes.length === 0) {
+      return `Không tìm thấy Workspace nào quản lý game "${game}". Hiển thị tất cả tài khoản quảng cáo làm dự phòng.`;
+    }
+    
+    const workspaceLabels = uniqueCodes.map((code) => {
+      const label = resolveWorkspaceLabel(code);
+      return label === code ? code : `${label} (${code})`;
+    });
+
+    return `Danh sách tài khoản quảng cáo được lọc theo các Workspace quản lý game "${game}":\n` + workspaceLabels.map((lbl) => `• ${lbl}`).join("\n");
+  }, [filters.game, allGameOptions, resolveWorkspaceLabel]);
+
+  const adAccountOptions = useMemo(() => {
+    if (!availableAdAccounts) return [];
+    return availableAdAccounts.map((a) => ({ label: a.name, value: a.id }));
+  }, [availableAdAccounts]);
 
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<UaDashboardPerformanceDetailResponseDto | null>(null);
@@ -796,18 +827,9 @@ const CreativeAnalysis = ({
           }
         }
       } catch {
-        // ignore parse errors and fall through to streaming
+        // ignore parse errors and fall through to api call
       }
     }
-
-    const prompt = buildInsightPrompt({
-      filters,
-      dateRange,
-      viewType,
-      metricPreset,
-      rows: insightTopRows,
-      topN: INSIGHT_TOP_ROWS,
-    });
 
     setScope(workspaceCode, adAccountId);
     setActiveAgent(INSIGHT_AGENT_ID);
@@ -815,13 +837,26 @@ const CreativeAnalysis = ({
     setInsightError("");
 
     try {
-      const result = await runInsightStream({
-        workspaceCode,
-        adAccountId,
-        prompt,
+      const from = toIsoDate(dateRange?.from) || toIsoDate(new Date());
+      const to = toIsoDate(dateRange?.to) || toIsoDate(new Date());
+
+      const response = await compilePromptApi({
+        instanceId,
+        viewType,
+        metricPreset,
+        filters,
+        date_range: { from, to },
+        campaignData: viewType === "campaign" ? insightTopRows : undefined,
+        adsetData: viewType === "adset" ? insightTopRows : undefined,
+        adData: viewType === "ad" ? insightTopRows : undefined,
       });
-      setInsightContent(result);
-      setInsightStatus("success");
+
+      if (response && response.insights) {
+        setInsightContent(response.insights);
+        setInsightStatus("success");
+      } else {
+        throw new Error("Không nhận được kết quả phân tích từ Backend.");
+      }
       setInsightUpdatedAt(new Date().toISOString());
     } catch (error) {
       const message =
@@ -841,7 +876,7 @@ const CreativeAnalysis = ({
     instanceId,
     insightRowSignature,
     metricPreset,
-    runInsightStream,
+    compilePromptApi,
     setActiveAgent,
     setScope,
     viewType,
@@ -1584,22 +1619,42 @@ const CreativeAnalysis = ({
                     )}
                   </div>
                   {availableAdAccounts && availableAdAccounts.length > 0 && selectedAdAccountIds && onAdAccountsChange && (
-                    <div className="mt-2">
-                      <Select
-                        value={selectedAdAccountIds[0] ?? ""}
-                        onValueChange={(value) => onAdAccountsChange(value ? [value] : [])}
+                    <div className="mt-2 flex items-center gap-2">
+                      <MultiSelect
+                        options={adAccountOptions}
+                        values={selectedAdAccountIds}
+                        onChange={onAdAccountsChange}
+                        placeholder="Chọn tài khoản quảng cáo"
+                        className="w-72"
+                        showAsTags={false}
+                        applyOnClose={true}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-9 shrink-0 text-xs"
+                        onClick={() => onAdAccountsChange(availableAdAccounts.map((a) => a.id))}
                       >
-                        <SelectTrigger className="w-72">
-                          <SelectValue placeholder="Ad account" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {availableAdAccounts.map((account) => (
-                            <SelectItem key={account.id} value={account.id}>
-                              {account.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                        Chọn tất cả
+                      </Button>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-muted-foreground hover:text-foreground shrink-0"
+                            >
+                              <InfoIcon className="h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-xs whitespace-pre-line p-3 text-xs leading-relaxed">
+                            {adAccountTooltipText}
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
                     </div>
                   )}
                   <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -1948,7 +2003,7 @@ const CreativeAnalysis = ({
                   )}
 
                   {insightStatus === "success" && (
-                    <p className="whitespace-pre-wrap text-sm leading-6">{insightContent}</p>
+                    <MarkdownRenderer content={insightContent} className="text-sm leading-6" onInsightClick={handleViewFacebook} />
                   )}
 
                   {insightStatus === "error" && (

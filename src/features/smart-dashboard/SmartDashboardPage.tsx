@@ -118,7 +118,6 @@ function loadStoredCreativeInstances(): CreativeInstance[] {
       const ids = Array.isArray(candidate.selectedAdAccountIds)
         ? candidate.selectedAdAccountIds
           .filter((v): v is string => typeof v === "string" && v.length > 0)
-          .slice(0, 1)
         : undefined;
       normalized.push({
         id,
@@ -199,24 +198,22 @@ export function SmartDashboardPage() {
 
   // Resolve effective per-card selection: intersect the cached selection with
   // currently visible accounts so a stored id from another game doesn't leak
-  // into the active scope. Always keep exactly one selected account whenever
-  // options are available.
+  // into the active scope. Always keep selected accounts whenever options are available.
   const resolveEffectiveSelection = useCallback(
     (stored: string[] | undefined) => {
       if (availableAdAccountIds.length === 0) return [];
-      if (!stored || stored.length === 0) return [availableAdAccountIds[0]];
+      if (!stored || stored.length === 0) return availableAdAccountIds;
       const intersect = stored.filter((id) => availableAdAccountIds.includes(id));
-      return intersect.length > 0 ? [intersect[0]] : [availableAdAccountIds[0]];
+      return intersect.length > 0 ? intersect : availableAdAccountIds;
     },
     [availableAdAccountIds],
   );
 
   const handleCardAdAccountsChange = useCallback((instanceId: string, ids: string[]) => {
-    const nextId = ids[0];
     setCreativeInstances((prev) =>
       prev.map((item) =>
         item.id === instanceId
-          ? { ...item, selectedAdAccountIds: nextId ? [nextId] : [] }
+          ? { ...item, selectedAdAccountIds: ids }
           : item,
       ),
     );
@@ -232,22 +229,33 @@ export function SmartDashboardPage() {
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return null;
       const ids = parsed.filter((v): v is string => typeof v === "string" && v.length > 0);
-      return ids.length > 0 ? [ids[0]] : null;
+      return ids.length > 0 ? ids : null;
     } catch {
       return null;
     }
   });
+  const isInitialLoadRef = useRef(true);
+  const lastAvailableIdsRef = useRef<string[]>([]);
   useEffect(() => {
-    if (perfSelectedAdAccountIds === null && availableAdAccountIds.length > 0) {
-      setPerfSelectedAdAccountIds([availableAdAccountIds[0]]);
-      return;
-    }
-    if (perfSelectedAdAccountIds && perfSelectedAdAccountIds.length > 0) {
-      if (!availableAdAccountIds.includes(perfSelectedAdAccountIds[0])) {
-        setPerfSelectedAdAccountIds(availableAdAccountIds.length > 0 ? [availableAdAccountIds[0]] : []);
+    const isSameList =
+      availableAdAccountIds.length === lastAvailableIdsRef.current.length &&
+      availableAdAccountIds.every((id) => lastAvailableIdsRef.current.includes(id));
+
+    if (!isSameList) {
+      if (isInitialLoadRef.current) {
+        isInitialLoadRef.current = false;
+        if (perfSelectedAdAccountIds === null && availableAdAccountIds.length > 0) {
+          setPerfSelectedAdAccountIds(availableAdAccountIds);
+        }
+      } else {
+        setPerfSelectedAdAccountIds(availableAdAccountIds);
+        setCreativeInstances((prev) =>
+          prev.map((item) => ({ ...item, selectedAdAccountIds: availableAdAccountIds })),
+        );
       }
+      lastAvailableIdsRef.current = availableAdAccountIds;
     }
-  }, [perfSelectedAdAccountIds, availableAdAccountIds]);
+  }, [availableAdAccountIds, perfSelectedAdAccountIds]);
   useEffect(() => {
     if (perfSelectedAdAccountIds === null) return;
     try {
@@ -261,8 +269,7 @@ export function SmartDashboardPage() {
   }, [perfSelectedAdAccountIds]);
 
   const handlePerformanceAdAccountChange = useCallback((ids: string[]) => {
-    const nextId = ids[0];
-    setPerfSelectedAdAccountIds(nextId ? [nextId] : []);
+    setPerfSelectedAdAccountIds(ids);
   }, []);
 
   const handleFilterChange = (key: string, value: string) => {

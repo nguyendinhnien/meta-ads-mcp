@@ -14,8 +14,8 @@ Các tính năng cốt lõi bao gồm:
 * **Campaign Insights (Custom Analysis)**: Cho phép người dùng cấu hình các thẻ phân tích riêng lẻ (lên tới 10 thẻ, lưu trữ cục bộ), tương tác trực tiếp với AI Agent (`daily_ua_manager`) qua kết nối Server-Sent Events (SSE) streaming để nhận các phân tích sâu rộng dạng gạch đầu dòng ngắn gọn về chiến dịch được chọn.
 
 ### ⚠️ Thay đổi Specs Quan trọng (Cập nhật 2026-05-21):
-* **Loại bỏ bộ lọc Ad Account trong Breakdown và Performance Group**: Đối với tính năng *Phân tích Breakdown* và *Phân tích nhóm hiệu suất*, hệ thống không còn giới hạn lọc theo `ad_account_id` hoặc `manage_accounts`. 
-* **Cơ chế gom hàng (Row-by-Row Append)**: Dữ liệu phân tách hoặc dữ liệu gom nhóm sẽ được tổng hợp trên toàn bộ các tài khoản quảng cáo của hệ thống và trả về nối đuôi theo từng dòng (append row-by-row), thay vì bị filter rút gọn ngay từ đầu.
+* **Loại bỏ bộ lọc Ad Account trong SmartPerformanceDetails và SmartCreativeAnalysis**: Đối với bảng thống kê chi tiết thực thể (thẻ `SmartPerformanceDetails`) và thẻ phân tích AI (thẻ `SmartCreativeAnalysis`), hệ thống không còn giới hạn lọc theo `ad_account_id` hoặc `manage_accounts`.
+* **Cơ chế gom hàng (Row-by-Row Append)**: Dữ liệu thực thể chi tiết sẽ được tổng hợp trên toàn bộ các tài khoản quảng cáo của hệ thống thuộc Game/Workspace được chọn và trả về nối đuôi theo từng dòng (append row-by-row), thay vì bị filter rút gọn theo từng tài khoản quảng cáo riêng lẻ ngay từ đầu.
 * **Metric Preset mặc định khi hiển thị**: Khi người dùng tải trang hoặc khởi tạo các thẻ phân tích hiệu suất mới, metric preset mặc định ban đầu hiển thị trên giao diện (UI) sẽ là **CPI** thay vì **ROAS** như trước đây.
 
 ---
@@ -126,24 +126,16 @@ Các kết nối API chia làm hai nhóm chính được cấu hình thông qua 
 #### 2. Phân tích Breakdown (`GET /breakdown`)
 * **Mô tả**: Cung cấp dữ liệu hiệu suất phân nhỏ theo 3 khía cạnh: Địa lý (Geo), Kênh (Channel) và Nền tảng (Platform).
 * **Request Params (Query)**:
-  > [!IMPORTANT]
-  > **Thay đổi Specs**: Tham số lọc tài khoản quảng cáo (`ad_account_id` / `manage_accounts`) đã được lược bỏ. API trả về toàn bộ dữ liệu thô tổng hợp nối đuôi nhau (append) theo từng dòng.
   ```ts
-  interface UaBreakdownRequestDto {
-    geo?: string;
-    platform?: string;
-    channel?: string;
-    app_name?: string;
+  interface UaBreakdownRequestDto extends UaOverallRequestDto {
     role?: string;
-    start_date: string;
-    end_date: string;
   }
   ```
 * **Response Body**:
   ```ts
   interface UaDashboardBreakdownAnalysisResponseDto {
-    geo: Record<string, UaDashboardBreakdownAnalysis[]>;     // Danh sách phân tích địa lý dạng nối tiếp (append)
-    channel: Record<string, UaDashboardBreakdownAnalysis[]>; // Danh sách phân tích kênh dạng nối tiếp (append)
+    geo: Record<string, UaDashboardBreakdownAnalysis[]>;
+    channel: Record<string, UaDashboardBreakdownAnalysis[]>;
     platform: Record<string, UaDashboardBreakdownAnalysis[]>;
   }
   ```
@@ -151,8 +143,10 @@ Các kết nối API chia làm hai nhóm chính được cấu hình thông qua 
 #### 3. Dữ liệu thực thể chi tiết (`GET /performance`)
 * **Mô tả**: Trả về danh sách các chiến dịch, nhóm quảng cáo hoặc mẫu quảng cáo kèm các chỉ số hiệu suất chi tiết (Spend, CPI, ROAS, Install...).
 * **Request Params (`UaPerformanceRequestDto`)**:
+  > [!IMPORTANT]
+  > **Thay đổi Specs**: Tham số lọc tài khoản quảng cáo (`ad_account_id` / `workspace_code`) đã được lược bỏ. API trả về toàn bộ dữ liệu thô tổng hợp nối đuôi nhau (append) theo từng dòng trên toàn bộ tài khoản của Game/Workspace.
   ```ts
-  interface UaPerformanceRequestDto extends UaOverallRequestDto {
+  interface UaPerformanceRequestDto extends Omit<UaOverallRequestDto, "ad_account_id" | "workspace_code"> {
     target_type: "campaign" | "adset" | "ad";
     page?: number;
     page_size?: number;
@@ -165,10 +159,8 @@ Các kết nối API chia làm hai nhóm chính được cấu hình thông qua 
 #### 4. Phân tích nhóm hiệu suất (`POST /performance-group`)
 * **Mô tả**: Gộp dữ liệu hiệu suất của nhiều thực thể quảng cáo khác nhau vào chung các nhóm tự định nghĩa.
 * **Request Params (Query)**:
-  > [!IMPORTANT]
-  > **Thay đổi Specs**: Lược bỏ tham số lọc `ad_account_id` và `workspace_code` ở query string. Dữ liệu các thực thể trong nhóm được lấy tự động trên toàn hệ thống không lọc tài khoản.
   ```ts
-  type UaPerformanceGroupRequestDto = Omit<UaPerformanceRequestDto, "page" | "page_size">;
+  type UaPerformanceGroupRequestDto = Omit<UaOverallRequestDto, "page" | "page_size">;
   ```
 * **Request Body**:
   ```ts
