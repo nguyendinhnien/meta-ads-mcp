@@ -84,7 +84,7 @@ export interface WorkspacePermissionView {
    * `keys.workspace.manageGames` (numeric application_ids) into slugs
    * via `keys.apps` before passing this view in.
    */
-  gameSlugs: string[];
+  gameSlugs?: string[];
   manageAdAccounts: Array<{ id: string; name: string; type: "facebook" | "google" }>;
 }
 
@@ -99,14 +99,12 @@ export function reconcile(
   workspace: WorkspacePermissionView,
 ): AgentScope {
   if (scope.workspaceCode !== workspace.workspaceCode) return scope;
-  const validGame = scope.gameSlug == null || workspace.gameSlugs.includes(scope.gameSlug);
   const validAccounts = scope.adAccountIds.every((id) =>
     workspace.manageAdAccounts.some((a) => a.id === id),
   );
-  if (validGame && validAccounts) return scope;
+  if (validAccounts) return scope;
   return {
     ...scope,
-    gameSlug: validGame ? scope.gameSlug : null,
     adAccountIds: validAccounts ? scope.adAccountIds : [],
     campaignIds: validAccounts ? scope.campaignIds : [],
   };

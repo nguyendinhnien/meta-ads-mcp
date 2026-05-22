@@ -7,7 +7,6 @@ const baseValue: ScheduleFormValue = {
   description: "",
   active: true,
   prompt: "Brief sáng",
-  preset: "yesterday",
   frequency: "daily",
   runTime: "09:00",
   timezone: "Asia/Ho_Chi_Minh",
@@ -19,7 +18,6 @@ describe("ScheduleFormFields", () => {
     expect(screen.getByLabelText(/Tên/i)).toHaveValue("x");
     expect(screen.getByLabelText(/Giờ chạy/i)).toHaveValue("09:00");
     expect(screen.getByLabelText(/Prompt/i)).toHaveValue("Brief sáng");
-    expect(screen.getByLabelText(/Dữ liệu phân tích/i)).toHaveValue("yesterday");
   });
 
   it("emits onChange patch on field edit", () => {
@@ -52,10 +50,10 @@ describe("ScheduleFormFields", () => {
         value={baseValue}
         onChange={() => {}}
         errors={{}}
-        lockedFields={["preset"]}
+        lockedFields={["timezone"]}
       />,
     );
-    expect(screen.getByLabelText(/Dữ liệu phân tích/i)).toBeDisabled();
+    expect(screen.getByLabelText(/Timezone/i)).toBeDisabled();
     expect(screen.getByLabelText(/Tên/i)).not.toBeDisabled();
   });
 });

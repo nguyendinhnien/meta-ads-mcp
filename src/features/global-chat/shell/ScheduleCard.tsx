@@ -136,7 +136,7 @@ export function ScheduleCard({
 
       <div className="text-xs text-muted-foreground truncate">
         {workspaceLabel}
-        {schedule.scope.gameName ? ` · ${schedule.scope.gameName}` : ""}
+        {schedule.scope.gameCode ? ` · ${schedule.scope.gameCode}` : ""}
         {` · ${adAccountLabel}`}
       </div>
 

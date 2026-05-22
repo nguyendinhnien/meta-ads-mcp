@@ -15,7 +15,6 @@ export interface ScheduleFormValue {
   description: string;
   active: boolean;
   prompt: string;
-  preset: MetricWindowPreset;
   frequency: ScheduleFrequency;
   runTime: string;
   timezone: string;
@@ -131,39 +130,18 @@ export function ScheduleFormFields({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <Label htmlFor="schedule-preset">Dữ liệu phân tích</Label>
-          <select
-            id="schedule-preset"
-            value={value.preset}
-            onChange={(e) =>
-              onChange({ preset: e.target.value as MetricWindowPreset })
-            }
-            disabled={isLocked("preset")}
-            className="w-full rounded border border-input bg-background px-2 py-1 text-sm"
-          >
-            {METRIC_WINDOW_PRESETS.map((p) => (
-              <option key={p.value} value={p.value}>{p.label}</option>
-            ))}
-          </select>
-          {errors.preset && (
-            <p className="mt-1 text-xs text-destructive">{errors.preset}</p>
-          )}
-        </div>
-        <div>
-          <Label htmlFor="schedule-tz">Timezone</Label>
-          <Input
-            id="schedule-tz"
-            value={value.timezone}
-            onChange={(e) => onChange({ timezone: e.target.value })}
-            disabled={isLocked("timezone")}
-            placeholder="Asia/Ho_Chi_Minh"
-          />
-          {errors.timezone && (
-            <p className="mt-1 text-xs text-destructive">{errors.timezone}</p>
-          )}
-        </div>
+      <div>
+        <Label htmlFor="schedule-tz">Timezone</Label>
+        <Input
+          id="schedule-tz"
+          value={value.timezone}
+          onChange={(e) => onChange({ timezone: e.target.value })}
+          disabled={isLocked("timezone")}
+          placeholder="Asia/Ho_Chi_Minh"
+        />
+        {errors.timezone && (
+          <p className="mt-1 text-xs text-destructive">{errors.timezone}</p>
+        )}
       </div>
     </div>
   );

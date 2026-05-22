@@ -54,7 +54,6 @@ export function ScheduleModal({ open, onClose, initialAgentId, onCreated }: Prop
     description: "",
     active: true,
     prompt: DEFAULT_PROMPT_BY_AGENT[agentId] ?? FALLBACK_DEFAULT_PROMPT,
-    preset: DEFAULT_METRIC_PRESET_BY_AGENT[agentId] ?? "yesterday",
     frequency: "daily",
     runTime: "09:00",
     timezone: scope.metricWindow.timezone,
@@ -93,9 +92,7 @@ export function ScheduleModal({ open, onClose, initialAgentId, onCreated }: Prop
         scope: {
           workspace_code: workspaceCode,
           ad_account_id: scopedAdAccountId,
-          game_name: scope.gameSlug,
-          campaign_ids: scope.campaignIds,
-          metric_window: { preset: value.preset, timezone: value.timezone },
+          game_code: scope.gameSlug || "",
         },
         frequency: value.frequency,
         run_time: value.runTime,

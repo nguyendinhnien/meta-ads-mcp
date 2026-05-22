@@ -212,14 +212,24 @@ export function deriveScopedGames(
   workspaceCode: string,
 ): CrossWorkspaceGameScope[] {
   if (!scope) return [];
-  const seen = new Set<string>();
-  const out: CrossWorkspaceGameScope[] = [];
+  const gamesMap = new Map<string, CrossWorkspaceGameScope>();
+
+  const isFallback = (name: string, id: string) => {
+    const trimmedName = name.trim();
+    const trimmedId = id.trim();
+    return trimmedName === trimmedId || /^\d+$/.test(trimmedName);
+  };
+
   for (const game of scope.games) {
     if (game.workspace_code && game.workspace_code !== workspaceCode) continue;
-    const key = `${game.game_id}::${game.app_name}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(game);
+    const existing = gamesMap.get(game.game_id);
+    if (!existing) {
+      gamesMap.set(game.game_id, game);
+    } else {
+      if (isFallback(existing.app_name, existing.game_id) && !isFallback(game.app_name, game.game_id)) {
+        gamesMap.set(game.game_id, game);
+      }
+    }
   }
-  return out;
+  return Array.from(gamesMap.values());
 }

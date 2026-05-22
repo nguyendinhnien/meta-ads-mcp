@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 
 
-import { EllipsisIcon, ExternalLinkIcon, FlagIcon, MinusIcon, SettingsIcon } from "lucide-react";
+import { EllipsisIcon, ExternalLinkIcon, FlagIcon, InfoIcon, MinusIcon, SettingsIcon } from "lucide-react";
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, Maximize2Icon, XIcon } from "lucide-react";
 import type { DateRange } from "react-day-picker";
 import { toast } from "sonner";
+import { MultiSelect } from "@/components/ui/multi-select";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -203,7 +204,7 @@ const SmartPerformanceDetails = ({
 
   // Action targets (bulk edit, FB redirect) still need a single workspace +
   // ad account anchor; queries themselves run cross-workspace via the chips.
-  const { selectedWorkspaceCode, selectedAdAccountId } = useV2Scope();
+  const { selectedWorkspaceCode, selectedAdAccountId, allGameOptions, resolveWorkspaceLabel } = useV2Scope();
   const workspaceCode = selectedWorkspaceCode || keys.workspace?.workspaceCode || "";
   const adAccountId =
     selectedAdAccountId || keys.workspace?.manageAdAccounts?.[0]?.id || "";
@@ -212,7 +213,7 @@ const SmartPerformanceDetails = ({
   const limitBudgetCampaignInput = (Number(limits?.find((l) => l.code === "campaign_budget")?.maxValue) ?? 20000) / 100;
 
   const [viewType, setViewType] = useState<ViewType>("campaign");
-  const [metricPreset, setMetricPreset] = useState<MetricPreset>("roas");
+  const [metricPreset, setMetricPreset] = useState<MetricPreset>("cpi");
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
 
   // Column visibility (per viewType, persisted to localStorage)
@@ -301,6 +302,34 @@ const SmartPerformanceDetails = ({
 
   // Sort state with localStorage
   const [sortState, handleSort] = useSortState("performance_details_sort", viewType);
+
+  const adAccountTooltipText = useMemo(() => {
+    const game = filters.game;
+    if (!game || game === "All") {
+      return "Hiển thị tất cả tài khoản quảng cáo của tất cả game và workspace.";
+    }
+    const matchingWorkspaces = allGameOptions
+      .filter((g) => g.app_name === game)
+      .map((g) => g.workspace_code)
+      .filter((code): code is string => typeof code === "string" && code.length > 0);
+    
+    const uniqueCodes = Array.from(new Set(matchingWorkspaces));
+    if (uniqueCodes.length === 0) {
+      return `Không tìm thấy Workspace nào quản lý game "${game}". Hiển thị tất cả tài khoản quảng cáo làm dự phòng.`;
+    }
+    
+    const workspaceLabels = uniqueCodes.map((code) => {
+      const label = resolveWorkspaceLabel(code);
+      return label === code ? code : `${label} (${code})`;
+    });
+
+    return `Danh sách tài khoản quảng cáo được lọc theo các Workspace quản lý game "${game}":\n` + workspaceLabels.map((lbl) => `• ${lbl}`).join("\n");
+  }, [filters.game, allGameOptions, resolveWorkspaceLabel]);
+
+  const adAccountOptions = useMemo(() => {
+    if (!availableAdAccounts) return [];
+    return availableAdAccounts.map((a) => ({ label: a.name, value: a.id }));
+  }, [availableAdAccounts]);
 
   // selectedAdAccountIds flows through useDashboardApi closure into manage_accounts.
   // It's not part of the request body, so we use a content signature to force
@@ -1016,21 +1045,43 @@ const SmartPerformanceDetails = ({
                     <CardDescription>Detailed analytics with expandable day-by-day breakdown</CardDescription>
                   </div>
                   {availableAdAccounts.length > 0 && (
-                    <Select
-                      value={selectedAdAccountIds[0] ?? ""}
-                      onValueChange={(value) => onAdAccountsChange(value ? [value] : [])}
-                    >
-                      <SelectTrigger className="w-72">
-                        <SelectValue placeholder="Ad account" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {availableAdAccounts.map((account) => (
-                          <SelectItem key={account.id} value={account.id}>
-                            {account.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <div className="mt-2 flex items-center gap-2">
+                      <MultiSelect
+                        options={adAccountOptions}
+                        values={selectedAdAccountIds}
+                        onChange={onAdAccountsChange}
+                        placeholder="Chọn tài khoản quảng cáo"
+                        className="w-72"
+                        showAsTags={false}
+                        applyOnClose={true}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-9 shrink-0 text-xs"
+                        onClick={() => onAdAccountsChange(availableAdAccounts.map((a) => a.id))}
+                      >
+                        Chọn tất cả
+                      </Button>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-muted-foreground hover:text-foreground shrink-0"
+                            >
+                              <InfoIcon className="h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-xs whitespace-pre-line p-3 text-xs leading-relaxed">
+                            {adAccountTooltipText}
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </div>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-2">

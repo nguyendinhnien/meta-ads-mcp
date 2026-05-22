@@ -74,6 +74,56 @@ function isComposerSessionNotFoundError(err: unknown): boolean {
   return message.includes("(404)") && message.includes("session_not_found");
 }
 
+function getSessionScopeKey(userKey: string, sessionId: string): string {
+  return `globalChat.agentScope:${userKey || "anonymous"}:${sessionId}`;
+}
+
+interface SavedSessionScope {
+  workspaceCode: string | null;
+  adAccountId: string | null;
+  gameSlug: string | null;
+  adAccountIds: string[];
+  campaignIds: string[];
+}
+
+function saveSessionScope(
+  userKey: string,
+  sessionId: string,
+  data: SavedSessionScope,
+) {
+  if (!sessionId) return;
+  const key = getSessionScopeKey(userKey, sessionId);
+  localStorage.setItem(key, JSON.stringify(data));
+}
+
+function loadSessionScope(
+  userKey: string,
+  sessionId: string,
+): SavedSessionScope | null {
+  if (!sessionId) return null;
+  const key = getSessionScopeKey(userKey, sessionId);
+  const raw = localStorage.getItem(key);
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object") {
+      return {
+        workspaceCode: typeof parsed.workspaceCode === "string" ? parsed.workspaceCode : null,
+        adAccountId: typeof parsed.adAccountId === "string" ? parsed.adAccountId : null,
+        gameSlug: typeof parsed.gameSlug === "string" ? parsed.gameSlug : null,
+        adAccountIds: Array.isArray(parsed.adAccountIds) ? parsed.adAccountIds : [],
+        campaignIds: Array.isArray(parsed.campaignIds) ? parsed.campaignIds : [],
+      };
+    }
+  } catch {}
+  return null;
+}
+
+function deleteSessionScope(userKey: string, sessionId: string) {
+  if (typeof window === "undefined") return;
+  localStorage.removeItem(getSessionScopeKey(userKey, sessionId));
+}
+
 export function ChatShell() {
   const { keys } = useKeys();
   const isMobile = useIsMobile();
@@ -159,10 +209,12 @@ export function ChatShell() {
   const {
     selectedWorkspaceCode: workspaceCode,
     selectedAdAccountId: adAccountId,
+    workspaceOptions,
     adAccountOptionsByWorkspace,
     gameOptions,
     hasCrossWorkspaceScope,
     clearScope: clearV2Scope,
+    setScope: setV2Scope,
   } = useV2Scope();
 
   useEffect(() => {
@@ -178,7 +230,7 @@ export function ChatShell() {
     // keys.games to get the slug (appName) the BE accepts on the wire.
     const gameSlugs = hasCrossWorkspaceScope
       ? gameOptions.map((g) => g.app_name)
-      : selectScopeGames(keys).map((g) => g.slug);
+      : (keys.games ?? []).map((g) => g.appName);
     const manageAdAccounts = hasCrossWorkspaceScope
       ? (adAccountOptionsByWorkspace[workspaceCode] ?? []).map((a) => ({
           id: a.adAccountId,
@@ -249,6 +301,85 @@ export function ChatShell() {
     updateSessionTimestamp,
     pinSession,
   } = useGlobalChatSessions(userKey);
+
+  const lastLoadedSessionIdRef = useRef<string | null>(null);
+
+  // Load scope when activeSessionId changes
+  useEffect(() => {
+    if (!activeSessionId) return;
+
+    const loaded = loadSessionScope(userKey, activeSessionId);
+    if (loaded) {
+      lastLoadedSessionIdRef.current = activeSessionId;
+      if (loaded.workspaceCode) {
+        setV2Scope(loaded.workspaceCode, loaded.adAccountId || undefined);
+      } else {
+        clearV2Scope();
+      }
+      setScope({
+        workspaceCode: loaded.workspaceCode,
+        gameSlug: loaded.gameSlug,
+        adAccountIds: loaded.adAccountIds,
+        campaignIds: loaded.campaignIds,
+      });
+    } else {
+      lastLoadedSessionIdRef.current = activeSessionId;
+      const defaultWorkspace = workspaceOptions[0]?.workspaceCode;
+      const defaultAdAccount = defaultWorkspace
+        ? adAccountOptionsByWorkspace[defaultWorkspace]?.[0]?.adAccountId
+        : undefined;
+
+      if (defaultWorkspace) {
+        setV2Scope(defaultWorkspace, defaultAdAccount);
+        setScope({
+          workspaceCode: defaultWorkspace,
+          gameSlug: null,
+          adAccountIds: defaultAdAccount ? [defaultAdAccount] : [],
+          campaignIds: [],
+        });
+      } else {
+        clearV2Scope();
+        setScope({
+          workspaceCode: null,
+          gameSlug: null,
+          adAccountIds: [],
+          campaignIds: [],
+        });
+      }
+    }
+  }, [
+    activeSessionId,
+    userKey,
+    setScope,
+    setV2Scope,
+    clearV2Scope,
+    workspaceOptions,
+    adAccountOptionsByWorkspace,
+  ]);
+
+  // Save scope whenever it changes
+  useEffect(() => {
+    if (!activeSessionId) return;
+    if (lastLoadedSessionIdRef.current !== activeSessionId) {
+      // Guard against saving intermediate states during session switch
+      return;
+    }
+    saveSessionScope(userKey, activeSessionId, {
+      workspaceCode: scope.workspaceCode,
+      adAccountId: adAccountId || null,
+      gameSlug: scope.gameSlug,
+      adAccountIds: scope.adAccountIds,
+      campaignIds: scope.campaignIds,
+    });
+  }, [
+    userKey,
+    activeSessionId,
+    scope.workspaceCode,
+    scope.gameSlug,
+    scope.adAccountIds,
+    scope.campaignIds,
+    adAccountId,
+  ]);
 
   // ?newChat=1 is set by the Agents page "Use in chat" button so we land on
   // a fresh session (not the previously active one). We also allow
@@ -503,7 +634,9 @@ export function ChatShell() {
     // This prevents false-negative "missing scope" when /v2 chips are empty
     // but composer already has a valid cross-workspace selection.
     const submitWorkspaceCode = spec.workspace_code || composerScopeWs || workspaceCode;
-    const submitAdAccountId = spec.ad_account_id || composerScopeAd || adAccountId;
+    const hasExplicitComposerWorkspace = Boolean(spec.workspace_code || composerScope.workspace_code);
+    const fallbackAdAccountId = hasExplicitComposerWorkspace ? "" : adAccountId;
+    const submitAdAccountId = spec.ad_account_id || composerScopeAd || fallbackAdAccountId;
     if (!submitWorkspaceCode || !submitAdAccountId) {
       toast.error("Composer cần workspace + ad account trong scope /v2.");
       return;
@@ -523,13 +656,13 @@ export function ChatShell() {
       }
       const labels = {
         gameName:
-          keys.games?.find((g) => g.appNameID === spec.game_id)?.appName ??
-          gameOptions.find((g) => g.game_id === spec.game_id)?.app_name,
+          keys.games?.find((g) => String(g.appNameID) === String(spec.game_id))?.appName ??
+          gameOptions.find((g) => String(g.game_id) === String(spec.game_id))?.app_name,
         countryName: keys.countries
           ?.filter((c) => spec.country_codes.includes(c.code))
           .map((c) => c.name)
           .join(", "),
-        appName: keys.apps?.find((a) => a.appCode === spec.app_code)?.name,
+        appName: keys.apps?.find((a) => String(a.appCode) === String(spec.app_code))?.name,
         pageName: keys.pages?.find((p) => p.pageCode === spec.page_code)?.name,
         audienceNames: spec.saved_audience_ids.map(
           (id) => composerAudiences.find((a) => a.id === id)?.name ?? id,
@@ -616,7 +749,10 @@ export function ChatShell() {
       if (s.id === activeSessionId) continue;
       if (s.title !== "New chat") continue;
       if (loadGlobalSessionMessages(userKey, s.id).length > 0) continue;
-      queueMicrotask(() => deleteSession(s.id));
+      queueMicrotask(() => {
+        deleteSession(s.id);
+        deleteSessionScope(userKey, s.id);
+      });
     }
   }, [userKey, sessions, activeSessionId, deleteSession]);
 
@@ -629,7 +765,10 @@ export function ChatShell() {
     if (!prevSession) return;
     const prevMessages = loadGlobalSessionMessages(userKey, prev);
     if (prevMessages.length === 0) {
-      queueMicrotask(() => deleteSession(prev));
+      queueMicrotask(() => {
+        deleteSession(prev);
+        deleteSessionScope(userKey, prev);
+      });
       return;
     }
     if (prevSession.title === "New chat") {
@@ -644,13 +783,9 @@ export function ChatShell() {
   const handleNewChat = () => {
     // Kill any in-flight stream bound to the old session before we switch —
     // otherwise the SSE loop keeps mutating messages after the new chat
-    // renders, bleeding old chat's state into the new one.
+    // renders, bleeding old chat's state into the one we just started.
     abort();
-    // Reset chips so a new chat starts with a clean composer scope. Clear V2
-    // workspace selection first so the Workspace chip returns to empty state.
-    clearV2Scope();
     clearAgent();
-    setScope({ workspaceCode: null, gameSlug: null, adAccountIds: [], campaignIds: [] });
     createSession();
     clearPreviewState();
     requestAnimationFrame(() => {
@@ -673,6 +808,7 @@ export function ChatShell() {
       clearPreviewState();
     }
     clearStoredPreviewState(userKey, id);
+    deleteSessionScope(userKey, id);
     queueMicrotask(() => deleteSession(id));
   };
 
@@ -810,8 +946,8 @@ export function ChatShell() {
   const composerGames = useMemo(
     () =>
       hasCrossWorkspaceScope && gameOptions.length > 0
-        ? gameOptions.map((g) => ({ id: g.game_id, name: g.app_name }))
-        : selectComposerGames(keys),
+        ? gameOptions.map((g) => ({ id: String(g.game_id), name: g.app_name }))
+        : selectComposerGames(keys).map((g) => ({ id: String(g.id), name: g.name })),
     [hasCrossWorkspaceScope, gameOptions, keys],
   );
   const composerCountries = useMemo(() => selectComposerCountries(keys), [keys]);
@@ -828,16 +964,22 @@ export function ChatShell() {
     workspace_code: string;
     ad_account_id: string;
   }>(() => ({ workspace_code: workspaceCode || "", ad_account_id: adAccountId || "" }));
+  const composerHasWorkspaceOverride = Boolean(composerScope.workspace_code);
   const composerScopeWs = composerScope.workspace_code || workspaceCode;
-  const composerScopeAd = composerScope.ad_account_id || adAccountId;
+  const composerScopeAd = composerScope.ad_account_id || (composerHasWorkspaceOverride ? "" : adAccountId);
   const {
     audiences: composerAudiences,
+    games: composerScopedGames,
     apps: composerApps,
     pages: composerPages,
     audiencesLoading: composerAudiencesLoading,
     adAccounts: composerAdAccounts,
     workspaces: composerWorkspaces,
   } = useComposerCatalog(composerScopeWs, composerScopeAd);
+  const resolvedComposerGames = useMemo(
+    () => (composerScopedGames.length > 0 ? composerScopedGames : composerGames),
+    [composerGames, composerScopedGames],
+  );
   const handleComposerScopeChange = useCallback(
     (next: { workspace_code: string; ad_account_id: string }) => {
       setComposerScope((prev) =>
@@ -973,7 +1115,7 @@ export function ChatShell() {
                 composerSubmitting={composerSubmitting}
                 composerAudiencesLoading={composerAudiencesLoading}
                 agentActive={isStreaming && !clarificationRequest}
-                games={composerGames}
+                games={resolvedComposerGames}
                 countries={composerCountries}
                 apps={composerApps}
                 pages={composerPages}

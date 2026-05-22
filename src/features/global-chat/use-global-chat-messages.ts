@@ -420,8 +420,6 @@ export function useGlobalChatMessages({
             body: JSON.stringify({
               session_id: sessionId,
               tab_id: tabId,
-              ...(scopeWorkspaceCode ? { workspace_code: scopeWorkspaceCode } : {}),
-              ...(scopeAdAccountId ? { ad_account_id: scopeAdAccountId } : {}),
             }),
             signal: options.signal,
           },
@@ -603,9 +601,7 @@ export function useGlobalChatMessages({
       // to /api/v2/stream/sessions/{session_id}/messages and the response
       // streams back as SSE on the same connection. Body is V2-strict —
       // `content` (not `message`), `tab_id` (per-browser-tab UUID), and
-      // optional chip fields game_name/campaign_ids/metric_window. Legacy
-      // messages history is gone; BE infers tenant context from the DB session
-      // bound during POST/PATCH /sessions.
+      // optional `game_code` from the selected chip.
       const tabId = getOrCreateTabId();
 
       // Lazy session registration. BE V2 stores workspace/ad-account on the
@@ -1266,9 +1262,7 @@ export function useGlobalChatMessages({
                 model,
                 thinking,
                 plan,
-                game_name: snapshot.gameSlug,
-                campaign_ids: snapshot.campaignIds,
-                metric_window: snapshot.metricWindow,
+                ...(snapshot.gameSlug ? { game_code: snapshot.gameSlug } : {}),
                 ...contextField,
                 ...(lastPreviewId ? { last_preview_id: lastPreviewId } : {}),
                 ...(clarificationResponse ? { clarification_response: clarificationResponse } : {}),
