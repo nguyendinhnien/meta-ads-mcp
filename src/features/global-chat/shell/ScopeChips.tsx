@@ -6,10 +6,7 @@ import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 
 import { useAgentScope } from "../lib/use-agent-scope";
 import {
-  AdAccountChip,
-  CampaignChip,
   GameChip,
-  WorkspaceChip,
 } from "./ScopeChipPopovers";
 
 interface Props {
@@ -43,10 +40,7 @@ export function ScopeChips({ hasActiveSession, onSessionReset }: Props) {
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <WorkspaceChip hasActiveSession={hasActiveSession} onSessionReset={onSessionReset} />
       <GameChip />
-      <AdAccountChip />
-      <CampaignChip />
     </div>
   );
 }

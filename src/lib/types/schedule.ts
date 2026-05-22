@@ -34,9 +34,7 @@ export const FALLBACK_DEFAULT_PROMPT =
 export interface ScheduleScopeBackend {
   workspace_code: string;
   ad_account_id: string;
-  game_name: string | null;
-  campaign_ids: string[];
-  metric_window: { preset: MetricWindowPreset; timezone: string };
+  game_code: string;
   snapshot_workspaces?: string[];
   snapshot_ad_accounts?: string[];
 }
@@ -95,9 +93,7 @@ export interface ScheduleDescriptor {
   scope: {
     workspaceCode: string;
     adAccountId: string;
-    gameName: string | null;
-    campaignIds: string[];
-    metricWindow: { preset: MetricWindowPreset; timezone: string };
+    gameCode: string;
   };
   frequency: ScheduleFrequency;
   runTime: string;

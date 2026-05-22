@@ -93,9 +93,7 @@ export function ScheduleModal({ open, onClose, initialAgentId, onCreated }: Prop
         scope: {
           workspace_code: workspaceCode,
           ad_account_id: scopedAdAccountId,
-          game_name: scope.gameSlug,
-          campaign_ids: scope.campaignIds,
-          metric_window: { preset: value.preset, timezone: value.timezone },
+          ...(scope.gameSlug ? { game_code: scope.gameSlug } : {}),
         },
         frequency: value.frequency,
         run_time: value.runTime,

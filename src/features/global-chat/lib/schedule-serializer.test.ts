@@ -17,9 +17,7 @@ const baseCreate: ScheduleCreate = {
   scope: {
     workspace_code: "ws_a",
     ad_account_id: "act_1",
-    game_name: "g1",
-    campaign_ids: [],
-    metric_window: { preset: "yesterday", timezone: "Asia/Ho_Chi_Minh" },
+    game_code: "cacheta_br",
   },
   frequency: "daily",
   run_time: "09:00",
