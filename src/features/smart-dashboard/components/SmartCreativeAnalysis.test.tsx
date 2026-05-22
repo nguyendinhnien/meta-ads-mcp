@@ -9,23 +9,27 @@ const getUaPerformanceGroupApiMock = vi.fn();
 const runInsightMock = vi.fn();
 const compilePromptApiMock = vi.fn();
 
+const mockPush = vi.fn();
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
-    push: vi.fn(),
+    push: mockPush,
   }),
 }));
 
+const mockKeys = {
+  workspace: {
+    workspaceCode: "workspace_1",
+    manageAdAccounts: [{ id: "act_1", name: "Account 1", type: "facebook" as "facebook" | "google" }],
+    manageGames: [] as any[],
+  },
+  userInfo: { manageGames: [] as any[] },
+  limits: [] as any[],
+};
+
 vi.mock("@/providers/keys-provider", () => ({
   useKeys: () => ({
-    keys: {
-      workspace: {
-        workspaceCode: "workspace_1",
-        manageAdAccounts: [{ id: "act_1", name: "Account 1", type: "facebook" }],
-        manageGames: [],
-      },
-      userInfo: { manageGames: [] },
-      limits: [],
-    },
+    keys: mockKeys,
   }),
 }));
 
@@ -146,7 +150,7 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
   it("renders legacy Custom Analysis controls after clone", async () => {
     render(
       <SmartCreativeAnalysis
-        filters={{ game: "", geo: "", platform: "", channel: "" }}
+        filters={{ game: "", geo: "", platform: "" }}
         dateRange={undefined}
         onRename={vi.fn()}
       />,
@@ -165,7 +169,7 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
   it("runs insight action from header button", async () => {
     render(
       <SmartCreativeAnalysis
-        filters={{ game: "", geo: "", platform: "", channel: "" }}
+        filters={{ game: "", geo: "", platform: "" }}
         dateRange={undefined}
       />,
     );
@@ -201,7 +205,7 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
 
     render(
       <SmartCreativeAnalysis
-        filters={{ game: "", geo: "", platform: "", channel: "" }}
+        filters={{ game: "", geo: "", platform: "" }}
         dateRange={undefined}
       />,
     );
@@ -220,7 +224,7 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
   it("shows Regenerate button after insight succeeds", async () => {
     render(
       <SmartCreativeAnalysis
-        filters={{ game: "", geo: "", platform: "", channel: "" }}
+        filters={{ game: "", geo: "", platform: "" }}
         dateRange={undefined}
       />,
     );
@@ -235,7 +239,7 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
   it("Regenerate button bypasses cache and re-runs insight", async () => {
     render(
       <SmartCreativeAnalysis
-        filters={{ game: "", geo: "", platform: "", channel: "" }}
+        filters={{ game: "", geo: "", platform: "" }}
         dateRange={undefined}
       />,
     );
@@ -249,14 +253,14 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
   });
 
   it("disables insight button with hint when no data", async () => {
-    getUaPerformanceDetailApiMock.mockResolvedValueOnce({
+    getUaPerformanceDetailApiMock.mockResolvedValue({
       metadata: { total: 0, page: 1, page_size: 10, total_pages: 1 },
       items: [],
     });
 
     render(
       <SmartCreativeAnalysis
-        filters={{ game: "", geo: "", platform: "", channel: "" }}
+        filters={{ game: "", geo: "", platform: "" }}
         dateRange={undefined}
       />,
     );
@@ -267,5 +271,48 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     expect(insightButton).toBeDisabled();
     expect(insightButton).toHaveAttribute("title", "Không đủ data để phân tích");
     expect(screen.getByText("Không đủ data để phân tích")).toBeInTheDocument();
+  });
+
+  it("redirects to campaign creator when clicking Tạo Camp button", async () => {
+    // Reset/setup default keys for facebook
+    mockKeys.workspace.manageAdAccounts = [{ id: "act_1", name: "Account 1", type: "facebook" as const }];
+
+    const { rerender } = render(
+      <SmartCreativeAnalysis
+        filters={{ game: "", geo: "", platform: "" }}
+        dateRange={undefined}
+      />,
+    );
+
+    // Wait for initial async state updates to settle
+    await waitFor(() => expect(getUaPerformanceDetailApiMock).toHaveBeenCalled());
+
+    const createCampButton = screen.getByRole("button", { name: /tạo camp/i });
+    expect(createCampButton).toBeInTheDocument();
+    
+    // Click button and verify it redirects to facebook creator route
+    fireEvent.click(createCampButton);
+    expect(mockPush).toHaveBeenCalledWith("/fb/campaign-creator/?workspaceCode=workspace_1&adAccountId=act_1");
+
+    // Clear mock calls to prepare for Google test
+    mockPush.mockClear();
+
+    // Dynamically change type to google
+    mockKeys.workspace.manageAdAccounts = [{ id: "act_1", name: "Account 1", type: "google" as const }];
+
+    // Rerender to apply mock keys
+    rerender(
+      <SmartCreativeAnalysis
+        filters={{ game: "", geo: "", platform: "" }}
+        dateRange={undefined}
+      />,
+    );
+
+    // Wait for the re-rendered async state updates to settle
+    await waitFor(() => expect(getUaPerformanceDetailApiMock).toHaveBeenCalled());
+
+    const createCampButtonGoogle = screen.getByRole("button", { name: /tạo camp/i });
+    fireEvent.click(createCampButtonGoogle);
+    expect(mockPush).toHaveBeenCalledWith("/gg/campaign-creator/?workspaceCode=workspace_1&adAccountId=act_1");
   });
 });

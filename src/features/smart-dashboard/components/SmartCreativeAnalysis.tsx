@@ -168,23 +168,30 @@ const INSIGHT_TOP_ROWS = 10;
 
 type SortOrder = "asc" | "desc" | null;
 
-// Hook for managing sort state with localStorage by instanceId
-const useSortState = (storageKey: string, instanceId: string): [SortState, (column: string) => void] => {
-  const [sortState, setSortState] = useState<SortState>({ column: "spend_roas", order: "desc" });
+// Hook for managing sort state with localStorage by instanceId and metricPreset
+const useSortState = (
+  storageKey: string,
+  instanceId: string,
+  metricPreset: MetricPreset
+): [SortState, (column: string) => void] => {
+  const defaultColumn = metricPreset === "cpi" ? "spend_cpi" : "spend_roas";
+  const [sortState, setSortState] = useState<SortState>({ column: defaultColumn, order: "desc" });
 
-  // Load from localStorage on mount
+  // Load from localStorage on mount and when metricPreset changes
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const saved = localStorage.getItem(storageKey + "_" + instanceId);
+      const saved = localStorage.getItem(`${storageKey}_${instanceId}_${metricPreset}`);
       if (saved) {
         try {
           setSortState(JSON.parse(saved));
         } catch {
-          setSortState({ column: "spend_roas", order: "desc" });
+          setSortState({ column: defaultColumn, order: "desc" });
         }
+      } else {
+        setSortState({ column: defaultColumn, order: "desc" });
       }
     }
-  }, [storageKey, instanceId]);
+  }, [storageKey, instanceId, metricPreset, defaultColumn]);
 
   const handleSort = (column: string) => {
     setSortState((prev) => {
@@ -208,7 +215,7 @@ const useSortState = (storageKey: string, instanceId: string): [SortState, (colu
 
       // Save to localStorage
       if (typeof window !== "undefined") {
-        localStorage.setItem(storageKey + "_" + instanceId, JSON.stringify(newState));
+        localStorage.setItem(`${storageKey}_${instanceId}_${metricPreset}`, JSON.stringify(newState));
       }
 
       return newState;
@@ -361,8 +368,8 @@ const CreativeAnalysis = ({
     });
   };
 
-  // Sort state with localStorage by instanceId
-  const [sortState, handleSort] = useSortState("creative_analysis_sort", instanceId);
+  // Sort state with localStorage by instanceId and metricPreset
+  const [sortState, handleSort] = useSortState("creative_analysis_sort", instanceId, metricPreset);
 
   // Row grouping state - scoped by (instanceId, viewType)
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
@@ -413,6 +420,9 @@ const CreativeAnalysis = ({
 
   const [loadingDaily, setLoadingDaily] = useState(true);
   const [dataDaily, setDataDaily] = useState<UaDashboardPerformanceDailyResponseDto | null>(null);
+
+  const [globalAllRows, setGlobalAllRows] = useState<UaPerformanceEntityDto[]>([]);
+  const [loadingGlobalRows, setLoadingGlobalRows] = useState(false);
 
   const [searchName, setSearchName] = useState("");
   const [searchNameSubmitted, setSearchNameSubmitted] = useState("");
@@ -532,6 +542,19 @@ const CreativeAnalysis = ({
     );
   };
 
+  const handleCreateCampaign = () => {
+    if (!workspaceCode || !adAccountId) {
+      toast.error("Missing workspace or ad account context.");
+      return;
+    }
+    const activeAccount = keys.workspace?.manageAdAccounts?.find((acc) => acc.id === adAccountId);
+    const isGoogle = activeAccount?.type === "google";
+    const path = isGoogle
+      ? `/gg/campaign-creator/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`
+      : `/fb/campaign-creator/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`;
+    router.push(path);
+  };
+
   const [baseReady, setBaseReady] = useState(false);
 
   useEffect(() => {
@@ -577,6 +600,35 @@ const CreativeAnalysis = ({
       cancelled = true;
     };
   }, [baseRequest, viewType, searchNameSubmitted]);
+
+  useEffect(() => {
+    if (!workspaceCode || !adAccountId) return;
+
+    let cancelled = false;
+    setLoadingGlobalRows(true);
+
+    const globalRequest = buildUaPerformanceRequest(baseRequest, viewType, {
+      page: 1,
+      page_size: 100, // Fetch up to 100 items globally
+      search_name: searchNameSubmitted || undefined,
+      sort_by: undefined,
+      sort_order: undefined,
+    });
+
+    getUaPerformanceDetailApi(globalRequest)
+      .then((res) => {
+        if (!cancelled && res) {
+          setGlobalAllRows(res.items || []);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingGlobalRows(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [baseRequest, viewType, searchNameSubmitted, workspaceCode, adAccountId]);
 
   useEffect(() => {
     if (!loading && !loadingDaily && data && dataDaily) {
@@ -735,10 +787,33 @@ const CreativeAnalysis = ({
     return [...groupItems, ...nonGroupItems];
   }, [filteredData, customGroups, groupedMemberIds]);
 
-  const insightTopRows = useMemo(
-    () => normalViewData.slice(0, INSIGHT_TOP_ROWS),
-    [normalViewData],
-  );
+  const insightTopRows = useMemo(() => {
+    if (!globalAllRows) return [];
+
+    // Filter out members that belong to any group
+    const nonGroupItems = globalAllRows.filter((item) => !groupedMemberIds.has(item.id));
+
+    // Transform groups to proper UaPerformanceEntityDto with metrics
+    const groupItems = customGroups.map(
+      (group) =>
+        ({
+          id: group.id,
+          name: group.name,
+          status: group.status ?? "active",
+          ...group.metrics,
+        }) as UaPerformanceEntityDto,
+    );
+
+    // Combine them
+    const combined = [...groupItems, ...nonGroupItems];
+
+    // Sort by the active preset spend column descending
+    const targetCol = metricPreset === "cpi" ? "spend_cpi" : "spend_roas";
+    const sorted = [...combined].sort((a, b) => (b[targetCol] ?? 0) - (a[targetCol] ?? 0));
+
+    // Take the top 10
+    return sorted.slice(0, INSIGHT_TOP_ROWS);
+  }, [globalAllRows, customGroups, groupedMemberIds, metricPreset]);
   const insightRowSignature = useMemo(
     () =>
       JSON.stringify(
@@ -840,15 +915,40 @@ const CreativeAnalysis = ({
       const from = toIsoDate(dateRange?.from) || toIsoDate(new Date());
       const to = toIsoDate(dateRange?.to) || toIsoDate(new Date());
 
+      // Ensure Facebook platform identifiers (campaign_id, adset_id, ad_id) are explicitly populated for backend insight & deeplink generation
+      const mappedRows = insightTopRows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        status: row.status,
+        campaign_id: row.campaign_id ?? (viewType === "campaign" ? row.id : undefined),
+        adset_id: row.adset_id ?? (viewType === "adset" ? row.id : undefined),
+        ad_id: row.ad_id ?? (viewType === "ad" ? row.id : undefined),
+        campaign_name: row.campaign_name,
+        adset_name: row.adset_name,
+        ad_name: row.ad_name,
+        spend_cpi: row.spend_cpi,
+        spend_roas: row.spend_roas,
+        installs: row.installs,
+        impressions: row.impressions,
+        clicks: row.clicks,
+        cpi: row.cpi,
+        cpd: row.cpd,
+        cpm: row.cpm,
+        ctr: row.ctr,
+        cti: row.cti,
+        roas_7: row.roas_7,
+        cv_7: row.cv_7,
+      }));
+
       const response = await compilePromptApi({
         instanceId,
         viewType,
         metricPreset,
         filters,
         date_range: { from, to },
-        campaignData: viewType === "campaign" ? insightTopRows : undefined,
-        adsetData: viewType === "adset" ? insightTopRows : undefined,
-        adData: viewType === "ad" ? insightTopRows : undefined,
+        campaignData: viewType === "campaign" ? mappedRows : undefined,
+        adsetData: viewType === "adset" ? mappedRows : undefined,
+        adData: viewType === "ad" ? mappedRows : undefined,
       });
 
       if (response && response.insights) {
@@ -1615,6 +1715,17 @@ const CreativeAnalysis = ({
                             <PencilIcon className="h-3.5 w-3.5" />
                           </Button>
                         )}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 gap-1 px-2.5 border-primary/20 hover:bg-primary/5 hover:text-primary transition-all text-primary font-medium text-xs rounded-full ml-1"
+                          onClick={() => handleCreateCampaign()}
+                          title="Create a new campaign with the active workspace and ad account"
+                        >
+                          <PlusIcon className="h-3 w-3" />
+                          Tạo Camp
+                        </Button>
                       </>
                     )}
                   </div>
