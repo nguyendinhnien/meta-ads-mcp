@@ -634,7 +634,9 @@ export function ChatShell() {
     // This prevents false-negative "missing scope" when /v2 chips are empty
     // but composer already has a valid cross-workspace selection.
     const submitWorkspaceCode = spec.workspace_code || composerScopeWs || workspaceCode;
-    const submitAdAccountId = spec.ad_account_id || composerScopeAd || adAccountId;
+    const hasExplicitComposerWorkspace = Boolean(spec.workspace_code || composerScope.workspace_code);
+    const fallbackAdAccountId = hasExplicitComposerWorkspace ? "" : adAccountId;
+    const submitAdAccountId = spec.ad_account_id || composerScopeAd || fallbackAdAccountId;
     if (!submitWorkspaceCode || !submitAdAccountId) {
       toast.error("Composer cần workspace + ad account trong scope /v2.");
       return;
@@ -654,13 +656,13 @@ export function ChatShell() {
       }
       const labels = {
         gameName:
-          keys.games?.find((g) => g.appNameID === spec.game_id)?.appName ??
-          gameOptions.find((g) => g.game_id === spec.game_id)?.app_name,
+          keys.games?.find((g) => String(g.appNameID) === String(spec.game_id))?.appName ??
+          gameOptions.find((g) => String(g.game_id) === String(spec.game_id))?.app_name,
         countryName: keys.countries
           ?.filter((c) => spec.country_codes.includes(c.code))
           .map((c) => c.name)
           .join(", "),
-        appName: keys.apps?.find((a) => a.appCode === spec.app_code)?.name,
+        appName: keys.apps?.find((a) => String(a.appCode) === String(spec.app_code))?.name,
         pageName: keys.pages?.find((p) => p.pageCode === spec.page_code)?.name,
         audienceNames: spec.saved_audience_ids.map(
           (id) => composerAudiences.find((a) => a.id === id)?.name ?? id,
@@ -944,8 +946,8 @@ export function ChatShell() {
   const composerGames = useMemo(
     () =>
       hasCrossWorkspaceScope && gameOptions.length > 0
-        ? gameOptions.map((g) => ({ id: g.game_id, name: g.app_name }))
-        : selectComposerGames(keys),
+        ? gameOptions.map((g) => ({ id: String(g.game_id), name: g.app_name }))
+        : selectComposerGames(keys).map((g) => ({ id: String(g.id), name: g.name })),
     [hasCrossWorkspaceScope, gameOptions, keys],
   );
   const composerCountries = useMemo(() => selectComposerCountries(keys), [keys]);
@@ -962,16 +964,22 @@ export function ChatShell() {
     workspace_code: string;
     ad_account_id: string;
   }>(() => ({ workspace_code: workspaceCode || "", ad_account_id: adAccountId || "" }));
+  const composerHasWorkspaceOverride = Boolean(composerScope.workspace_code);
   const composerScopeWs = composerScope.workspace_code || workspaceCode;
-  const composerScopeAd = composerScope.ad_account_id || adAccountId;
+  const composerScopeAd = composerScope.ad_account_id || (composerHasWorkspaceOverride ? "" : adAccountId);
   const {
     audiences: composerAudiences,
+    games: composerScopedGames,
     apps: composerApps,
     pages: composerPages,
     audiencesLoading: composerAudiencesLoading,
     adAccounts: composerAdAccounts,
     workspaces: composerWorkspaces,
   } = useComposerCatalog(composerScopeWs, composerScopeAd);
+  const resolvedComposerGames = useMemo(
+    () => (composerScopedGames.length > 0 ? composerScopedGames : composerGames),
+    [composerGames, composerScopedGames],
+  );
   const handleComposerScopeChange = useCallback(
     (next: { workspace_code: string; ad_account_id: string }) => {
       setComposerScope((prev) =>
@@ -1107,7 +1115,7 @@ export function ChatShell() {
                 composerSubmitting={composerSubmitting}
                 composerAudiencesLoading={composerAudiencesLoading}
                 agentActive={isStreaming && !clarificationRequest}
-                games={composerGames}
+                games={resolvedComposerGames}
                 countries={composerCountries}
                 apps={composerApps}
                 pages={composerPages}

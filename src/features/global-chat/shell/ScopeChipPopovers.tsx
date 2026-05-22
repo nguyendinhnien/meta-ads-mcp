@@ -184,10 +184,23 @@ export function GameChip() {
   const { keys } = useKeys();
   const { allGameOptions, hasCrossWorkspaceScope } = useV2Scope();
   const [open, setOpen] = useState(false);
+  const displayNameByGameId = useMemo(() => {
+    const out = new Map<string, string>();
+    for (const game of keys.games ?? []) {
+      const id = String(game?.appNameID ?? "").trim();
+      const name = String(game?.appName ?? "").trim();
+      if (!id || !name || out.has(id)) continue;
+      out.set(id, name);
+    }
+    return out;
+  }, [keys.games]);
 
   const games = useMemo(() => {
     const list = hasCrossWorkspaceScope
-      ? allGameOptions.map((g) => ({ slug: g.app_name, name: g.app_name }))
+      ? allGameOptions.map((g) => ({
+          slug: g.app_name,
+          name: displayNameByGameId.get(String(g.game_id)) ?? g.app_name,
+        }))
       : (keys.games ?? []).map((g) => ({ slug: g.appName, name: g.appName }));
     const seen = new Set<string>();
     return list.filter((g) => {
@@ -195,7 +208,7 @@ export function GameChip() {
       seen.add(g.slug);
       return true;
     });
-  }, [hasCrossWorkspaceScope, allGameOptions, keys.games]);
+  }, [hasCrossWorkspaceScope, allGameOptions, displayNameByGameId, keys.games]);
 
   const gamesKey = games.map((g) => g.slug).join(",");
 

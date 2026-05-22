@@ -131,6 +131,30 @@ describe("StepCampaignBasics — prefill mismatch warning", () => {
     expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("clears ad account when workspace changes", () => {
+    const dispatch = vi.fn();
+    const state = makeState({ workspace_code: "ws_a", ad_account_id: "1001" });
+    render(
+      <StepCampaignBasics
+        state={state}
+        dispatch={dispatch}
+        games={GAMES}
+        countries={COUNTRIES}
+        apps={APPS}
+        pages={PAGES}
+        workspaces={[
+          { workspaceCode: "ws_a", name: "Workspace A" },
+          { workspaceCode: "ws_b", name: "Workspace B" },
+        ]}
+        adAccounts={[{ id: "1001", name: "Act 1001" }]}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText(/workspace/i), { target: { value: "ws_b" } });
+    expect(dispatch).toHaveBeenCalledWith({ type: "set_field", field: "workspace_code", value: "ws_b" });
+    expect(dispatch).toHaveBeenCalledWith({ type: "set_field", field: "ad_account_id", value: "" });
+  });
+
   it("does not warn while the catalog is still empty (loading phase)", () => {
     const dispatch = vi.fn();
     const state = makeState({ platform: "iOS", app_code: "APP_STALE", page_code: "PAGE_STALE" });
@@ -150,5 +174,28 @@ describe("StepCampaignBasics — prefill mismatch warning", () => {
     expect(
       screen.queryByText(/Fanpage được agent đề xuất không khả dụng/),
     ).not.toBeInTheDocument();
+  });
+
+  it("filters invalid countries from market dropdown options", () => {
+    const dispatch = vi.fn();
+    const state = makeState();
+    render(
+      <StepCampaignBasics
+        state={state}
+        dispatch={dispatch}
+        games={GAMES}
+        countries={[
+          { code: "VN", name: "Vietnam" },
+          { code: "", name: "Broken" },
+          { code: "US", name: "" },
+        ]}
+        apps={APPS}
+        pages={PAGES}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("combobox", { name: /market/i }));
+    expect(screen.getByText("Vietnam")).toBeInTheDocument();
+    expect(screen.queryByText("Broken")).not.toBeInTheDocument();
   });
 });

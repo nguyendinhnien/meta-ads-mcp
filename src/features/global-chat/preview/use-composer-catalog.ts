@@ -27,6 +27,7 @@ export type ComposerAudience = {
 };
 export type ComposerApp = ComposerCatalogApp;
 export type ComposerPage = ComposerCatalogPage;
+export type ComposerGame = { id: string; name: string };
 // FB-only ad accounts surfaced to the composer's Step 1 picker. Type is
 // elided here because composer never offers Google ad accounts.
 export type ComposerAdAccount = { id: string; name: string };
@@ -107,9 +108,11 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
         const list: unknown[] = Array.isArray(res.saved_audiences) ? res.saved_audiences : [];
         const parsed = list
           .map((item): ComposerAudience | null => {
-            const a = item as { id?: string; name?: string; active?: boolean; targeting?: unknown };
-            return a?.id && a?.name
-              ? { id: a.id, name: a.name, active: a.active, targeting: a.targeting }
+            const a = item as { id?: unknown; name?: unknown; active?: boolean; targeting?: unknown };
+            const id = String(a?.id ?? "").trim();
+            const name = String(a?.name ?? "").trim();
+            return id && name
+              ? { id, name, active: a.active, targeting: a.targeting }
               : null;
           })
           .filter((a): a is ComposerAudience => a !== null);
@@ -141,28 +144,68 @@ export function useComposerCatalog(workspaceCode: string, adAccountId: string) {
   }, [workspaceCode, adAccountId]);
 
   const apps = useMemo<ComposerApp[]>(() => {
-    return selectComposerApps(keys, workspaceCode);
+    return selectComposerApps(keys, workspaceCode)
+      .map((app) => ({
+        ...app,
+        code: String(app.code ?? "").trim(),
+        name: String(app.name ?? "").trim(),
+      }))
+      .filter((app) => Boolean(app.code) && Boolean(app.name));
   }, [keys, workspaceCode]);
 
   const pages = useMemo<ComposerPage[]>(() => {
-    return selectComposerPages(keys, workspaceCode);
+    return selectComposerPages(keys, workspaceCode)
+      .map((page) => ({
+        ...page,
+        code: String(page.code ?? "").trim(),
+        name: String(page.name ?? "").trim(),
+      }))
+      .filter((page) => Boolean(page.code) && Boolean(page.name));
   }, [keys, workspaceCode]);
 
   // Surface team workspaces (composer Step 1 picker) and the active
   // workspace's FB ad accounts (audiences scope) so ComposerForm can drive
   // its cross-workspace flow without re-deriving from the keys provider.
   const workspaces = useMemo<ComposerTeamWorkspace[]>(() => {
-    return teamWorkspaces.map((w) => ({ workspaceCode: w.workspaceCode, name: w.name }));
+    return teamWorkspaces
+      .map((w) => ({
+        workspaceCode: String(w.workspaceCode ?? "").trim(),
+        name: String(w.name ?? "").trim(),
+      }))
+      .filter((w) => Boolean(w.workspaceCode) && Boolean(w.name));
   }, [teamWorkspaces]);
 
   const adAccounts = useMemo<ComposerAdAccount[]>(() => {
-    const targetWs = teamWorkspaces.find((w) => w.workspaceCode === workspaceCode)
+    const targetWs = teamWorkspaces.find((w) => String(w.workspaceCode) === String(workspaceCode))
       ?? keys.workspace;
     const list = targetWs?.manageAdAccounts ?? [];
     return list
       .filter((a) => Boolean(a?.id) && (!("type" in a) || a.type === "facebook"))
-      .map((a) => ({ id: a.id, name: a.name }));
+      .map((a) => {
+        const id = String(a.id ?? "").trim();
+        const name = String(a.name ?? id).trim();
+        return id ? { id, name } : null;
+      })
+      .filter((a): a is ComposerAdAccount => a !== null);
   }, [keys.workspace, teamWorkspaces, workspaceCode]);
 
-  return { audiences, apps, pages, audiencesLoading, adAccounts, workspaces };
+  const games = useMemo<ComposerGame[]>(() => {
+    const targetWs = teamWorkspaces.find((w) => String(w.workspaceCode) === String(workspaceCode))
+      ?? keys.workspace;
+    const managedIds = Array.isArray(targetWs?.manageGames)
+      ? new Set(targetWs.manageGames.map((id) => String(id)))
+      : null;
+    const source = managedIds && managedIds.size > 0
+      ? (keys.games ?? []).filter((game) => managedIds.has(String(game.appNameID)))
+      : (keys.games ?? []);
+    return source
+      .map((game) => {
+        const id = String(game.appNameID ?? "").trim();
+        const name = String(game.appName ?? "").trim();
+        return id && name ? { id, name } : null;
+      })
+      .filter((game): game is ComposerGame => game !== null);
+  }, [keys.games, keys.workspace, teamWorkspaces, workspaceCode]);
+
+  return { audiences, apps, pages, games, audiencesLoading, adAccounts, workspaces };
 }

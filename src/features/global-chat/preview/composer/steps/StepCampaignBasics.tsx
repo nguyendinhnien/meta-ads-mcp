@@ -38,23 +38,32 @@ export function StepCampaignBasics({
   workspaces, adAccounts,
 }: Props) {
   const [openMarketsSelect, setOpenMarketsSelect] = useState(false);
+  const normalizedCountries = useMemo(
+    () => countries
+      .map((country) => ({
+        code: String(country?.code ?? "").trim(),
+        name: String(country?.name ?? "").trim(),
+      }))
+      .filter((country) => Boolean(country.code) && Boolean(country.name)),
+    [countries],
+  );
   // Non-MAI goals require event tracking — same rule as legacy
   // campaign-creator/update-campaign.tsx (line 811).
   const requiresEvents = state.optimization_goal !== "APP_INSTALLS";
   const selectedCountries = useMemo(
     () => state.markets
-      .map((code) => countries.find((country) => country.code === code))
+      .map((code) => normalizedCountries.find((country) => country.code === code))
       .filter((country): country is { code: string; name: string } => Boolean(country)),
-    [countries, state.markets],
+    [normalizedCountries, state.markets],
   );
   const sortedCountries = useMemo(
-    () => [...countries].sort((a, b) => {
+    () => [...normalizedCountries].sort((a, b) => {
       const aSelected = state.markets.includes(a.code);
       const bSelected = state.markets.includes(b.code);
       if (aSelected !== bSelected) return aSelected ? -1 : 1;
       return a.name.localeCompare(b.name);
     }),
-    [countries, state.markets],
+    [normalizedCountries, state.markets],
   );
   const platformOptions = useMemo(() => {
     const seen = new Set<string>();
@@ -115,6 +124,14 @@ export function StepCampaignBasics({
       dispatch({ type: "set_field", field: "app_code", value: "" });
     }
   };
+  const handleWorkspaceChange = (workspaceCode: string) => {
+    dispatch({ type: "set_field", field: "workspace_code", value: workspaceCode });
+    if (workspaceCode !== state.workspace_code && state.ad_account_id) {
+      // Ad account ownership is workspace-scoped; drop stale selection so
+      // submit scope can't accidentally keep the previous workspace account.
+      dispatch({ type: "set_field", field: "ad_account_id", value: "" });
+    }
+  };
 
   const showWorkspacePicker = Array.isArray(workspaces) && workspaces.length > 0;
   const showAdAccountPicker = Array.isArray(adAccounts);
@@ -127,14 +144,12 @@ export function StepCampaignBasics({
           <select
             id="composer-workspace"
             value={state.workspace_code}
-            onChange={(e) =>
-              dispatch({ type: "set_field", field: "workspace_code", value: e.target.value })
-            }
+            onChange={(e) => handleWorkspaceChange(e.target.value)}
             className="w-full h-8 rounded-md border px-2 text-sm"
           >
             <option value="">Select workspace…</option>
             {workspaces!.map((w) => (
-              <option key={w.workspaceCode} value={w.workspaceCode}>
+              <option key={String(w.workspaceCode)} value={String(w.workspaceCode)}>
                 {w.name}
               </option>
             ))}
@@ -162,7 +177,7 @@ export function StepCampaignBasics({
                   : "Select ad account…"}
             </option>
             {(adAccounts ?? []).map((a) => (
-              <option key={a.id} value={a.id}>
+              <option key={String(a.id)} value={String(a.id)}>
                 {a.name}
               </option>
             ))}
@@ -179,7 +194,11 @@ export function StepCampaignBasics({
           className="w-full h-8 rounded-md border px-2 text-sm"
         >
           <option value="">Select game…</option>
-          {games.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+          {games.map((g) => (
+            <option key={String(g.id)} value={String(g.id)}>
+              {g.name}
+            </option>
+          ))}
         </select>
       </div>
 
@@ -213,7 +232,7 @@ export function StepCampaignBasics({
                     return (
                       <CommandItem
                         key={country.code}
-                        value={country.name}
+                        value={`${country.name} ${country.code}`}
                         onSelect={() => dispatch({ type: "toggle_market", code: country.code })}
                       >
                         <CheckIcon className={cn("h-3.5 w-3.5", selected ? "opacity-100" : "opacity-0")} />

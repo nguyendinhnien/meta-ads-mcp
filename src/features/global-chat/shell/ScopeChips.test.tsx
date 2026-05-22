@@ -46,6 +46,16 @@ const agentScopeMock = vi.hoisted(() => ({
   clearAgent: vi.fn(),
 }));
 
+const keysMock = vi.hoisted(() => ({
+  keys: {
+    workspace: { manageAdAccounts: [], manageGames: [] },
+    games: [
+      { appNameID: "g1", appName: "Game A One" },
+      { appNameID: "g2", appName: "Game A Two" },
+    ],
+  },
+}));
+
 vi.mock("@/features/v2-scope/use-v2-scope", () => ({
   useV2Scope: () => v2ScopeMock,
 }));
@@ -55,7 +65,7 @@ vi.mock("../lib/use-agent-scope", () => ({
 }));
 
 vi.mock("@/providers/keys-provider", () => ({
-  useKeys: () => ({ keys: { workspace: { manageAdAccounts: [], manageGames: [] }, games: [] } }),
+  useKeys: () => keysMock,
 }));
 
 beforeEach(() => {
@@ -111,7 +121,7 @@ describe("ScopeChips · GameChip", () => {
   it("renders selected game label", () => {
     agentScopeMock.scope.gameSlug = "game_a_one";
     renderChips();
-    expect(screen.getByRole("button", { name: /Edit Game/i })).toHaveTextContent("game_a_one");
+    expect(screen.getByRole("button", { name: /Edit Game/i })).toHaveTextContent("Game A One");
   });
 
   it("dropdown lists all games and picking a game calls setScope", () => {
@@ -122,8 +132,8 @@ describe("ScopeChips · GameChip", () => {
     fireEvent.click(screen.getByRole("button", { name: /Add Game/i }));
     const options = screen.getAllByRole("option");
     expect(options).toHaveLength(2);
-    expect(options[0]).toHaveTextContent("game_a_one");
-    expect(options[1]).toHaveTextContent("game_a_two");
+    expect(options[0]).toHaveTextContent("Game A One");
+    expect(options[1]).toHaveTextContent("Game A Two");
 
     fireEvent.click(options[0]);
     expect(agentScopeMock.setScope).toHaveBeenCalledExactlyOnceWith({
