@@ -36,7 +36,7 @@ const agentScopeMock = vi.hoisted(() => ({
   scope: {
     activeAgentId: "generalist",
     workspaceCode: null,
-    gameSlug: null,
+    gameSlug: null as string | null,
     adAccountIds: [],
     campaignIds: [],
     metricWindow: { preset: "yesterday", timezone: "Asia/Ho_Chi_Minh" },

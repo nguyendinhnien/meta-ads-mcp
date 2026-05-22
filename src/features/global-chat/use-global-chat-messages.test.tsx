@@ -23,7 +23,7 @@ const agentScopeMock = vi.hoisted(() => ({
   scope: {
     activeAgentId: "generalist",
     workspaceCode: null,
-    gameSlug: null,
+    gameSlug: null as string | null,
     adAccountIds: [],
     campaignIds: [],
     metricWindow: { preset: "last_7d" },
