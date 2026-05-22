@@ -956,7 +956,7 @@ const SmartPerformanceDetails = ({
                           )}
 
                           <td
-                            className="bg-card group-hover:bg-muted sticky z-10 min-w-[100px] px-3 py-2 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
+                            className="bg-card group-hover:bg-muted sticky z-10 px-3 py-2 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
                             style={{
                               left:
                                 viewType === "ad"
@@ -964,9 +964,14 @@ const SmartPerformanceDetails = ({
                                   : viewType === "adset"
                                     ? 40 + nameColWidths.adset_name + nameColWidths.campaign_name
                                     : 40 + nameColWidths.campaign_name,
+                              width: nameColWidths.status,
+                              minWidth: nameColWidths.status,
+                              maxWidth: nameColWidths.status,
                             }}
                           >
-                            {getStatusBadge(item.status)}
+                            <div className="w-full flex items-center justify-start overflow-hidden">
+                              {getStatusBadge(item.status)}
+                            </div>
                           </td>
 
                           {metricPreset === "cpi" && <CpiMetricCells metric={item} visibleCols={cpiVisibleCols} />}
@@ -1359,7 +1364,7 @@ const SmartPerformanceDetails = ({
                                 )}
 
                                 <TableCell
-                                  className="bg-card group-hover:bg-muted sticky z-10 min-w-[100px] shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
+                                  className="bg-card group-hover:bg-muted sticky z-10 px-3 py-2 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
                                   style={{
                                     left:
                                       viewType === "ad"
@@ -1370,9 +1375,14 @@ const SmartPerformanceDetails = ({
                                         : viewType === "adset"
                                           ? 40 + nameColWidths.adset_name + nameColWidths.campaign_name
                                           : 40 + nameColWidths.campaign_name,
+                                    width: nameColWidths.status,
+                                    minWidth: nameColWidths.status,
+                                    maxWidth: nameColWidths.status,
                                   }}
                                 >
-                                  {getStatusBadge(item.status)}
+                                  <div className="w-full flex items-center justify-start overflow-hidden">
+                                    {getStatusBadge(item.status)}
+                                  </div>
                                 </TableCell>
 
                                 {metricPreset === "cpi" && (

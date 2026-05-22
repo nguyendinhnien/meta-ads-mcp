@@ -60,10 +60,8 @@ import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 import { useAgentScope } from "@/features/global-chat/lib/use-agent-scope";
 import {
   buildInsightCacheKey,
-  buildInsightPrompt,
   type InsightCacheEntry,
   type InsightStatus,
-  useCardInsightRuntime,
 } from "@/features/smart-dashboard/hooks/use-card-insight";
 
 import { BulkEdit } from "@/components/layout/pages/campaigns/bulk-edit";
@@ -287,14 +285,13 @@ const CreativeAnalysis = ({
   onAdAccountsChange,
 }: PerformanceDetailsProps) => {
   const router = useRouter();
-  const { getUaPerformanceDetailApi, getUaPerformanceDailyApi, getUaPerformanceGroupApi, compilePromptApi } = useDashboardApi({
+  const { getUaPerformanceDetailApi, getUaPerformanceDailyApi, getUaPerformanceGroupApi, generateInsightApi } = useDashboardApi({
     scope: "scan_all",
     selectedAdAccountIds,
   });
   const { keys } = useKeys();
   const { selectedWorkspaceCode, selectedAdAccountId, setScope, allGameOptions, resolveWorkspaceLabel } = useV2Scope();
   const { setActiveAgent } = useAgentScope();
-  const { run: runInsightStream, abort: abortInsightStream } = useCardInsightRuntime();
   // Action targets (bulk edit, FB redirect, chat session) still need a single
   // workspace/adAccount anchor; queries themselves run cross-workspace.
   const workspaceCode = selectedWorkspaceCode || keys.workspace?.workspaceCode || "";
@@ -440,12 +437,6 @@ const CreativeAnalysis = ({
   useEffect(() => {
     setTitleDraft(displayName);
   }, [displayName]);
-
-  useEffect(() => {
-    return () => {
-      abortInsightStream();
-    };
-  }, [abortInsightStream]);
 
   const handleSaveTitle = useCallback(() => {
     const trimmed = titleDraft.trim();
@@ -814,21 +805,6 @@ const CreativeAnalysis = ({
     // Take the top 10
     return sorted.slice(0, INSIGHT_TOP_ROWS);
   }, [globalAllRows, customGroups, groupedMemberIds, metricPreset]);
-  const insightRowSignature = useMemo(
-    () =>
-      JSON.stringify(
-        insightTopRows.map((row) => ({
-          id: row.id,
-          status: row.status,
-          spendCpi: row.spend_cpi,
-          spendRoas: row.spend_roas,
-          cpi: row.cpi,
-          roas7: row.roas_7,
-          cv7: row.cv_7,
-        })),
-      ),
-    [insightTopRows],
-  );
   useEffect(() => {
     if (insightStatus !== "success" && insightStatus !== "error") return;
     const payload: InsightCacheEntry = {
@@ -842,7 +818,6 @@ const CreativeAnalysis = ({
         filters,
         dateFrom: toIsoDate(dateRange?.from),
         dateTo: toIsoDate(dateRange?.to),
-        rowSignature: insightRowSignature,
       },
     };
     try {
@@ -858,7 +833,6 @@ const CreativeAnalysis = ({
     insightError,
     insightStatus,
     insightUpdatedAt,
-    insightRowSignature,
     instanceId,
     metricPreset,
     viewType,
@@ -879,7 +853,6 @@ const CreativeAnalysis = ({
       filters,
       dateFrom: toIsoDate(dateRange?.from),
       dateTo: toIsoDate(dateRange?.to),
-      rowSignature: insightRowSignature,
     };
 
     // Regenerate flow bypasses the cache to force a fresh BE call even when
@@ -915,43 +888,15 @@ const CreativeAnalysis = ({
       const from = toIsoDate(dateRange?.from) || toIsoDate(new Date());
       const to = toIsoDate(dateRange?.to) || toIsoDate(new Date());
 
-      // Ensure Facebook platform identifiers (campaign_id, adset_id, ad_id) are explicitly populated for backend insight & deeplink generation
-      const mappedRows = insightTopRows.map((row) => ({
-        id: row.id,
-        name: row.name,
-        status: row.status,
-        campaign_id: row.campaign_id ?? (viewType === "campaign" ? row.id : undefined),
-        adset_id: row.adset_id ?? (viewType === "adset" ? row.id : undefined),
-        ad_id: row.ad_id ?? (viewType === "ad" ? row.id : undefined),
-        campaign_name: row.campaign_name,
-        adset_name: row.adset_name,
-        ad_name: row.ad_name,
-        spend_cpi: row.spend_cpi,
-        spend_roas: row.spend_roas,
-        installs: row.installs,
-        impressions: row.impressions,
-        clicks: row.clicks,
-        cpi: row.cpi,
-        cpd: row.cpd,
-        cpm: row.cpm,
-        ctr: row.ctr,
-        cti: row.cti,
-        roas_7: row.roas_7,
-        cv_7: row.cv_7,
-      }));
-
-      const response = await compilePromptApi({
+      const response = await generateInsightApi({
         instanceId,
         viewType,
         metricPreset,
         filters,
         date_range: { from, to },
-        campaignData: viewType === "campaign" ? mappedRows : undefined,
-        adsetData: viewType === "adset" ? mappedRows : undefined,
-        adData: viewType === "ad" ? mappedRows : undefined,
       });
 
-      if (response && response.insights) {
+      if (response && response.success && response.insights) {
         setInsightContent(response.insights);
         setInsightStatus("success");
       } else {
@@ -972,11 +917,9 @@ const CreativeAnalysis = ({
     adAccountId,
     dateRange,
     filters,
-    insightTopRows,
     instanceId,
-    insightRowSignature,
     metricPreset,
-    compilePromptApi,
+    generateInsightApi,
     setActiveAgent,
     setScope,
     viewType,
@@ -1571,12 +1514,17 @@ const CreativeAnalysis = ({
                             </td>
 
                             <td
-                              className="bg-card group-hover:bg-muted sticky z-10 min-w-[100px] px-3 py-2 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
+                              className="bg-card group-hover:bg-muted sticky z-10 px-3 py-2 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
                               style={{
                                 left: 72 + nameColWidths.name,
+                                width: nameColWidths.status,
+                                minWidth: nameColWidths.status,
+                                maxWidth: nameColWidths.status,
                               }}
                             >
-                              {getStatusBadge(item.status)}
+                              <div className="w-full flex items-center justify-start overflow-hidden">
+                                {getStatusBadge(item.status)}
+                              </div>
                             </td>
 
                             {metricPreset === "cpi" && <CpiMetricCells metric={item} visibleCols={cpiVisibleCols} />}
@@ -1656,7 +1604,7 @@ const CreativeAnalysis = ({
         // NORMAL VIEW
         <section id="creative-analysis" className="mb-8 scroll-mt-20">
           <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
-            <CardHeader>
+            <CardHeader className="p-4 md:p-6 pb-2 md:pb-4">
               <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -1885,7 +1833,7 @@ const CreativeAnalysis = ({
                 </div>
               </div>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="space-y-6 p-2.5 sm:p-4 md:p-6 pt-0 sm:pt-0 md:pt-0">
               {/* AI Summary Section */}
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3" hidden>
                 {/* What's Working Card */}
@@ -2251,9 +2199,14 @@ const CreativeAnalysis = ({
                                     className="bg-card group-hover:bg-muted sticky z-10 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
                                     style={{
                                       left: 72 + nameColWidths.name,
+                                      width: nameColWidths.status,
+                                      minWidth: nameColWidths.status,
+                                      maxWidth: nameColWidths.status,
                                     }}
                                   >
-                                    {getStatusBadge(item.status)}
+                                    <div className="w-full flex items-center justify-start overflow-hidden">
+                                      {getStatusBadge(item.status)}
+                                    </div>
                                   </TableCell>
 
                                   {metricPreset === "cpi" && (
@@ -2354,7 +2307,7 @@ const CreativeAnalysis = ({
               </div>
             </CardContent>
 
-            <CardFooter className="mx-auto flex w-fit flex-col items-center">
+            <CardFooter className="mx-auto flex w-fit flex-col items-center p-4 md:p-6 pt-0 sm:pt-0 md:pt-0">
               <PaginationComponent
                 currentPage={currentPage}
                 totalPages={data?.metadata?.total_pages || 1}
