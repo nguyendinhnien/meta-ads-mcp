@@ -196,7 +196,7 @@ export type UaPerformanceGroupRequestDto = Omit<UaPerformanceRequestDto, "page" 
 
 export type DashboardApiScope = "selected" | "scan_all";
 
-export type CompilePromptRequestDto = {
+export type GenerateInsightRequestDto = {
   instanceId: string;
   viewType: "campaign" | "adset" | "ad";
   metricPreset: string;
@@ -205,15 +205,14 @@ export type CompilePromptRequestDto = {
     from: string;
     to: string;
   };
-  campaignData?: any[];
-  adsetData?: any[];
-  adData?: any[];
 };
 
-export type CompilePromptResponseDto = {
+export type GenerateInsightResponseDto = {
   success: boolean;
-  compiled_prompt: string;
-  insights: string;
+  insights: string | null;
+  trace_id?: string | null;
+  tool_calls?: any[];
+  evidence_summary?: Record<string, any>;
 };
 
 // ---- The main hook ----
@@ -462,10 +461,10 @@ export function useDashboardApi(options?: {
     }
   };
 
-  const compilePromptApi = async (
-    body: CompilePromptRequestDto,
-  ): Promise<CompilePromptResponseDto> => {
-    const url = generateBaseDashboardApiUrl() + `/insights/compile-prompt`;
+  const generateInsightApi = async (
+    body: GenerateInsightRequestDto,
+  ): Promise<GenerateInsightResponseDto> => {
+    const url = generateBaseDashboardApiUrl() + `/insights/generate`;
     try {
       const response = await axiosInstance.post(url, body, {
         params: {
@@ -481,7 +480,7 @@ export function useDashboardApi(options?: {
       });
       return response.data;
     } catch (error) {
-      console.error("compilePromptApi Error:", error);
+      console.error("generateInsightApi Error:", error);
       throw error;
     }
   };
@@ -494,6 +493,6 @@ export function useDashboardApi(options?: {
     getUaPerformanceDailyApi,
     getUaPerformanceBreakdownApi,
     getUaPerformanceGroupApi,
-    compilePromptApi,
+    generateInsightApi,
   };
 }

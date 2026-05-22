@@ -113,7 +113,7 @@ function createMarkdownComponents(
     ),
     th: ({ children, ...props }) => (
       <th
-        className="whitespace-nowrap px-2 py-2 text-left text-[11px] font-semibold text-muted-foreground uppercase tracking-wider"
+        className="whitespace-normal break-words px-2 py-2 text-left text-[11px] font-semibold text-muted-foreground uppercase tracking-wider"
         {...props}
       >
         {children}
@@ -121,7 +121,7 @@ function createMarkdownComponents(
     ),
     td: ({ children, ...props }) => (
       <td
-        className="whitespace-nowrap px-2 py-1.5 text-xs text-foreground"
+        className="whitespace-normal break-words px-2 py-1.5 text-xs text-foreground"
         {...props}
       >
         {processInsightChildren(children, onInsightClick, onAdsetClick)}
