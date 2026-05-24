@@ -42,6 +42,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 import {
+  type AnalyzerCampaignSuggestion,
   type DashboardFilters,
   buildUaDashboardRequest,
   buildUaPerformanceRequest,
@@ -163,6 +164,7 @@ interface PerformanceDetailsProps {
 const CREATIVE_VIEW_LS_KEY = "creative_analysis_view_v1";
 const INSIGHT_AGENT_ID = "daily_ua_manager";
 const INSIGHT_TOP_ROWS = 10;
+const CAMPAIGN_SUGGESTION_DRAFT_PREFIX = "campaign_creator_suggestions";
 
 type SortOrder = "asc" | "desc" | null;
 
@@ -296,9 +298,14 @@ const CreativeAnalysis = ({
   // workspace/adAccount anchor; queries themselves run cross-workspace.
   const workspaceCode = selectedWorkspaceCode || keys.workspace?.workspaceCode || "";
   const adAccountId = selectedAdAccountId || keys.workspace?.manageAdAccounts?.[0]?.id || "";
+  const canShowTestInsight =
+    process.env.NODE_ENV === "development" ||
+    process.env.NEXT_PUBLIC_ENVIRONMENT === "qc";
 
   const [insightStatus, setInsightStatus] = useState<InsightStatus>("idle");
   const [insightContent, setInsightContent] = useState("");
+  const [insightSuggestions, setInsightSuggestions] = useState<AnalyzerCampaignSuggestion[]>([]);
+  const [selectedSuggestionIds, setSelectedSuggestionIds] = useState<Set<string>>(new Set());
   const [insightError, setInsightError] = useState("");
   const [insightUpdatedAt, setInsightUpdatedAt] = useState("");
   const limitBudgetCampaignInput =
@@ -600,6 +607,101 @@ const CreativeAnalysis = ({
     router.push(path);
   }, [workspaceCode, adAccountId, adAccountOptionsByWorkspace, keys.googleAdAccounts, keys.workspace?.manageAdAccounts, router]);
 
+  const selectedStructuredSuggestions = useMemo(
+    () => insightSuggestions.filter((suggestion) => selectedSuggestionIds.has(suggestion.suggestionId)),
+    [insightSuggestions, selectedSuggestionIds],
+  );
+
+  const toggleStructuredSuggestion = useCallback((suggestionId: string, checked: boolean) => {
+    setSelectedSuggestionIds((prev) => {
+      const next = new Set(prev);
+      if (checked) {
+        next.add(suggestionId);
+      } else {
+        next.delete(suggestionId);
+      }
+      return next;
+    });
+  }, []);
+
+  const toggleAllStructuredSuggestions = useCallback((checked: boolean) => {
+    setSelectedSuggestionIds(checked ? new Set(insightSuggestions.map((suggestion) => suggestion.suggestionId)) : new Set());
+  }, [insightSuggestions]);
+
+  const handleCreateCampaignFromStructuredSuggestions = useCallback(() => {
+    if (selectedStructuredSuggestions.length === 0) {
+      toast.error("Select at least one suggestion.");
+      return;
+    }
+
+    const uniqueAdAccounts = Array.from(new Set(selectedStructuredSuggestions
+      .map((suggestion) => suggestion.sourceAdAccountId || suggestion.targetAdAccountId || adAccountId)
+      .filter(Boolean)));
+    if (uniqueAdAccounts.length > 1) {
+      toast.error("Selected suggestions must belong to the same ad account.");
+      return;
+    }
+
+    const targetAdAccountId = uniqueAdAccounts[0] || adAccountId;
+    const resolvedWorkspaceCode = (() => {
+      const explicitWorkspace = selectedStructuredSuggestions.find((suggestion) => suggestion.workspaceCode)?.workspaceCode;
+      if (explicitWorkspace) return explicitWorkspace;
+      for (const [wsCode, accounts] of Object.entries(adAccountOptionsByWorkspace || {})) {
+        const found = accounts.find((acc) => String(acc.adAccountId) === String(targetAdAccountId));
+        if (found) return wsCode;
+      }
+      return workspaceCode;
+    })();
+
+    const uniqueWorkspaces = Array.from(new Set(selectedStructuredSuggestions.map((suggestion) => suggestion.workspaceCode).filter(Boolean)));
+    if (uniqueWorkspaces.length > 1) {
+      toast.error("Selected suggestions must belong to the same workspace.");
+      return;
+    }
+
+    const invalidSuggestion = selectedStructuredSuggestions.find((suggestion) =>
+      !suggestion.sourceAdsetId ||
+      !Array.isArray(suggestion.sourceAdIds) ||
+      suggestion.sourceAdIds.length === 0
+    );
+    if (invalidSuggestion) {
+      toast.error("Suggestion is missing source campaign, adset, or ads.");
+      return;
+    }
+
+    const targetWorkspaceCode = uniqueWorkspaces[0] || resolvedWorkspaceCode;
+    if (!targetAdAccountId || !targetWorkspaceCode) {
+      toast.error("Missing workspace or ad account context.");
+      return;
+    }
+
+    const draftId =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const draftKey = `${CAMPAIGN_SUGGESTION_DRAFT_PREFIX}:${instanceId}:${draftId}`;
+
+    const draftPayload = JSON.stringify({
+      createdAt: new Date().toISOString(),
+      suggestions: selectedStructuredSuggestions,
+    });
+
+    try {
+      sessionStorage.setItem(draftKey, draftPayload);
+      localStorage.setItem(draftKey, draftPayload);
+    } catch {
+      toast.error("Cannot prepare campaign suggestions. Please retry.");
+      return;
+    }
+
+    const campaignCreatorUrl =
+      `/fb/campaign-creator/?workspaceCode=${encodeURIComponent(targetWorkspaceCode)}&adAccountId=${encodeURIComponent(targetAdAccountId)}&suggestions_draft_key=${encodeURIComponent(draftKey)}`;
+    const opened = window.open(campaignCreatorUrl, "_blank", "noopener,noreferrer");
+    if (!opened) {
+      router.push(campaignCreatorUrl);
+    }
+  }, [adAccountId, adAccountOptionsByWorkspace, instanceId, router, selectedStructuredSuggestions, workspaceCode]);
+
   const [baseReady, setBaseReady] = useState(false);
 
   useEffect(() => {
@@ -864,6 +966,7 @@ const CreativeAnalysis = ({
     const payload: InsightCacheEntry = {
       status: insightStatus,
       content: insightContent,
+      suggestions: insightSuggestions,
       error: insightError || undefined,
       updatedAt: insightUpdatedAt || new Date().toISOString(),
       snapshot: {
@@ -885,6 +988,7 @@ const CreativeAnalysis = ({
     filters,
     insightContent,
     insightError,
+    insightSuggestions,
     insightStatus,
     insightUpdatedAt,
     instanceId,
@@ -923,6 +1027,8 @@ const CreativeAnalysis = ({
           ) {
             setInsightStatus("success");
             setInsightContent(parsed.content);
+            setInsightSuggestions(parsed.suggestions ?? []);
+            setSelectedSuggestionIds(new Set());
             setInsightError("");
             setInsightUpdatedAt(parsed.updatedAt ?? new Date().toISOString());
             return;
@@ -952,6 +1058,8 @@ const CreativeAnalysis = ({
 
       if (response && response.success && response.insights) {
         setInsightContent(response.insights);
+        setInsightSuggestions(response.suggestions ?? []);
+        setSelectedSuggestionIds(new Set());
         setInsightStatus("success");
       } else {
         throw new Error("Không nhận được kết quả phân tích từ Backend.");
@@ -1787,22 +1895,45 @@ const CreativeAnalysis = ({
                       )}
                       Insight
                     </Button>
-                    {(process.env.NODE_ENV === "development" || (typeof window !== "undefined" && (window as any).Cypress)) && (
+                    {canShowTestInsight && (
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
                         className="h-8 gap-1.5 text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300 border-amber-200 hover:border-amber-300 dark:border-amber-900/50"
                         onClick={() => {
+                          const testAdAccountId = "301031781327416";
                           setInsightStatus("success");
                           setInsightContent(`### UA Situation Card — Simulated Test — 2026-05-23
 1. Situation Summary
-This is a simulated test insight verifying cross-workspace redirection.
+This is a simulated test insight verifying structured Campaign Creator suggestions.
 
 2. Action Items
-AD SET (TA) | ACTION | CPI | BENCHMARK | KEY DRIVER | RECOMMENDATION
---- | --- | --- | --- | --- | ---
-CN Schools (MY) [adset: 120230395923980705,budget: 350,status: ACTIVE,account: 301031781327416] | SCALE | $5.16 | $8.50 | Low CPM | Increase daily budget by 30–40%. Exploit structurally cheaper MY geo.`);
+SUGGESTION | SOURCE ADSET | SOURCE ADS | ACTION | KEY DRIVER
+--- | --- | --- | --- | ---
+Test Insight 1 | 120242463410620705 | 120242463415460705 | CREATE CAMPAIGN | Single high-signal creative batch.
+Test Insight 2 | 120230395923980705 | 120230395919800705, 120230395926260705 | CREATE CAMPAIGN | Multi-ad creative batch under the same audience.`);
+                          setInsightSuggestions([
+                            {
+                              suggestionId: "test-301031781327416-120242463410620705-120242463415460705",
+                              sourceAdAccountId: testAdAccountId,
+                              sourceCampaignId: null,
+                              sourceAdsetId: "120242463410620705",
+                              sourceAdIds: ["120242463415460705"],
+                              reason: "Test suggestion 1: one creative batch from one source ad under one source adset.",
+                              batchName: null,
+                            },
+                            {
+                              suggestionId: "test-301031781327416-120230395923980705-120230395919800705-120230395926260705",
+                              sourceAdAccountId: testAdAccountId,
+                              sourceCampaignId: null,
+                              sourceAdsetId: "120230395923980705",
+                              sourceAdIds: ["120230395919800705", "120230395926260705"],
+                              reason: "Test suggestion 2: one creative batch with two source ads under one source adset.",
+                              batchName: null,
+                            },
+                          ]);
+                          setSelectedSuggestionIds(new Set());
                           setInsightUpdatedAt(new Date().toISOString());
                           toast.success("Simulated test insight loaded successfully!");
                         }}
@@ -2140,12 +2271,78 @@ CN Schools (MY) [adset: 120230395923980705,budget: 350,status: ACTIVE,account: 3
                   )}
 
                   {insightStatus === "success" && (
-                    <MarkdownRenderer
-                      content={insightContent}
-                      className="text-sm leading-6"
-                      onInsightClick={handleViewFacebook}
-                      onBulkCreateCampaign={handleBulkCreateCampaign}
-                    />
+                    <div className="space-y-3">
+                      {insightSuggestions.length > 0 && (
+                        <div className="rounded-md border bg-background p-3">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex items-center gap-2">
+                              <Checkbox
+                                checked={selectedSuggestionIds.size === insightSuggestions.length}
+                                onCheckedChange={(checked) => toggleAllStructuredSuggestions(Boolean(checked))}
+                              />
+                              <div>
+                                <p className="text-sm font-medium">Campaign suggestions</p>
+                                <p className="text-muted-foreground text-xs">
+                                  {selectedSuggestionIds.size}/{insightSuggestions.length} selected
+                                </p>
+                              </div>
+                            </div>
+                            <Button
+                              type="button"
+                              size="sm"
+                              className="h-8 gap-1.5"
+                              disabled={selectedStructuredSuggestions.length === 0}
+                              onClick={handleCreateCampaignFromStructuredSuggestions}
+                            >
+                              <PlusIcon className="h-3.5 w-3.5" />
+                              Create Campaign
+                            </Button>
+                          </div>
+                          <div className="mt-3 grid gap-2 md:grid-cols-2">
+                            {insightSuggestions.map((suggestion) => {
+                              const selected = selectedSuggestionIds.has(suggestion.suggestionId);
+                              const batchLabel = suggestion.batchName || "Creative batch";
+                              return (
+                                <label
+                                  key={suggestion.suggestionId}
+                                  className={cn(
+                                    "flex cursor-pointer gap-3 rounded-md border p-3 transition-colors",
+                                    selected ? "border-primary bg-primary/5" : "hover:bg-muted/50",
+                                  )}
+                                >
+                                  <Checkbox
+                                    checked={selected}
+                                    onCheckedChange={(checked) => toggleStructuredSuggestion(suggestion.suggestionId, Boolean(checked))}
+                                    className="mt-0.5"
+                                  />
+                                  <div className="min-w-0 flex-1 space-y-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <span className="truncate text-sm font-medium">{batchLabel}</span>
+                                      <Badge variant="secondary" className="h-5">
+                                        {suggestion.sourceAdIds.length} ads
+                                      </Badge>
+                                    </div>
+                                    <p className="text-muted-foreground text-xs">
+                                      Adset {suggestion.sourceAdsetId}
+                                      {suggestion.sourceCampaignId ? ` · Campaign ${suggestion.sourceCampaignId}` : ""}
+                                    </p>
+                                    {suggestion.reason && (
+                                      <p className="line-clamp-2 text-xs">{suggestion.reason}</p>
+                                    )}
+                                  </div>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                      <MarkdownRenderer
+                        content={insightContent}
+                        className="text-sm leading-6"
+                        onInsightClick={handleViewFacebook}
+                        onBulkCreateCampaign={handleBulkCreateCampaign}
+                      />
+                    </div>
                   )}
 
                   {insightStatus === "error" && (

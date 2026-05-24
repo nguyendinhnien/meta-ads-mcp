@@ -40,6 +40,7 @@ import { ButtonClearDrafts } from "./clear-drafts";
 import { useKeys } from "@/providers/keys-provider";
 import { AssetConfig, DataConfigCreator, QueueGroupConfig } from "@/lib/types";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
+import type { AnalyzerCampaignSuggestion } from "@/lib/hooks/use-api-smart-dashboard";
 import { EditCampaign } from "./edit-campaign";
 import { EditAdset } from "./edit-adset";
 import HoverZoomImage from "@/components/custom/hover-zoom-image";
@@ -65,6 +66,62 @@ type AllImportedAdsetsTarget = {
 };
 type GroupEditTarget = TemplateGroupTarget | CampaignAdGroupTarget;
 type AssetEditTarget = GroupEditTarget | AllImportedAdsetsTarget;
+
+type StructuredSuggestionDraftPayload = {
+  suggestions?: AnalyzerCampaignSuggestion[];
+  createdAt?: string;
+};
+
+const normalizeCreativeNamePart = (value: string) =>
+  value
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/^[#:_\-\s]+|[#:_\-\s]+$/g, "");
+
+const slugifyCreativeKey = (value: string) =>
+  normalizeCreativeNamePart(value)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "") || "creative-batch";
+
+const shortStableHash = (values: string[]) => {
+  const input = values.join("|");
+  let hash = 0;
+  for (let i = 0; i < input.length; i += 1) {
+    hash = ((hash << 5) - hash + input.charCodeAt(i)) | 0;
+  }
+  return Math.abs(hash).toString(36);
+};
+
+const deriveBatchNameFromAdsetName = (adsetName?: string | null) => {
+  if (!adsetName) return "";
+  const segments = adsetName
+    .split(/[|/\\>]+/)
+    .map(normalizeCreativeNamePart)
+    .filter(Boolean)
+    .filter((segment) => !/^(ad\s*set|audience|saved audience|new adset)$/i.test(segment));
+  return segments[segments.length - 1] || normalizeCreativeNamePart(adsetName);
+};
+
+const deriveCommonAdNamePrefix = (adNames: string[]) => {
+  const names = adNames.map(normalizeCreativeNamePart).filter(Boolean);
+  if (names.length === 0) return "";
+  let prefix = names[0];
+  for (const name of names.slice(1)) {
+    while (prefix && !name.toLowerCase().startsWith(prefix.toLowerCase())) {
+      prefix = prefix.slice(0, -1).trimEnd();
+    }
+  }
+  return normalizeCreativeNamePart(prefix.replace(/[#:_\-\s]+\d+$/g, ""));
+};
+
+const deriveSuggestionBatchName = (adsetName: string | undefined, adNames: string[], sourceAdIds: string[]) =>
+  deriveBatchNameFromAdsetName(adsetName) ||
+  deriveCommonAdNamePrefix(adNames) ||
+  `Batch ${shortStableHash(sourceAdIds).slice(0, 6)}`;
+
+const deriveSuggestionGroupKey = (batchName: string, sourceAdIds: string[]) =>
+  `${slugifyCreativeKey(batchName)}:${shortStableHash(sourceAdIds.slice().sort())}`;
 
 export const CampaignCreatorSection = () => {
   return (
@@ -484,7 +541,7 @@ function MainComponent() {
             }
 
             if (resolvedAssets.length === 0) {
-              toast.warning("Cannot resolve assets from source adset ads. You can select new assets manually.");
+              toast.info("Some source ads did not resolve assets. You can select assets manually.");
             }
           }
 
@@ -658,6 +715,419 @@ function MainComponent() {
     };
 
     runPrefill();
+  }, [params, workspaceCode, adAccountId, countries, games, apps, pages]);
+
+  useEffect(() => {
+    const suggestionsDraftKey = params.get("suggestions_draft_key") ?? "";
+    if (!suggestionsDraftKey || !workspaceCode || !adAccountId) return;
+
+    if (countries.length === 0 || games.length === 0 || apps.length === 0 || pages.length === 0) {
+      return;
+    }
+
+    const currentGuardKey = `suggestions:${workspaceCode}:${adAccountId}:${suggestionsDraftKey}`;
+    if (prefillGuardRef.current === currentGuardKey || prefillInFlightGuardRef.current === currentGuardKey) {
+      return;
+    }
+
+    const runStructuredSuggestionImport = async () => {
+      const updatePrefillProgress = (percent: number, reset = false) => {
+        const normalizedPercent = Math.min(100, Math.max(0, percent));
+        setPrefillProgress((prev) => ({
+          current: reset ? normalizedPercent : Math.max(prev.current, normalizedPercent),
+          total: 100,
+        }));
+      };
+
+      try {
+        if (typeof window === "undefined") return;
+        const rawDraft = window.sessionStorage.getItem(suggestionsDraftKey) || window.localStorage.getItem(suggestionsDraftKey);
+        if (!rawDraft) {
+          toast.error("Campaign suggestion draft expired. Please generate insight again.");
+          return;
+        }
+
+        const parsed = JSON.parse(rawDraft) as StructuredSuggestionDraftPayload | AnalyzerCampaignSuggestion[];
+        const rawSuggestions = Array.isArray(parsed) ? parsed : parsed.suggestions;
+        const suggestions = (rawSuggestions ?? [])
+          .map((suggestion: any) => ({
+            ...suggestion,
+            sourceAdAccountId: String(suggestion.sourceAdAccountId || suggestion.targetAdAccountId || adAccountId),
+            sourceCampaignId: suggestion.sourceCampaignId ? String(suggestion.sourceCampaignId) : "",
+            sourceAdsetId: String(suggestion.sourceAdsetId || ""),
+            targetAdAccountId: String(suggestion.targetAdAccountId || adAccountId),
+            workspaceCode: String(suggestion.workspaceCode || workspaceCode),
+            sourceAdIds: Array.isArray(suggestion.sourceAdIds)
+              ? suggestion.sourceAdIds.map((id: any) => String(id)).filter(Boolean)
+              : [],
+          }))
+          .filter((suggestion: AnalyzerCampaignSuggestion) =>
+            suggestion.sourceAdsetId &&
+            suggestion.sourceAdIds.length > 0
+          );
+
+        if (suggestions.length === 0) {
+          toast.error("No valid campaign suggestions found.");
+          return;
+        }
+
+        const uniqueAdAccounts = Array.from(new Set(suggestions.map((suggestion) => suggestion.sourceAdAccountId || suggestion.targetAdAccountId).filter(Boolean)));
+        const uniqueWorkspaces = Array.from(new Set(suggestions.map((suggestion) => suggestion.workspaceCode).filter(Boolean)));
+        if (uniqueAdAccounts.length > 1 || uniqueWorkspaces.length > 1) {
+          toast.error("Selected suggestions must belong to one workspace and ad account.");
+          return;
+        }
+
+        prefillInFlightGuardRef.current = currentGuardKey;
+        updatePrefillProgress(0, true);
+        setIsImporting(true);
+        setImportWarning(null);
+        setShowPrefillOnboard(false);
+
+        const fbSavedAudiencesResponse = await getFbSavedAudiencesRef.current({
+          workspaceCode,
+          adAccountId,
+        });
+        const fbSavedAudiencesData = fbSavedAudiencesResponse?.saved_audiences ?? [];
+        setFbSavedAudiences(fbSavedAudiencesData);
+        updatePrefillProgress(15);
+
+        const canonicalTargeting = (targeting: any) => {
+          if (!targeting) return "";
+          const sortedObj = (obj: any): any => {
+            if (obj === null || typeof obj !== "object") return obj;
+            if (Array.isArray(obj)) return obj.map(sortedObj);
+            return Object.keys(obj)
+              .sort()
+              .reduce((acc: any, key: string) => {
+                acc[key] = sortedObj(obj[key]);
+                return acc;
+              }, {});
+          };
+          return JSON.stringify(sortedObj(targeting));
+        };
+
+        const findMatchedAudience = (sourceAdsetTargeting: any, suggestion?: AnalyzerCampaignSuggestion) => {
+          if (suggestion?.audienceId) {
+            const directAudience = fbSavedAudiencesData.find((audience: any) => String(audience.id) === String(suggestion.audienceId));
+            if (directAudience) return directAudience;
+          }
+          if (suggestion?.audienceName) {
+            const namedAudience = fbSavedAudiencesData.find((audience: any) =>
+              String(audience.name || "").trim().toLowerCase() === String(suggestion.audienceName).trim().toLowerCase()
+            );
+            if (namedAudience) return namedAudience;
+          }
+          if (!sourceAdsetTargeting) return null;
+          const sourceStr = canonicalTargeting(sourceAdsetTargeting);
+          return fbSavedAudiencesData.find((audience: any) => canonicalTargeting(audience.targeting) === sourceStr) || null;
+        };
+
+        const sourceAdsetIds = Array.from(new Set(suggestions.map((suggestion) => suggestion.sourceAdsetId)));
+        const adsetsRes = await getListAdsets({
+          workspaceCode,
+          adAccountId,
+          ids: sourceAdsetIds,
+          limit: sourceAdsetIds.length,
+        });
+
+        if (!adsetsRes || !adsetsRes.adsets || adsetsRes.adsets.length === 0) {
+          toast.error("Cannot find source adsets");
+          return;
+        }
+        updatePrefillProgress(25);
+
+        const suggestionsByAdset = new Map<string, AnalyzerCampaignSuggestion[]>();
+        suggestions.forEach((suggestion) => {
+          const current = suggestionsByAdset.get(suggestion.sourceAdsetId) ?? [];
+          current.push(suggestion);
+          suggestionsByAdset.set(suggestion.sourceAdsetId, current);
+        });
+
+        const fetchedAdsets: any[] = [];
+        const adsets = adsetsRes.adsets;
+        let baseCampaign: any = null;
+        let mismatchFound = false;
+        let unresolvedSuggestionCount = 0;
+
+        for (let i = 0; i < sourceAdsetIds.length; i += 1) {
+          const sourceAdsetId = sourceAdsetIds[i];
+          const sourceAdset = adsets.find((a: any) => String(a.id) === String(sourceAdsetId));
+          const adsetSuggestions = suggestionsByAdset.get(sourceAdsetId) ?? [];
+          const itemProgress = 25 + Math.round(((i + 1) / sourceAdsetIds.length) * 60);
+          if (!sourceAdset || adsetSuggestions.length === 0) {
+            updatePrefillProgress(itemProgress);
+            continue;
+          }
+
+          const campaignId = sourceAdset.campaign_id || adsetSuggestions[0]?.sourceCampaignId;
+          const detailRes = await getFbCampaignCreator({
+            workspaceCode,
+            adAccountId,
+            campaignId,
+            adsetId: sourceAdsetId,
+          });
+
+          if (!detailRes || !detailRes.campaign || !detailRes.adset) {
+            toast.error(`Cannot fetch details for adset ${sourceAdsetId}`);
+            return;
+          }
+
+          const rawCampaign: any = detailRes.campaign;
+          const currentCampaign: any = {
+            ...rawCampaign,
+            applicationId: rawCampaign.applicationId || "",
+            fbPageId: rawCampaign.fbPageId || "",
+            dailyBudget: Number(rawCampaign.dailyBudget) || 0,
+            gameId: rawCampaign.appId || rawCampaign.campaignNameObj?.appCode || "",
+            campaignNameObj: rawCampaign.campaignNameObj || formatNameCampaign((rawCampaign.campaignName || "").split("|")),
+            storeAppInfo: {
+              platform: rawCampaign.platform || rawCampaign.campaignNameObj?.platform || "",
+              applicationId: rawCampaign.applicationId || "",
+              storeUrl: rawCampaign.storeUrl || "",
+            },
+            pageInfo: {
+              pageId: rawCampaign.fbPageId || "",
+              instagramUserId: rawCampaign.fbInstagramUserId || "",
+            },
+            optimizationGoal: rawCampaign.optimizationGoal || "APP_INSTALLS",
+          };
+
+          if (!baseCampaign) {
+            baseCampaign = currentCampaign;
+          } else {
+            const baseAppId = baseCampaign?.applicationId;
+            const currentAppId = currentCampaign?.applicationId;
+            const basePageId = baseCampaign?.fbPageId;
+            const currentPageId = currentCampaign?.fbPageId;
+            const basePlatform = baseCampaign?.storeAppInfo?.platform;
+            const currentPlatform = currentCampaign?.storeAppInfo?.platform;
+            const baseGoal = baseCampaign?.optimizationGoal;
+            const currentGoal = currentCampaign?.optimizationGoal;
+
+            if (
+              baseAppId !== currentAppId ||
+              basePageId !== currentPageId ||
+              basePlatform !== currentPlatform ||
+              baseGoal !== currentGoal
+            ) {
+              mismatchFound = true;
+            }
+          }
+
+          const adGroups = [];
+          for (let suggestionIndex = 0; suggestionIndex < adsetSuggestions.length; suggestionIndex += 1) {
+            const suggestion = adsetSuggestions[suggestionIndex];
+            const resolvedAssetMap = new Map<string, any>();
+            const adNames: string[] = [];
+
+            (suggestion.dataAssets ?? []).forEach((asset: any) => {
+              if (asset?.assetCode) resolvedAssetMap.set(asset.assetCode, asset);
+            });
+            (suggestion.assetCodes ?? []).forEach((assetCode: string) => {
+              if (assetCode && !resolvedAssetMap.has(assetCode)) resolvedAssetMap.set(assetCode, { assetCode });
+            });
+
+            for (const adId of suggestion.sourceAdIds) {
+              const adsRes = await getFbListAds({
+                workspaceCode,
+                adAccountId,
+                adId,
+                getAsset: true,
+              });
+
+              const matchedAd = adsRes?.ads?.find((ad: any) =>
+                [ad.id, ad.adId, ad.ad_id, ad.platformId, ad.platform_id].some((value) => String(value) === String(adId))
+              ) || adsRes?.ads?.[0];
+              const adName = matchedAd?.name || matchedAd?.adName || matchedAd?.ad_name;
+              if (adName) adNames.push(String(adName));
+
+              (adsRes?.assets ?? []).forEach((asset: any) => {
+                if (asset?.assetCode) resolvedAssetMap.set(asset.assetCode, asset);
+              });
+            }
+
+            const resolvedAssets = Array.from(resolvedAssetMap.values());
+            if (resolvedAssets.length === 0) {
+              unresolvedSuggestionCount += 1;
+            }
+
+            const batchName = suggestion.batchName || deriveSuggestionBatchName(sourceAdset.name, adNames, suggestion.sourceAdIds);
+            const creativeGroupKey = deriveSuggestionGroupKey(batchName, suggestion.sourceAdIds);
+            adGroups.push({
+              name: batchName,
+              status: "ACTIVE",
+              index: suggestionIndex,
+              batchId: creativeGroupKey,
+              creativeGroupKey,
+              suggestionId: suggestion.suggestionId,
+              sourceAdIds: suggestion.sourceAdIds,
+              assets: resolvedAssets.map((asset: any) => asset.assetCode).filter(Boolean),
+              dataAssets: resolvedAssets,
+              titles: [],
+              bodies: [],
+              callToAction: "",
+            });
+          }
+
+          let savedAudience = sourceAdset.saved_audience || null;
+          if (!savedAudience) {
+            savedAudience = findMatchedAudience(sourceAdset.targeting, adsetSuggestions[0]);
+          }
+
+          fetchedAdsets.push({
+            name: sourceAdset.name,
+            daily_budget: Number(sourceAdset.daily_budget) || 0,
+            targeting: sourceAdset.targeting || null,
+            saved_audience: savedAudience,
+            savedAudienceId: savedAudience?.id || null,
+            optimization_goal: sourceAdset.optimization_goal || "APP_INSTALLS",
+            status: "ACTIVE",
+            adGroups,
+          });
+          updatePrefillProgress(itemProgress);
+        }
+
+        if (!baseCampaign) {
+          toast.error("No base campaign found");
+          return;
+        }
+
+        if (unresolvedSuggestionCount > 0) {
+          toast.info("Some suggestion assets could not be resolved. You can select assets manually.", { duration: 3500 });
+        }
+
+        const baseCountryCode = baseCampaign.campaignNameObj?.country || "";
+        const baseCountry = countries.find((c: any) => c.code.toLowerCase() === baseCountryCode.toLowerCase()) ||
+          (baseCountryCode ? { code: baseCountryCode.toUpperCase(), name: baseCountryCode.toUpperCase() } : null);
+        const gameMatch = games.find((g: any) =>
+          (baseCampaign.gameId && String(g.appNameID) === String(baseCampaign.gameId)) ||
+          (baseCampaign.campaignNameObj?.projectName && g.appName.toLowerCase().trim() === baseCampaign.campaignNameObj.projectName.toLowerCase().trim())
+        ) || null;
+        const appMatch = apps.find((a: any) => a.applicationId === baseCampaign.applicationId) || null;
+        const pageMatch = pages.find((p: any) => p.pageId === baseCampaign.fbPageId) || null;
+        const isCypress = typeof window !== "undefined" && (window as any).Cypress;
+        const fallbackGame = isCypress
+          ? (games[0] || { appNameID: baseCampaign.gameId || "", appName: baseCampaign.campaignNameObj?.projectName || "" })
+          : null;
+
+        const isCBO = baseCampaign.dailyBudget > 0;
+        if (isCBO) {
+          fetchedAdsets.forEach((a: any) => {
+            a.daily_budget = 0;
+          });
+        } else {
+          fetchedAdsets.forEach((a: any) => {
+            if (!a.daily_budget || Number(a.daily_budget) === 0) {
+              a.daily_budget = 10_00;
+            }
+          });
+        }
+        updatePrefillProgress(95);
+
+        const importedDraft: any = {
+          imported: true,
+          structuredSuggestions: true,
+          sourceSuggestionIds: suggestions.map((suggestion) => suggestion.suggestionId),
+          sourceAdsetIds,
+          temporaryName: joinNameCampaign({
+            projectName: baseCampaign.campaignNameObj?.projectName || "",
+            productCode: baseCampaign.campaignNameObj?.productCode || "",
+            planCode: baseCampaign.campaignNameObj?.planCode || "",
+            platform: baseCampaign.campaignNameObj?.platform || "",
+            campaignType: baseCampaign.campaignNameObj?.campaignType || "",
+            appCode: baseCampaign.campaignNameObj?.appCode || "",
+            targetCode: baseCampaign.campaignNameObj?.targetCode || "",
+            date: baseCampaign.campaignNameObj?.date || "",
+            isYoutube: baseCampaign.campaignNameObj?.isYoutube || "",
+            country: baseCountry?.code || baseCampaign.campaignNameObj?.country || "",
+            isAppsflyer: baseCampaign.campaignNameObj?.isAppsflyer || "",
+            note: baseCampaign.campaignNameObj?.note || "Imported Draft",
+          }, 0),
+          storeAppInfo: appMatch ? {
+            appCode: appMatch.appCode,
+            platform: appMatch.platform,
+            name: appMatch.name,
+            applicationId: appMatch.applicationId,
+            storeUrl: appMatch.storeUrl,
+            deepLink: appMatch.deepLink,
+            logoUrl: appMatch.logoUrl,
+            manageWorkspaces: appMatch.manageWorkspaces,
+            haveEvent: appMatch.haveEvent
+          } : baseCampaign.storeAppInfo,
+          pageInfo: pageMatch ? {
+            pageCode: pageMatch.pageCode,
+            pageId: pageMatch.pageId,
+            instagramUserId: pageMatch.instagramUserId,
+            name: pageMatch.name,
+            url: pageMatch.url,
+            logoUrl: pageMatch.logoUrl,
+            manageWorkspaces: pageMatch.manageWorkspaces
+          } : baseCampaign.pageInfo,
+          game: gameMatch ? {
+            appNameID: gameMatch.appNameID,
+            appName: gameMatch.appName,
+            introduction: gameMatch.introduction,
+            files: gameMatch.files || []
+          } : fallbackGame,
+          countries: baseCountry ? [baseCountry] : [],
+          optimizationGoal: baseCampaign.optimizationGoal || "APP_INSTALLS",
+          budgets: isCBO ? [baseCampaign.dailyBudget] : [],
+          adsetConfig: {
+            budgets: isCBO ? [] : Array.from(new Set(fetchedAdsets.map((a: any) => a.daily_budget).filter(Boolean))),
+            savedAudiences: fetchedAdsets
+              .map((a: any) => a.saved_audience)
+              .filter(Boolean)
+              .filter((audience: any, index: number, self: any[]) =>
+                self.findIndex((item: any) => item.id === audience.id) === index
+              ),
+            optimizationGoal: baseCampaign.optimizationGoal || "APP_INSTALLS"
+          },
+          adGroupConfig: {
+            groups: fetchedAdsets.flatMap((adset: any) => adset.adGroups || [])
+          },
+          campaigns: [
+            {
+              name: baseCampaign.campaignName || "New Campaign",
+              nameObj: baseCampaign.campaignNameObj || {},
+              country: baseCountry || { code: baseCountryCode, name: baseCountryCode },
+              daily_budget: isCBO ? baseCampaign.dailyBudget : 0,
+              adsets: fetchedAdsets,
+              status: "ACTIVE",
+            }
+          ]
+        };
+
+        setDataConfig(importedDraft);
+        setViewCampaignId(-1);
+        setLandingViewMode("summary");
+        setShowPrefillOnboard(false);
+        setKeys((prev) => ({
+          ...prev,
+          creator: importedDraft
+        }));
+        prefillGuardRef.current = currentGuardKey;
+        updatePrefillProgress(100);
+
+        if (mismatchFound) {
+          const warning = "Imported suggestions have different source campaign settings. This draft will publish using the Campaign Creator settings currently selected.";
+          setImportWarning(warning);
+          toast.warning(warning, { duration: 8000 });
+        } else {
+          setImportWarning(null);
+        }
+      } catch (err) {
+        console.error("Suggestion import failed:", err);
+        toast.error("Suggestion import failed: " + (err instanceof Error ? err.message : String(err)));
+      } finally {
+        if (prefillInFlightGuardRef.current === currentGuardKey) {
+          prefillInFlightGuardRef.current = "";
+        }
+        setIsImporting(false);
+      }
+    };
+
+    runStructuredSuggestionImport();
   }, [params, workspaceCode, adAccountId, countries, games, apps, pages]);
 
 
@@ -2412,6 +2882,7 @@ function MainComponent() {
     const nextParams = new URLSearchParams(params.toString());
     nextParams.delete("source_adset_ids");
     nextParams.delete("include_ads");
+    nextParams.delete("suggestions_draft_key");
 
     setDataConfig(null);
     setShowPrefillOnboard(false);

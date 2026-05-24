@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { addDays } from "date-fns";
-import { ArrowUpRightIcon } from "lucide-react";
+import { ArrowUpRightIcon, SparklesIcon } from "lucide-react";
 import type { DateRange } from "react-day-picker";
 import { toast } from "sonner";
 
@@ -393,7 +393,12 @@ export function SmartDashboardPage() {
           <TabsList className="mb-4">
             <TabsTrigger value="ua-overall">UA Overall</TabsTrigger>
             <TabsTrigger value="performance">Performance Details</TabsTrigger>
-            <TabsTrigger value="custom-analysis">Campaign Insights</TabsTrigger>
+            <TabsTrigger value="custom-analysis" className="gap-1.5">
+              Campaign Insights
+              <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-300">
+                <SparklesIcon className="h-2.5 w-2.5" />
+              </span>
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="custom-analysis" className="mt-0">
