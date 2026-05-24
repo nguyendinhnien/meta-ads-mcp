@@ -207,9 +207,27 @@ export type GenerateInsightRequestDto = {
   };
 };
 
+export type AnalyzerCampaignSuggestion = {
+  suggestionId: string;
+  sourceAdAccountId?: string | null;
+  sourceCampaignId?: string | null;
+  sourceAdsetId: string;
+  sourceAdIds: string[];
+  reason: string;
+  batchName?: string | null;
+  workspaceCode?: string | null;
+  targetAdAccountId?: string | null;
+  audienceId?: string | null;
+  audienceName?: string | null;
+  assetCodes?: string[];
+  dataAssets?: any[];
+  baseCampaign?: Record<string, any> | null;
+};
+
 export type GenerateInsightResponseDto = {
   success: boolean;
   insights: string | null;
+  suggestions?: AnalyzerCampaignSuggestion[] | null;
   trace_id?: string | null;
   tool_calls?: any[];
   evidence_summary?: Record<string, any>;
