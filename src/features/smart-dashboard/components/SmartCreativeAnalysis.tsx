@@ -290,7 +290,7 @@ const CreativeAnalysis = ({
     selectedAdAccountIds,
   });
   const { keys } = useKeys();
-  const { selectedWorkspaceCode, selectedAdAccountId, setScope, allGameOptions, resolveWorkspaceLabel } = useV2Scope();
+  const { selectedWorkspaceCode, selectedAdAccountId, setScope, allGameOptions, resolveWorkspaceLabel, adAccountOptionsByWorkspace } = useV2Scope();
   const { setActiveAgent } = useAgentScope();
   // Action targets (bulk edit, FB redirect, chat session) still need a single
   // workspace/adAccount anchor; queries themselves run cross-workspace.
@@ -545,6 +545,61 @@ const CreativeAnalysis = ({
       : `/fb/campaign-creator/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`;
     router.push(path);
   };
+
+  const handleBulkCreateCampaign = useCallback((adsetInfos: Array<{ adsetId: string; adAccountId: string }>) => {
+    const uniqueAdAccounts = Array.from(new Set(adsetInfos.map(info => info.adAccountId).filter(Boolean)));
+    if (uniqueAdAccounts.length > 1) {
+      toast.error("Selected adsets must belong to the same ad account.");
+      return;
+    }
+
+    const firstItem = adsetInfos[0];
+    if (!firstItem) return;
+
+    const targetAdAccountId = firstItem.adAccountId || adAccountId;
+    console.log("DEBUG_BULK_REDIRECT:", {
+      targetAdAccountId,
+      workspaceCode,
+      adAccountId,
+      adAccountOptionsByWorkspaceKeys: Object.keys(adAccountOptionsByWorkspace || {}),
+      keysWorkspaceCode: keys.workspace?.workspaceCode
+    });
+    if (!targetAdAccountId) {
+      toast.error("Missing ad account context.");
+      return;
+    }
+
+    // Resolve workspaceCode for targetAdAccountId from adAccountOptionsByWorkspace
+    let targetWorkspaceCode = workspaceCode;
+    let targetAccount: any = null;
+    for (const [wsCode, accounts] of Object.entries(adAccountOptionsByWorkspace || {})) {
+      const found = accounts.find((acc) => String(acc.adAccountId) === String(targetAdAccountId));
+      if (found) {
+        targetWorkspaceCode = wsCode;
+        targetAccount = found;
+        break;
+      }
+    }
+
+    if (!targetWorkspaceCode) {
+      toast.error("Missing workspace context for this ad account.");
+      return;
+    }
+
+    // Determine type: check googleAdAccounts in keys or fall back to strict hyphenated format check
+    const isGoogle = keys.googleAdAccounts?.some((acc: any) => String(acc.id) === String(targetAdAccountId))
+      || targetAccount?.platform === "google"
+      || targetAccount?.type === "google"
+      || keys.workspace?.manageAdAccounts?.find((acc) => String(acc.id) === String(targetAdAccountId))?.type === "google"
+      || /^\d{3}-\d{3}-\d{4}$/.test(targetAdAccountId);
+
+    const adsetIdsStr = adsetInfos.map((info) => info.adsetId).join(',');
+    const path = isGoogle
+      ? `/gg/campaign-creator/?workspaceCode=${targetWorkspaceCode}&adAccountId=${targetAdAccountId}&source_adset_ids=${adsetIdsStr}`
+      : `/fb/campaign-creator/?workspaceCode=${targetWorkspaceCode}&adAccountId=${targetAdAccountId}&source_adset_ids=${adsetIdsStr}`;
+    
+    router.push(path);
+  }, [workspaceCode, adAccountId, adAccountOptionsByWorkspace, keys.googleAdAccounts, keys.workspace?.manageAdAccounts, router]);
 
   const [baseReady, setBaseReady] = useState(false);
 
@@ -1733,6 +1788,30 @@ const CreativeAnalysis = ({
                       )}
                       Insight
                     </Button>
+                    {(process.env.NODE_ENV === "development" || (typeof window !== "undefined" && (window as any).Cypress)) && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-8 gap-1.5 text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300 border-amber-200 hover:border-amber-300 dark:border-amber-900/50"
+                        onClick={() => {
+                          setInsightStatus("success");
+                          setInsightContent(`### UA Situation Card — Simulated Test — 2026-05-23
+1. Situation Summary
+This is a simulated test insight verifying cross-workspace redirection.
+
+2. Action Items
+AD SET (TA) | ACTION | CPI | BENCHMARK | KEY DRIVER | RECOMMENDATION
+--- | --- | --- | --- | --- | ---
+CN Schools (MY) [adset: 120230395923980705,budget: 350,status: ACTIVE,account: 301031781327416] | SCALE | $5.16 | $8.50 | Low CPM | Increase daily budget by 30–40%. Exploit structurally cheaper MY geo.`);
+                          setInsightUpdatedAt(new Date().toISOString());
+                          toast.success("Simulated test insight loaded successfully!");
+                        }}
+                      >
+                        <SparklesIcon className="h-3.5 w-3.5 text-amber-500 animate-pulse" />
+                        Test Insight
+                      </Button>
+                    )}
                     {insightStatus === "success" && (
                       <Button
                         type="button"
@@ -2062,7 +2141,12 @@ const CreativeAnalysis = ({
                   )}
 
                   {insightStatus === "success" && (
-                    <MarkdownRenderer content={insightContent} className="text-sm leading-6" onInsightClick={handleViewFacebook} />
+                    <MarkdownRenderer
+                      content={insightContent}
+                      className="text-sm leading-6"
+                      onInsightClick={handleViewFacebook}
+                      onBulkCreateCampaign={handleBulkCreateCampaign}
+                    />
                   )}
 
                   {insightStatus === "error" && (

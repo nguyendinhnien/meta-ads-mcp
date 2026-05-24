@@ -357,6 +357,8 @@ export const formatAdsetCreator = (data: any) => {
     campaign_optimization_goal: data.campaign_optimization_goal,
     ads: data.ads.map(formatAdCreator),
     insights: data?.insights ?? [],
+    targeting: data.data_json?.targeting ?? null,
+    saved_audience: data.data_json?.saved_audience ?? null,
   };
 
   return obj as AdsetConfig;
