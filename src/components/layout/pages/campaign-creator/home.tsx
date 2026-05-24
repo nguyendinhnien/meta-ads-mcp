@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, Suspense, useRef } from "react";
+import { Fancybox } from "@fancyapps/ui";
 
 import { useSearchParams } from "next/navigation";
 import { Header } from "./header";
@@ -10,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Badge } from "@/components/ui/badge"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { cn, formatCurrency, formatNameCampaign, getCurrentDomain, joinNameCampaign, randomString } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { ButtonUpdateCampaignModal, ButtonUpdateCampaignModalRef } from "./update-campaign";
@@ -75,6 +77,8 @@ function MainComponent() {
   const [selectedAdGroup, setSelectedAdGroup] = useState(-1);
   const [defaultAssetsSelected, setDefaultAssetsSelected] = useState<AssetConfig[]>([]);
   const [selectAdset, setSelectAdset] = useState<any>(null);
+  const [showPrefillOnboard, setShowPrefillOnboard] = useState(false);
+  const [prefillProgress, setPrefillProgress] = useState({ current: 0, total: 0 });
   // const [savedAssets, saveSavedAsset] = useState<AssetConfig[]>([]);
 
   // const [openEditCampaign, setOpenEditCampaign] = useState(false);
@@ -239,6 +243,39 @@ function MainComponent() {
   const [isImporting, setIsImporting] = useState(false);
   const [importWarning, setImportWarning] = useState<string | null>(null);
   const prefillGuardRef = useRef<string>("");
+  const prefillInFlightGuardRef = useRef<string>("");
+
+  useEffect(() => {
+    if (!showPrefillOnboard) return;
+
+    const timer = window.setTimeout(() => {
+      Fancybox.unbind('[data-fancybox="prefill-onboard-creatives"]');
+      Fancybox.bind('[data-fancybox="prefill-onboard-creatives"]', {
+        Toolbar: {
+          display: {
+            left: ["infobar"],
+            middle: [],
+            right: ["slideshow", "zoom", "close"],
+          },
+        },
+        Hash: false,
+        Images: {
+          zoom: true,
+        },
+        l10n: {
+          CLOSE: "Close",
+          NEXT: "Next",
+          PREV: "Previous",
+          MODAL: "You can close this modal by pressing the Escape key",
+        },
+      });
+    }, 100);
+
+    return () => {
+      window.clearTimeout(timer);
+      Fancybox.unbind('[data-fancybox="prefill-onboard-creatives"]');
+    };
+  }, [showPrefillOnboard, dataConfig]);
 
   useEffect(() => {
     const sourceAdsetIdsStr = params.get("source_adset_ids") ?? "";
@@ -252,15 +289,26 @@ function MainComponent() {
     const includeAds = params.get("include_ads") === "1";
     const currentGuardKey = `${workspaceCode}:${adAccountId}:${sourceAdsetIdsStr}:${includeAds ? "1" : "0"}`;
 
-    if (prefillGuardRef.current === currentGuardKey) {
+    if (prefillGuardRef.current === currentGuardKey || prefillInFlightGuardRef.current === currentGuardKey) {
       return;
     }
 
     const runPrefill = async () => {
-      setIsImporting(true);
-      setImportWarning(null);
       try {
         const sourceAdsetIds = sourceAdsetIdsStr.split(",").map(id => id.trim()).filter(Boolean);
+        const updatePrefillProgress = (percent: number, reset = false) => {
+          const normalizedPercent = Math.min(100, Math.max(0, percent));
+          setPrefillProgress((prev) => ({
+            current: reset ? normalizedPercent : Math.max(prev.current, normalizedPercent),
+            total: 100,
+          }));
+        };
+        prefillInFlightGuardRef.current = currentGuardKey;
+        updatePrefillProgress(0, true);
+        setIsImporting(true);
+        setImportWarning(null);
+        setShowPrefillOnboard(false);
+
         if (sourceAdsetIds.length === 0) {
           setIsImporting(false);
           return;
@@ -273,6 +321,7 @@ function MainComponent() {
         });
         const fbSavedAudiencesData = fbSavedAudiencesResponse?.saved_audiences ?? [];
         setFbSavedAudiences(fbSavedAudiencesData);
+        updatePrefillProgress(15);
 
         // Helper to canonicalize and match targeting precisely (independent of key order)
         const findMatchedAudience = (sourceAdsetTargeting: any) => {
@@ -313,14 +362,22 @@ function MainComponent() {
         }
 
         const adsets = adsetsRes.adsets;
+        updatePrefillProgress(25);
 
-        // 2. Fetch campaign and adset details for each adset
+        // 2. Fetch campaign and adset details for each requested adset, preserving the URL order
         const fetchedAdsets = [];
         let baseCampaign: any = null;
         let mismatchFound = false;
 
-        for (let i = 0; i < adsets.length; i++) {
-          const sourceAdset = adsets[i];
+        for (let i = 0; i < sourceAdsetIds.length; i++) {
+          const requestedId = sourceAdsetIds[i];
+          const sourceAdset = adsets.find((a: any) => String(a.id) === String(requestedId));
+          const itemProgress = 25 + Math.round(((i + 1) / sourceAdsetIds.length) * 60);
+          if (!sourceAdset) {
+            updatePrefillProgress(itemProgress);
+            continue;
+          }
+
           const campaignId = sourceAdset.campaign_id;
           const adsetId = sourceAdset.id;
 
@@ -433,6 +490,7 @@ function MainComponent() {
               }
             ]
           });
+          updatePrefillProgress(itemProgress);
         }
 
         if (!baseCampaign) {
@@ -465,6 +523,7 @@ function MainComponent() {
             a.daily_budget = 0;
           });
         }
+        updatePrefillProgress(95);
 
         const importedDraft: any = {
           imported: true,
@@ -539,11 +598,13 @@ function MainComponent() {
 
         setDataConfig(importedDraft);
         setViewCampaignId(-1);
+        setShowPrefillOnboard(true);
         setKeys((prev) => ({
           ...prev,
           creator: importedDraft
         }));
         prefillGuardRef.current = currentGuardKey;
+        updatePrefillProgress(100);
 
         if (mismatchFound) {
           const warning = "Imported adsets have different source campaign settings. This draft will publish using the Campaign Creator settings currently selected.";
@@ -551,12 +612,14 @@ function MainComponent() {
           toast.warning(warning, { duration: 8000 });
         } else {
           setImportWarning(null);
-          toast.success("Adsets imported successfully!");
         }
       } catch (err) {
         console.error("Prefill failed:", err);
         toast.error("Prefill failed: " + (err instanceof Error ? err.message : String(err)));
       } finally {
+        if (prefillInFlightGuardRef.current === currentGuardKey) {
+          prefillInFlightGuardRef.current = "";
+        }
         setIsImporting(false);
       }
     };
@@ -2057,15 +2120,335 @@ function MainComponent() {
     router.push(url);
   };
 
+  const prefillProgressPercent = Math.round((prefillProgress.current / (prefillProgress.total || 1)) * 100);
+
+  const getImportedAdsetAudienceStatus = (adset: any) => {
+    const matchedAudience = adset.saved_audience || fbSavedAudiences.find((audience) => audience.id == adset.savedAudienceId);
+
+    if (matchedAudience) {
+      return {
+        label: matchedAudience.name || adset.savedAudienceId || "Saved audience matched",
+        status: "Saved audience matched",
+        variant: "secondary" as const,
+      };
+    }
+
+    if (adset.targeting) {
+      return {
+        label: "Custom cloned from source",
+        status: "Using raw source targeting",
+        variant: "outline" as const,
+      };
+    }
+
+    return {
+      label: "No audience resolved",
+      status: "Review targeting before publish",
+      variant: "outline" as const,
+    };
+  };
+
+  const getImportedAdsetTargetingSummary = (adset: any) => {
+    const targeting = adset.targeting || {};
+    const summary: string[] = [];
+    const countries = targeting.geo_locations?.countries?.join(", ");
+    const ageRange = targeting.age_min || targeting.age_max
+      ? `Age ${targeting.age_min || "?"}-${targeting.age_max || "?"}`
+      : "";
+    const interests = targeting.flexible_spec
+      ?.flatMap((spec: any) => spec.interests ?? [])
+      ?.map((interest: any) => interest.name)
+      ?.filter(Boolean);
+
+    if (countries) summary.push(`Geo ${countries}`);
+    if (ageRange) summary.push(ageRange);
+    if (interests?.length) {
+      summary.push(`Interests ${interests.slice(0, 2).join(", ")}${interests.length > 2 ? ` +${interests.length - 2}` : ""}`);
+    }
+
+    return summary;
+  };
+
+  const handleCancelPrefillImport = () => {
+    const nextParams = new URLSearchParams(params.toString());
+    nextParams.delete("source_adset_ids");
+    nextParams.delete("include_ads");
+
+    setDataConfig(null);
+    setShowPrefillOnboard(false);
+    setImportWarning(null);
+    setPrefillProgress({ current: 0, total: 0 });
+    setKeys((prev) => ({
+      ...prev,
+      creator: null,
+    }));
+
+    router.replace(`/fb/campaign-creator/?${nextParams.toString()}`);
+  };
+
+  const handleProceedFromPrefillOnboard = () => {
+    setShowPrefillOnboard(false);
+    setViewCampaignId(0);
+  };
+
+  const handlePrefillNameChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (!dataConfig) return;
+
+    const temporaryName = event.target.value;
+    const campaigns = [...(dataConfig.campaigns ?? [])];
+    if (campaigns[0]) {
+      campaigns[0] = {
+        ...campaigns[0],
+        name: temporaryName,
+      };
+    }
+
+    const newData = {
+      ...dataConfig,
+      temporaryName,
+      campaigns,
+    };
+    setDataConfig(newData);
+    setKeys((prev) => ({
+      ...prev,
+      creator: { ...newData },
+    }));
+  };
+
+  const PrefillOnboard = () => {
+    const importedCampaign = dataConfig?.campaigns?.[0];
+    const importedAdsets = importedCampaign?.adsets ?? [];
+    const importedAds = importedAdsets.reduce((total: number, adset: any) => total + (adset.adGroups?.length ?? 0), 0);
+    const resolvedAssets = importedAdsets.reduce((total: number, adset: any) => {
+      return total + (adset.adGroups ?? []).reduce((groupTotal: number, group: any) => {
+        return groupTotal + (group.assets?.length ?? 0);
+      }, 0);
+    }, 0);
+    const previewAdsets = importedAdsets.slice(0, 4);
+    const hiddenAdsetCount = Math.max(importedAdsets.length - previewAdsets.length, 0);
+
+    return (
+      <div className="min-h-screen bg-background px-6 py-8 pb-28">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+          <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <CheckCircle2Icon className="h-5 w-5 text-primary" />
+                <h1 className="text-xl font-semibold">Prefill imported</h1>
+              </div>
+              <p className="max-w-2xl text-sm text-muted-foreground">
+                Review the campaign base and imported adsets before opening the Campaign Creator workspace.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={handleCancelPrefillImport}>
+                <XIcon className="h-4 w-4" />
+                Cancel import
+              </Button>
+              <Button size="sm" onClick={handleProceedFromPrefillOnboard}>
+                <EyeIcon className="h-4 w-4" />
+                Open workspace
+              </Button>
+            </div>
+          </div>
+
+          {importWarning && (
+            <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-300">
+              {importWarning}
+            </div>
+          )}
+
+          <div className="grid gap-4 md:grid-cols-4">
+            <div className="rounded-lg border bg-card p-4 shadow-sm">
+              <div className="text-xs font-medium uppercase text-muted-foreground">Campaigns</div>
+              <div className="mt-2 text-2xl font-semibold">{dataConfig?.campaigns?.length ?? 0}</div>
+            </div>
+            <div className="rounded-lg border bg-card p-4 shadow-sm">
+              <div className="text-xs font-medium uppercase text-muted-foreground">Adsets</div>
+              <div className="mt-2 text-2xl font-semibold">{importedAdsets.length}</div>
+            </div>
+            <div className="rounded-lg border bg-card p-4 shadow-sm">
+              <div className="text-xs font-medium uppercase text-muted-foreground">Ad groups</div>
+              <div className="mt-2 text-2xl font-semibold">{importedAds}</div>
+            </div>
+            <div className="rounded-lg border bg-card p-4 shadow-sm">
+              <div className="text-xs font-medium uppercase text-muted-foreground">Assets</div>
+              <div className="mt-2 text-2xl font-semibold">{resolvedAssets}</div>
+            </div>
+          </div>
+
+          <div className="rounded-lg border bg-card p-4 shadow-sm">
+            <label className="text-xs font-medium uppercase text-muted-foreground">
+              Campaign name pattern
+            </label>
+            <input
+              type="text"
+              value={dataConfig?.temporaryName || ""}
+              onChange={handlePrefillNameChange}
+              className="mt-2 w-full rounded-md border bg-background px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-primary/40"
+              placeholder="Campaign name pattern"
+            />
+          </div>
+
+          <div className="rounded-lg border bg-card p-4 shadow-sm">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold">Imported adset preview</h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Quick check for budget level, audience, targeting, and creative coverage.
+                </p>
+              </div>
+              {hiddenAdsetCount > 0 && (
+                <Badge variant="outline">+{hiddenAdsetCount} more</Badge>
+              )}
+            </div>
+
+            <div className="mt-4 divide-y rounded-md border">
+              {previewAdsets.map((adset: any, index: number) => {
+                const audienceStatus = getImportedAdsetAudienceStatus(adset);
+                const targetingSummary = getImportedAdsetTargetingSummary(adset);
+                const adGroups = adset.adGroups ?? [];
+                const assetCount = adGroups.reduce((total: number, group: any) => total + (group.assets?.length ?? 0), 0);
+                const creativeThumbnails = adGroups
+                  .flatMap((group: any) => {
+                    const dataAssets = group.dataAssets ?? [];
+                    return (group.assets ?? [])
+                      .map((assetCode: string) => dataAssets.find((asset: any) => asset.assetCode == assetCode))
+                      .filter(Boolean);
+                  })
+                  .map((asset: any) => ({
+                    caption: asset.assetName || asset.assetCode || "Creative preview",
+                    href: asset.filePathFull || asset.videoThumbnailPathFull,
+                    thumbnail: asset.assetType == "image" ? asset.filePathFull : asset.videoThumbnailPathFull || asset.filePathFull,
+                    type: asset.assetType == "video" ? "html5video" : "image",
+                  }))
+                  .filter((asset: any) => asset.href && asset.thumbnail)
+                  .slice(0, 5);
+                const budgetLabel = adset.daily_budget
+                  ? `Adset budget ${formatCurrency(adset.daily_budget, false)}`
+                  : "Campaign budget";
+
+                return (
+                  <div key={`prefill-adset-preview-${adset.id || index}`} className="flex flex-col gap-3 p-3 md:flex-row md:items-start md:justify-between">
+                    <div className="min-w-0 space-y-2">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <span className="truncate text-sm font-medium">
+                          {adset.name || `Imported adset ${index + 1}`}
+                        </span>
+                        <Badge variant="secondary">{budgetLabel}</Badge>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Badge variant={audienceStatus.variant}>{audienceStatus.label}</Badge>
+                        {targetingSummary.slice(0, 2).map((summary, summaryIndex) => (
+                          <Badge key={`prefill-targeting-${index}-${summaryIndex}`} variant="outline">
+                            {summary}
+                          </Badge>
+                        ))}
+                        {!targetingSummary.length && (
+                          <Badge variant="outline">Targeting needs review</Badge>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 flex-wrap gap-2 text-xs text-muted-foreground md:justify-end">
+                      <Badge variant="outline">{adGroups.length} ad groups</Badge>
+                      <Badge variant="outline">{assetCount} assets</Badge>
+                      <div className="flex w-full items-center gap-1 md:justify-end">
+                        {creativeThumbnails.length ? (
+                          creativeThumbnails.map((creativePreview: any, thumbIndex: number) => (
+                            <a
+                              key={`prefill-creative-thumb-${index}-${thumbIndex}`}
+                              href={creativePreview.href}
+                              data-fancybox="prefill-onboard-creatives"
+                              data-caption={creativePreview.caption}
+                              data-type={creativePreview.type}
+                              className="block h-10 w-10 rounded border"
+                            >
+                              <img
+                                src={creativePreview.thumbnail}
+                                alt=""
+                                className="h-full w-full rounded object-cover"
+                              />
+                            </a>
+                          ))
+                        ) : (
+                          <span className="text-xs text-muted-foreground">No creative thumbnails</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <p className="mt-3 text-xs text-muted-foreground">
+              Open the workspace for full targeting JSON and creative thumbnails before publishing.
+            </p>
+          </div>
+        </div>
+
+        <div className="fixed bottom-0 left-0 right-0 z-40 border-t bg-background/95 px-6 py-4 shadow-lg backdrop-blur">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="text-sm text-muted-foreground">
+              Draft ready: <span className="font-medium text-foreground">{importedAdsets.length}</span> adsets imported.
+            </div>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" onClick={handleCancelPrefillImport}>
+                <XIcon className="h-4 w-4" />
+                Cancel import
+              </Button>
+              <Button onClick={handleProceedFromPrefillOnboard}>
+                <EyeIcon className="h-4 w-4" />
+                Open workspace
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <>
       {isLoading || isImporting ? (
-        <div className="flex flex-col items-center justify-center h-screen bg-background gap-4">
-          <Loader2Icon className="h-10 w-10 animate-spin text-primary" />
-          <p className="text-sm text-muted-foreground font-medium animate-pulse">
-            Analyzing and importing source adsets... Please wait.
-          </p>
+        <div className="flex h-screen flex-col items-center justify-center bg-background p-6">
+          <div className="flex w-full max-w-md flex-col items-center gap-5 rounded-lg border bg-card p-7 shadow-sm">
+            <Loader2Icon className="h-10 w-10 animate-spin text-primary" />
+
+            <div className="space-y-1 text-center">
+              <h3 className="text-sm font-semibold">
+                {isImporting ? "Importing campaign structure" : "Loading workspace settings"}
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                {isImporting
+                  ? "Resolving source adsets, audiences, and creative assets."
+                  : "Fetching account settings for Campaign Creator."}
+              </p>
+            </div>
+
+            {isImporting && prefillProgress.total > 0 && (
+              <div className="w-full space-y-2">
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>Analyze progress</span>
+                  <span className="font-mono text-foreground">
+                    {prefillProgressPercent}%
+                  </span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
+                  <div
+                    className="h-full rounded-full bg-primary transition-all duration-500"
+                    style={{
+                      width: `${prefillProgressPercent}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
         </div>
+      ) : showPrefillOnboard && dataConfig?.imported ? (
+        <PrefillOnboard />
       ) : (
         <>
           <div className="flex flex-col h-full justify-between">
@@ -2554,7 +2937,16 @@ function MainComponent() {
                                       <div className="pt-3 pl-2 light:bg-gray-50 pb-2">
                                         <h3 className="text-sm font-medium mb-0">Variations ({selectedCampaign.adsets?.length})</h3>
                                       </div>
-                                      {selectedCampaign.adsets.map((adset: any, i: number) => (
+                                      {selectedCampaign.adsets.map((adset: any, i: number) => {
+                                        const audienceStatus = getImportedAdsetAudienceStatus(adset);
+                                        const targetingSummary = getImportedAdsetTargetingSummary(adset);
+                                        const targetingJson = JSON.stringify({
+                                          savedAudience: adset.saved_audience || null,
+                                          savedAudienceId: adset.savedAudienceId || null,
+                                          targeting: adset.targeting || null,
+                                        }, null, 2);
+
+                                        return (
                                         <div key={`adset-${i}`} className="border light:bg-white rounded-lg p-3 mb-3">
                                           <div className="flex items-center justify-between mb-2">
                                             <div className="group flex items-center gap-2">
@@ -2580,16 +2972,49 @@ function MainComponent() {
                                                 <span className="text-sm text-gray-600 flex flex-wrap gap-1"><Badge variant="secondary">{formatCurrency(adset.daily_budget, false)}</Badge></span>
                                               </div>}
                                               <div className="flex flex-col items-start gap-1">
-                                                <span className="text-sm">Saved audiences:</span>
+                                                <Dialog>
+                                                  <DialogTrigger asChild>
+                                                    <button type="button" className="flex items-center gap-1 text-left text-sm hover:text-primary">
+                                                      <span>Audience / targeting:</span>
+                                                      <Badge variant="outline" className="text-[10px] font-normal">JSON</Badge>
+                                                    </button>
+                                                  </DialogTrigger>
+                                                  <DialogContent className="max-h-[85vh] max-w-3xl overflow-hidden">
+                                                    <DialogHeader>
+                                                      <DialogTitle>Targeting detail</DialogTitle>
+                                                      <DialogDescription>
+                                                        Source targeting imported for {adset.name || `adset ${i + 1}`}.
+                                                      </DialogDescription>
+                                                    </DialogHeader>
+                                                    <div className="space-y-3 overflow-hidden">
+                                                      <div className="grid gap-2 rounded-md border bg-secondary/30 p-3 text-xs md:grid-cols-2">
+                                                        <div>
+                                                          <div className="font-medium text-foreground">Audience status</div>
+                                                          <div className="mt-1 text-muted-foreground">{audienceStatus.status}</div>
+                                                        </div>
+                                                        <div>
+                                                          <div className="font-medium text-foreground">Matched value</div>
+                                                          <div className="mt-1 break-words text-muted-foreground">{audienceStatus.label}</div>
+                                                        </div>
+                                                      </div>
+                                                      <pre className="max-h-[55vh] overflow-auto rounded-md border bg-muted p-3 text-xs leading-relaxed text-muted-foreground">
+                                                        {targetingJson}
+                                                      </pre>
+                                                    </div>
+                                                  </DialogContent>
+                                                </Dialog>
                                                 <span className="text-sm text-gray-600 flex flex-wrap gap-1">
-                                                  {fbSavedAudiences.filter((audience) => audience.id == adset.savedAudienceId).map((audience: any, indx: number) => (
-                                                    <Badge className="justify-start" key={`savedAudiences-${indx}`} variant="secondary">{audience.name}</Badge>
-                                                  ))}
-                                                  {!adset.savedAudienceId && adset.targeting && (
-                                                    <Badge className="justify-start border-dashed border-blue-200 text-blue-600 bg-blue-50/50 dark:border-blue-900 dark:text-blue-400 dark:bg-blue-950/20" variant="outline">
-                                                      Custom (Cloned from Source)
+                                                  <Badge className={cn(
+                                                    "justify-start",
+                                                    audienceStatus.label === "Custom cloned from source" && "border-dashed border-blue-200 text-blue-600 bg-blue-50/50 dark:border-blue-900 dark:text-blue-400 dark:bg-blue-950/20"
+                                                  )} variant={audienceStatus.variant}>
+                                                    {audienceStatus.label}
+                                                  </Badge>
+                                                  {targetingSummary.map((summary, summaryIndex) => (
+                                                    <Badge className="justify-start" key={`targeting-summary-${i}-${summaryIndex}`} variant="outline">
+                                                      {summary}
                                                     </Badge>
-                                                  )}
+                                                  ))}
                                                 </span>
                                               </div>
                                             </div>
@@ -2633,7 +3058,8 @@ function MainComponent() {
 
                                           </div>
                                         </div>
-                                      ))}</>}
+                                        );
+                                      })}</>}
                                   </div>
 
                                   {!selectedCampaign && <div className="w-1/3 ">
