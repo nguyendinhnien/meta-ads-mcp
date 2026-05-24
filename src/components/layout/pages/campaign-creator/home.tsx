@@ -2703,19 +2703,6 @@ function MainComponent() {
                       <p className="text-sm text-gray-500 mb-4">
                         Create bulk campaigns, ad sets, ad groups.
                       </p>
-                      {(process.env.NODE_ENV === "development" || (typeof window !== "undefined" && (window as any).Cypress)) && (
-                        <p className="text-xs text-red-500 font-mono mb-4 bg-red-50 p-2 rounded border border-red-200">
-                          Debug: 
-                          name={dataConfig?.temporaryName ? "ok" : "fail"} | 
-                          app={dataConfig?.storeAppInfo ? "ok" : "fail"} | 
-                          page={dataConfig?.pageInfo ? "ok" : "fail"} | 
-                          country={dataConfig?.countries?.length ? "ok" : "fail"} | 
-                          game={dataConfig?.game ? "ok" : "fail"} | 
-                          validName={validName() ? "ok" : "fail"} |
-                          code={dataConfig?.campaigns?.[0]?.nameObj?.country || "empty"} |
-                          raw={JSON.stringify(dataConfig?.countries || [])}
-                        </p>
-                      )}
                       <div className="flex items-center justify-center gap-2 m-2 p-4 rounded-lg mb-2">
                         <Button
                           disabled={isLoadingCampaign}
