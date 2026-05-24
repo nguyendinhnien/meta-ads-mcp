@@ -546,10 +546,16 @@ const CreativeAnalysis = ({
     router.push(path);
   };
 
-  const handleBulkCreateCampaign = useCallback((adsetInfos: Array<{ adsetId: string; adAccountId: string }>) => {
+  const handleBulkCreateCampaign = useCallback((adsetInfos: Array<{ adsetId: string; adAccountId: string; workspaceCode?: string }>) => {
     const uniqueAdAccounts = Array.from(new Set(adsetInfos.map(info => info.adAccountId).filter(Boolean)));
     if (uniqueAdAccounts.length > 1) {
       toast.error("Selected adsets must belong to the same ad account.");
+      return;
+    }
+
+    const uniqueWorkspaces = Array.from(new Set(adsetInfos.map(info => info.workspaceCode).filter(Boolean)));
+    if (uniqueWorkspaces.length > 1) {
+      toast.error("Selected adsets must belong to the same workspace.");
       return;
     }
 
@@ -557,20 +563,13 @@ const CreativeAnalysis = ({
     if (!firstItem) return;
 
     const targetAdAccountId = firstItem.adAccountId || adAccountId;
-    console.log("DEBUG_BULK_REDIRECT:", {
-      targetAdAccountId,
-      workspaceCode,
-      adAccountId,
-      adAccountOptionsByWorkspaceKeys: Object.keys(adAccountOptionsByWorkspace || {}),
-      keysWorkspaceCode: keys.workspace?.workspaceCode
-    });
     if (!targetAdAccountId) {
       toast.error("Missing ad account context.");
       return;
     }
 
     // Resolve workspaceCode for targetAdAccountId from adAccountOptionsByWorkspace
-    let targetWorkspaceCode = workspaceCode;
+    let targetWorkspaceCode = firstItem.workspaceCode || workspaceCode;
     let targetAccount: any = null;
     for (const [wsCode, accounts] of Object.entries(adAccountOptionsByWorkspace || {})) {
       const found = accounts.find((acc) => String(acc.adAccountId) === String(targetAdAccountId));
@@ -595,8 +594,8 @@ const CreativeAnalysis = ({
 
     const adsetIdsStr = adsetInfos.map((info) => info.adsetId).join(',');
     const path = isGoogle
-      ? `/gg/campaign-creator/?workspaceCode=${targetWorkspaceCode}&adAccountId=${targetAdAccountId}&source_adset_ids=${adsetIdsStr}`
-      : `/fb/campaign-creator/?workspaceCode=${targetWorkspaceCode}&adAccountId=${targetAdAccountId}&source_adset_ids=${adsetIdsStr}`;
+      ? `/gg/campaign-creator/?workspaceCode=${targetWorkspaceCode}&adAccountId=${targetAdAccountId}&source_adset_ids=${adsetIdsStr}&include_ads=1`
+      : `/fb/campaign-creator/?workspaceCode=${targetWorkspaceCode}&adAccountId=${targetAdAccountId}&source_adset_ids=${adsetIdsStr}&include_ads=1`;
     
     router.push(path);
   }, [workspaceCode, adAccountId, adAccountOptionsByWorkspace, keys.googleAdAccounts, keys.workspace?.manageAdAccounts, router]);

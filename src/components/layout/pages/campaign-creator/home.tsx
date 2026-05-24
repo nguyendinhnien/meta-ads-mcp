@@ -286,7 +286,8 @@ function MainComponent() {
       return;
     }
 
-    const includeAds = params.get("include_ads") === "1";
+    const includeAds = params.get("include_ads") !== "0";
+    const defaultImportedAdsetBudget = 10_00;
     const currentGuardKey = `${workspaceCode}:${adAccountId}:${sourceAdsetIdsStr}:${includeAds ? "1" : "0"}`;
 
     if (prefillGuardRef.current === currentGuardKey || prefillInFlightGuardRef.current === currentGuardKey) {
@@ -522,6 +523,12 @@ function MainComponent() {
           fetchedAdsets.forEach((a: any) => {
             a.daily_budget = 0;
           });
+        } else {
+          fetchedAdsets.forEach((a: any) => {
+            if (!a.daily_budget || Number(a.daily_budget) === 0) {
+              a.daily_budget = defaultImportedAdsetBudget;
+            }
+          });
         }
         updatePrefillProgress(95);
 
@@ -598,7 +605,7 @@ function MainComponent() {
 
         setDataConfig(importedDraft);
         setViewCampaignId(-1);
-        setShowPrefillOnboard(true);
+        setShowPrefillOnboard(false);
         setKeys((prev) => ({
           ...prev,
           creator: importedDraft
@@ -1212,6 +1219,16 @@ function MainComponent() {
 
 
   const selectedCampaign = viewCampaignId > -1 ? dataConfig?.campaigns[viewCampaignId] : null;
+  const importedSummaryAdGroups = dataConfig?.imported
+    ? dataConfig?.campaigns?.flatMap((campaign: any) =>
+      (campaign.adsets ?? []).flatMap((adset: any) =>
+        (adset.adGroups ?? []).map((adGroup: any) => ({
+          ...adGroup,
+          summaryName: `${adset.name || "Imported adset"} - ${adGroup.name || "Ad Group"}`,
+        }))
+      )
+    ) ?? []
+    : dataConfig?.adGroupConfig?.groups ?? [];
   if (selectedCampaign) {
     selectedCampaign.adsets.forEach((adset: any) => {
       /* adset.ads.forEach((ad: any) => {
@@ -2188,7 +2205,7 @@ function MainComponent() {
 
   const handleProceedFromPrefillOnboard = () => {
     setShowPrefillOnboard(false);
-    setViewCampaignId(0);
+    setViewCampaignId(-1);
   };
 
   const handlePrefillNameChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -2418,11 +2435,11 @@ function MainComponent() {
 
             <div className="space-y-1 text-center">
               <h3 className="text-sm font-semibold">
-                {isImporting ? "Importing campaign structure" : "Loading workspace settings"}
+                {isImporting ? "Creating campaign draft" : "Loading workspace settings"}
               </h3>
               <p className="text-xs text-muted-foreground">
                 {isImporting
-                  ? "Resolving source adsets, audiences, and creative assets."
+                  ? "Resolving source adsets, audiences, budgets, and creative assets."
                   : "Fetching account settings for Campaign Creator."}
               </p>
             </div>
@@ -2430,7 +2447,7 @@ function MainComponent() {
             {isImporting && prefillProgress.total > 0 && (
               <div className="w-full space-y-2">
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <span>Analyze progress</span>
+                  <span>Import progress</span>
                   <span className="font-mono text-foreground">
                     {prefillProgressPercent}%
                   </span>
@@ -3067,31 +3084,37 @@ function MainComponent() {
                                       <h4 className="text-sm font-medium">
                                         Ad Group - <span className="text-gray-500">Variations ({totalAds} ads)</span>
                                       </h4>
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={handleCreateGroupAd}
-                                      >
-                                        <PlusIcon className="w-4 h-4" />
-                                      </Button>
+                                      {!dataConfig?.imported && (
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          onClick={handleCreateGroupAd}
+                                        >
+                                          <PlusIcon className="w-4 h-4" />
+                                        </Button>
+                                      )}
                                     </div>
 
                                     {!selectedCampaign && <>
-                                      {dataConfig?.adGroupConfig?.groups.map((adGroup: any, i: number) => (
+                                      {importedSummaryAdGroups.map((adGroup: any, i: number) => (
                                         <div key={`ad-${i}`} className="border light:bg-white rounded-lg p-3 mb-3">
                                           <div className="flex items-center justify-between">
                                             <div className="flex items-center">
-                                              <Button size="sm" variant="ghost" onClick={() => handleShowEditGroupAd(i)}><EditIcon /></Button>
+                                              {!dataConfig?.imported && (
+                                                <Button size="sm" variant="ghost" onClick={() => handleShowEditGroupAd(i)}><EditIcon /></Button>
+                                              )}
                                               {/* <span className="text-sm font-medium">{adGroup.name}Ad Group #{i + 1} ({adGroup?.assets?.length ?? 0})</span> */}
-                                              <span className="text-sm font-medium">{adGroup.name}</span>
+                                              <span className="text-sm font-medium">{adGroup.summaryName || adGroup.name}</span>
                                             </div>
-                                            <Button
-                                              variant="ghost"
-                                              size="sm"
-                                              onClick={() => handleRemoveGroupAd(i)}
-                                            >
-                                              <XIcon className="w-4 h-4" />
-                                            </Button>
+                                            {!dataConfig?.imported && (
+                                              <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => handleRemoveGroupAd(i)}
+                                              >
+                                                <XIcon className="w-4 h-4" />
+                                              </Button>
+                                            )}
                                           </div>
 
                                           <div className="flex">
@@ -3125,23 +3148,27 @@ function MainComponent() {
                                                   <div key={`ad-${i}-${j}`} className="rounded flex-shrink-0 relative group">
                                                     {/* <img src={thumbImage} alt="Ad preview" className="w-full h-full object-cover rounded" /> */}
                                                     <HoverZoomImage width={40} height={40} src={thumbImage} alt={""} />
-                                                    <a
-                                                      className="absolute -top-2 -right-2 p-0.5 cursor-pointer group-hover:opacity-100 opacity-0 transition rounded"
-                                                      onClick={() => handleRemoveAd(i, j)}
-                                                      href="#"
-                                                    >
-                                                      <XIcon className="w-4 h-4 text-red-500 bg-white" />
-                                                    </a>
+                                                    {!dataConfig?.imported && (
+                                                      <a
+                                                        className="absolute -top-2 -right-2 p-0.5 cursor-pointer group-hover:opacity-100 opacity-0 transition rounded"
+                                                        onClick={() => handleRemoveAd(i, j)}
+                                                        href="#"
+                                                      >
+                                                        <XIcon className="w-4 h-4 text-red-500 bg-white" />
+                                                      </a>
+                                                    )}
                                                   </div>
                                                 )
                                               })}
-                                              <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                onClick={() => handleAddMoreAd(i)}
-                                              >
-                                                <PlusIcon className="w-4 h-4" />
-                                              </Button>
+                                              {!dataConfig?.imported && (
+                                                <Button
+                                                  variant="ghost"
+                                                  size="sm"
+                                                  onClick={() => handleAddMoreAd(i)}
+                                                >
+                                                  <PlusIcon className="w-4 h-4" />
+                                                </Button>
+                                              )}
                                             </div>
                                             {/* <div>
                                               {adGroup?.titles?.map((title: string, j: number) => (
