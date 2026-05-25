@@ -11,7 +11,11 @@ export type DataConfigCreator = {
   adsetConfig: any;
   adGroupConfig: any;
   restructureMode: string;
-  optimizationGoal: string
+  optimizationGoal: string;
+  imported?: boolean;
+  structuredSuggestions?: boolean;
+  sourceAdsetIds?: string[];
+  sourceSuggestionIds?: string[];
 };
 export type DataConfigCreatorAdset = {
   campaigns: any[];

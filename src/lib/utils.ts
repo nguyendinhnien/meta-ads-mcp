@@ -361,7 +361,7 @@ export const formatAdsetCreator = (data: any) => {
     saved_audience: data.data_json?.saved_audience ?? null,
   };
 
-  return obj as AdsetConfig;
+  return obj as unknown as AdsetConfig;
 };
 export const formatAdCreator = (data: any) => {
   if (!data.ad_platform_id) {
