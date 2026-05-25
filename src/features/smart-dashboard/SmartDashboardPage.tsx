@@ -174,7 +174,7 @@ export function SmartDashboardPage() {
     const matchingWorkspaces = new Set(
       allGameOptions
         .filter((g) => g.app_name === filters.game)
-        .map((g) => g.workspace_code)
+        .flatMap((g) => [g.workspace_code, ...(g.workspace_codes ?? [])])
         .filter((code): code is string => typeof code === "string" && code.length > 0),
     );
     // No game→workspace mapping (legacy games without workspace_code) —
