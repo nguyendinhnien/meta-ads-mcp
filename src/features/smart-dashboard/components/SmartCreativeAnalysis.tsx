@@ -2311,8 +2311,74 @@ const CreativeAnalysis = ({
                               },
                             },
                           ];
+                          const testInsightCard: InsightCardV1 = {
+                            schema_version: "v1",
+                            title: "UA Situation Card — Simulated Test — 2026-05-25",
+                            scope: {
+                              game: "test_game",
+                              geo: "ID",
+                              platform: "iOS",
+                              view_type: viewType,
+                              metric_preset: metricPreset,
+                              date_from: "2026-05-11",
+                              date_to: "2026-05-25",
+                            },
+                            summary: {
+                              primary_metric: metricPreset,
+                              value: 4.2,
+                              benchmark: 5,
+                              delta_pct: -16,
+                              spend: 420,
+                              installs: 100,
+                              status: "below_target",
+                            },
+                            situation: [
+                              {
+                                label: "CPI vs cap",
+                                severity: "positive",
+                                text: "Simulated CPI is below cap and ready for matrix launch testing.",
+                              },
+                              {
+                                label: "Coverage",
+                                severity: "neutral",
+                                text: "The test payload covers all-ads and selected-ads source batches across two target adsets.",
+                              },
+                            ],
+                            opportunities: [
+                              {
+                                trigger: {
+                                  code: "T1",
+                                  label: "Unexploited winner",
+                                  severity: "positive",
+                                  evidence: "Source A has all-ads coverage and two target rows.",
+                                },
+                                title: "Test cross-pollination",
+                                creative: "All ads from Source A",
+                                target_audience: "Target adsets A/B",
+                                rationale:
+                                  "Validate visual rendering and Campaign Creator import using the same structured suggestion matrix.",
+                                launch: "Create campaign from selected Test Insight suggestions.",
+                              },
+                            ],
+                            actions: [
+                              {
+                                entity_name: "Test source-to-target matrix",
+                                entity_type: "adset",
+                                entity_id: "120242463410620705",
+                                action: "scale",
+                                severity: "positive",
+                                metric_value: 4.2,
+                                benchmark: 5,
+                                driver:
+                                  "Synthetic CPI is below benchmark with complete source/target metadata.",
+                                recommendation:
+                                  "Use this card to verify visual sections, trigger chip, and suggestion selection.",
+                              },
+                            ],
+                            notes: ["Simulated card generated locally by the Test Insight button."],
+                          };
                           setInsightStatus("success");
-                          setInsightCard(null);
+                          setInsightCard(testInsightCard);
                           setInsightCache(null);
                           setInsightContent(`### UA Situation Card — Simulated Test — 2026-05-25
 

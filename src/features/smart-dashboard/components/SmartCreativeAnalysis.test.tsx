@@ -472,12 +472,19 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     fireEvent.click(testInsightButton);
 
     await screen.findByText(/Simulated Test/i);
+    expect(screen.getByText("CPI 4.2")).toBeInTheDocument();
+    expect(screen.getByText("Cap 5")).toBeInTheDocument();
+    expect(screen.getByText("Create New")).toBeInTheDocument();
+    expect(screen.getByText("Test cross-pollination")).toBeInTheDocument();
     expect(openSpy).not.toHaveBeenCalled();
     expect(generateInsightApiMock).not.toHaveBeenCalled();
     expect(screen.getAllByText("Test_AllAds_Source_A")).toHaveLength(2);
 
     const cachedInsight = JSON.parse(
       localStorage.getItem("smart_dashboard_insight_default") || "{}",
+    );
+    expect(cachedInsight.insightCard?.title).toBe(
+      "UA Situation Card — Simulated Test — 2026-05-25",
     );
     expect(cachedInsight.suggestions).toHaveLength(4);
     expect(cachedInsight.suggestions?.[0]).toMatchObject({
