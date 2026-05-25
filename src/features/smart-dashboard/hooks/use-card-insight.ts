@@ -1,13 +1,20 @@
 "use client";
 
-import type { AnalyzerCampaignSuggestion, DashboardFilters } from "@/lib/hooks/use-api-smart-dashboard";
+import type {
+  AnalyzerCampaignSuggestion,
+  DashboardFilters,
+  InsightCardV1,
+  InsightRunCacheMeta,
+} from "@/lib/hooks/use-api-smart-dashboard";
 
 export type InsightStatus = "idle" | "loading" | "success" | "error";
 
 export type InsightCacheEntry = {
   status: Extract<InsightStatus, "success" | "error">;
   content: string;
+  insightCard?: InsightCardV1 | null;
   suggestions?: AnalyzerCampaignSuggestion[];
+  cache?: InsightRunCacheMeta | null;
   error?: string;
   updatedAt: string;
   snapshot: {

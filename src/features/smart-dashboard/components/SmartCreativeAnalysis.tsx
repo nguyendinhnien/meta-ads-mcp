@@ -37,13 +37,29 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 import {
   type AnalyzerCampaignSuggestion,
   type DashboardFilters,
+  type InsightCardSeverity,
+  type InsightCardV1,
+  type InsightRunCacheMeta,
   buildUaDashboardRequest,
   buildUaPerformanceRequest,
   useDashboardApi,
@@ -67,8 +83,15 @@ import {
 
 import { BulkEdit } from "@/components/layout/pages/campaigns/bulk-edit";
 
-import { getActionsForDate, hasActionsForDate } from "@/components/layout/pages/dashboard/utils/action-utils";
-import { formatPageCurrency, formatPageNumber, formatPagePercentage } from "@/components/layout/pages/dashboard/utils/format-utils";
+import {
+  getActionsForDate,
+  hasActionsForDate,
+} from "@/components/layout/pages/dashboard/utils/action-utils";
+import {
+  formatPageCurrency,
+  formatPageNumber,
+  formatPagePercentage,
+} from "@/components/layout/pages/dashboard/utils/format-utils";
 
 import { AdjustCreativeDialog } from "@/components/layout/pages/dashboard/AdjustCreativeDialog";
 import { BreakdownDialog } from "@/components/layout/pages/dashboard/CreativeAnalysis.breakdown";
@@ -88,7 +111,11 @@ import {
   type SortState,
   TruncatedText,
 } from "@/components/layout/pages/dashboard/PerformanceDetails.table";
-import { GroupDetailsDialog, GroupedRow, RowGroupingManager } from "@/components/layout/pages/dashboard/RowGroupingManager";
+import {
+  GroupDetailsDialog,
+  GroupedRow,
+  RowGroupingManager,
+} from "@/components/layout/pages/dashboard/RowGroupingManager";
 import { loadLS, saveLS } from "@/components/layout/pages/dashboard/local-storage";
 import { MarkdownRenderer } from "@/components/custom/markdown-renderer";
 
@@ -168,11 +195,202 @@ const CAMPAIGN_SUGGESTION_DRAFT_PREFIX = "campaign_creator_suggestions";
 
 type SortOrder = "asc" | "desc" | null;
 
+function formatInsightCardNumber(value: number | null | undefined): string {
+  if (typeof value !== "number" || Number.isNaN(value)) return "-";
+  return Number.isInteger(value) ? String(value) : value.toFixed(2).replace(/\.?0+$/, "");
+}
+
+function formatInsightCardCurrency(value: number | null | undefined): string {
+  if (typeof value !== "number" || Number.isNaN(value)) return "-";
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: value >= 100 ? 0 : 2,
+  }).format(value);
+}
+
+function formatInsightCardStatus(value: string): string {
+  return value
+    .split("_")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+function insightSeverityClass(severity: InsightCardSeverity | undefined): string {
+  if (severity === "positive") return "border-emerald-200 bg-emerald-50 text-emerald-700";
+  if (severity === "warning") return "border-amber-200 bg-amber-50 text-amber-700";
+  if (severity === "critical") return "border-red-200 bg-red-50 text-red-700";
+  return "border-border bg-muted text-muted-foreground";
+}
+
+function InsightCardView({ card }: { card: InsightCardV1 }) {
+  const metricLabel = card.summary.primary_metric.toUpperCase();
+  const scopeItems = [
+    card.scope.game,
+    card.scope.geo,
+    card.scope.platform,
+    card.scope.view_type,
+    card.scope.metric_preset.toUpperCase(),
+    `${card.scope.date_from} to ${card.scope.date_to}`,
+  ].filter(Boolean);
+
+  return (
+    <div className="space-y-4 rounded-md border bg-background p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold">{card.title}</h3>
+          <p className="text-muted-foreground mt-1 text-xs">{scopeItems.join(" · ")}</p>
+        </div>
+        <Badge
+          variant="secondary"
+          className={cn(
+            "h-6 shrink-0 border",
+            insightSeverityClass(
+              card.summary.status === "above_target"
+                ? "warning"
+                : card.summary.status === "below_target"
+                  ? "positive"
+                  : "neutral",
+            ),
+          )}
+        >
+          {formatInsightCardStatus(card.summary.status)}
+        </Badge>
+      </div>
+
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-md border bg-muted/30 p-3">
+          <p className="text-muted-foreground text-xs">Metric</p>
+          <p className="mt-1 text-sm font-semibold">
+            {metricLabel} {formatInsightCardNumber(card.summary.value)}
+          </p>
+        </div>
+        <div className="rounded-md border bg-muted/30 p-3">
+          <p className="text-muted-foreground text-xs">Benchmark</p>
+          <p className="mt-1 text-sm font-semibold">
+            Cap {formatInsightCardNumber(card.summary.benchmark)}
+          </p>
+        </div>
+        <div className="rounded-md border bg-muted/30 p-3">
+          <p className="text-muted-foreground text-xs">Spend</p>
+          <p className="mt-1 text-sm font-semibold">
+            {formatInsightCardCurrency(card.summary.spend)}
+          </p>
+        </div>
+        <div className="rounded-md border bg-muted/30 p-3">
+          <p className="text-muted-foreground text-xs">Installs</p>
+          <p className="mt-1 text-sm font-semibold">
+            {formatInsightCardNumber(card.summary.installs)}
+          </p>
+        </div>
+      </div>
+
+      {card.situation.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-sm font-medium">Situation</p>
+          <div className="grid gap-2">
+            {card.situation.map((item) => (
+              <div key={`${item.label}:${item.text}`} className="rounded-md border p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge
+                    variant="outline"
+                    className={cn("h-5 border", insightSeverityClass(item.severity))}
+                  >
+                    {item.label}
+                  </Badge>
+                </div>
+                <p className="mt-2 text-sm">{item.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {card.opportunities.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-sm font-medium">Create New</p>
+          <div className="grid gap-2 md:grid-cols-2">
+            {card.opportunities.map((opportunity) => (
+              <div
+                key={`${opportunity.trigger.code}:${opportunity.title}`}
+                className="rounded-md border p-3"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge
+                    className={cn("h-5 border", insightSeverityClass(opportunity.trigger.severity))}
+                  >
+                    {opportunity.trigger.code}
+                  </Badge>
+                  <span className="text-sm font-medium">{opportunity.title}</span>
+                </div>
+                <div className="text-muted-foreground mt-2 grid gap-1 text-xs">
+                  {opportunity.creative && <span>Creative: {opportunity.creative}</span>}
+                  {opportunity.target_audience && <span>TA: {opportunity.target_audience}</span>}
+                  {opportunity.launch && <span>Launch: {opportunity.launch}</span>}
+                </div>
+                <p className="mt-2 text-sm">{opportunity.rationale}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {card.actions.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-sm font-medium">Actions</p>
+          <div className="overflow-x-auto rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Entity</TableHead>
+                  <TableHead>Action</TableHead>
+                  <TableHead>{metricLabel}</TableHead>
+                  <TableHead>Driver</TableHead>
+                  <TableHead>Do this</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {card.actions.map((action) => (
+                  <TableRow
+                    key={`${action.entity_type}:${action.entity_id ?? action.entity_name}:${action.action}`}
+                  >
+                    <TableCell className="min-w-48 font-medium">{action.entity_name}</TableCell>
+                    <TableCell>
+                      <Badge
+                        variant="outline"
+                        className={cn("border", insightSeverityClass(action.severity))}
+                      >
+                        {formatInsightCardStatus(action.action)}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>{formatInsightCardNumber(action.metric_value)}</TableCell>
+                    <TableCell className="min-w-64 text-sm">{action.driver}</TableCell>
+                    <TableCell className="min-w-64 text-sm">{action.recommendation}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+      )}
+
+      {card.notes && card.notes.length > 0 && (
+        <div className="text-muted-foreground space-y-1 text-xs">
+          {card.notes.map((note) => (
+            <p key={note}>{note}</p>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Hook for managing sort state with localStorage by instanceId and metricPreset
 const useSortState = (
   storageKey: string,
   instanceId: string,
-  metricPreset: MetricPreset
+  metricPreset: MetricPreset,
 ): [SortState, (column: string) => void] => {
   const defaultColumn = metricPreset === "cpi" ? "spend_cpi" : "spend_roas";
   const [sortState, setSortState] = useState<SortState>({ column: defaultColumn, order: "desc" });
@@ -215,7 +433,10 @@ const useSortState = (
 
       // Save to localStorage
       if (typeof window !== "undefined") {
-        localStorage.setItem(`${storageKey}_${instanceId}_${metricPreset}`, JSON.stringify(newState));
+        localStorage.setItem(
+          `${storageKey}_${instanceId}_${metricPreset}`,
+          JSON.stringify(newState),
+        );
       }
 
       return newState;
@@ -253,7 +474,9 @@ const SortableColumnHeader = ({
         <span>{label}</span>
         {!isActive && <ArrowUpDownIcon className="text-muted-foreground h-4 w-4" />}
         {isActive && sortState.order === "asc" && <ArrowUpIcon className="text-primary h-4 w-4" />}
-        {isActive && sortState.order === "desc" && <ArrowDownIcon className="text-primary h-4 w-4" />}
+        {isActive && sortState.order === "desc" && (
+          <ArrowDownIcon className="text-primary h-4 w-4" />
+        )}
       </div>
     </TableHead>
   );
@@ -287,23 +510,36 @@ const CreativeAnalysis = ({
   onAdAccountsChange,
 }: PerformanceDetailsProps) => {
   const router = useRouter();
-  const { getUaPerformanceDetailApi, getUaPerformanceDailyApi, getUaPerformanceGroupApi, generateInsightApi } = useDashboardApi({
+  const {
+    getUaPerformanceDetailApi,
+    getUaPerformanceDailyApi,
+    getUaPerformanceGroupApi,
+    generateInsightApi,
+  } = useDashboardApi({
     scope: "scan_all",
     selectedAdAccountIds,
   });
   const { keys } = useKeys();
-  const { selectedWorkspaceCode, selectedAdAccountId, setScope, allGameOptions, resolveWorkspaceLabel, adAccountOptionsByWorkspace } = useV2Scope();
+  const {
+    selectedWorkspaceCode,
+    selectedAdAccountId,
+    setScope,
+    allGameOptions,
+    resolveWorkspaceLabel,
+    adAccountOptionsByWorkspace,
+  } = useV2Scope();
   const { setActiveAgent } = useAgentScope();
   // Action targets (bulk edit, FB redirect, chat session) still need a single
   // workspace/adAccount anchor; queries themselves run cross-workspace.
   const workspaceCode = selectedWorkspaceCode || keys.workspace?.workspaceCode || "";
   const adAccountId = selectedAdAccountId || keys.workspace?.manageAdAccounts?.[0]?.id || "";
   const canShowTestInsight =
-    process.env.NODE_ENV === "development" ||
-    process.env.NEXT_PUBLIC_ENVIRONMENT === "qc";
+    process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_ENVIRONMENT === "qc";
 
   const [insightStatus, setInsightStatus] = useState<InsightStatus>("idle");
   const [insightContent, setInsightContent] = useState("");
+  const [insightCard, setInsightCard] = useState<InsightCardV1 | null>(null);
+  const [insightCache, setInsightCache] = useState<InsightRunCacheMeta | null>(null);
   const [insightSuggestions, setInsightSuggestions] = useState<AnalyzerCampaignSuggestion[]>([]);
   const [selectedSuggestionIds, setSelectedSuggestionIds] = useState<Set<string>>(new Set());
   const [insightError, setInsightError] = useState("");
@@ -400,18 +636,21 @@ const CreativeAnalysis = ({
       .filter((g) => g.app_name === game)
       .map((g) => g.workspace_code)
       .filter((code): code is string => typeof code === "string" && code.length > 0);
-    
+
     const uniqueCodes = Array.from(new Set(matchingWorkspaces));
     if (uniqueCodes.length === 0) {
       return `Không tìm thấy Workspace nào quản lý game "${game}". Hiển thị tất cả tài khoản quảng cáo làm dự phòng.`;
     }
-    
+
     const workspaceLabels = uniqueCodes.map((code) => {
       const label = resolveWorkspaceLabel(code);
       return label === code ? code : `${label} (${code})`;
     });
 
-    return `Danh sách tài khoản quảng cáo được lọc theo các Workspace quản lý game "${game}":\n` + workspaceLabels.map((lbl) => `• ${lbl}`).join("\n");
+    return (
+      `Danh sách tài khoản quảng cáo được lọc theo các Workspace quản lý game "${game}":\n` +
+      workspaceLabels.map((lbl) => `• ${lbl}`).join("\n")
+    );
   }, [filters.game, allGameOptions, resolveWorkspaceLabel]);
 
   const adAccountOptions = useMemo(() => {
@@ -460,7 +699,9 @@ const CreativeAnalysis = ({
 
   // Breakdown dialog state
   const [breakdownDialogOpen, setBreakdownDialogOpen] = useState(false);
-  const [selectedForBreakdown, setSelectedForBreakdown] = useState<UaPerformanceEntityDto | null>(null);
+  const [selectedForBreakdown, setSelectedForBreakdown] = useState<UaPerformanceEntityDto | null>(
+    null,
+  );
 
   // Expand view state
   const [isTableExpanded, setIsTableExpanded] = useState(false);
@@ -553,65 +794,82 @@ const CreativeAnalysis = ({
     router.push(path);
   };
 
-  const handleBulkCreateCampaign = useCallback((adsetInfos: Array<{ adsetId: string; adAccountId: string; workspaceCode?: string }>) => {
-    const uniqueAdAccounts = Array.from(new Set(adsetInfos.map(info => info.adAccountId).filter(Boolean)));
-    if (uniqueAdAccounts.length > 1) {
-      toast.error("Selected adsets must belong to the same ad account.");
-      return;
-    }
-
-    const uniqueWorkspaces = Array.from(new Set(adsetInfos.map(info => info.workspaceCode).filter(Boolean)));
-    if (uniqueWorkspaces.length > 1) {
-      toast.error("Selected adsets must belong to the same workspace.");
-      return;
-    }
-
-    const firstItem = adsetInfos[0];
-    if (!firstItem) return;
-
-    const targetAdAccountId = firstItem.adAccountId || adAccountId;
-    if (!targetAdAccountId) {
-      toast.error("Missing ad account context.");
-      return;
-    }
-
-    // Resolve workspaceCode for targetAdAccountId from adAccountOptionsByWorkspace
-    let targetWorkspaceCode = firstItem.workspaceCode || workspaceCode;
-    let targetAccount: any = null;
-    for (const [wsCode, accounts] of Object.entries(adAccountOptionsByWorkspace || {})) {
-      const found = accounts.find((acc) => String(acc.adAccountId) === String(targetAdAccountId));
-      if (found) {
-        targetWorkspaceCode = wsCode;
-        targetAccount = found;
-        break;
+  const handleBulkCreateCampaign = useCallback(
+    (adsetInfos: Array<{ adsetId: string; adAccountId: string; workspaceCode?: string }>) => {
+      const uniqueAdAccounts = Array.from(
+        new Set(adsetInfos.map((info) => info.adAccountId).filter(Boolean)),
+      );
+      if (uniqueAdAccounts.length > 1) {
+        toast.error("Selected adsets must belong to the same ad account.");
+        return;
       }
-    }
 
-    if (!targetWorkspaceCode) {
-      toast.error("Missing workspace context for this ad account.");
-      return;
-    }
+      const uniqueWorkspaces = Array.from(
+        new Set(adsetInfos.map((info) => info.workspaceCode).filter(Boolean)),
+      );
+      if (uniqueWorkspaces.length > 1) {
+        toast.error("Selected adsets must belong to the same workspace.");
+        return;
+      }
 
-    // Determine type: check googleAdAccounts in keys or fall back to strict hyphenated format check
-    const isGoogle = keys.googleAdAccounts?.some((acc: any) => String(acc.id) === String(targetAdAccountId))
-      || targetAccount?.platform === "google"
-      || targetAccount?.type === "google"
-      || keys.workspace?.manageAdAccounts?.find((acc) => String(acc.id) === String(targetAdAccountId))?.type === "google"
-      || /^\d{3}-\d{3}-\d{4}$/.test(targetAdAccountId);
+      const firstItem = adsetInfos[0];
+      if (!firstItem) return;
 
-    const adsetIdsStr = adsetInfos.map((info) => info.adsetId).join(',');
-    const path = isGoogle
-      ? `/gg/campaign-creator/?workspaceCode=${targetWorkspaceCode}&adAccountId=${targetAdAccountId}&source_adset_ids=${adsetIdsStr}&include_ads=1`
-      : `/fb/campaign-creator/?workspaceCode=${targetWorkspaceCode}&adAccountId=${targetAdAccountId}&source_adset_ids=${adsetIdsStr}&include_ads=1`;
+      const targetAdAccountId = firstItem.adAccountId || adAccountId;
+      if (!targetAdAccountId) {
+        toast.error("Missing ad account context.");
+        return;
+      }
 
-    const opened = window.open(path, "_blank", "noopener,noreferrer");
-    if (!opened) {
-      toast.error("Please allow pop-ups to open Campaign Creator.");
-    }
-  }, [workspaceCode, adAccountId, adAccountOptionsByWorkspace, keys.googleAdAccounts, keys.workspace?.manageAdAccounts]);
+      // Resolve workspaceCode for targetAdAccountId from adAccountOptionsByWorkspace
+      let targetWorkspaceCode = firstItem.workspaceCode || workspaceCode;
+      let targetAccount: any = null;
+      for (const [wsCode, accounts] of Object.entries(adAccountOptionsByWorkspace || {})) {
+        const found = accounts.find((acc) => String(acc.adAccountId) === String(targetAdAccountId));
+        if (found) {
+          targetWorkspaceCode = wsCode;
+          targetAccount = found;
+          break;
+        }
+      }
+
+      if (!targetWorkspaceCode) {
+        toast.error("Missing workspace context for this ad account.");
+        return;
+      }
+
+      // Determine type: check googleAdAccounts in keys or fall back to strict hyphenated format check
+      const isGoogle =
+        keys.googleAdAccounts?.some((acc: any) => String(acc.id) === String(targetAdAccountId)) ||
+        targetAccount?.platform === "google" ||
+        targetAccount?.type === "google" ||
+        keys.workspace?.manageAdAccounts?.find(
+          (acc) => String(acc.id) === String(targetAdAccountId),
+        )?.type === "google" ||
+        /^\d{3}-\d{3}-\d{4}$/.test(targetAdAccountId);
+
+      const adsetIdsStr = adsetInfos.map((info) => info.adsetId).join(",");
+      const path = isGoogle
+        ? `/gg/campaign-creator/?workspaceCode=${targetWorkspaceCode}&adAccountId=${targetAdAccountId}&source_adset_ids=${adsetIdsStr}&include_ads=1`
+        : `/fb/campaign-creator/?workspaceCode=${targetWorkspaceCode}&adAccountId=${targetAdAccountId}&source_adset_ids=${adsetIdsStr}&include_ads=1`;
+
+      const opened = window.open(path, "_blank", "noopener,noreferrer");
+      if (!opened) {
+        toast.error("Please allow pop-ups to open Campaign Creator.");
+      }
+    },
+    [
+      workspaceCode,
+      adAccountId,
+      adAccountOptionsByWorkspace,
+      keys.googleAdAccounts,
+      keys.workspace?.manageAdAccounts,
+    ],
+  );
 
   const selectedStructuredSuggestions = useMemo(
-    () => insightSuggestions.filter((suggestion) => selectedSuggestionIds.has(suggestion.suggestionId)),
+    () =>
+      insightSuggestions.filter((suggestion) => selectedSuggestionIds.has(suggestion.suggestionId)),
     [insightSuggestions, selectedSuggestionIds],
   );
 
@@ -627,9 +885,16 @@ const CreativeAnalysis = ({
     });
   }, []);
 
-  const toggleAllStructuredSuggestions = useCallback((checked: boolean) => {
-    setSelectedSuggestionIds(checked ? new Set(insightSuggestions.map((suggestion) => suggestion.suggestionId)) : new Set());
-  }, [insightSuggestions]);
+  const toggleAllStructuredSuggestions = useCallback(
+    (checked: boolean) => {
+      setSelectedSuggestionIds(
+        checked
+          ? new Set(insightSuggestions.map((suggestion) => suggestion.suggestionId))
+          : new Set(),
+      );
+    },
+    [insightSuggestions],
+  );
 
   const handleCreateCampaignFromStructuredSuggestions = useCallback(() => {
     if (selectedStructuredSuggestions.length === 0) {
@@ -637,9 +902,13 @@ const CreativeAnalysis = ({
       return;
     }
 
-    const uniqueAdAccounts = Array.from(new Set(selectedStructuredSuggestions
-      .map((suggestion) => suggestion.sourceAdAccountId || adAccountId)
-      .filter(Boolean)));
+    const uniqueAdAccounts = Array.from(
+      new Set(
+        selectedStructuredSuggestions
+          .map((suggestion) => suggestion.sourceAdAccountId || adAccountId)
+          .filter(Boolean),
+      ),
+    );
     if (uniqueAdAccounts.length > 1) {
       toast.error("Selected suggestions must belong to the same ad account.");
       return;
@@ -654,15 +923,16 @@ const CreativeAnalysis = ({
       return workspaceCode;
     })();
 
-    const invalidSuggestion = selectedStructuredSuggestions.find((suggestion) =>
-      (suggestion.sourceLevel && suggestion.sourceLevel !== "adset") ||
-      !suggestion.sourceAdsetId ||
-      !Array.isArray(suggestion.sourceAdIds) ||
-      Boolean(
-        suggestion.target &&
-        ((suggestion.target.targetLevel && suggestion.target.targetLevel !== "adset") ||
-          !suggestion.target.targetAdsetId)
-      )
+    const invalidSuggestion = selectedStructuredSuggestions.find(
+      (suggestion) =>
+        (suggestion.sourceLevel && suggestion.sourceLevel !== "adset") ||
+        !suggestion.sourceAdsetId ||
+        !Array.isArray(suggestion.sourceAdIds) ||
+        Boolean(
+          suggestion.target &&
+            ((suggestion.target.targetLevel && suggestion.target.targetLevel !== "adset") ||
+              !suggestion.target.targetAdsetId),
+        ),
     );
     if (invalidSuggestion) {
       toast.error("Suggestion is missing source adset context.");
@@ -694,13 +964,18 @@ const CreativeAnalysis = ({
       return;
     }
 
-    const campaignCreatorUrl =
-      `/fb/campaign-creator/?workspaceCode=${encodeURIComponent(targetWorkspaceCode)}&adAccountId=${encodeURIComponent(targetAdAccountId)}&suggestions_draft_key=${encodeURIComponent(draftKey)}`;
+    const campaignCreatorUrl = `/fb/campaign-creator/?workspaceCode=${encodeURIComponent(targetWorkspaceCode)}&adAccountId=${encodeURIComponent(targetAdAccountId)}&suggestions_draft_key=${encodeURIComponent(draftKey)}`;
     const opened = window.open(campaignCreatorUrl, "_blank", "noopener,noreferrer");
     if (!opened) {
       toast.error("Please allow pop-ups to open Campaign Creator.");
     }
-  }, [adAccountId, adAccountOptionsByWorkspace, instanceId, selectedStructuredSuggestions, workspaceCode]);
+  }, [
+    adAccountId,
+    adAccountOptionsByWorkspace,
+    instanceId,
+    selectedStructuredSuggestions,
+    workspaceCode,
+  ]);
 
   const [baseReady, setBaseReady] = useState(false);
 
@@ -830,8 +1105,12 @@ const CreativeAnalysis = ({
                     <DateCellWithAction date={day.date} />
                   </TableCell>
 
-                  {metricPreset === "cpi" && <CpiMetricCells metric={day} visibleCols={cpiVisibleCols} />}
-                  {metricPreset === "roas" && <RoasMetricCells metric={day} visibleCols={roasVisibleCols} />}
+                  {metricPreset === "cpi" && (
+                    <CpiMetricCells metric={day} visibleCols={cpiVisibleCols} />
+                  )}
+                  {metricPreset === "roas" && (
+                    <RoasMetricCells metric={day} visibleCols={roasVisibleCols} />
+                  )}
 
                   <TableCell></TableCell>
                 </TableRow>
@@ -857,7 +1136,11 @@ const CreativeAnalysis = ({
     }
 
     if (loadingDaily || !dataDaily)
-      return <div className="text-muted-foreground flex items-center justify-center py-12">Loading...</div>;
+      return (
+        <div className="text-muted-foreground flex items-center justify-center py-12">
+          Loading...
+        </div>
+      );
 
     const targetData = dataDaily.items.find((item) => item.id === targetId);
 
@@ -888,8 +1171,12 @@ const CreativeAnalysis = ({
               <TableCell colSpan={2} className="bg-card sticky left-6 z-10 text-xs">
                 <DateCellWithAction date={day.date} />
               </TableCell>
-              {metricPreset === "cpi" && <CpiMetricCells metric={day} visibleCols={cpiVisibleCols} />}
-              {metricPreset === "roas" && <RoasMetricCells metric={day} visibleCols={roasVisibleCols} />}
+              {metricPreset === "cpi" && (
+                <CpiMetricCells metric={day} visibleCols={cpiVisibleCols} />
+              )}
+              {metricPreset === "roas" && (
+                <RoasMetricCells metric={day} visibleCols={roasVisibleCols} />
+              )}
               <TableCell></TableCell>
             </TableRow>
           ))}
@@ -966,7 +1253,9 @@ const CreativeAnalysis = ({
     const payload: InsightCacheEntry = {
       status: insightStatus,
       content: insightContent,
+      insightCard,
       suggestions: insightSuggestions,
+      cache: insightCache,
       error: insightError || undefined,
       updatedAt: insightUpdatedAt || new Date().toISOString(),
       snapshot: {
@@ -987,6 +1276,8 @@ const CreativeAnalysis = ({
     dateRange?.to,
     filters,
     insightContent,
+    insightCard,
+    insightCache,
     insightError,
     insightSuggestions,
     insightStatus,
@@ -995,98 +1286,108 @@ const CreativeAnalysis = ({
     metricPreset,
     viewType,
   ]);
-  const insightDisabledReason =
-    insightTopRows.length === 0 ? "Không đủ data để phân tích" : "";
+  const insightDisabledReason = insightTopRows.length === 0 ? "Không đủ data để phân tích" : "";
   const isInsightDisabled = insightDisabledReason.length > 0;
 
-  const runInsight = useCallback(async (opts?: { skipCache?: boolean }) => {
-    if (!workspaceCode || !adAccountId) {
-      toast.error("Missing workspace or ad account context.");
-      return;
-    }
-
-    const currentSnapshot: InsightCacheEntry["snapshot"] = {
-      viewType,
-      metricPreset,
-      filters,
-      dateFrom: toIsoDate(dateRange?.from),
-      dateTo: toIsoDate(dateRange?.to),
-    };
-
-    // Regenerate flow bypasses the cache to force a fresh BE call even when
-    // the snapshot matches the prior successful run.
-    if (!opts?.skipCache) {
-      try {
-        const raw = localStorage.getItem(buildInsightCacheKey(instanceId));
-        if (raw) {
-          const parsed = JSON.parse(raw) as InsightCacheEntry;
-          if (
-            parsed.status === "success" &&
-            parsed.content &&
-            JSON.stringify(parsed.snapshot) === JSON.stringify(currentSnapshot)
-          ) {
-            setInsightStatus("success");
-            setInsightContent(parsed.content);
-            setInsightSuggestions(parsed.suggestions ?? []);
-            setSelectedSuggestionIds(new Set());
-            setInsightError("");
-            setInsightUpdatedAt(parsed.updatedAt ?? new Date().toISOString());
-            return;
-          }
-        }
-      } catch {
-        // ignore parse errors and fall through to api call
+  const runInsight = useCallback(
+    async (opts?: { skipCache?: boolean }) => {
+      if (!workspaceCode || !adAccountId) {
+        toast.error("Missing workspace or ad account context.");
+        return;
       }
-    }
 
-    setScope(workspaceCode, adAccountId);
-    setActiveAgent(INSIGHT_AGENT_ID);
-    setInsightStatus("loading");
-    setInsightError("");
-
-    try {
-      const from = toIsoDate(dateRange?.from) || toIsoDate(new Date());
-      const to = toIsoDate(dateRange?.to) || toIsoDate(new Date());
-
-      const response = await generateInsightApi({
-        instanceId,
+      const currentSnapshot: InsightCacheEntry["snapshot"] = {
         viewType,
         metricPreset,
         filters,
-        date_range: { from, to },
-      });
+        dateFrom: toIsoDate(dateRange?.from),
+        dateTo: toIsoDate(dateRange?.to),
+      };
 
-      if (response && response.success && response.insights) {
-        setInsightContent(response.insights);
-        setInsightSuggestions(response.suggestions ?? []);
-        setSelectedSuggestionIds(new Set());
-        setInsightStatus("success");
-      } else {
-        throw new Error("Không nhận được kết quả phân tích từ Backend.");
+      // Regenerate flow bypasses the cache to force a fresh BE call even when
+      // the snapshot matches the prior successful run.
+      if (!opts?.skipCache) {
+        try {
+          const raw = localStorage.getItem(buildInsightCacheKey(instanceId));
+          if (raw) {
+            const parsed = JSON.parse(raw) as InsightCacheEntry;
+            if (
+              parsed.status === "success" &&
+              parsed.content &&
+              JSON.stringify(parsed.snapshot) === JSON.stringify(currentSnapshot)
+            ) {
+              setInsightStatus("success");
+              setInsightContent(parsed.content);
+              setInsightCard(parsed.insightCard ?? null);
+              setInsightCache(parsed.cache ?? null);
+              setInsightSuggestions(parsed.suggestions ?? []);
+              setSelectedSuggestionIds(new Set());
+              setInsightError("");
+              setInsightUpdatedAt(parsed.updatedAt ?? new Date().toISOString());
+              return;
+            }
+          }
+        } catch {
+          // ignore parse errors and fall through to api call
+        }
       }
-      setInsightUpdatedAt(new Date().toISOString());
-    } catch (error) {
-      const message =
-        error instanceof Error && error.message
-          ? error.message
-          : "Insight failed. Please retry.";
-      setInsightStatus("error");
-      setInsightError(message);
-      setInsightUpdatedAt(new Date().toISOString());
-      toast.error(message);
-    }
-  }, [
-    adAccountId,
-    dateRange,
-    filters,
-    instanceId,
-    metricPreset,
-    generateInsightApi,
-    setActiveAgent,
-    setScope,
-    viewType,
-    workspaceCode,
-  ]);
+
+      setScope(workspaceCode, adAccountId);
+      setActiveAgent(INSIGHT_AGENT_ID);
+      setInsightStatus("loading");
+      setInsightError("");
+      setInsightCard(null);
+      setInsightCache(null);
+
+      try {
+        const from = toIsoDate(dateRange?.from) || toIsoDate(new Date());
+        const to = toIsoDate(dateRange?.to) || toIsoDate(new Date());
+
+        const response = await generateInsightApi({
+          instanceId,
+          viewType,
+          metricPreset,
+          filters,
+          date_range: { from, to },
+          async: true,
+          force: Boolean(opts?.skipCache),
+        });
+
+        if (response && response.success && (response.insights || response.insight_card)) {
+          setInsightContent(response.insights ?? "");
+          setInsightCard(response.insight_card ?? null);
+          setInsightCache(response.cache ?? null);
+          setInsightSuggestions(response.suggestions ?? []);
+          setSelectedSuggestionIds(new Set());
+          setInsightStatus("success");
+        } else {
+          throw new Error("Không nhận được kết quả phân tích từ Backend.");
+        }
+        setInsightUpdatedAt(new Date().toISOString());
+      } catch (error) {
+        const message =
+          error instanceof Error && error.message ? error.message : "Insight failed. Please retry.";
+        setInsightStatus("error");
+        setInsightCard(null);
+        setInsightCache(null);
+        setInsightError(message);
+        setInsightUpdatedAt(new Date().toISOString());
+        toast.error(message);
+      }
+    },
+    [
+      adAccountId,
+      dateRange,
+      filters,
+      instanceId,
+      metricPreset,
+      generateInsightApi,
+      setActiveAgent,
+      setScope,
+      viewType,
+      workspaceCode,
+    ],
+  );
 
   const openInsightInChat = useCallback(() => {
     if (workspaceCode && adAccountId) {
@@ -1242,7 +1543,9 @@ const CreativeAnalysis = ({
           toast.success(
             res.stats.total +
               " queues created successfully." +
-              (res.allowAutoApprove ? " Auto-approved" : " Waiting for approval (" + res.finalApproveRole + ")"),
+              (res.allowAutoApprove
+                ? " Auto-approved"
+                : " Waiting for approval (" + res.finalApproveRole + ")"),
           );
         } else if (res.stats.is_qc) {
           toast.success("QC - Update successfully");
@@ -1269,7 +1572,9 @@ const CreativeAnalysis = ({
     directionActions?: string[];
   } | null>(null);
   const [overallAiLoading, setOverallAiLoading] = useState(false);
-  const [expandedCard, setExpandedCard] = useState<"working" | "churning" | "direction" | null>(null);
+  const [expandedCard, setExpandedCard] = useState<"working" | "churning" | "direction" | null>(
+    null,
+  );
 
   const generateOverallAiSummary = async () => {
     setOverallAiLoading(true);
@@ -1290,7 +1595,9 @@ const CreativeAnalysis = ({
     }
     switch (status.toLowerCase()) {
       case "active":
-        return <Badge className="border-emerald-500/30 bg-emerald-500/20 text-emerald-400">Active</Badge>;
+        return (
+          <Badge className="border-emerald-500/30 bg-emerald-500/20 text-emerald-400">Active</Badge>
+        );
       case "paused":
         return <Badge variant="secondary">Paused</Badge>;
       case "ended":
@@ -1535,7 +1842,10 @@ const CreativeAnalysis = ({
                 </Select>
 
                 {/* Metric Preset */}
-                <Select value={metricPreset} onValueChange={(v: MetricPreset) => setMetricPreset(v)}>
+                <Select
+                  value={metricPreset}
+                  onValueChange={(v: MetricPreset) => setMetricPreset(v)}
+                >
                   <SelectTrigger className="w-37.5">
                     <SelectValue />
                   </SelectTrigger>
@@ -1545,10 +1855,18 @@ const CreativeAnalysis = ({
                   </SelectContent>
                 </Select>
                 {metricPreset === "roas" && (
-                  <ColumnPicker cols={ROAS_ALL_COLS} visibleCols={roasVisibleCols} onChange={updateRoasCols} />
+                  <ColumnPicker
+                    cols={ROAS_ALL_COLS}
+                    visibleCols={roasVisibleCols}
+                    onChange={updateRoasCols}
+                  />
                 )}
                 {metricPreset === "cpi" && (
-                  <ColumnPicker cols={CPI_ALL_COLS} visibleCols={cpiVisibleCols} onChange={updateCpiCols} />
+                  <ColumnPicker
+                    cols={CPI_ALL_COLS}
+                    visibleCols={cpiVisibleCols}
+                    onChange={updateCpiCols}
+                  />
                 )}
               </div>
             </div>
@@ -1585,7 +1903,10 @@ const CreativeAnalysis = ({
                 <thead className="bg-card border-border sticky top-0 z-20 border-b">
                   <tr className="border-border border-b">
                     <th className="bg-card sticky left-0 z-20 w-8 px-2 py-2 text-left"></th>
-                    <th className="bg-card sticky z-20 w-10 px-2 py-2 text-left" style={{ left: 32 }}></th>
+                    <th
+                      className="bg-card sticky z-20 w-10 px-2 py-2 text-left"
+                      style={{ left: 32 }}
+                    ></th>
                     <ResizableNameHeader
                       label={`${viewType.charAt(0).toUpperCase() + viewType.slice(1)} Name`}
                       width={nameColWidths.name}
@@ -1609,10 +1930,18 @@ const CreativeAnalysis = ({
                       style={{ left: 72 + nameColWidths.name }}
                     />
                     {metricPreset === "cpi" && (
-                      <CpiMetricHeaders visibleCols={cpiVisibleCols} sortState={sortState} onSort={handleSort} />
+                      <CpiMetricHeaders
+                        visibleCols={cpiVisibleCols}
+                        sortState={sortState}
+                        onSort={handleSort}
+                      />
                     )}
                     {metricPreset === "roas" && (
-                      <RoasMetricHeaders visibleCols={roasVisibleCols} sortState={sortState} onSort={handleSort} />
+                      <RoasMetricHeaders
+                        visibleCols={roasVisibleCols}
+                        sortState={sortState}
+                        onSort={handleSort}
+                      />
                     )}
                     <th className="bg-card border-border/50 sticky right-0 z-20 w-16 border-l px-3 py-2 text-center">
                       Actions
@@ -1652,7 +1981,11 @@ const CreativeAnalysis = ({
                               className="bg-card group-hover:bg-muted sticky z-10 w-10 px-2 py-2"
                               style={{ left: 32 }}
                             >
-                              <RowExpandedButton toggleRow={toggleRow} isRowExpanded={isRowExpanded} itemId={item.id} />
+                              <RowExpandedButton
+                                toggleRow={toggleRow}
+                                isRowExpanded={isRowExpanded}
+                                itemId={item.id}
+                              />
                             </td>
 
                             <td
@@ -1689,8 +2022,12 @@ const CreativeAnalysis = ({
                               </div>
                             </td>
 
-                            {metricPreset === "cpi" && <CpiMetricCells metric={item} visibleCols={cpiVisibleCols} />}
-                            {metricPreset === "roas" && <RoasMetricCells metric={item} visibleCols={roasVisibleCols} />}
+                            {metricPreset === "cpi" && (
+                              <CpiMetricCells metric={item} visibleCols={cpiVisibleCols} />
+                            )}
+                            {metricPreset === "roas" && (
+                              <RoasMetricCells metric={item} visibleCols={roasVisibleCols} />
+                            )}
 
                             <td className="bg-card group-hover:bg-muted border-border/50 sticky right-0 z-10 border-l px-2 py-2 text-center">
                               <DropdownMenu>
@@ -1736,7 +2073,9 @@ const CreativeAnalysis = ({
                               <td colSpan={getColSpan()} className="p-0">
                                 <div className="border-border border-t p-4 px-0">
                                   <div className="sticky left-0 mb-2 inline-block px-4">
-                                    <p className="text-muted-foreground text-xs font-medium">Day by Day Performance</p>
+                                    <p className="text-muted-foreground text-xs font-medium">
+                                      Day by Day Performance
+                                    </p>
                                   </div>
                                   <div className="border-border bg-card rounded-lg border">
                                     {renderDayByDayTable(item.id, true)}
@@ -1839,45 +2178,48 @@ const CreativeAnalysis = ({
                       </>
                     )}
                   </div>
-                  {availableAdAccounts && availableAdAccounts.length > 0 && selectedAdAccountIds && onAdAccountsChange && (
-                    <div className="mt-2 flex items-center gap-2">
-                      <MultiSelect
-                        options={adAccountOptions}
-                        values={selectedAdAccountIds}
-                        onChange={onAdAccountsChange}
-                        placeholder="Chọn tài khoản quảng cáo"
-                        className="w-72"
-                        showAsTags={false}
-                        applyOnClose={true}
-                      />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="h-9 shrink-0 text-xs"
-                        onClick={() => onAdAccountsChange(availableAdAccounts.map((a) => a.id))}
-                      >
-                        Chọn tất cả
-                      </Button>
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 text-muted-foreground hover:text-foreground shrink-0"
-                            >
-                              <InfoIcon className="h-4 w-4" />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent className="max-w-xs whitespace-pre-line p-3 text-xs leading-relaxed">
-                            {adAccountTooltipText}
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </div>
-                  )}
+                  {availableAdAccounts &&
+                    availableAdAccounts.length > 0 &&
+                    selectedAdAccountIds &&
+                    onAdAccountsChange && (
+                      <div className="mt-2 flex items-center gap-2">
+                        <MultiSelect
+                          options={adAccountOptions}
+                          values={selectedAdAccountIds}
+                          onChange={onAdAccountsChange}
+                          placeholder="Chọn tài khoản quảng cáo"
+                          className="w-72"
+                          showAsTags={false}
+                          applyOnClose={true}
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-9 shrink-0 text-xs"
+                          onClick={() => onAdAccountsChange(availableAdAccounts.map((a) => a.id))}
+                        >
+                          Chọn tất cả
+                        </Button>
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-muted-foreground hover:text-foreground shrink-0"
+                              >
+                                <InfoIcon className="h-4 w-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent className="max-w-xs whitespace-pre-line p-3 text-xs leading-relaxed">
+                              {adAccountTooltipText}
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </div>
+                    )}
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <Button
                       type="button"
@@ -1905,13 +2247,15 @@ const CreativeAnalysis = ({
                           const testAdAccountId = "301031781327416";
                           const testSuggestions: AnalyzerCampaignSuggestion[] = [
                             {
-                              suggestionId: "test-301031781327416-120242463410620705-to-120230395923980705",
+                              suggestionId:
+                                "test-301031781327416-120242463410620705-to-120230395923980705",
                               sourceLevel: "adset",
                               sourceAdAccountId: testAdAccountId,
                               sourceCampaignId: null,
                               sourceAdsetId: "120242463410620705",
                               sourceAdIds: [],
-                              reason: "Test matrix 1: launch all ads from source adset into a different target adset.",
+                              reason:
+                                "Test matrix 1: launch all ads from source adset into a different target adset.",
                               batchName: "Test_AllAds_Source_A",
                               target: {
                                 targetLevel: "adset",
@@ -1919,13 +2263,15 @@ const CreativeAnalysis = ({
                               },
                             },
                             {
-                              suggestionId: "test-301031781327416-120242463410620705-to-120242463410620705",
+                              suggestionId:
+                                "test-301031781327416-120242463410620705-to-120242463410620705",
                               sourceLevel: "adset",
                               sourceAdAccountId: testAdAccountId,
                               sourceCampaignId: null,
                               sourceAdsetId: "120242463410620705",
                               sourceAdIds: [],
-                              reason: "Test matrix 2: launch all ads from the same source adset into its own target row.",
+                              reason:
+                                "Test matrix 2: launch all ads from the same source adset into its own target row.",
                               batchName: "Test_AllAds_Source_A",
                               target: {
                                 targetLevel: "adset",
@@ -1933,13 +2279,15 @@ const CreativeAnalysis = ({
                               },
                             },
                             {
-                              suggestionId: "test-301031781327416-120230395923980705-to-120242463410620705",
+                              suggestionId:
+                                "test-301031781327416-120230395923980705-to-120242463410620705",
                               sourceLevel: "adset",
                               sourceAdAccountId: testAdAccountId,
                               sourceCampaignId: null,
                               sourceAdsetId: "120230395923980705",
                               sourceAdIds: ["120230395919800705", "120230395926260705"],
-                              reason: "Test matrix 3: launch two source ads into a different target adset.",
+                              reason:
+                                "Test matrix 3: launch two source ads into a different target adset.",
                               batchName: "Test_TwoAds_Source_B",
                               target: {
                                 targetLevel: "adset",
@@ -1947,13 +2295,15 @@ const CreativeAnalysis = ({
                               },
                             },
                             {
-                              suggestionId: "test-301031781327416-120230395923980705-to-120230395923980705",
+                              suggestionId:
+                                "test-301031781327416-120230395923980705-to-120230395923980705",
                               sourceLevel: "adset",
                               sourceAdAccountId: testAdAccountId,
                               sourceCampaignId: null,
                               sourceAdsetId: "120230395923980705",
                               sourceAdIds: ["120230395919800705", "120230395926260705"],
-                              reason: "Test matrix 4: launch the same two source ads into its own target row.",
+                              reason:
+                                "Test matrix 4: launch the same two source ads into its own target row.",
                               batchName: "Test_TwoAds_Source_B",
                               target: {
                                 targetLevel: "adset",
@@ -1962,6 +2312,8 @@ const CreativeAnalysis = ({
                             },
                           ];
                           setInsightStatus("success");
+                          setInsightCard(null);
+                          setInsightCache(null);
                           setInsightContent(`### UA Situation Card — Simulated Test — 2026-05-25
 
 This simulated insight verifies Phase B target-adset matrix suggestions.
@@ -2025,7 +2377,10 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                       <SelectItem value="ad">Ad</SelectItem>
                     </SelectContent>
                   </Select>
-                  <Select value={metricPreset} onValueChange={(v: MetricPreset) => setMetricPreset(v)}>
+                  <Select
+                    value={metricPreset}
+                    onValueChange={(v: MetricPreset) => setMetricPreset(v)}
+                  >
                     <SelectTrigger className="w-37.5">
                       <SelectValue />
                     </SelectTrigger>
@@ -2035,14 +2390,28 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                     </SelectContent>
                   </Select>
                   {metricPreset === "roas" && (
-                    <ColumnPicker cols={ROAS_ALL_COLS} visibleCols={roasVisibleCols} onChange={updateRoasCols} />
+                    <ColumnPicker
+                      cols={ROAS_ALL_COLS}
+                      visibleCols={roasVisibleCols}
+                      onChange={updateRoasCols}
+                    />
                   )}
                   {metricPreset === "cpi" && (
-                    <ColumnPicker cols={CPI_ALL_COLS} visibleCols={cpiVisibleCols} onChange={updateCpiCols} />
+                    <ColumnPicker
+                      cols={CPI_ALL_COLS}
+                      visibleCols={cpiVisibleCols}
+                      onChange={updateCpiCols}
+                    />
                   )}
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button type="button" variant="outline" size="icon" className="h-8 w-8" title="Card actions">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="h-8 w-8"
+                        title="Card actions"
+                      >
                         <EllipsisIcon className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
@@ -2088,7 +2457,10 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3" hidden>
                 {/* What's Working Card */}
                 <Card className="border-emerald-500/30 bg-emerald-500/5">
-                  <Collapsible open={expandedCard === "working"} onOpenChange={() => toggleCard("working")}>
+                  <Collapsible
+                    open={expandedCard === "working"}
+                    onOpenChange={() => toggleCard("working")}
+                  >
                     <CardHeader className="pb-2">
                       <CardTitle className="flex items-center gap-2 text-sm text-emerald-400">
                         {/* sparkle indicator */}
@@ -2118,7 +2490,9 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                         </div>
                       ) : (
                         <>
-                          <p className="text-muted-foreground text-sm">{overallAiSummary?.working}</p>
+                          <p className="text-muted-foreground text-sm">
+                            {overallAiSummary?.working}
+                          </p>
 
                           <CollapsibleTrigger asChild>
                             <Button
@@ -2162,7 +2536,10 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
 
                 {/* What's Churning Card */}
                 <Card className="border-destructive/30 bg-destructive/5">
-                  <Collapsible open={expandedCard === "churning"} onOpenChange={() => toggleCard("churning")}>
+                  <Collapsible
+                    open={expandedCard === "churning"}
+                    onOpenChange={() => toggleCard("churning")}
+                  >
                     <CardHeader className="pb-2">
                       <CardTitle className="text-destructive flex items-center gap-2 text-sm">
                         {/* alert indicator */}
@@ -2183,7 +2560,9 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                         </div>
                       ) : (
                         <>
-                          <p className="text-muted-foreground text-sm">{overallAiSummary?.churning}</p>
+                          <p className="text-muted-foreground text-sm">
+                            {overallAiSummary?.churning}
+                          </p>
 
                           <CollapsibleTrigger asChild>
                             <Button
@@ -2225,7 +2604,10 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
 
                 {/* Creative Direction Card */}
                 <Card className="border-primary/30 bg-primary/5">
-                  <Collapsible open={expandedCard === "direction"} onOpenChange={() => toggleCard("direction")}>
+                  <Collapsible
+                    open={expandedCard === "direction"}
+                    onOpenChange={() => toggleCard("direction")}
+                  >
                     <CardHeader className="pb-2">
                       <CardTitle className="text-primary flex items-center gap-2 text-sm">
                         {/* lightbulb indicator */}
@@ -2246,7 +2628,9 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                         </div>
                       ) : (
                         <>
-                          <p className="text-muted-foreground text-sm">{overallAiSummary?.direction}</p>
+                          <p className="text-muted-foreground text-sm">
+                            {overallAiSummary?.direction}
+                          </p>
 
                           <CollapsibleTrigger asChild>
                             <Button
@@ -2298,8 +2682,19 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                           {new Date(insightUpdatedAt).toLocaleString()}
                         </span>
                       )}
+                      {insightCache && (
+                        <Badge variant="outline" className="h-5 text-xs">
+                          {insightCache.hit ? "Cached" : insightCache.status}
+                        </Badge>
+                      )}
                     </div>
-                    <Button type="button" variant="ghost" size="sm" className="h-7 gap-1.5" onClick={openInsightInChat}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 gap-1.5"
+                      onClick={openInsightInChat}
+                    >
                       <MessageSquareIcon className="h-3.5 w-3.5" />
                       Open in Chat
                     </Button>
@@ -2319,7 +2714,9 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                             <div className="flex items-center gap-2">
                               <Checkbox
                                 checked={selectedSuggestionIds.size === insightSuggestions.length}
-                                onCheckedChange={(checked) => toggleAllStructuredSuggestions(Boolean(checked))}
+                                onCheckedChange={(checked) =>
+                                  toggleAllStructuredSuggestions(Boolean(checked))
+                                }
                               />
                               <div>
                                 <p className="text-sm font-medium">Campaign suggestions</p>
@@ -2353,12 +2750,19 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                                 >
                                   <Checkbox
                                     checked={selected}
-                                    onCheckedChange={(checked) => toggleStructuredSuggestion(suggestion.suggestionId, Boolean(checked))}
+                                    onCheckedChange={(checked) =>
+                                      toggleStructuredSuggestion(
+                                        suggestion.suggestionId,
+                                        Boolean(checked),
+                                      )
+                                    }
                                     className="mt-0.5"
                                   />
                                   <div className="min-w-0 flex-1 space-y-1">
                                     <div className="flex flex-wrap items-center gap-2">
-                                      <span className="truncate text-sm font-medium">{batchLabel}</span>
+                                      <span className="truncate text-sm font-medium">
+                                        {batchLabel}
+                                      </span>
                                       <Badge variant="secondary" className="h-5">
                                         {suggestion.sourceAdIds.length > 0
                                           ? `${suggestion.sourceAdIds.length} seed ads`
@@ -2367,7 +2771,9 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                                     </div>
                                     <p className="text-muted-foreground text-xs">
                                       Adset {suggestion.sourceAdsetId}
-                                      {suggestion.sourceCampaignId ? ` · Campaign ${suggestion.sourceCampaignId}` : ""}
+                                      {suggestion.sourceCampaignId
+                                        ? ` · Campaign ${suggestion.sourceCampaignId}`
+                                        : ""}
                                     </p>
                                     {suggestion.reason && (
                                       <p className="line-clamp-2 text-xs">{suggestion.reason}</p>
@@ -2379,18 +2785,24 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                           </div>
                         </div>
                       )}
-                      <MarkdownRenderer
-                        content={insightContent}
-                        className="text-sm leading-6"
-                        onInsightClick={handleViewFacebook}
-                        onBulkCreateCampaign={handleBulkCreateCampaign}
-                      />
+                      {insightCard ? (
+                        <InsightCardView card={insightCard} />
+                      ) : (
+                        <MarkdownRenderer
+                          content={insightContent}
+                          className="text-sm leading-6"
+                          onInsightClick={handleViewFacebook}
+                          onBulkCreateCampaign={handleBulkCreateCampaign}
+                        />
+                      )}
                     </div>
                   )}
 
                   {insightStatus === "error" && (
                     <div className="flex flex-wrap items-center gap-3">
-                      <p className="text-destructive text-sm">{insightError || "Insight failed."}</p>
+                      <p className="text-destructive text-sm">
+                        {insightError || "Insight failed."}
+                      </p>
                       <Button
                         type="button"
                         variant="outline"
@@ -2424,7 +2836,10 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                       <TableHeader>
                         <TableRow className="hover:bg-muted">
                           <TableHead className="bg-card sticky left-0 z-20 w-8"></TableHead>
-                          <TableHead className="bg-card sticky z-20 w-10" style={{ left: 32 }}></TableHead>
+                          <TableHead
+                            className="bg-card sticky z-20 w-10"
+                            style={{ left: 32 }}
+                          ></TableHead>
                           <ResizableNameHeader
                             label={`${viewType.charAt(0).toUpperCase() + viewType.slice(1)} Name`}
                             width={nameColWidths.name}
@@ -2448,7 +2863,11 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                             style={{ left: 72 + nameColWidths.name }}
                           />
                           {metricPreset === "cpi" && (
-                            <CpiMetricHeaders visibleCols={cpiVisibleCols} sortState={sortState} onSort={handleSort} />
+                            <CpiMetricHeaders
+                              visibleCols={cpiVisibleCols}
+                              sortState={sortState}
+                              onSort={handleSort}
+                            />
                           )}
                           {metricPreset === "roas" && (
                             <RoasMetricHeaders
@@ -2465,7 +2884,10 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                       <TableBody>
                         {normalViewData.length === 0 ? (
                           <TableRow>
-                            <TableCell colSpan={getColSpan()} className="text-muted-foreground py-8 text-center">
+                            <TableCell
+                              colSpan={getColSpan()}
+                              className="text-muted-foreground py-8 text-center"
+                            >
                               No creatives match the selected filters
                             </TableCell>
                           </TableRow>
@@ -2473,12 +2895,16 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                           normalViewData.map((item) => {
                             const isRowExpanded = expandedRows.has(item.id);
                             const isSelected = selectedRows.has(item.id);
-                            const isCustomGroup = customGroups.some((group) => group.id === item.id);
+                            const isCustomGroup = customGroups.some(
+                              (group) => group.id === item.id,
+                            );
 
                             return (
                               <Fragment key={item.id}>
                                 {/* MAIN ROW */}
-                                <TableRow className={`hover:bg-muted/20 group ${isSelected ? "bg-primary/10" : ""}`}>
+                                <TableRow
+                                  className={`hover:bg-muted/20 group ${isSelected ? "bg-primary/10" : ""}`}
+                                >
                                   <TableCell className="bg-card group-hover:bg-muted sticky left-0 z-10 w-8 !pr-2">
                                     <Checkbox
                                       checked={isSelected}
@@ -2580,7 +3006,10 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                                 {/* EXPANDED ROW */}
                                 {isRowExpanded && (
                                   <TableRow className="bg-muted/30">
-                                    <TableCell colSpan={metricPreset === "cpi" ? 11 : 24} className="p-0">
+                                    <TableCell
+                                      colSpan={metricPreset === "cpi" ? 11 : 24}
+                                      className="p-0"
+                                    >
                                       <div className="border-border border-t p-4 px-0">
                                         <div className="sticky left-0 mb-2 inline-block px-4">
                                           <p className="text-muted-foreground text-xs font-medium">
@@ -2622,7 +3051,9 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                     <div className="bg-destructive h-2 w-2 rounded-full" /> Others:{" "}
                     {
                       normalViewData.filter(
-                        (c) => c.status?.toLowerCase() !== "active" && c.status?.toLowerCase() !== "paused",
+                        (c) =>
+                          c.status?.toLowerCase() !== "active" &&
+                          c.status?.toLowerCase() !== "paused",
                       ).length
                     }
                   </span>
@@ -2661,7 +3092,9 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
             open={breakdownDialogOpen}
             onOpenChange={setBreakdownDialogOpen}
             targetItem={selectedForBreakdown}
-            groupMemberIds={selectedForBreakdown ? getBreakdownMemberIds(selectedForBreakdown.id) : []}
+            groupMemberIds={
+              selectedForBreakdown ? getBreakdownMemberIds(selectedForBreakdown.id) : []
+            }
             groupLevel={viewType}
             metricPreset={metricPreset}
             filters={filters}

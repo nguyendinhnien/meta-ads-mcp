@@ -19,7 +19,9 @@ vi.mock("next/navigation", () => ({
 const mockKeys = {
   workspace: {
     workspaceCode: "workspace_1",
-    manageAdAccounts: [{ id: "act_1", name: "Account 1", type: "facebook" as "facebook" | "google" }],
+    manageAdAccounts: [
+      { id: "act_1", name: "Account 1", type: "facebook" as "facebook" | "google" },
+    ],
     manageGames: [] as any[],
   },
   userInfo: { manageGames: [] as any[] },
@@ -157,10 +159,7 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
 
   it("runs insight action from header button", async () => {
     render(
-      <SmartCreativeAnalysis
-        filters={{ game: "", geo: "", platform: "" }}
-        dateRange={undefined}
-      />,
+      <SmartCreativeAnalysis filters={{ game: "", geo: "", platform: "" }} dateRange={undefined} />,
     );
 
     const insightButton = screen.getByRole("button", { name: /insight/i });
@@ -193,10 +192,7 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     );
 
     render(
-      <SmartCreativeAnalysis
-        filters={{ game: "", geo: "", platform: "" }}
-        dateRange={undefined}
-      />,
+      <SmartCreativeAnalysis filters={{ game: "", geo: "", platform: "" }} dateRange={undefined} />,
     );
 
     await waitFor(() => expect(getUaPerformanceDetailApiMock).toHaveBeenCalled());
@@ -211,6 +207,8 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
       instanceId: "default",
       viewType: "campaign",
       metricPreset: "cpi",
+      async: true,
+      force: false,
       date_range: expect.objectContaining({ from: expect.any(String), to: expect.any(String) }),
     });
     expect(firstCallArg?.campaignData).toBeUndefined();
@@ -220,10 +218,7 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
 
   it("shows Regenerate button after insight succeeds", async () => {
     render(
-      <SmartCreativeAnalysis
-        filters={{ game: "", geo: "", platform: "" }}
-        dateRange={undefined}
-      />,
+      <SmartCreativeAnalysis filters={{ game: "", geo: "", platform: "" }} dateRange={undefined} />,
     );
     expect(screen.queryByRole("button", { name: /regenerate insight/i })).toBeNull();
     const insightButton = screen.getByRole("button", { name: /^insight$/i });
@@ -235,10 +230,7 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
 
   it("Regenerate button bypasses cache and re-runs insight", async () => {
     render(
-      <SmartCreativeAnalysis
-        filters={{ game: "", geo: "", platform: "" }}
-        dateRange={undefined}
-      />,
+      <SmartCreativeAnalysis filters={{ game: "", geo: "", platform: "" }} dateRange={undefined} />,
     );
     const insightButton = screen.getByRole("button", { name: /^insight$/i });
     await waitFor(() => expect(insightButton).not.toBeDisabled());
@@ -247,6 +239,95 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     const regenButton = await screen.findByRole("button", { name: /regenerate insight/i });
     fireEvent.click(regenButton);
     await waitFor(() => expect(generateInsightApiMock).toHaveBeenCalledTimes(2));
+    expect(generateInsightApiMock.mock.calls[1]?.[0]).toMatchObject({
+      async: true,
+      force: true,
+    });
+  });
+
+  it("renders structured insight card when backend returns insight_card", async () => {
+    generateInsightApiMock.mockResolvedValueOnce({
+      success: true,
+      insights: "Markdown fallback content",
+      insight_card: {
+        schema_version: "v1",
+        title: "UA Situation Card - pusoydn_id",
+        scope: {
+          game: "pusoydn_id",
+          geo: "ID",
+          platform: "iOS",
+          view_type: "adset",
+          metric_preset: "cpi",
+          date_from: "2026-05-11",
+          date_to: "2026-05-25",
+        },
+        summary: {
+          primary_metric: "cpi",
+          value: 6.42,
+          benchmark: 5,
+          delta_pct: 28,
+          spend: 5388.73,
+          installs: 839,
+          status: "above_target",
+        },
+        situation: [
+          {
+            label: "CPI vs cap",
+            severity: "warning",
+            text: "Blended CPI is 1.28x cap.",
+          },
+        ],
+        opportunities: [
+          {
+            trigger: {
+              code: "T1",
+              label: "Unexploited winner",
+              severity: "positive",
+            },
+            title: "Scale Caishen to Mass",
+            creative: "VDO_Arranging Caishen",
+            target_audience: "ID-Mass",
+            rationale: "Caishen wins in Core and is missing from Mass.",
+            launch: "New ad: Caishen -> Mass TA",
+          },
+        ],
+        actions: [
+          {
+            entity_name: "ID - Core (Caishen)",
+            entity_type: "adset",
+            entity_id: "120245792152390197",
+            action: "scale",
+            severity: "positive",
+            metric_value: 1.62,
+            benchmark: 5,
+            driver: "Best CPI in portfolio.",
+            recommendation: "Increase budget 40%.",
+          },
+        ],
+        notes: ["Generated from cached backend run."],
+      },
+      suggestions: [],
+      trace_id: "trace-test",
+      tool_calls: [],
+      evidence_summary: {},
+    });
+
+    render(
+      <SmartCreativeAnalysis filters={{ game: "", geo: "", platform: "" }} dateRange={undefined} />,
+    );
+
+    const insightButton = screen.getByRole("button", { name: /^insight$/i });
+    await waitFor(() => expect(insightButton).not.toBeDisabled());
+    fireEvent.click(insightButton);
+
+    expect(await screen.findByText("UA Situation Card - pusoydn_id")).toBeInTheDocument();
+    expect(screen.getByText("CPI 6.42")).toBeInTheDocument();
+    expect(screen.getByText("Cap 5")).toBeInTheDocument();
+    expect(screen.getByText("Create New")).toBeInTheDocument();
+    expect(screen.getByText("T1")).toBeInTheDocument();
+    expect(screen.getByText("Scale Caishen to Mass")).toBeInTheDocument();
+    expect(screen.getByText("ID - Core (Caishen)")).toBeInTheDocument();
+    expect(screen.queryByText("Markdown fallback content")).not.toBeInTheDocument();
   });
 
   it("disables insight button with hint when no data", async () => {
@@ -256,10 +337,7 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     });
 
     render(
-      <SmartCreativeAnalysis
-        filters={{ game: "", geo: "", platform: "" }}
-        dateRange={undefined}
-      />,
+      <SmartCreativeAnalysis filters={{ game: "", geo: "", platform: "" }} dateRange={undefined} />,
     );
 
     await waitFor(() => expect(getUaPerformanceDetailApiMock).toHaveBeenCalled());
@@ -272,13 +350,12 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
 
   it("redirects to campaign creator when clicking Tạo Camp button", async () => {
     // Reset/setup default keys for facebook
-    mockKeys.workspace.manageAdAccounts = [{ id: "act_1", name: "Account 1", type: "facebook" as const }];
+    mockKeys.workspace.manageAdAccounts = [
+      { id: "act_1", name: "Account 1", type: "facebook" as const },
+    ];
 
     const { rerender } = render(
-      <SmartCreativeAnalysis
-        filters={{ game: "", geo: "", platform: "" }}
-        dateRange={undefined}
-      />,
+      <SmartCreativeAnalysis filters={{ game: "", geo: "", platform: "" }} dateRange={undefined} />,
     );
 
     // Wait for initial async state updates to settle
@@ -286,23 +363,24 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
 
     const createCampButton = screen.getByRole("button", { name: /tạo camp/i });
     expect(createCampButton).toBeInTheDocument();
-    
+
     // Click button and verify it redirects to facebook creator route
     fireEvent.click(createCampButton);
-    expect(mockPush).toHaveBeenCalledWith("/fb/campaign-creator/?workspaceCode=workspace_1&adAccountId=act_1");
+    expect(mockPush).toHaveBeenCalledWith(
+      "/fb/campaign-creator/?workspaceCode=workspace_1&adAccountId=act_1",
+    );
 
     // Clear mock calls to prepare for Google test
     mockPush.mockClear();
 
     // Dynamically change type to google
-    mockKeys.workspace.manageAdAccounts = [{ id: "act_1", name: "Account 1", type: "google" as const }];
+    mockKeys.workspace.manageAdAccounts = [
+      { id: "act_1", name: "Account 1", type: "google" as const },
+    ];
 
     // Rerender to apply mock keys
     rerender(
-      <SmartCreativeAnalysis
-        filters={{ game: "", geo: "", platform: "" }}
-        dateRange={undefined}
-      />,
+      <SmartCreativeAnalysis filters={{ game: "", geo: "", platform: "" }} dateRange={undefined} />,
     );
 
     // Wait for the re-rendered async state updates to settle
@@ -310,7 +388,9 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
 
     const createCampButtonGoogle = screen.getByRole("button", { name: /tạo camp/i });
     fireEvent.click(createCampButtonGoogle);
-    expect(mockPush).toHaveBeenCalledWith("/gg/campaign-creator/?workspaceCode=workspace_1&adAccountId=act_1");
+    expect(mockPush).toHaveBeenCalledWith(
+      "/gg/campaign-creator/?workspaceCode=workspace_1&adAccountId=act_1",
+    );
   });
 
   it("allows adset-level campaign suggestions without seed ads", async () => {
@@ -340,10 +420,7 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     const openSpy = vi.spyOn(window, "open").mockReturnValue({} as Window);
 
     render(
-      <SmartCreativeAnalysis
-        filters={{ game: "", geo: "", platform: "" }}
-        dateRange={undefined}
-      />,
+      <SmartCreativeAnalysis filters={{ game: "", geo: "", platform: "" }} dateRange={undefined} />,
     );
 
     const insightButton = screen.getByRole("button", { name: /^insight$/i });
@@ -363,7 +440,9 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     await waitFor(() => expect(openSpy).toHaveBeenCalled());
     expect(mockPush).not.toHaveBeenCalled();
     const targetUrl = String(openSpy.mock.calls[0]?.[0]);
-    const draftKey = new URL(targetUrl, "http://localhost").searchParams.get("suggestions_draft_key");
+    const draftKey = new URL(targetUrl, "http://localhost").searchParams.get(
+      "suggestions_draft_key",
+    );
     expect(draftKey).toBeTruthy();
 
     const draftPayload = JSON.parse(sessionStorage.getItem(draftKey!) || "{}");
@@ -386,10 +465,7 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     const openSpy = vi.spyOn(window, "open").mockReturnValue({} as Window);
 
     render(
-      <SmartCreativeAnalysis
-        filters={{ game: "", geo: "", platform: "" }}
-        dateRange={undefined}
-      />,
+      <SmartCreativeAnalysis filters={{ game: "", geo: "", platform: "" }} dateRange={undefined} />,
     );
 
     const testInsightButton = screen.getByRole("button", { name: /^test insight$/i });
@@ -400,7 +476,9 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     expect(generateInsightApiMock).not.toHaveBeenCalled();
     expect(screen.getAllByText("Test_AllAds_Source_A")).toHaveLength(2);
 
-    const cachedInsight = JSON.parse(localStorage.getItem("smart_dashboard_insight_default") || "{}");
+    const cachedInsight = JSON.parse(
+      localStorage.getItem("smart_dashboard_insight_default") || "{}",
+    );
     expect(cachedInsight.suggestions).toHaveLength(4);
     expect(cachedInsight.suggestions?.[0]).toMatchObject({
       sourceLevel: "adset",
@@ -412,10 +490,12 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
         targetAdsetId: "120230395923980705",
       },
     });
-    expect(cachedInsight.suggestions?.map((suggestion: any) => ({
-      source: suggestion.sourceAdsetId,
-      target: suggestion.target?.targetAdsetId,
-    }))).toEqual([
+    expect(
+      cachedInsight.suggestions?.map((suggestion: any) => ({
+        source: suggestion.sourceAdsetId,
+        target: suggestion.target?.targetAdsetId,
+      })),
+    ).toEqual([
       { source: "120242463410620705", target: "120230395923980705" },
       { source: "120242463410620705", target: "120242463410620705" },
       { source: "120230395923980705", target: "120242463410620705" },

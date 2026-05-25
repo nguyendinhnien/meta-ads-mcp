@@ -205,11 +205,20 @@ export type GenerateInsightRequestDto = {
     from: string;
     to: string;
   };
+  force?: boolean;
+  async?: boolean;
 };
 
 export type AnalyzerCampaignSuggestionTarget = {
   targetLevel?: "adset";
   targetAdsetId: string;
+};
+
+export type AnalyzerCampaignSuggestionTrigger = {
+  code: "T1" | "T2" | "T3" | "T4";
+  label: string;
+  severity?: "positive" | "warning" | "critical" | "neutral";
+  evidence?: string | null;
 };
 
 export type AnalyzerCampaignSuggestion = {
@@ -222,6 +231,68 @@ export type AnalyzerCampaignSuggestion = {
   reason: string;
   batchName?: string | null;
   target?: AnalyzerCampaignSuggestionTarget | null;
+  trigger?: AnalyzerCampaignSuggestionTrigger | null;
+};
+
+export type InsightCardSeverity = "positive" | "warning" | "critical" | "neutral";
+
+export type InsightCardV1 = {
+  schema_version: "v1";
+  title: string;
+  scope: {
+    game?: string | null;
+    geo?: string | null;
+    platform?: string | null;
+    view_type: "campaign" | "adset" | "ad";
+    metric_preset: "cpi" | "roas";
+    date_from: string;
+    date_to: string;
+  };
+  summary: {
+    primary_metric: "cpi" | "roas";
+    value?: number | null;
+    benchmark?: number | null;
+    delta_pct?: number | null;
+    spend?: number | null;
+    installs?: number | null;
+    revenue?: number | null;
+    status: "above_target" | "on_target" | "below_target" | "mixed" | "unknown";
+  };
+  situation: Array<{
+    label: string;
+    severity?: InsightCardSeverity;
+    text: string;
+  }>;
+  opportunities: Array<{
+    trigger: AnalyzerCampaignSuggestionTrigger;
+    title: string;
+    creative?: string | null;
+    target_audience?: string | null;
+    rationale: string;
+    launch?: string | null;
+  }>;
+  actions: Array<{
+    entity_name: string;
+    entity_type: "campaign" | "adset" | "ad";
+    entity_id?: string | null;
+    action: "scale" | "keep" | "reduce" | "kill" | "pause" | "reactivate" | "insufficient_data";
+    severity?: InsightCardSeverity;
+    metric_value?: number | null;
+    benchmark?: number | null;
+    driver: string;
+    recommendation: string;
+  }>;
+  notes?: string[];
+};
+
+export type InsightRunCacheMeta = {
+  hit: boolean;
+  run_id: string;
+  business_date: string;
+  status: "queued" | "running" | "success" | "failed" | string;
+  generated_at?: string | null;
+  force?: boolean;
+  retry_after_seconds?: number | null;
 };
 
 export type GenerateInsightResponseDto = {
@@ -231,7 +302,28 @@ export type GenerateInsightResponseDto = {
   trace_id?: string | null;
   tool_calls?: any[];
   evidence_summary?: Record<string, any>;
+  insight_card?: InsightCardV1 | null;
+  cache?: InsightRunCacheMeta | null;
 };
+
+const INSIGHT_RUN_MAX_POLLS = 40;
+
+function isPendingInsightRun(response: GenerateInsightResponseDto): boolean {
+  return Boolean(
+    response.cache?.run_id &&
+      (response.cache.status === "queued" || response.cache.status === "running"),
+  );
+}
+
+function getInsightRunPollDelayMs(response: GenerateInsightResponseDto): number {
+  const retryAfterSeconds = response.cache?.retry_after_seconds ?? 3;
+  return Math.max(0, Math.min(retryAfterSeconds, 10)) * 1000;
+}
+
+function waitForInsightRunPoll(ms: number): Promise<void> {
+  if (ms <= 0) return Promise.resolve();
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 // ---- The main hook ----
 export function useDashboardApi(options?: {
@@ -245,12 +337,8 @@ export function useDashboardApi(options?: {
   const selectedAdAccountIdsOption = options?.selectedAdAccountIds;
   const { keys } = useKeys();
   const searchParams = useSearchParams();
-  const {
-    selectedWorkspaceCode,
-    selectedAdAccountId,
-    gameOptions,
-    hasCrossWorkspaceScope,
-  } = useV2Scope();
+  const { selectedWorkspaceCode, selectedAdAccountId, gameOptions, hasCrossWorkspaceScope } =
+    useV2Scope();
 
   // Shared extra params injected into every request
   const sharedParams = useMemo(() => {
@@ -281,9 +369,10 @@ export function useDashboardApi(options?: {
     const userGames = keys.userInfo?.manageGames ?? [];
     const workspaceGames = keys.workspace?.manageGames ?? [];
     const overlappedGames = userGames.filter((gameId) => workspaceGames.includes(gameId));
-    const gameNames = keys.games
-      ?.filter((game) => overlappedGames.includes(game.appNameID))
-      .map((game) => game.appName) ?? [];
+    const gameNames =
+      keys.games
+        ?.filter((game) => overlappedGames.includes(game.appNameID))
+        .map((game) => game.appName) ?? [];
 
     return {
       workspace_code: workspaceCode || undefined,
@@ -483,24 +572,47 @@ export function useDashboardApi(options?: {
     body: GenerateInsightRequestDto,
   ): Promise<GenerateInsightResponseDto> => {
     const url = generateBaseDashboardApiUrl() + `/insights/generate`;
+    const runsUrl = generateBaseDashboardApiUrl() + `/insights/runs`;
     const adAccountIds = Array.isArray(sharedParams.ad_account_id)
       ? sharedParams.ad_account_id.filter(
-        (id): id is string => typeof id === "string" && id.length > 0,
-      )
+          (id): id is string => typeof id === "string" && id.length > 0,
+        )
       : sharedParams.ad_account_id;
+    const requestConfig = {
+      params: {
+        workspace_code: sharedParams.workspace_code,
+        ad_account_id: adAccountIds,
+      },
+      paramsSerializer: (params: Record<string, unknown>) =>
+        qs.stringify(params, { skipNulls: true, arrayFormat: "repeat" }),
+      headers: {
+        "Content-Type": "application/json",
+      },
+    };
     try {
-      const response = await axiosInstance.post(url, body, {
-        params: {
-          workspace_code: sharedParams.workspace_code,
-          ad_account_id: adAccountIds,
-        },
-        paramsSerializer: (params) =>
-          qs.stringify(params, { skipNulls: true, arrayFormat: "repeat" }),
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-      return response.data;
+      const response = await axiosInstance.post(url, body, requestConfig);
+      let data = response.data as GenerateInsightResponseDto;
+
+      for (
+        let pollCount = 0;
+        isPendingInsightRun(data) && pollCount < INSIGHT_RUN_MAX_POLLS;
+        pollCount += 1
+      ) {
+        await waitForInsightRunPoll(getInsightRunPollDelayMs(data));
+        const runId = data.cache?.run_id;
+        if (!runId) break;
+        const pollResponse = await axiosInstance.get(
+          `${runsUrl}/${encodeURIComponent(runId)}`,
+          requestConfig,
+        );
+        data = pollResponse.data as GenerateInsightResponseDto;
+      }
+
+      if (isPendingInsightRun(data)) {
+        throw new Error("Insight is still running. Please retry shortly.");
+      }
+
+      return data;
     } catch (error) {
       console.error("generateInsightApi Error:", error);
       throw error;
