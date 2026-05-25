@@ -45,6 +45,13 @@ import { EditCampaign } from "./edit-campaign";
 import { EditAdset } from "./edit-adset";
 import HoverZoomImage from "@/components/custom/hover-zoom-image";
 import { FeaturesConst } from "@/constants/build-config";
+import {
+  getSourceAdsetIds,
+  getSuggestionImportMode,
+  getSuggestionRowAdsetId,
+  getTargetAdsetIds,
+  normalizeSuggestionTarget,
+} from "./suggestion-import";
 
 type LandingViewMode = "summary" | "matrix";
 type CampaignAdGroupTarget = {
@@ -750,22 +757,30 @@ function MainComponent() {
         const parsed = JSON.parse(rawDraft) as StructuredSuggestionDraftPayload | AnalyzerCampaignSuggestion[];
         const rawSuggestions = Array.isArray(parsed) ? parsed : parsed.suggestions;
         const suggestions = (rawSuggestions ?? [])
-          .map((suggestion: any) => ({
-            ...suggestion,
-            sourceLevel: suggestion.sourceLevel ? String(suggestion.sourceLevel) : "adset",
-            sourceAdAccountId: String(suggestion.sourceAdAccountId || suggestion.targetAdAccountId || adAccountId),
-            sourceCampaignId: suggestion.sourceCampaignId ? String(suggestion.sourceCampaignId) : "",
-            sourceAdsetId: String(suggestion.sourceAdsetId || ""),
-            targetAdAccountId: String(suggestion.targetAdAccountId || adAccountId),
-            workspaceCode: String(suggestion.workspaceCode || workspaceCode),
-            sourceAdIds: Array.isArray(suggestion.sourceAdIds)
-              ? suggestion.sourceAdIds.map((id: any) => String(id)).filter(Boolean)
-              : [],
-          }))
-          .filter((suggestion: AnalyzerCampaignSuggestion) =>
+          .map((suggestion: any) => {
+            const rawTargetPresent = suggestion.target !== undefined && suggestion.target !== null;
+            const target = normalizeSuggestionTarget(suggestion.target);
+            return {
+              ...suggestion,
+              sourceLevel: suggestion.sourceLevel ? String(suggestion.sourceLevel) : "adset",
+              sourceAdAccountId: String(suggestion.sourceAdAccountId || adAccountId),
+              sourceCampaignId: suggestion.sourceCampaignId ? String(suggestion.sourceCampaignId) : "",
+              sourceAdsetId: String(suggestion.sourceAdsetId || ""),
+              sourceAdIds: Array.isArray(suggestion.sourceAdIds)
+                ? suggestion.sourceAdIds.map((id: any) => String(id)).filter(Boolean)
+                : [],
+              target: target ?? null,
+              _invalidTarget: rawTargetPresent && !target,
+            };
+          })
+          .filter((suggestion: AnalyzerCampaignSuggestion & { _invalidTarget?: boolean }) =>
             suggestion.sourceAdsetId &&
             Array.isArray(suggestion.sourceAdIds) &&
-            (!suggestion.sourceLevel || suggestion.sourceLevel === "adset")
+            (!suggestion.sourceLevel || suggestion.sourceLevel === "adset") &&
+            !suggestion._invalidTarget
+          )
+          .map(({ _invalidTarget, ...suggestion }: AnalyzerCampaignSuggestion & { _invalidTarget?: boolean }) =>
+            suggestion
           );
 
         if (suggestions.length === 0) {
@@ -773,10 +788,9 @@ function MainComponent() {
           return;
         }
 
-        const uniqueAdAccounts = Array.from(new Set(suggestions.map((suggestion) => suggestion.sourceAdAccountId || suggestion.targetAdAccountId).filter(Boolean)));
-        const uniqueWorkspaces = Array.from(new Set(suggestions.map((suggestion) => suggestion.workspaceCode).filter(Boolean)));
-        if (uniqueAdAccounts.length > 1 || uniqueWorkspaces.length > 1) {
-          toast.error("Selected suggestions must belong to one workspace and ad account.");
+        const uniqueAdAccounts = Array.from(new Set(suggestions.map((suggestion) => suggestion.sourceAdAccountId).filter(Boolean)));
+        if (uniqueAdAccounts.length > 1) {
+          toast.error("Selected suggestions must belong to one ad account.");
           return;
         }
 
@@ -809,28 +823,22 @@ function MainComponent() {
           return JSON.stringify(sortedObj(targeting));
         };
 
-        const findMatchedAudience = (sourceAdsetTargeting: any, suggestion?: AnalyzerCampaignSuggestion) => {
-          if (suggestion?.audienceId) {
-            const directAudience = fbSavedAudiencesData.find((audience: any) => String(audience.id) === String(suggestion.audienceId));
-            if (directAudience) return directAudience;
-          }
-          if (suggestion?.audienceName) {
-            const namedAudience = fbSavedAudiencesData.find((audience: any) =>
-              String(audience.name || "").trim().toLowerCase() === String(suggestion.audienceName).trim().toLowerCase()
-            );
-            if (namedAudience) return namedAudience;
-          }
+        const findMatchedAudience = (sourceAdsetTargeting: any) => {
           if (!sourceAdsetTargeting) return null;
           const sourceStr = canonicalTargeting(sourceAdsetTargeting);
           return fbSavedAudiencesData.find((audience: any) => canonicalTargeting(audience.targeting) === sourceStr) || null;
         };
 
-        const sourceAdsetIds = Array.from(new Set(suggestions.map((suggestion) => suggestion.sourceAdsetId)));
+        const importMode = getSuggestionImportMode(suggestions);
+        const sourceAdsetIds = getSourceAdsetIds(suggestions);
+        const targetAdsetIds = importMode === "target-adset" ? getTargetAdsetIds(suggestions) : [];
+        const rowAdsetIds = importMode === "target-adset" ? targetAdsetIds : sourceAdsetIds;
+        const adsetIdsToFetch = Array.from(new Set([...sourceAdsetIds, ...rowAdsetIds]));
         const adsetsRes = await getListAdsets({
           workspaceCode,
           adAccountId,
-          ids: sourceAdsetIds,
-          limit: sourceAdsetIds.length,
+          ids: adsetIdsToFetch,
+          limit: adsetIdsToFetch.length,
         });
 
         if (!adsetsRes || !adsetsRes.adsets || adsetsRes.adsets.length === 0) {
@@ -841,9 +849,11 @@ function MainComponent() {
 
         const suggestionsByAdset = new Map<string, AnalyzerCampaignSuggestion[]>();
         suggestions.forEach((suggestion) => {
-          const current = suggestionsByAdset.get(suggestion.sourceAdsetId) ?? [];
+          const rowAdsetId = getSuggestionRowAdsetId(suggestion, importMode);
+          if (!rowAdsetId) return;
+          const current = suggestionsByAdset.get(rowAdsetId) ?? [];
           current.push(suggestion);
-          suggestionsByAdset.set(suggestion.sourceAdsetId, current);
+          suggestionsByAdset.set(rowAdsetId, current);
         });
 
         const fetchedAdsets: any[] = [];
@@ -852,26 +862,26 @@ function MainComponent() {
         let mismatchFound = false;
         let unresolvedSuggestionCount = 0;
 
-        for (let i = 0; i < sourceAdsetIds.length; i += 1) {
-          const sourceAdsetId = sourceAdsetIds[i];
-          const sourceAdset = adsets.find((a: any) => String(a.id) === String(sourceAdsetId));
-          const adsetSuggestions = suggestionsByAdset.get(sourceAdsetId) ?? [];
-          const itemProgress = 25 + Math.round(((i + 1) / sourceAdsetIds.length) * 60);
-          if (!sourceAdset || adsetSuggestions.length === 0) {
+        for (let i = 0; i < rowAdsetIds.length; i += 1) {
+          const rowAdsetId = rowAdsetIds[i];
+          const rowAdset = adsets.find((a: any) => String(a.id) === String(rowAdsetId));
+          const adsetSuggestions = suggestionsByAdset.get(rowAdsetId) ?? [];
+          const itemProgress = 25 + Math.round(((i + 1) / rowAdsetIds.length) * 60);
+          if (!rowAdset || adsetSuggestions.length === 0) {
             updatePrefillProgress(itemProgress);
             continue;
           }
 
-          const campaignId = sourceAdset.campaign_id || adsetSuggestions[0]?.sourceCampaignId;
+          const campaignId = rowAdset.campaign_id || adsetSuggestions[0]?.sourceCampaignId;
           const detailRes = await getFbCampaignCreator({
             workspaceCode,
             adAccountId,
             campaignId,
-            adsetId: sourceAdsetId,
+            adsetId: rowAdsetId,
           });
 
           if (!detailRes || !detailRes.campaign || !detailRes.adset) {
-            toast.error(`Cannot fetch details for adset ${sourceAdsetId}`);
+            toast.error(`Cannot fetch details for adset ${rowAdsetId}`);
             return;
           }
 
@@ -920,19 +930,27 @@ function MainComponent() {
           const adGroups = [];
           for (let suggestionIndex = 0; suggestionIndex < adsetSuggestions.length; suggestionIndex += 1) {
             const suggestion = adsetSuggestions[suggestionIndex];
+            const sourceAdset = adsets.find((a: any) => String(a.id) === String(suggestion.sourceAdsetId)) || rowAdset;
             const resolvedAssetMap = new Map<string, any>();
             const adNames: string[] = [];
-
-            (suggestion.dataAssets ?? []).forEach((asset: any) => {
-              if (asset?.assetCode) resolvedAssetMap.set(asset.assetCode, asset);
-            });
-            (suggestion.assetCodes ?? []).forEach((assetCode: string) => {
-              if (assetCode && !resolvedAssetMap.has(assetCode)) resolvedAssetMap.set(assetCode, { assetCode });
-            });
+            let sourceDetailRes: any = detailRes;
+            if (String(suggestion.sourceAdsetId) !== String(rowAdsetId)) {
+              const sourceCampaignId = sourceAdset?.campaign_id || suggestion.sourceCampaignId;
+              if (!sourceCampaignId) {
+                toast.error(`Cannot resolve campaign for source adset ${suggestion.sourceAdsetId}`);
+                return;
+              }
+              sourceDetailRes = await getFbCampaignCreator({
+                workspaceCode,
+                adAccountId,
+                campaignId: sourceCampaignId,
+                adsetId: suggestion.sourceAdsetId,
+              });
+            }
 
             const seedAdIds = suggestion.sourceAdIds.length > 0
               ? suggestion.sourceAdIds
-              : (detailRes.adset?.ads ?? [])
+              : (sourceDetailRes.adset?.ads ?? [])
                 .map((ad: any) => ad?.id || ad?.adId || ad?.ad_id || ad?.platformId || ad?.platform_id)
                 .map((id: any) => String(id || "").trim())
                 .filter(Boolean);
@@ -967,7 +985,7 @@ function MainComponent() {
               unresolvedSuggestionCount += 1;
             }
 
-            const batchName = suggestion.batchName || deriveSuggestionBatchName(sourceAdset.name, adNames, seedAdIds);
+            const batchName = suggestion.batchName || deriveSuggestionBatchName(sourceAdset?.name, adNames, seedAdIds);
             const creativeGroupKey = deriveSuggestionGroupKey(batchName, seedAdIds);
             adGroups.push({
               name: batchName,
@@ -988,18 +1006,19 @@ function MainComponent() {
             });
           }
 
-          let savedAudience = sourceAdset.saved_audience || null;
+          const rowDetailAdset: any = detailRes.adset || {};
+          let savedAudience = rowDetailAdset.saved_audience || rowAdset.saved_audience || null;
           if (!savedAudience) {
-            savedAudience = findMatchedAudience(sourceAdset.targeting, adsetSuggestions[0]);
+            savedAudience = findMatchedAudience(rowDetailAdset.targeting || rowAdset.targeting);
           }
 
           fetchedAdsets.push({
-            name: sourceAdset.name,
-            daily_budget: Number(sourceAdset.daily_budget) || 0,
-            targeting: sourceAdset.targeting || null,
+            name: rowAdset.name,
+            daily_budget: Number(rowAdset.daily_budget) || 0,
+            targeting: rowDetailAdset.targeting || rowAdset.targeting || null,
             saved_audience: savedAudience,
             savedAudienceId: savedAudience?.id || null,
-            optimization_goal: sourceAdset.optimization_goal || "APP_INSTALLS",
+            optimization_goal: rowDetailAdset.optimization_goal || rowAdset.optimization_goal || "APP_INSTALLS",
             status: "ACTIVE",
             adGroups,
           });
@@ -1048,6 +1067,8 @@ function MainComponent() {
           structuredSuggestions: true,
           sourceSuggestionIds: suggestions.map((suggestion) => suggestion.suggestionId),
           sourceAdsetIds,
+          targetAdsetIds,
+          suggestionImportMode: importMode,
           temporaryName: joinNameCampaign({
             projectName: baseCampaign.campaignNameObj?.projectName || "",
             productCode: baseCampaign.campaignNameObj?.productCode || "",

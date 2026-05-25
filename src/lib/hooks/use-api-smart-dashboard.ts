@@ -207,6 +207,11 @@ export type GenerateInsightRequestDto = {
   };
 };
 
+export type AnalyzerCampaignSuggestionTarget = {
+  targetLevel?: "adset";
+  targetAdsetId: string;
+};
+
 export type AnalyzerCampaignSuggestion = {
   suggestionId: string;
   sourceLevel?: "adset";
@@ -216,13 +221,7 @@ export type AnalyzerCampaignSuggestion = {
   sourceAdIds: string[];
   reason: string;
   batchName?: string | null;
-  workspaceCode?: string | null;
-  targetAdAccountId?: string | null;
-  audienceId?: string | null;
-  audienceName?: string | null;
-  assetCodes?: string[];
-  dataAssets?: any[];
-  baseCampaign?: Record<string, any> | null;
+  target?: AnalyzerCampaignSuggestionTarget | null;
 };
 
 export type GenerateInsightResponseDto = {

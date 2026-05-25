@@ -327,6 +327,10 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
           sourceAdIds: [],
           reason: "Use all ads under this adset.",
           batchName: "Adset batch",
+          target: {
+            targetLevel: "adset",
+            targetAdsetId: "120250447457400197",
+          },
         },
       ],
       trace_id: "trace-test",
@@ -367,8 +371,58 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
       sourceLevel: "adset",
       sourceAdsetId: "adset_1",
       sourceAdIds: [],
+      target: {
+        targetLevel: "adset",
+        targetAdsetId: "120250447457400197",
+      },
     });
 
     openSpy.mockRestore();
+  });
+
+  it("loads matrix suggestions from Test Insight without opening Campaign Creator", async () => {
+    const previousEnv = process.env.NEXT_PUBLIC_ENVIRONMENT;
+    process.env.NEXT_PUBLIC_ENVIRONMENT = "qc";
+    const openSpy = vi.spyOn(window, "open").mockReturnValue({} as Window);
+
+    render(
+      <SmartCreativeAnalysis
+        filters={{ game: "", geo: "", platform: "" }}
+        dateRange={undefined}
+      />,
+    );
+
+    const testInsightButton = screen.getByRole("button", { name: /^test insight$/i });
+    fireEvent.click(testInsightButton);
+
+    await screen.findByText(/Simulated Test/i);
+    expect(openSpy).not.toHaveBeenCalled();
+    expect(generateInsightApiMock).not.toHaveBeenCalled();
+    expect(screen.getByText("Test_AllAds_To_Target_B")).toBeInTheDocument();
+
+    const cachedInsight = JSON.parse(localStorage.getItem("smart_dashboard_insight_default") || "{}");
+    expect(cachedInsight.suggestions).toHaveLength(4);
+    expect(cachedInsight.suggestions?.[0]).toMatchObject({
+      sourceLevel: "adset",
+      sourceAdAccountId: "301031781327416",
+      sourceAdsetId: "120242463410620705",
+      sourceAdIds: [],
+      target: {
+        targetLevel: "adset",
+        targetAdsetId: "120230395923980705",
+      },
+    });
+    expect(cachedInsight.suggestions?.map((suggestion: any) => ({
+      source: suggestion.sourceAdsetId,
+      target: suggestion.target?.targetAdsetId,
+    }))).toEqual([
+      { source: "120242463410620705", target: "120230395923980705" },
+      { source: "120242463410620705", target: "120242463410620705" },
+      { source: "120230395923980705", target: "120242463410620705" },
+      { source: "120230395923980705", target: "120230395923980705" },
+    ]);
+
+    openSpy.mockRestore();
+    process.env.NEXT_PUBLIC_ENVIRONMENT = previousEnv;
   });
 });

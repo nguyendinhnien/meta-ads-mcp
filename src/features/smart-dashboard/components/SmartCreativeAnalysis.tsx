@@ -638,7 +638,7 @@ const CreativeAnalysis = ({
     }
 
     const uniqueAdAccounts = Array.from(new Set(selectedStructuredSuggestions
-      .map((suggestion) => suggestion.sourceAdAccountId || suggestion.targetAdAccountId || adAccountId)
+      .map((suggestion) => suggestion.sourceAdAccountId || adAccountId)
       .filter(Boolean)));
     if (uniqueAdAccounts.length > 1) {
       toast.error("Selected suggestions must belong to the same ad account.");
@@ -647,8 +647,6 @@ const CreativeAnalysis = ({
 
     const targetAdAccountId = uniqueAdAccounts[0] || adAccountId;
     const resolvedWorkspaceCode = (() => {
-      const explicitWorkspace = selectedStructuredSuggestions.find((suggestion) => suggestion.workspaceCode)?.workspaceCode;
-      if (explicitWorkspace) return explicitWorkspace;
       for (const [wsCode, accounts] of Object.entries(adAccountOptionsByWorkspace || {})) {
         const found = accounts.find((acc) => String(acc.adAccountId) === String(targetAdAccountId));
         if (found) return wsCode;
@@ -656,23 +654,22 @@ const CreativeAnalysis = ({
       return workspaceCode;
     })();
 
-    const uniqueWorkspaces = Array.from(new Set(selectedStructuredSuggestions.map((suggestion) => suggestion.workspaceCode).filter(Boolean)));
-    if (uniqueWorkspaces.length > 1) {
-      toast.error("Selected suggestions must belong to the same workspace.");
-      return;
-    }
-
     const invalidSuggestion = selectedStructuredSuggestions.find((suggestion) =>
       (suggestion.sourceLevel && suggestion.sourceLevel !== "adset") ||
       !suggestion.sourceAdsetId ||
-      !Array.isArray(suggestion.sourceAdIds)
+      !Array.isArray(suggestion.sourceAdIds) ||
+      Boolean(
+        suggestion.target &&
+        ((suggestion.target.targetLevel && suggestion.target.targetLevel !== "adset") ||
+          !suggestion.target.targetAdsetId)
+      )
     );
     if (invalidSuggestion) {
       toast.error("Suggestion is missing source adset context.");
       return;
     }
 
-    const targetWorkspaceCode = uniqueWorkspaces[0] || resolvedWorkspaceCode;
+    const targetWorkspaceCode = resolvedWorkspaceCode;
     if (!targetAdAccountId || !targetWorkspaceCode) {
       toast.error("Missing workspace or ad account context.");
       return;
@@ -1906,39 +1903,78 @@ const CreativeAnalysis = ({
                         className="h-8 gap-1.5 text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300 border-amber-200 hover:border-amber-300 dark:border-amber-900/50"
                         onClick={() => {
                           const testAdAccountId = "301031781327416";
-                          setInsightStatus("success");
-                          setInsightContent(`### UA Situation Card — Simulated Test — 2026-05-23
-1. Situation Summary
-This is a simulated test insight verifying structured Campaign Creator suggestions.
-
-2. Action Items
-SUGGESTION | SOURCE ADSET | SOURCE ADS | ACTION | KEY DRIVER
---- | --- | --- | --- | ---
-Test Insight 1 | 120242463410620705 | All ads from adset | CREATE CAMPAIGN | Adset-level source recommendation.
-Test Insight 2 | 120230395923980705 | 120230395919800705, 120230395926260705 | CREATE CAMPAIGN | Multi-ad creative batch under the same audience.`);
-                          setInsightSuggestions([
+                          const testSuggestions: AnalyzerCampaignSuggestion[] = [
                             {
-                              suggestionId: "test-301031781327416-adset-120242463410620705",
+                              suggestionId: "test-301031781327416-120242463410620705-to-120230395923980705",
                               sourceLevel: "adset",
                               sourceAdAccountId: testAdAccountId,
                               sourceCampaignId: null,
                               sourceAdsetId: "120242463410620705",
                               sourceAdIds: [],
-                              reason: "Test suggestion 1: import all ads under one source adset.",
-                              batchName: null,
+                              reason: "Test matrix 1: launch all ads from source adset into a different target adset.",
+                              batchName: "Test_AllAds_To_Target_B",
+                              target: {
+                                targetLevel: "adset",
+                                targetAdsetId: "120230395923980705",
+                              },
                             },
                             {
-                              suggestionId: "test-301031781327416-120230395923980705-120230395919800705-120230395926260705",
+                              suggestionId: "test-301031781327416-120242463410620705-to-120242463410620705",
+                              sourceLevel: "adset",
+                              sourceAdAccountId: testAdAccountId,
+                              sourceCampaignId: null,
+                              sourceAdsetId: "120242463410620705",
+                              sourceAdIds: [],
+                              reason: "Test matrix 2: launch all ads from the same source adset into its own target row.",
+                              batchName: "Test_AllAds_To_Target_A",
+                              target: {
+                                targetLevel: "adset",
+                                targetAdsetId: "120242463410620705",
+                              },
+                            },
+                            {
+                              suggestionId: "test-301031781327416-120230395923980705-to-120242463410620705",
                               sourceLevel: "adset",
                               sourceAdAccountId: testAdAccountId,
                               sourceCampaignId: null,
                               sourceAdsetId: "120230395923980705",
                               sourceAdIds: ["120230395919800705", "120230395926260705"],
-                              reason: "Test suggestion 2: one creative batch with two source ads under one source adset.",
-                              batchName: null,
+                              reason: "Test matrix 3: launch two source ads into a different target adset.",
+                              batchName: "Test_TwoAds_To_Target_A",
+                              target: {
+                                targetLevel: "adset",
+                                targetAdsetId: "120242463410620705",
+                              },
                             },
-                          ]);
+                            {
+                              suggestionId: "test-301031781327416-120230395923980705-to-120230395923980705",
+                              sourceLevel: "adset",
+                              sourceAdAccountId: testAdAccountId,
+                              sourceCampaignId: null,
+                              sourceAdsetId: "120230395923980705",
+                              sourceAdIds: ["120230395919800705", "120230395926260705"],
+                              reason: "Test matrix 4: launch the same two source ads into its own target row.",
+                              batchName: "Test_TwoAds_To_Target_B",
+                              target: {
+                                targetLevel: "adset",
+                                targetAdsetId: "120230395923980705",
+                              },
+                            },
+                          ];
+                          setInsightStatus("success");
+                          setInsightContent(`### UA Situation Card — Simulated Test — 2026-05-25
+
+This simulated insight verifies Phase B target-adset matrix suggestions.
+
+SUGGESTION | SOURCE ADSET | TARGET ADSET | SOURCE ADS | ACTION
+--- | --- | --- | --- | ---
+Test Matrix 1 | 120242463410620705 | 120230395923980705 | All ads from adset | CREATE CAMPAIGN
+Test Matrix 2 | 120242463410620705 | 120242463410620705 | All ads from adset | CREATE CAMPAIGN
+Test Matrix 3 | 120230395923980705 | 120242463410620705 | 120230395919800705, 120230395926260705 | CREATE CAMPAIGN
+Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 120230395926260705 | CREATE CAMPAIGN`);
+                          setInsightSuggestions(testSuggestions);
                           setSelectedSuggestionIds(new Set());
+                          setInsightError("");
                           setInsightUpdatedAt(new Date().toISOString());
                           toast.success("Simulated test insight loaded successfully!");
                         }}
