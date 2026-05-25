@@ -398,7 +398,7 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     await screen.findByText(/Simulated Test/i);
     expect(openSpy).not.toHaveBeenCalled();
     expect(generateInsightApiMock).not.toHaveBeenCalled();
-    expect(screen.getByText("Test_AllAds_To_Target_B")).toBeInTheDocument();
+    expect(screen.getAllByText("Test_AllAds_Source_A")).toHaveLength(2);
 
     const cachedInsight = JSON.parse(localStorage.getItem("smart_dashboard_insight_default") || "{}");
     expect(cachedInsight.suggestions).toHaveLength(4);

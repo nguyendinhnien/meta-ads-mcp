@@ -1912,7 +1912,7 @@ const CreativeAnalysis = ({
                               sourceAdsetId: "120242463410620705",
                               sourceAdIds: [],
                               reason: "Test matrix 1: launch all ads from source adset into a different target adset.",
-                              batchName: "Test_AllAds_To_Target_B",
+                              batchName: "Test_AllAds_Source_A",
                               target: {
                                 targetLevel: "adset",
                                 targetAdsetId: "120230395923980705",
@@ -1926,7 +1926,7 @@ const CreativeAnalysis = ({
                               sourceAdsetId: "120242463410620705",
                               sourceAdIds: [],
                               reason: "Test matrix 2: launch all ads from the same source adset into its own target row.",
-                              batchName: "Test_AllAds_To_Target_A",
+                              batchName: "Test_AllAds_Source_A",
                               target: {
                                 targetLevel: "adset",
                                 targetAdsetId: "120242463410620705",
@@ -1940,7 +1940,7 @@ const CreativeAnalysis = ({
                               sourceAdsetId: "120230395923980705",
                               sourceAdIds: ["120230395919800705", "120230395926260705"],
                               reason: "Test matrix 3: launch two source ads into a different target adset.",
-                              batchName: "Test_TwoAds_To_Target_A",
+                              batchName: "Test_TwoAds_Source_B",
                               target: {
                                 targetLevel: "adset",
                                 targetAdsetId: "120242463410620705",
@@ -1954,7 +1954,7 @@ const CreativeAnalysis = ({
                               sourceAdsetId: "120230395923980705",
                               sourceAdIds: ["120230395919800705", "120230395926260705"],
                               reason: "Test matrix 4: launch the same two source ads into its own target row.",
-                              batchName: "Test_TwoAds_To_Target_B",
+                              batchName: "Test_TwoAds_Source_B",
                               target: {
                                 targetLevel: "adset",
                                 targetAdsetId: "120230395923980705",
