@@ -298,19 +298,53 @@ export function V2ScopeProvider({ children }: { children: React.ReactNode }) {
       return trimmedName === trimmedId || /^\d+$/.test(trimmedName);
     };
 
+    const getWorkspaceCodes = (game: CrossWorkspaceGameScope | undefined) => {
+      if (!game) return [];
+      const codes = new Set<string>();
+      if (game.workspace_code) codes.add(game.workspace_code);
+      for (const code of game.workspace_codes ?? []) {
+        if (code) codes.add(code);
+      }
+      return Array.from(codes);
+    };
+
+    const mergeGame = (game: CrossWorkspaceGameScope) => {
+      const gameIdStr = String(game.game_id).trim();
+      if (!gameIdStr) return;
+
+      const friendlyName = friendlyNames.get(gameIdStr);
+      const normalizedGame =
+        friendlyName && isFallback(game.app_name, game.game_id)
+          ? { ...game, app_name: friendlyName }
+          : game;
+      const existing = gamesMap.get(gameIdStr);
+      const workspaceCodes = Array.from(
+        new Set([...getWorkspaceCodes(existing), ...getWorkspaceCodes(normalizedGame)]),
+      );
+
+      if (!existing) {
+        gamesMap.set(gameIdStr, {
+          ...normalizedGame,
+          ...(workspaceCodes.length > 0 ? { workspace_codes: workspaceCodes } : {}),
+        });
+        return;
+      }
+
+      const shouldUpgradeName =
+        isFallback(existing.app_name, existing.game_id) &&
+        !isFallback(normalizedGame.app_name, normalizedGame.game_id);
+      const base = shouldUpgradeName ? normalizedGame : existing;
+
+      gamesMap.set(gameIdStr, {
+        ...base,
+        ...(workspaceCodes.length > 0 ? { workspace_codes: workspaceCodes } : {}),
+      });
+    };
+
     // 2. Populate from crossScope.games and upgrade fallback names if a friendly name exists
     if (crossScope) {
       for (const game of crossScope.games) {
-        const gameIdStr = String(game.game_id).trim();
-        const friendlyName = friendlyNames.get(gameIdStr);
-        if (friendlyName && isFallback(game.app_name, game.game_id)) {
-          gamesMap.set(gameIdStr, {
-            ...game,
-            app_name: friendlyName,
-          });
-        } else {
-          gamesMap.set(gameIdStr, game);
-        }
+        mergeGame(game);
       }
     }
 

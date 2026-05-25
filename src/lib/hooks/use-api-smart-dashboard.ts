@@ -483,12 +483,16 @@ export function useDashboardApi(options?: {
     body: GenerateInsightRequestDto,
   ): Promise<GenerateInsightResponseDto> => {
     const url = generateBaseDashboardApiUrl() + `/insights/generate`;
+    const adAccountIds = Array.isArray(sharedParams.ad_account_id)
+      ? sharedParams.ad_account_id.filter(
+        (id): id is string => typeof id === "string" && id.length > 0,
+      )
+      : sharedParams.ad_account_id;
     try {
       const response = await axiosInstance.post(url, body, {
         params: {
           workspace_code: sharedParams.workspace_code,
-          ad_account_id: sharedParams.ad_account_id,
-          manage_games: sharedParams.manage_games,
+          ad_account_id: adAccountIds,
         },
         paramsSerializer: (params) =>
           qs.stringify(params, { skipNulls: true, arrayFormat: "repeat" }),

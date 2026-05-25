@@ -38,6 +38,7 @@ export type CrossWorkspaceGameScope = {
   app_name: string;
   scope: "active" | "cross_jwt";
   workspace_code?: string;
+  workspace_codes?: string[];
 };
 
 export type CrossWorkspaceScope = {
