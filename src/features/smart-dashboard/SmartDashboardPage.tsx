@@ -9,9 +9,9 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import FilterBar from "@/components/layout/pages/dashboard/FilterBar";
 import UAOverallSection from "@/components/layout/pages/dashboard/UAOverallSection";
 import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
+import SmartFilterBar from "./components/SmartFilterBar";
 import SmartCreativeAnalysis from "./components/SmartCreativeAnalysis";
 import SmartPerformanceDetails from "./components/SmartPerformanceDetails";
 
@@ -174,7 +174,7 @@ export function SmartDashboardPage() {
     const matchingWorkspaces = new Set(
       allGameOptions
         .filter((g) => g.app_name === filters.game)
-        .map((g) => g.workspace_code)
+        .flatMap((g) => [g.workspace_code, ...(g.workspace_codes ?? [])])
         .filter((code): code is string => typeof code === "string" && code.length > 0),
     );
     // No game→workspace mapping (legacy games without workspace_code) —
@@ -380,7 +380,7 @@ export function SmartDashboardPage() {
         </Button>
       </div>
       <div className="sticky top-0 z-40 border-b border-border/40 bg-background/95 px-6 py-2 backdrop-blur-sm">
-        <FilterBar
+        <SmartFilterBar
           filters={filters}
           onFilterChange={handleFilterChange}
           onRefresh={handleRefresh}

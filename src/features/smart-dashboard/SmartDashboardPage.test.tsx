@@ -3,18 +3,14 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { toast } from "sonner";
 import { SmartDashboardPage } from "./SmartDashboardPage";
 
+let v2ScopeMock: any;
+
 vi.mock("@/providers/keys-provider", () => ({
   useKeys: () => ({ keys: { workspace: null, userInfo: null, games: [], countries: [] } }),
 }));
 
 vi.mock("@/features/v2-scope/use-v2-scope", () => ({
-  useV2Scope: () => ({
-    selectedWorkspaceCode: "workspace_1",
-    selectedAdAccountId: "act_1",
-    adAccountOptionsByWorkspace: {},
-    gameOptions: [],
-    hasCrossWorkspaceScope: false,
-  }),
+  useV2Scope: () => v2ScopeMock,
 }));
 
 vi.mock("./components/SmartPerformanceDetails", () => ({
@@ -55,7 +51,7 @@ vi.mock("@/lib/hooks/use-api-workspace", () => ({
   }),
 }));
 
-vi.mock("@/components/layout/pages/dashboard/FilterBar", () => ({
+vi.mock("./components/SmartFilterBar", () => ({
   default: () => <div data-testid="filter-bar" />,
 }));
 
@@ -74,16 +70,26 @@ vi.mock("./components/SmartCreativeAnalysis", () => ({
   default: ({
     instanceId = "default",
     displayName = "",
+    availableAdAccounts = [],
+    selectedAdAccountIds = [],
     onClone,
     onRename,
   }: {
     instanceId?: string;
     displayName?: string;
+    availableAdAccounts?: Array<{ id: string; name: string }>;
+    selectedAdAccountIds?: string[];
     onClone?: (id: string) => void;
     onRename?: (id: string, nextName: string) => void;
   }) => (
     <div data-testid={`smart-creative-analysis-${instanceId}`}>
       <span>{displayName}</span>
+      <span data-testid={`available-accounts-${instanceId}`}>
+        {availableAdAccounts.map((account) => account.id).join(",")}
+      </span>
+      <span data-testid={`selected-accounts-${instanceId}`}>
+        {selectedAdAccountIds.join(",")}
+      </span>
       <button onClick={() => onClone?.(instanceId)}>clone-instance</button>
       <button onClick={() => onRename?.(instanceId, `${displayName}-renamed`)}>
         rename-instance
@@ -96,6 +102,14 @@ describe("SmartDashboardPage", () => {
   beforeEach(() => {
     window.localStorage.clear();
     vi.clearAllMocks();
+    v2ScopeMock = {
+      selectedWorkspaceCode: "workspace_1",
+      selectedAdAccountId: "act_1",
+      adAccountOptionsByWorkspace: {},
+      gameOptions: [],
+      allGameOptions: [],
+      hasCrossWorkspaceScope: false,
+    };
     vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
       cb(0);
       return 0;
@@ -140,6 +154,34 @@ describe("SmartDashboardPage", () => {
     render(<SmartDashboardPage />);
     fireEvent.click(screen.getAllByRole("button", { name: /rename-instance/i })[0]);
     expect(screen.getByText(/campaign insights 1-renamed/i)).toBeInTheDocument();
+  });
+
+  it("filters ad accounts by every workspace that manages the selected game", () => {
+    window.localStorage.setItem(
+      "smart_dashboard_filters_v1",
+      JSON.stringify({ game: "cash.game", geo: "", platform: "" }),
+    );
+    v2ScopeMock = {
+      ...v2ScopeMock,
+      adAccountOptionsByWorkspace: {
+        WS_A: [{ adAccountId: "ACT_A", label: "Account A" }],
+        WS_B: [{ adAccountId: "ACT_B", label: "Account B" }],
+        WS_C: [{ adAccountId: "ACT_C", label: "Account C" }],
+      },
+      allGameOptions: [
+        {
+          game_id: "487",
+          app_name: "cash.game",
+          scope: "cross_jwt",
+          workspace_codes: ["WS_A", "WS_B"],
+        },
+      ],
+    };
+
+    render(<SmartDashboardPage />);
+
+    expect(screen.getByTestId("available-accounts-default").textContent).toBe("ACT_A,ACT_B");
+    expect(screen.getByTestId("selected-accounts-default").textContent).toBe("ACT_A,ACT_B");
   });
 
   it("shows limit toast when user reaches 10 cards", () => {

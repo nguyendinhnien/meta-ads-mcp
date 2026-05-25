@@ -11,7 +11,11 @@ export type DataConfigCreator = {
   adsetConfig: any;
   adGroupConfig: any;
   restructureMode: string;
-  optimizationGoal: string
+  optimizationGoal: string;
+  imported?: boolean;
+  structuredSuggestions?: boolean;
+  sourceAdsetIds?: string[];
+  sourceSuggestionIds?: string[];
 };
 export type DataConfigCreatorAdset = {
   campaigns: any[];
@@ -34,6 +38,7 @@ export type CrossWorkspaceGameScope = {
   app_name: string;
   scope: "active" | "cross_jwt";
   workspace_code?: string;
+  workspace_codes?: string[];
 };
 
 export type CrossWorkspaceScope = {
