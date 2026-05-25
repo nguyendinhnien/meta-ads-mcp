@@ -39,6 +39,11 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  getAdsetBudgetVariationCents,
+  getCustomAudienceRows,
+  removeCampaignAdsetsByAudienceKeys,
+} from "./suggestion-import";
 export interface ButtonUpdateAdsetModalRef {
   openModal: (open: boolean) => void;
 }
@@ -77,7 +82,8 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
   }));
 
   const [savedAudiencesSelected, setSavedAudiencesSelected] = useState<any[]>(dataConfig?.adsetConfig?.savedAudiences ?? []);
-  const [budgetsSelected, setBudgetsSelected] = useState<number[]>(dataConfig?.adsetConfig?.budgets.map((budget: number) => budget / 100) ?? []);
+  const initialAdsetBudgetCents = getAdsetBudgetVariationCents(dataConfig);
+  const [budgetsSelected, setBudgetsSelected] = useState<number[]>(initialAdsetBudgetCents.map((budget: number) => budget / 100));
   const [dailyBudget, setDailyBudget] = useState<number>(0);
 
   const listBudgets = [5_00, 10_00, 25_00, 50_00, 100_00, 200_00, 300_00, 400_00, 500_00];
@@ -85,6 +91,7 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
   const [openBudgetsSelect, setOpenBudgetsSelect] = useState(false);
   const [openSavedAudiencesSelect, setOpenSavedAudiencesSelect] = useState(false);
   const [optimizationGoal, setOptimizationGoal] = useState<string>("APP_INSTALLS");
+  const [removedCustomAudienceKeys, setRemovedCustomAudienceKeys] = useState<string[]>([]);
 
   const handleAddBudget = () => {
     if (dailyBudget == 0) {
@@ -154,12 +161,22 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
     );
     setSavedAudiencesSelected(updatedSavedAudiences);
   };
+  const handleRemoveCustomAudience = (key: string) => {
+    setRemovedCustomAudienceKeys((prev) => Array.from(new Set([...prev, key])));
+  };
 
 
 
   const handleUpdate = () => {
+    const campaigns = savedAudiencesSelected.length > 0
+      ? dataConfig?.campaigns
+      : removeCampaignAdsetsByAudienceKeys(
+        dataConfig?.campaigns ?? [],
+        removedCustomAudienceKeys,
+      );
     handleUpdateConfig({
       ...dataConfig,
+      campaigns,
       adsetConfig: {
         budgets: budgetsSelected.map(budget => budget * 100),
         savedAudiences: savedAudiencesSelected,
@@ -173,7 +190,7 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
   const validSave = () =>
     !!(
       ((dataConfig?.budgets.length == 0 && budgetsSelected.length > 0) || dataConfig?.budgets.length > 0) &&
-      savedAudiencesSelected.length
+      (savedAudiencesSelected.length || getCustomAudienceRows(dataConfig?.campaigns ?? []).filter((row) => !removedCustomAudienceKeys.includes(row.key)).length)
     );
 
 
@@ -209,6 +226,8 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
     // Then sort by name alphabetically
     return a.name.localeCompare(b.name);
   });
+  const customAudienceRows = getCustomAudienceRows(dataConfig?.campaigns ?? [])
+    .filter((row) => !removedCustomAudienceKeys.includes(row.key));
 
 
   return (
@@ -436,8 +455,8 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
                 </Command>
               </PopoverContent>
             </Popover>}
-            <div className={cn("w-full col-span-4 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", savedAudiencesSelected.length == 0 && "hidden")}>
-              {savedAudiencesSelected.length > 0 && (
+            <div className={cn("w-full col-span-4 flex max-h-[90px] min-h-[30px] flex-wrap gap-2 overflow-y-auto", savedAudiencesSelected.length == 0 && customAudienceRows.length == 0 && "hidden")}>
+              {(savedAudiencesSelected.length > 0 || customAudienceRows.length > 0) && (
                 <>
                   {savedAudiencesSelected.map((item, indx) => (
                     <Badge key={`${item.id}-${indx}`} variant="secondary">
@@ -445,6 +464,17 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
                       <button
                         className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
                         onClick={() => handleRemoveSavedAudience(indx)}
+                      >
+                        <XIcon className="h-3 w-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                  {customAudienceRows.map((row) => (
+                    <Badge key={row.key} variant="outline" className="border-dashed border-blue-200 text-blue-600 dark:border-blue-900 dark:text-blue-400">
+                      Custom: {row.label}
+                      <button
+                        className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
+                        onClick={() => handleRemoveCustomAudience(row.key)}
                       >
                         <XIcon className="h-3 w-3" />
                       </button>
@@ -486,4 +516,3 @@ export const ButtonUpdateAdsetModal = forwardRef<ButtonUpdateAdsetModalRef, Butt
 });
 
 ButtonUpdateAdsetModal.displayName = 'ButtonUpdateAdsetModal';
-

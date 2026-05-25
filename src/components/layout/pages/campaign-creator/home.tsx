@@ -18,6 +18,7 @@ import { ButtonUpdateCampaignModal, ButtonUpdateCampaignModalRef } from "./updat
 import { ButtonUpdateAdsetModal, ButtonUpdateAdsetModalRef } from "./update-adset";
 import { AssetBrowser } from "./../campaign-manage/asset-browser";
 import { CreateQueue } from "@/components/layout/pages/campaign-manage/create-queue";
+import { ButtonTargetingAdset } from "@/components/layout/pages/campaign-manage/targeting-adset";
 import { useApiQueue } from "@/lib/hooks/use-api-queue";
 import { useRouter } from "next/navigation";
 import { ObjectiveBadge } from "@/components/custom/objective-badge";
@@ -46,11 +47,18 @@ import { EditAdset } from "./edit-adset";
 import HoverZoomImage from "@/components/custom/hover-zoom-image";
 import { FeaturesConst } from "@/constants/build-config";
 import {
+  MATRIX_CREATIVE_GROUP_HEADER,
+  getUniqueCampaignAdsetRows,
+  getUniqueSummaryCreativeGroups,
   getSourceAdsetIds,
   getSuggestionImportMode,
   getSuggestionRowAdsetId,
   getTargetAdsetIds,
+  makeCreativeGroupSyncKey,
   normalizeSuggestionTarget,
+  syncCampaignAdGroupByCreativeGroup,
+  syncCampaignAdsetsByAudience,
+  syncImportedAdsetsWithSavedAudiences,
 } from "./suggestion-import";
 
 type LandingViewMode = "summary" | "matrix";
@@ -84,12 +92,6 @@ const normalizeCreativeNamePart = (value: string) =>
     .trim()
     .replace(/\s+/g, " ")
     .replace(/^[#:_\-\s]+|[#:_\-\s]+$/g, "");
-
-const slugifyCreativeKey = (value: string) =>
-  normalizeCreativeNamePart(value)
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "") || "creative-batch";
 
 const shortStableHash = (values: string[]) => {
   const input = values.join("|");
@@ -127,8 +129,10 @@ const deriveSuggestionBatchName = (adsetName: string | undefined, adNames: strin
   deriveCommonAdNamePrefix(adNames) ||
   `Batch ${shortStableHash(sourceAdIds).slice(0, 6)}`;
 
-const deriveSuggestionGroupKey = (batchName: string, sourceAdIds: string[]) =>
-  `${slugifyCreativeKey(batchName)}:${shortStableHash(sourceAdIds.slice().sort())}`;
+const deriveSuggestionGroupKey = (sourceAdsetId: string, sourceAdIds: string[]) => {
+  const sourceKeyParts = sourceAdIds.length > 0 ? sourceAdIds.slice().sort() : ["all-ads"];
+  return `source:${sourceAdsetId}:${shortStableHash([sourceAdsetId, ...sourceKeyParts])}`;
+};
 
 export const CampaignCreatorSection = () => {
   return (
@@ -986,7 +990,7 @@ function MainComponent() {
             }
 
             const batchName = suggestion.batchName || deriveSuggestionBatchName(sourceAdset?.name, adNames, seedAdIds);
-            const creativeGroupKey = deriveSuggestionGroupKey(batchName, seedAdIds);
+            const creativeGroupKey = deriveSuggestionGroupKey(suggestion.sourceAdsetId, seedAdIds);
             adGroups.push({
               name: batchName,
               status: "ACTIVE",
@@ -1305,9 +1309,7 @@ function MainComponent() {
   }));
 
   const makeAdGroupKey = (group: any) => {
-    if (group?.batchId) return `batch:${group.batchId}`;
-    const assetKey = (group?.assets ?? []).slice().sort().join(",");
-    return `${String(group?.name || "ad-group").trim().toLowerCase()}::${assetKey}`;
+    return makeCreativeGroupSyncKey(group);
   };
 
   const getCampaignCreatorCounters = (config: any) => {
@@ -1337,13 +1339,7 @@ function MainComponent() {
     };
   };
 
-  const getPrefillMatrixRows = () => dataConfig?.campaigns?.flatMap((campaign: any, campaignIndex: number) =>
-    (campaign.adsets ?? []).map((adset: any, adsetIndex: number) => ({
-      campaignIndex,
-      adsetIndex,
-      adset,
-    }))
-  ) ?? [];
+  const getPrefillMatrixRows = () => getUniqueCampaignAdsetRows(dataConfig?.campaigns ?? []);
 
   const getPrefillMatrixColumns = () => {
     const columns = new Map<string, any>();
@@ -1363,16 +1359,7 @@ function MainComponent() {
 
   const updateCampaignAdGroup = (target: CampaignAdGroupTarget, updater: (group: any, adset: any) => any) => {
     if (!dataConfig) return;
-    const campaigns = dataConfig.campaigns.map((campaign: any, campaignIndex: number) => ({
-      ...campaign,
-      adsets: (campaign.adsets ?? []).map((adset: any, adsetIndex: number) => {
-        if (campaignIndex !== target.campaignIndex || adsetIndex !== target.adsetIndex) return adset;
-        const adGroups = (adset.adGroups ?? []).map((group: any, adGroupIndex: number) =>
-          adGroupIndex === target.adGroupIndex ? updater(group, adset) : group
-        ).filter((group: any) => (group.assets?.length ?? 0) > 0);
-        return { ...adset, adGroups };
-      }),
-    }));
+    const campaigns = syncCampaignAdGroupByCreativeGroup(dataConfig.campaigns ?? [], target, updater);
     persistDataConfig({ ...dataConfig, campaigns });
   };
 
@@ -1388,6 +1375,19 @@ function MainComponent() {
         campaignIndex === campaignIndexTarget && adsetIndex === adsetIndexTarget ? updater(adset) : adset
       ),
     }));
+    persistDataConfig({ ...dataConfig, campaigns });
+  };
+
+  const updateCampaignAdsetsByAudience = (
+    campaignIndexTarget: number,
+    adsetIndexTarget: number,
+    updater: (adset: any) => any
+  ) => {
+    if (!dataConfig) return;
+    const campaigns = syncCampaignAdsetsByAudience(dataConfig.campaigns ?? [], {
+      campaignIndex: campaignIndexTarget,
+      adsetIndex: adsetIndexTarget,
+    }, updater);
     persistDataConfig({ ...dataConfig, campaigns });
   };
 
@@ -1762,9 +1762,10 @@ function MainComponent() {
   const handleRemoveGroupAd = (index: number, target?: CampaignAdGroupTarget) => {
     if (!dataConfig) return;
     if (target) {
-      updateCampaignAdset(target.campaignIndex, target.adsetIndex, (adset) => ({
-        ...adset,
-        adGroups: (adset.adGroups ?? []).filter((_: any, adGroupIndex: number) => adGroupIndex !== target.adGroupIndex),
+      updateCampaignAdGroup(target, (group) => ({
+        ...group,
+        assets: [],
+        dataAssets: [],
       }));
       return;
     }
@@ -1860,6 +1861,13 @@ function MainComponent() {
     if (!dataConfig) return;
     const targetCampaignIndex = campaignIndexOverride ?? viewCampaignId;
     if (targetCampaignIndex < 0) return;
+    if (isPrefillDraft) {
+      updateCampaignAdsetsByAudience(targetCampaignIndex, index, (adset) => ({
+        ...adset,
+        status: checked ? "ACTIVE" : "PAUSED",
+      }));
+      return;
+    }
     // Deep clone campaigns to avoid reference mutation
     const campaignsCopy = dataConfig.campaigns.map((campaign) => ({
       ...campaign,
@@ -1943,15 +1951,7 @@ function MainComponent() {
 
   const selectedCampaign = viewCampaignId > -1 ? dataConfig?.campaigns[viewCampaignId] : null;
   const importedSummaryAdGroups = dataConfig?.imported
-    ? dataConfig?.campaigns?.flatMap((campaign: any, campaignIndex: number) =>
-      (campaign.adsets ?? []).flatMap((adset: any, adsetIndex: number) =>
-        (adset.adGroups ?? []).map((adGroup: any, adGroupIndex: number) => ({
-          ...adGroup,
-          summaryName: `${adset.name || "Imported adset"} - ${adGroup.name || "Ad Group"}`,
-          editTarget: { type: "campaignAdGroup", campaignIndex, adsetIndex, adGroupIndex } as CampaignAdGroupTarget,
-        }))
-      )
-    ) ?? []
+    ? getUniqueSummaryCreativeGroups(dataConfig?.campaigns ?? [])
     : dataConfig?.adGroupConfig?.groups ?? [];
   const prefillMatrixRows = isPrefillDraft ? getPrefillMatrixRows() : [];
   const prefillMatrixColumns = isPrefillDraft ? getPrefillMatrixColumns() : [];
@@ -2229,7 +2229,11 @@ function MainComponent() {
   }
   const generateCampaignsModeA = (data: any) => {
     if (data?.imported) {
-      const baseAdsets = data.campaigns?.[0]?.adsets || [];
+      const baseAdsets = syncImportedAdsetsWithSavedAudiences(
+        data.campaigns?.[0]?.adsets || [],
+        data?.adsetConfig?.savedAudiences || [],
+        data?.adsetConfig?.budgets || [],
+      );
       const newNameCampaigns: any[] = [];
       let indexCampaign = 0;
       const isCBO = data?.budgets?.length > 0;
@@ -2418,7 +2422,11 @@ function MainComponent() {
   }
   const generateCampaignsModeB = (data: any) => {
     if (data?.imported) {
-      const baseAdsets = data.campaigns?.[0]?.adsets || [];
+      const baseAdsets = syncImportedAdsetsWithSavedAudiences(
+        data.campaigns?.[0]?.adsets || [],
+        data?.adsetConfig?.savedAudiences || [],
+        data?.adsetConfig?.budgets || [],
+      );
       const newNameCampaigns: any[] = [];
       let indexCampaign = 0;
       const isCBO = data?.budgets?.length > 0;
@@ -2722,7 +2730,11 @@ function MainComponent() {
 
   const generateCampaignsNonRestructure = (data: any) => {
     if (data?.imported) {
-      const baseAdsets = data.campaigns?.[0]?.adsets || [];
+      const baseAdsets = syncImportedAdsetsWithSavedAudiences(
+        data.campaigns?.[0]?.adsets || [],
+        data?.adsetConfig?.savedAudiences || [],
+        data?.adsetConfig?.budgets || [],
+      );
       const camps: any[] = [];
       const isCBO = data?.budgets?.length > 0;
       data?.countries.forEach((country: any) => {
@@ -3635,22 +3647,12 @@ function MainComponent() {
                                     </div>
                                     {prefillMatrixColumns.map((column) => (
                                       <div key={`matrix-head-${column.key}`} className="border-b border-r bg-secondary/30 p-3">
-                                        <div className="text-sm font-medium">{column.group.name || "Ad Group"}</div>
-                                        <div className="mt-2 flex gap-1 overflow-hidden">
-                                          {(column.group.assets ?? []).slice(0, 4).map((assetCode: string, assetIndex: number) => {
-                                            const asset = column.group.dataAssets?.find((item: any) => item.assetCode === assetCode);
-                                            if (!asset) return null;
-                                            const thumbImage = asset.assetType === "image" ? asset.filePathFull : asset.videoThumbnailPathFull;
-                                            return (
-                                              <HoverZoomImage key={`matrix-head-${column.key}-${assetIndex}`} width={30} height={30} src={thumbImage} alt="" />
-                                            );
-                                          })}
-                                        </div>
+                                        <div className="text-sm font-medium">{MATRIX_CREATIVE_GROUP_HEADER}</div>
                                       </div>
                                     ))}
                                     {prefillMatrixRows.map(({ campaignIndex, adsetIndex, adset }: any) => {
                                       const audienceStatus = getImportedAdsetAudienceStatus(adset);
-                                      const targetingSummary = getImportedAdsetTargetingSummary(adset);
+                                      const targetingData = adset.targeting;
                                       return (
                                         <Fragment key={`matrix-row-wrap-${campaignIndex}-${adsetIndex}`}>
                                           <div key={`matrix-row-${campaignIndex}-${adsetIndex}`} className={cn("border-b border-r p-3", adset.status !== "ACTIVE" && "opacity-60")}>
@@ -3672,9 +3674,44 @@ function MainComponent() {
                                                 <div className="mt-1 flex flex-wrap gap-1">
                                                   {adset.daily_budget > 0 && <Badge variant="secondary">{formatCurrency(adset.daily_budget, false)}</Badge>}
                                                   <Badge variant={audienceStatus.variant}>{audienceStatus.label}</Badge>
-                                                  {targetingSummary.slice(0, 2).map((summary, index) => (
-                                                    <Badge key={`matrix-targeting-${campaignIndex}-${adsetIndex}-${index}`} variant="outline">{summary}</Badge>
-                                                  ))}
+                                                </div>
+                                                <div className="relative mt-2 w-full max-w-[295px] rounded border p-2">
+                                                  <div className="flex flex-col items-start">
+                                                    {targetingData?.custom_audiences && (
+                                                      <small className="text-gray-500">{targetingData?.custom_audiences[0].name}</small>
+                                                    )}
+                                                    {targetingData?.flexible_spec?.[0]?.interests && (
+                                                      <small className="text-gray-500">
+                                                        Interests:{" "}
+                                                        {targetingData.flexible_spec[0].interests
+                                                          .map((interest: { name: string }) => interest.name)
+                                                          .join(", ")}
+                                                      </small>
+                                                    )}
+                                                    <small className="text-gray-500">
+                                                      {targetingData?.age_min && (
+                                                        <span>Age: {`${targetingData?.age_min}-${targetingData?.age_max}`}. </span>
+                                                      )}
+                                                      Genders:{" "}
+                                                      {targetingData?.genders
+                                                        ?.map((gender: number) => {
+                                                          switch (gender) {
+                                                            case 1:
+                                                              return "Male";
+                                                            case 2:
+                                                              return "Female";
+                                                            case 0:
+                                                              return "All";
+                                                            default:
+                                                              return "";
+                                                          }
+                                                        })
+                                                        .join(", ") || "All"}
+                                                    </small>
+                                                  </div>
+                                                  <div className="dark:bg-white/10 bg-white/70 absolute top-0 right-0 z-10 rounded-full">
+                                                    <ButtonTargetingAdset adset={adset} />
+                                                  </div>
                                                 </div>
                                               </div>
                                             </div>
