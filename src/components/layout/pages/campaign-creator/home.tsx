@@ -752,6 +752,7 @@ function MainComponent() {
         const suggestions = (rawSuggestions ?? [])
           .map((suggestion: any) => ({
             ...suggestion,
+            sourceLevel: suggestion.sourceLevel ? String(suggestion.sourceLevel) : "adset",
             sourceAdAccountId: String(suggestion.sourceAdAccountId || suggestion.targetAdAccountId || adAccountId),
             sourceCampaignId: suggestion.sourceCampaignId ? String(suggestion.sourceCampaignId) : "",
             sourceAdsetId: String(suggestion.sourceAdsetId || ""),
@@ -763,7 +764,8 @@ function MainComponent() {
           }))
           .filter((suggestion: AnalyzerCampaignSuggestion) =>
             suggestion.sourceAdsetId &&
-            suggestion.sourceAdIds.length > 0
+            Array.isArray(suggestion.sourceAdIds) &&
+            (!suggestion.sourceLevel || suggestion.sourceLevel === "adset")
           );
 
         if (suggestions.length === 0) {
@@ -928,7 +930,20 @@ function MainComponent() {
               if (assetCode && !resolvedAssetMap.has(assetCode)) resolvedAssetMap.set(assetCode, { assetCode });
             });
 
-            for (const adId of suggestion.sourceAdIds) {
+            const seedAdIds = suggestion.sourceAdIds.length > 0
+              ? suggestion.sourceAdIds
+              : (detailRes.adset?.ads ?? [])
+                .map((ad: any) => ad?.id || ad?.adId || ad?.ad_id || ad?.platformId || ad?.platform_id)
+                .map((id: any) => String(id || "").trim())
+                .filter(Boolean);
+            const seedAdsResolvedFrom = suggestion.sourceAdIds.length > 0 ? "sourceAdIds" : "sourceAdsetId";
+            const missingAdsetAds = seedAdsResolvedFrom === "sourceAdsetId" && seedAdIds.length === 0;
+            if (missingAdsetAds) {
+              unresolvedSuggestionCount += 1;
+              toast.warning("No ads found under source adset");
+            }
+
+            for (const adId of seedAdIds) {
               const adsRes = await getFbListAds({
                 workspaceCode,
                 adAccountId,
@@ -948,12 +963,12 @@ function MainComponent() {
             }
 
             const resolvedAssets = Array.from(resolvedAssetMap.values());
-            if (resolvedAssets.length === 0) {
+            if (resolvedAssets.length === 0 && seedAdIds.length > 0) {
               unresolvedSuggestionCount += 1;
             }
 
-            const batchName = suggestion.batchName || deriveSuggestionBatchName(sourceAdset.name, adNames, suggestion.sourceAdIds);
-            const creativeGroupKey = deriveSuggestionGroupKey(batchName, suggestion.sourceAdIds);
+            const batchName = suggestion.batchName || deriveSuggestionBatchName(sourceAdset.name, adNames, seedAdIds);
+            const creativeGroupKey = deriveSuggestionGroupKey(batchName, seedAdIds);
             adGroups.push({
               name: batchName,
               status: "ACTIVE",
@@ -961,7 +976,10 @@ function MainComponent() {
               batchId: creativeGroupKey,
               creativeGroupKey,
               suggestionId: suggestion.suggestionId,
-              sourceAdIds: suggestion.sourceAdIds,
+              sourceAdIds: seedAdIds,
+              seedAdsResolvedFrom,
+              seedAdsCount: seedAdIds.length,
+              warning: missingAdsetAds ? "No ads found under source adset" : undefined,
               assets: resolvedAssets.map((asset: any) => asset.assetCode).filter(Boolean),
               dataAssets: resolvedAssets,
               titles: [],

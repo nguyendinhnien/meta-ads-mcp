@@ -603,9 +603,12 @@ const CreativeAnalysis = ({
     const path = isGoogle
       ? `/gg/campaign-creator/?workspaceCode=${targetWorkspaceCode}&adAccountId=${targetAdAccountId}&source_adset_ids=${adsetIdsStr}&include_ads=1`
       : `/fb/campaign-creator/?workspaceCode=${targetWorkspaceCode}&adAccountId=${targetAdAccountId}&source_adset_ids=${adsetIdsStr}&include_ads=1`;
-    
-    router.push(path);
-  }, [workspaceCode, adAccountId, adAccountOptionsByWorkspace, keys.googleAdAccounts, keys.workspace?.manageAdAccounts, router]);
+
+    const opened = window.open(path, "_blank", "noopener,noreferrer");
+    if (!opened) {
+      toast.error("Please allow pop-ups to open Campaign Creator.");
+    }
+  }, [workspaceCode, adAccountId, adAccountOptionsByWorkspace, keys.googleAdAccounts, keys.workspace?.manageAdAccounts]);
 
   const selectedStructuredSuggestions = useMemo(
     () => insightSuggestions.filter((suggestion) => selectedSuggestionIds.has(suggestion.suggestionId)),
@@ -660,12 +663,12 @@ const CreativeAnalysis = ({
     }
 
     const invalidSuggestion = selectedStructuredSuggestions.find((suggestion) =>
+      (suggestion.sourceLevel && suggestion.sourceLevel !== "adset") ||
       !suggestion.sourceAdsetId ||
-      !Array.isArray(suggestion.sourceAdIds) ||
-      suggestion.sourceAdIds.length === 0
+      !Array.isArray(suggestion.sourceAdIds)
     );
     if (invalidSuggestion) {
-      toast.error("Suggestion is missing source campaign, adset, or ads.");
+      toast.error("Suggestion is missing source adset context.");
       return;
     }
 
@@ -698,9 +701,9 @@ const CreativeAnalysis = ({
       `/fb/campaign-creator/?workspaceCode=${encodeURIComponent(targetWorkspaceCode)}&adAccountId=${encodeURIComponent(targetAdAccountId)}&suggestions_draft_key=${encodeURIComponent(draftKey)}`;
     const opened = window.open(campaignCreatorUrl, "_blank", "noopener,noreferrer");
     if (!opened) {
-      router.push(campaignCreatorUrl);
+      toast.error("Please allow pop-ups to open Campaign Creator.");
     }
-  }, [adAccountId, adAccountOptionsByWorkspace, instanceId, router, selectedStructuredSuggestions, workspaceCode]);
+  }, [adAccountId, adAccountOptionsByWorkspace, instanceId, selectedStructuredSuggestions, workspaceCode]);
 
   const [baseReady, setBaseReady] = useState(false);
 
@@ -1911,20 +1914,22 @@ This is a simulated test insight verifying structured Campaign Creator suggestio
 2. Action Items
 SUGGESTION | SOURCE ADSET | SOURCE ADS | ACTION | KEY DRIVER
 --- | --- | --- | --- | ---
-Test Insight 1 | 120242463410620705 | 120242463415460705 | CREATE CAMPAIGN | Single high-signal creative batch.
+Test Insight 1 | 120242463410620705 | All ads from adset | CREATE CAMPAIGN | Adset-level source recommendation.
 Test Insight 2 | 120230395923980705 | 120230395919800705, 120230395926260705 | CREATE CAMPAIGN | Multi-ad creative batch under the same audience.`);
                           setInsightSuggestions([
                             {
-                              suggestionId: "test-301031781327416-120242463410620705-120242463415460705",
+                              suggestionId: "test-301031781327416-adset-120242463410620705",
+                              sourceLevel: "adset",
                               sourceAdAccountId: testAdAccountId,
                               sourceCampaignId: null,
                               sourceAdsetId: "120242463410620705",
-                              sourceAdIds: ["120242463415460705"],
-                              reason: "Test suggestion 1: one creative batch from one source ad under one source adset.",
+                              sourceAdIds: [],
+                              reason: "Test suggestion 1: import all ads under one source adset.",
                               batchName: null,
                             },
                             {
                               suggestionId: "test-301031781327416-120230395923980705-120230395919800705-120230395926260705",
+                              sourceLevel: "adset",
                               sourceAdAccountId: testAdAccountId,
                               sourceCampaignId: null,
                               sourceAdsetId: "120230395923980705",
@@ -2319,7 +2324,9 @@ Test Insight 2 | 120230395923980705 | 120230395919800705, 120230395926260705 | C
                                     <div className="flex flex-wrap items-center gap-2">
                                       <span className="truncate text-sm font-medium">{batchLabel}</span>
                                       <Badge variant="secondary" className="h-5">
-                                        {suggestion.sourceAdIds.length} ads
+                                        {suggestion.sourceAdIds.length > 0
+                                          ? `${suggestion.sourceAdIds.length} seed ads`
+                                          : "all ads from adset"}
                                       </Badge>
                                     </div>
                                     <p className="text-muted-foreground text-xs">

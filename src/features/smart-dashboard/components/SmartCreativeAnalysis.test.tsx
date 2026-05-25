@@ -108,6 +108,7 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    sessionStorage.clear();
     generateInsightApiMock.mockResolvedValue({
       success: true,
       insights: "Insight content",
@@ -310,5 +311,64 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     const createCampButtonGoogle = screen.getByRole("button", { name: /tạo camp/i });
     fireEvent.click(createCampButtonGoogle);
     expect(mockPush).toHaveBeenCalledWith("/gg/campaign-creator/?workspaceCode=workspace_1&adAccountId=act_1");
+  });
+
+  it("allows adset-level campaign suggestions without seed ads", async () => {
+    generateInsightApiMock.mockResolvedValueOnce({
+      success: true,
+      insights: "Insight content",
+      suggestions: [
+        {
+          suggestionId: "suggestion_1",
+          sourceLevel: "adset",
+          sourceAdAccountId: "act_1",
+          sourceCampaignId: null,
+          sourceAdsetId: "adset_1",
+          sourceAdIds: [],
+          reason: "Use all ads under this adset.",
+          batchName: "Adset batch",
+        },
+      ],
+      trace_id: "trace-test",
+      tool_calls: [],
+      evidence_summary: {},
+    });
+    const openSpy = vi.spyOn(window, "open").mockReturnValue({} as Window);
+
+    render(
+      <SmartCreativeAnalysis
+        filters={{ game: "", geo: "", platform: "" }}
+        dateRange={undefined}
+      />,
+    );
+
+    const insightButton = screen.getByRole("button", { name: /^insight$/i });
+    await waitFor(() => expect(insightButton).not.toBeDisabled());
+    fireEvent.click(insightButton);
+
+    expect(await screen.findByText("all ads from adset")).toBeInTheDocument();
+
+    const suggestionCard = screen.getByText("Adset batch").closest("label");
+    expect(suggestionCard).toBeTruthy();
+    fireEvent.click(suggestionCard!);
+
+    const createButton = screen.getByRole("button", { name: /create campaign/i });
+    await waitFor(() => expect(createButton).not.toBeDisabled());
+    fireEvent.click(createButton);
+
+    await waitFor(() => expect(openSpy).toHaveBeenCalled());
+    expect(mockPush).not.toHaveBeenCalled();
+    const targetUrl = String(openSpy.mock.calls[0]?.[0]);
+    const draftKey = new URL(targetUrl, "http://localhost").searchParams.get("suggestions_draft_key");
+    expect(draftKey).toBeTruthy();
+
+    const draftPayload = JSON.parse(sessionStorage.getItem(draftKey!) || "{}");
+    expect(draftPayload.suggestions?.[0]).toMatchObject({
+      sourceLevel: "adset",
+      sourceAdsetId: "adset_1",
+      sourceAdIds: [],
+    });
+
+    openSpy.mockRestore();
   });
 });

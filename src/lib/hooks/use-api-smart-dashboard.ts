@@ -209,6 +209,7 @@ export type GenerateInsightRequestDto = {
 
 export type AnalyzerCampaignSuggestion = {
   suggestionId: string;
+  sourceLevel?: "adset";
   sourceAdAccountId?: string | null;
   sourceCampaignId?: string | null;
   sourceAdsetId: string;
