@@ -346,6 +346,67 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     expect(screen.queryByText("Markdown fallback content")).not.toBeInTheDocument();
   });
 
+  it("normalizes legacy insight_card.sections shape without crashing", async () => {
+    generateInsightApiMock.mockResolvedValueOnce({
+      success: true,
+      insights: "Legacy markdown fallback content",
+      insight_card: {
+        schema_version: "v1",
+        title: "UA Situation Card — pusoydn_id (AND) — 2026-05-26",
+        scope: {
+          game: "pusoydn_id",
+          geo: "ID",
+          platform: "Android",
+          view_type: "campaign",
+          metric_preset: "cpi",
+          date_from: "2026-05-12",
+          date_to: "2026-05-26",
+        },
+        summary: {
+          primary_metric: "cpi",
+          value: 0.49,
+          benchmark: 0.9,
+          delta_pct: -45.6,
+          spend: 7424,
+          installs: 10779,
+          revenue: null,
+          status: "on_target",
+        },
+        sections: [
+          {
+            type: "situation",
+            title: "Portfolio State",
+            severity: "positive",
+            items: [
+              {
+                text: "6 of 8 active campaigns below $0.90 cap; blended CPI $0.49 is 45% below benchmark",
+              },
+            ],
+          },
+        ],
+      },
+      suggestions: [],
+      trace_id: "trace-test-legacy",
+      tool_calls: [],
+      evidence_summary: {},
+    });
+
+    render(
+      <SmartCreativeAnalysis filters={{ game: "", geo: "", platform: "" }} dateRange={undefined} />,
+    );
+
+    const insightButton = screen.getByRole("button", { name: /^insight$/i });
+    await waitFor(() => expect(insightButton).not.toBeDisabled());
+    fireEvent.click(insightButton);
+
+    expect(
+      await screen.findByText(
+        "6 of 8 active campaigns below $0.90 cap; blended CPI $0.49 is 45% below benchmark",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Legacy markdown fallback content")).not.toBeInTheDocument();
+  });
+
   it("disables insight button with hint when no data", async () => {
     getUaPerformanceDetailApiMock.mockResolvedValue({
       metadata: { total: 0, page: 1, page_size: 10, total_pages: 1 },
