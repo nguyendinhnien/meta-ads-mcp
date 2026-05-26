@@ -7,6 +7,7 @@ import {
   ArrowUpIcon,
   CheckIcon,
   ChevronDownIcon,
+  ClockIcon,
   EllipsisIcon,
   ExternalLinkIcon,
   InfoIcon,
@@ -36,6 +37,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -56,8 +58,10 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import {
   type AnalyzerCampaignSuggestion,
   type DashboardFilters,
+  type GenerateInsightResponseDto,
   type InsightCardSeverity,
   type InsightCardV1,
+  type InsightRunListItem,
   type InsightRunCacheMeta,
   buildUaDashboardRequest,
   buildUaPerformanceRequest,
@@ -135,6 +139,51 @@ function normalizeFilterValue(value?: string | string[]): string {
 function toIsoDate(value: Date | undefined): string {
   if (!value) return "";
   return value.toISOString().slice(0, 10);
+}
+
+function formatInsightElapsedTime(totalSeconds: number): string {
+  const safeSeconds = Math.max(0, Math.floor(totalSeconds));
+  const hours = Math.floor(safeSeconds / 3600);
+  const minutes = Math.floor((safeSeconds % 3600) / 60);
+  const seconds = safeSeconds % 60;
+  if (hours > 0) {
+    return [hours, minutes, seconds].map((part) => String(part).padStart(2, "0")).join(":");
+  }
+  return [minutes, seconds].map((part) => String(part).padStart(2, "0")).join(":");
+}
+
+function getInsightHistoryDateRange(now = new Date()): { dateFrom: string; dateTo: string } {
+  const dateTo = new Date(now);
+  const dateFrom = new Date(now);
+  dateFrom.setDate(dateFrom.getDate() - 6);
+  return {
+    dateFrom: toIsoDate(dateFrom),
+    dateTo: toIsoDate(dateTo),
+  };
+}
+
+function formatInsightRunTime(run: InsightRunListItem): string {
+  const timestamp = run.completed_at || run.created_at;
+  if (!timestamp) return run.business_date;
+  return new Date(timestamp).toLocaleString();
+}
+
+function formatInsightRunScope(run: InsightRunListItem): string {
+  return [
+    run.game,
+    run.geo,
+    run.platform,
+    run.view_type,
+    run.metric_preset?.toUpperCase(),
+    `${run.date_from} to ${run.date_to}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function isFreshInsightCacheEntry(entry: InsightCacheEntry): boolean {
+  const updatedAt = Date.parse(entry.updatedAt);
+  return Number.isFinite(updatedAt) && Date.now() - updatedAt <= INSIGHT_CACHE_TTL_MS;
 }
 
 const insightInlineMarkdownComponents: Components = {
@@ -219,6 +268,7 @@ interface PerformanceDetailsProps {
 const CREATIVE_VIEW_LS_KEY = "creative_analysis_view_v1";
 const INSIGHT_AGENT_ID = "daily_ua_manager";
 const INSIGHT_TOP_ROWS = 10;
+const INSIGHT_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const CAMPAIGN_SUGGESTION_DRAFT_PREFIX = "campaign_creator_suggestions";
 
 type SortOrder = "asc" | "desc" | null;
@@ -885,6 +935,8 @@ const CreativeAnalysis = ({
     getUaPerformanceDailyApi,
     getUaPerformanceGroupApi,
     generateInsightApi,
+    listInsightRunsApi,
+    getInsightRunApi,
   } = useDashboardApi({
     scope: "scan_all",
     selectedAdAccountIds,
@@ -914,12 +966,23 @@ const CreativeAnalysis = ({
   const [selectedSuggestionIds, setSelectedSuggestionIds] = useState<Set<string>>(new Set());
   const [insightError, setInsightError] = useState("");
   const [insightUpdatedAt, setInsightUpdatedAt] = useState("");
+  const [insightElapsedSeconds, setInsightElapsedSeconds] = useState(0);
+  const [insightLoadingLabel, setInsightLoadingLabel] = useState("Generating insight");
+  const [insightHistoryOpen, setInsightHistoryOpen] = useState(false);
+  const [insightHistoryStatus, setInsightHistoryStatus] = useState<
+    "idle" | "loading" | "success" | "error"
+  >("idle");
+  const [insightHistoryItems, setInsightHistoryItems] = useState<InsightRunListItem[]>([]);
+  const [insightHistoryError, setInsightHistoryError] = useState("");
+  const [loadingInsightRunId, setLoadingInsightRunId] = useState<string | null>(null);
+  const [insightCachePersistenceEnabled, setInsightCachePersistenceEnabled] = useState(true);
   const trackedSuggestionViewKeyRef = useRef("");
   const autoRunInsightKeyRef = useRef("");
   const showAnalysisSurface = surface !== "insight";
   const showInsightSurface = surface !== "analysis";
   const showManualInsightControls = surface !== "analysis";
   const isInsightOnlySurface = surface === "insight";
+  const insightElapsedLabel = formatInsightElapsedTime(insightElapsedSeconds);
   const effectiveAdAccountResolution = useMemo<SmartDashboardAdAccountResolution>(
     () =>
       adAccountResolution ?? {
@@ -1711,6 +1774,7 @@ const CreativeAnalysis = ({
   }, [globalAllRows, customGroups, groupedMemberIds, metricPreset]);
   useEffect(() => {
     if (insightStatus !== "success" && insightStatus !== "error") return;
+    if (!insightCachePersistenceEnabled) return;
     const payload: InsightCacheEntry = {
       status: insightStatus,
       content: insightContent,
@@ -1745,15 +1809,165 @@ const CreativeAnalysis = ({
     insightSuggestions,
     insightStatus,
     insightUpdatedAt,
+    insightCachePersistenceEnabled,
     instanceId,
     metricPreset,
     viewType,
   ]);
+
+  useEffect(() => {
+    if (insightStatus !== "loading") {
+      setInsightElapsedSeconds(0);
+      return;
+    }
+    const startedAt = Date.now();
+    setInsightElapsedSeconds(0);
+    const intervalId = window.setInterval(() => {
+      setInsightElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000));
+    }, 1000);
+    return () => window.clearInterval(intervalId);
+  }, [insightStatus]);
+
   const insightDisabledReason = insightTopRows.length === 0 ? "Không đủ data để phân tích" : "";
   const isInsightDisabled = insightDisabledReason.length > 0;
 
+  const loadInsightFromCache = useCallback(
+    (currentSnapshot: InsightCacheEntry["snapshot"]): boolean => {
+      try {
+        const raw = localStorage.getItem(buildInsightCacheKey(instanceId));
+        if (!raw) return false;
+        const parsed = JSON.parse(raw) as InsightCacheEntry;
+        if (
+          parsed.status === "success" &&
+          (parsed.content || parsed.insightCard) &&
+          isFreshInsightCacheEntry(parsed) &&
+          JSON.stringify(parsed.snapshot) === JSON.stringify(currentSnapshot)
+        ) {
+          setInsightCachePersistenceEnabled(true);
+          setInsightStatus("success");
+          setInsightContent(parsed.content);
+          setInsightCard(normalizeInsightCard(parsed.insightCard ?? null));
+          setInsightCache(parsed.cache ?? null);
+          setInsightTraceId(parsed.traceId ?? null);
+          setInsightSuggestions(parsed.suggestions ?? []);
+          setSelectedSuggestionIds(new Set());
+          setInsightError("");
+          setInsightUpdatedAt(parsed.updatedAt ?? new Date().toISOString());
+          return true;
+        }
+      } catch {
+        // ignore parse errors and treat cache as a miss
+      }
+      return false;
+    },
+    [instanceId],
+  );
+
+  const applyInsightResponse = useCallback(
+    (response: GenerateInsightResponseDto, options?: { persistCache?: boolean }) => {
+      if (!response.success || (!response.insights && !response.insight_card)) {
+        throw new Error("Không nhận được kết quả phân tích từ Backend.");
+      }
+      setInsightCachePersistenceEnabled(options?.persistCache ?? true);
+      setInsightContent(response.insights ?? "");
+      setInsightCard(normalizeInsightCard(response.insight_card ?? null));
+      setInsightCache(response.cache ?? null);
+      setInsightTraceId(response.trace_id ?? null);
+      setInsightSuggestions(response.suggestions ?? []);
+      setSelectedSuggestionIds(new Set());
+      setInsightStatus("success");
+      setInsightError("");
+      setInsightUpdatedAt(new Date().toISOString());
+    },
+    [],
+  );
+
+  const loadInsightHistory = useCallback(async () => {
+    const game = typeof filters.game === "string" ? filters.game.trim() : "";
+    if (!game) {
+      setInsightHistoryStatus("success");
+      setInsightHistoryItems([]);
+      setInsightHistoryError("");
+      return;
+    }
+    setInsightHistoryStatus("loading");
+    setInsightHistoryError("");
+    try {
+      const { dateFrom, dateTo } = getInsightHistoryDateRange();
+      const response = await listInsightRunsApi({
+        game,
+        dateFrom,
+        dateTo,
+        limit: 20,
+        offset: 0,
+      });
+      setInsightHistoryItems(response.items ?? []);
+      setInsightHistoryStatus("success");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Không tải được lịch sử insight.";
+      setInsightHistoryError(message);
+      setInsightHistoryStatus("error");
+    }
+  }, [filters.game, listInsightRunsApi]);
+
+  const handleInsightHistoryOpenChange = useCallback(
+    (open: boolean) => {
+      setInsightHistoryOpen(open);
+      if (open && insightHistoryStatus === "idle") {
+        void loadInsightHistory();
+      }
+    },
+    [insightHistoryStatus, loadInsightHistory],
+  );
+
+  const loadInsightRun = useCallback(
+    async (runId: string) => {
+      setLoadingInsightRunId(runId);
+      setInsightLoadingLabel("Loading run");
+      setInsightStatus("loading");
+      setInsightError("");
+      setInsightCard(null);
+      setInsightCache(null);
+      setInsightTraceId(null);
+      try {
+        const response = await getInsightRunApi(runId);
+        applyInsightResponse(response, { persistCache: false });
+        setInsightHistoryOpen(false);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Không tải được insight run.";
+        setInsightStatus("error");
+        setInsightCard(null);
+        setInsightCache(null);
+        setInsightTraceId(null);
+        setInsightError(message);
+        setInsightUpdatedAt(new Date().toISOString());
+        toast.error(message);
+      } finally {
+        setLoadingInsightRunId(null);
+      }
+    },
+    [applyInsightResponse, getInsightRunApi],
+  );
+
   const runInsight = useCallback(
-    async (opts?: { skipCache?: boolean }) => {
+    async (opts?: { skipCache?: boolean; cacheOnly?: boolean }) => {
+      const currentSnapshot: InsightCacheEntry["snapshot"] = {
+        viewType,
+        metricPreset,
+        filters,
+        dateFrom: toIsoDate(dateRange?.from),
+        dateTo: toIsoDate(dateRange?.to),
+      };
+
+      // Regenerate flow bypasses the cache to force a fresh BE call even when
+      // the snapshot matches the prior successful run.
+      if (!opts?.skipCache) {
+        const cacheLoaded = loadInsightFromCache(currentSnapshot);
+        if (cacheLoaded || opts?.cacheOnly) return;
+      } else if (opts?.cacheOnly) {
+        return;
+      }
+
       if (!workspaceCode || !adAccountId) {
         toast.error("Missing workspace or ad account context.");
         return;
@@ -1766,45 +1980,10 @@ const CreativeAnalysis = ({
         return;
       }
 
-      const currentSnapshot: InsightCacheEntry["snapshot"] = {
-        viewType,
-        metricPreset,
-        filters,
-        dateFrom: toIsoDate(dateRange?.from),
-        dateTo: toIsoDate(dateRange?.to),
-      };
-
-      // Regenerate flow bypasses the cache to force a fresh BE call even when
-      // the snapshot matches the prior successful run.
-      if (!opts?.skipCache) {
-        try {
-          const raw = localStorage.getItem(buildInsightCacheKey(instanceId));
-          if (raw) {
-            const parsed = JSON.parse(raw) as InsightCacheEntry;
-            if (
-              parsed.status === "success" &&
-              parsed.content &&
-              JSON.stringify(parsed.snapshot) === JSON.stringify(currentSnapshot)
-            ) {
-              setInsightStatus("success");
-              setInsightContent(parsed.content);
-              setInsightCard(normalizeInsightCard(parsed.insightCard ?? null));
-              setInsightCache(parsed.cache ?? null);
-              setInsightTraceId(parsed.traceId ?? null);
-              setInsightSuggestions(parsed.suggestions ?? []);
-              setSelectedSuggestionIds(new Set());
-              setInsightError("");
-              setInsightUpdatedAt(parsed.updatedAt ?? new Date().toISOString());
-              return;
-            }
-          }
-        } catch {
-          // ignore parse errors and fall through to api call
-        }
-      }
-
       setScope(workspaceCode, adAccountId);
       setActiveAgent(INSIGHT_AGENT_ID);
+      setInsightCachePersistenceEnabled(true);
+      setInsightLoadingLabel("Generating insight");
       setInsightStatus("loading");
       setInsightError("");
       setInsightCard(null);
@@ -1825,18 +2004,7 @@ const CreativeAnalysis = ({
           force: Boolean(opts?.skipCache),
         });
 
-        if (response && response.success && (response.insights || response.insight_card)) {
-          setInsightContent(response.insights ?? "");
-          setInsightCard(normalizeInsightCard(response.insight_card ?? null));
-          setInsightCache(response.cache ?? null);
-          setInsightTraceId(response.trace_id ?? null);
-          setInsightSuggestions(response.suggestions ?? []);
-          setSelectedSuggestionIds(new Set());
-          setInsightStatus("success");
-        } else {
-          throw new Error("Không nhận được kết quả phân tích từ Backend.");
-        }
-        setInsightUpdatedAt(new Date().toISOString());
+        applyInsightResponse(response, { persistCache: true });
       } catch (error) {
         const message =
           error instanceof Error && error.message ? error.message : "Insight failed. Please retry.";
@@ -1854,6 +2022,7 @@ const CreativeAnalysis = ({
       dateRange,
       filters,
       instanceId,
+      loadInsightFromCache,
       metricPreset,
       generateInsightApi,
       hasSmartDashboardMapping,
@@ -1861,6 +2030,7 @@ const CreativeAnalysis = ({
       setScope,
       viewType,
       workspaceCode,
+      applyInsightResponse,
     ],
   );
 
@@ -1878,7 +2048,7 @@ const CreativeAnalysis = ({
     });
     if (autoRunInsightKeyRef.current === autoRunKey) return;
     autoRunInsightKeyRef.current = autoRunKey;
-    void runInsight();
+    void runInsight({ cacheOnly: true });
   }, [
     autoRunInsight,
     dateRange?.from,
@@ -2739,7 +2909,9 @@ const CreativeAnalysis = ({
                           ) : (
                             <SparklesIcon className="h-3.5 w-3.5" />
                           )}
-                          Insight
+                          {insightStatus === "loading"
+                            ? `Insight ${insightElapsedLabel}`
+                            : "Insight"}
                         </Button>
                         {canShowTestInsight && (
                           <Button
@@ -2909,6 +3081,7 @@ const CreativeAnalysis = ({
                                   "Simulated card generated locally by the Test Insight button.",
                                 ],
                               };
+                              setInsightCachePersistenceEnabled(true);
                               setInsightStatus("success");
                               setInsightCard(testInsightCard);
                               setInsightCache(null);
@@ -2933,6 +3106,106 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                             Test Insight
                           </Button>
                         )}
+                        <Popover
+                          open={insightHistoryOpen}
+                          onOpenChange={handleInsightHistoryOpenChange}
+                        >
+                          <PopoverTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
+                              title="Insight history"
+                              aria-label="Insight history"
+                            >
+                              <ClockIcon className="h-3.5 w-3.5" />
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent align="start" className="w-80 p-0">
+                            <div className="border-b px-3 py-2">
+                              <p className="text-sm font-medium">Recent insights</p>
+                              <p className="text-muted-foreground text-xs">
+                                Same game · last 7 days
+                              </p>
+                            </div>
+                            <div className="max-h-80 overflow-y-auto p-2">
+                              {insightHistoryStatus === "loading" && (
+                                <div className="text-muted-foreground flex items-center gap-2 px-2 py-3 text-sm">
+                                  <Loader2Icon className="h-4 w-4 animate-spin" />
+                                  Loading history...
+                                </div>
+                              )}
+                              {insightHistoryStatus === "error" && (
+                                <div className="space-y-2 px-2 py-3">
+                                  <p className="text-destructive text-sm">
+                                    {insightHistoryError || "Không tải được lịch sử insight."}
+                                  </p>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-7"
+                                    onClick={() => loadInsightHistory()}
+                                  >
+                                    Retry
+                                  </Button>
+                                </div>
+                              )}
+                              {insightHistoryStatus === "success" &&
+                                insightHistoryItems.length === 0 && (
+                                  <div className="text-muted-foreground px-2 py-3 text-sm">
+                                    No insights in the last 7 days.
+                                  </div>
+                                )}
+                              {insightHistoryStatus === "success" &&
+                                insightHistoryItems.length > 0 && (
+                                  <div className="space-y-1">
+                                    {insightHistoryItems.map((run) => {
+                                      const isRunnable = run.status === "success";
+                                      const isLoadingRun = loadingInsightRunId === run.run_id;
+                                      return (
+                                        <button
+                                          key={run.run_id}
+                                          type="button"
+                                          className={cn(
+                                            "w-full rounded-md px-2 py-2 text-left transition-colors",
+                                            isRunnable
+                                              ? "hover:bg-muted/70"
+                                              : "cursor-not-allowed opacity-60",
+                                          )}
+                                          disabled={!isRunnable || Boolean(loadingInsightRunId)}
+                                          onClick={() => loadInsightRun(run.run_id)}
+                                        >
+                                          <div className="flex items-center justify-between gap-2">
+                                            <span className="truncate text-sm font-medium">
+                                              {run.title || run.run_id}
+                                            </span>
+                                            <Badge variant="outline" className="h-5 shrink-0">
+                                              {run.status}
+                                            </Badge>
+                                          </div>
+                                          <p className="text-muted-foreground mt-1 truncate text-xs">
+                                            {formatInsightRunScope(run)}
+                                          </p>
+                                          <div className="text-muted-foreground mt-1 flex items-center justify-between gap-2 text-xs">
+                                            <span>{formatInsightRunTime(run)}</span>
+                                            <span>{run.suggestions_count} suggestions</span>
+                                          </div>
+                                          {isLoadingRun && (
+                                            <div className="text-muted-foreground mt-1 flex items-center gap-1.5 text-xs">
+                                              <Loader2Icon className="h-3 w-3 animate-spin" />
+                                              Loading run...
+                                            </div>
+                                          )}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+                            </div>
+                          </PopoverContent>
+                        </Popover>
                         {insightStatus === "success" && (
                           <Button
                             type="button"
@@ -3332,6 +3605,9 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                   {insightStatus === "loading" && (
                     <div className="text-muted-foreground flex items-center gap-2 text-sm">
                       <Loader2Icon className="h-4 w-4 animate-spin" />
+                      <span>
+                        {insightLoadingLabel}... {insightElapsedLabel}
+                      </span>
                     </div>
                   )}
 
@@ -3438,7 +3714,7 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                                                 size="icon"
                                                 className="ml-auto h-5 w-5 shrink-0 text-muted-foreground hover:text-foreground"
                                                 aria-label="Suggestion details"
-                                                title={technicalHint}
+                                                data-technical-hint={technicalHint}
                                                 onClick={(event) => {
                                                   event.preventDefault();
                                                   event.stopPropagation();

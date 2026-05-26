@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import SmartCreativeAnalysis from "./SmartCreativeAnalysis";
 
@@ -7,6 +7,8 @@ const getUaPerformanceDetailApiMock = vi.fn();
 const getUaPerformanceDailyApiMock = vi.fn();
 const getUaPerformanceGroupApiMock = vi.fn();
 const generateInsightApiMock = vi.fn();
+const listInsightRunsApiMock = vi.fn();
+const getInsightRunApiMock = vi.fn();
 
 const mockPush = vi.fn();
 
@@ -60,6 +62,8 @@ vi.mock("@/lib/hooks/use-api-smart-dashboard", () => ({
     getUaPerformanceDailyApi: getUaPerformanceDailyApiMock,
     getUaPerformanceGroupApi: getUaPerformanceGroupApiMock,
     generateInsightApi: generateInsightApiMock,
+    listInsightRunsApi: listInsightRunsApiMock,
+    getInsightRunApi: getInsightRunApiMock,
   }),
 }));
 
@@ -118,6 +122,28 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
       tool_calls: [],
       evidence_summary: {},
     });
+    listInsightRunsApiMock.mockResolvedValue({
+      items: [],
+      limit: 20,
+      offset: 0,
+      has_more: false,
+    });
+    getInsightRunApiMock.mockResolvedValue({
+      success: true,
+      insights: "Historical insight content",
+      suggestions: [],
+      trace_id: "trace-history",
+      tool_calls: [],
+      evidence_summary: {},
+      insight_card: null,
+      cache: {
+        hit: true,
+        run_id: "run-history-1",
+        business_date: "2026-05-26",
+        status: "success",
+        force: false,
+      },
+    });
     getUaPerformanceDetailApiMock.mockResolvedValue({
       metadata: { total: 1, page: 1, page_size: 10, total_pages: 1 },
       items: [
@@ -152,7 +178,7 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     expect(screen.getByText("CPI-view")).toBeInTheDocument();
     expect(screen.getByTitle("Edit name")).toBeInTheDocument();
     expect(screen.getByTitle("Card actions")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /insight/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^insight$/i })).toBeInTheDocument();
 
     await waitFor(() => expect(getUaPerformanceDetailApiMock).toHaveBeenCalled());
   });
@@ -178,16 +204,61 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
       <SmartCreativeAnalysis filters={{ game: "", geo: "", platform: "" }} dateRange={undefined} />,
     );
 
-    const insightButton = screen.getByRole("button", { name: /insight/i });
+    const insightButton = screen.getByRole("button", { name: /^insight$/i });
     await waitFor(() => expect(insightButton).not.toBeDisabled());
     fireEvent.click(insightButton);
 
     await waitFor(() => expect(generateInsightApiMock).toHaveBeenCalled());
   });
 
-  it("auto-runs insight when rendered as the insight surface", async () => {
+  it("shows elapsed time while waiting for insight results", async () => {
+    generateInsightApiMock.mockReturnValueOnce(new Promise(() => {}));
+
+    render(
+      <SmartCreativeAnalysis filters={{ game: "", geo: "", platform: "" }} dateRange={undefined} />,
+    );
+
+    const insightButton = screen.getByRole("button", { name: /^insight$/i });
+    await waitFor(() => expect(insightButton).not.toBeDisabled());
+
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(insightButton);
+      expect(screen.getByText("Generating insight... 00:00")).toBeInTheDocument();
+
+      act(() => {
+        vi.advanceTimersByTime(7000);
+      });
+
+      expect(screen.getByText("Generating insight... 00:07")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Insight 00:07/i })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("loads cached insight when rendered as the insight surface", async () => {
     const previousEnv = process.env.NEXT_PUBLIC_ENVIRONMENT;
     process.env.NEXT_PUBLIC_ENVIRONMENT = "qc";
+    localStorage.setItem(
+      "smart_dashboard_insight_default",
+      JSON.stringify({
+        status: "success",
+        content: "Cached insight content",
+        insightCard: null,
+        suggestions: [],
+        cache: null,
+        traceId: "cached-trace",
+        updatedAt: new Date().toISOString(),
+        snapshot: {
+          viewType: "campaign",
+          metricPreset: "cpi",
+          filters: { game: "", geo: "", platform: "" },
+          dateFrom: "",
+          dateTo: "",
+        },
+      }),
+    );
 
     render(
       <SmartCreativeAnalysis
@@ -203,60 +274,214 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     expect(screen.getByRole("button", { name: /^test insight$/i })).toBeInTheDocument();
     expect(screen.queryByText("Custom Analysis")).not.toBeInTheDocument();
     expect(screen.queryByPlaceholderText("Search campaign name...")).not.toBeInTheDocument();
-    await waitFor(() => expect(generateInsightApiMock).toHaveBeenCalledTimes(1));
-    expect(await screen.findByText("Insight content")).toBeInTheDocument();
+    expect(await screen.findByText("Cached insight content")).toBeInTheDocument();
+    expect(generateInsightApiMock).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: /open in chat/i })).not.toBeInTheDocument();
     expect(screen.queryByTestId("pagination")).not.toBeInTheDocument();
   });
 
-  it("renders the insight surface without analysis chrome or summary metadata", async () => {
-    generateInsightApiMock.mockResolvedValueOnce({
-      success: true,
-      insights: "Fallback content",
-      insight_card: {
-        schema_version: "v1",
-        title: "UA Situation Card - Hidden Header",
-        scope: {
+  it("does not auto-generate insight when the insight cache is missing", async () => {
+    render(
+      <SmartCreativeAnalysis
+        filters={{ game: "", geo: "", platform: "" }}
+        dateRange={undefined}
+        surface="insight"
+        autoRunInsight
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: /^insight$/i })).toBeInTheDocument();
+    await waitFor(() => expect(getUaPerformanceDetailApiMock).toHaveBeenCalled());
+    expect(generateInsightApiMock).not.toHaveBeenCalled();
+    expect(screen.queryByText("Insight content")).not.toBeInTheDocument();
+  });
+
+  it("loads a historical insight run from the 7-day game history", async () => {
+    listInsightRunsApiMock.mockResolvedValueOnce({
+      items: [
+        {
+          run_id: "run-history-1",
+          status: "success",
+          is_latest: true,
+          instance_id: "default",
           game: "cacheta_br",
           geo: "BR",
-          platform: null,
+          platform: "ios",
           view_type: "campaign",
-          analysis_lens: "all",
           metric_preset: "cpi",
-          date_from: "2025-07-31",
-          date_to: "2025-08-30",
+          date_from: "2026-05-11",
+          date_to: "2026-05-25",
+          business_date: "2026-05-26",
+          title: "UA Situation Card",
+          summary: { primary_metric: "cpi", status: "above_target" },
+          suggestions_count: 2,
+          trace_id: "trace-history",
+          created_at: "2026-05-26T10:00:00",
+          completed_at: "2026-05-26T10:01:00",
         },
-        summary: {
-          primary_metric: "cpi",
-          value: 0.104,
-          benchmark: 0.104,
-          delta_pct: 0,
-          spend: 2065.41,
-          installs: 19846,
-          revenue: null,
-          status: "on_target",
-        },
-        sections: [
-          {
-            type: "diagnosis",
-            title: "Key Drivers",
-            severity: "neutral",
-            items: [{ text: "Driver text stays visible." }],
-          },
-        ],
-      },
-      suggestions: [],
-      cache: {
-        hit: true,
-        run_id: "run_content_only",
-        business_date: "2025-08-30",
-        status: "success",
-        generated_at: "2025-08-30T12:00:00.000Z",
-      },
-      trace_id: "trace-content-only",
-      tool_calls: [],
-      evidence_summary: {},
+      ],
+      limit: 20,
+      offset: 0,
+      has_more: false,
     });
+
+    render(
+      <SmartCreativeAnalysis
+        filters={{ game: "cacheta_br", geo: "BR", platform: "ios" }}
+        dateRange={undefined}
+        surface="insight"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /insight history/i }));
+
+    await waitFor(() =>
+      expect(listInsightRunsApiMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          game: "cacheta_br",
+          limit: 20,
+          offset: 0,
+        }),
+      ),
+    );
+    expect(listInsightRunsApiMock.mock.calls[0]?.[0]).toMatchObject({
+      dateFrom: expect.any(String),
+      dateTo: expect.any(String),
+    });
+
+    fireEvent.click(await screen.findByRole("button", { name: /UA Situation Card/i }));
+
+    await waitFor(() => expect(getInsightRunApiMock).toHaveBeenCalledWith("run-history-1"));
+    expect(await screen.findByText("Historical insight content")).toBeInTheDocument();
+    expect(generateInsightApiMock).not.toHaveBeenCalled();
+  });
+
+  it("does not load cached insight after 24 hours", async () => {
+    localStorage.setItem(
+      "smart_dashboard_insight_default",
+      JSON.stringify({
+        status: "success",
+        content: "Expired cached insight",
+        insightCard: null,
+        suggestions: [],
+        cache: null,
+        traceId: "expired-trace",
+        updatedAt: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
+        snapshot: {
+          viewType: "campaign",
+          metricPreset: "cpi",
+          filters: { game: "", geo: "", platform: "" },
+          dateFrom: "",
+          dateTo: "",
+        },
+      }),
+    );
+
+    render(
+      <SmartCreativeAnalysis
+        filters={{ game: "", geo: "", platform: "" }}
+        dateRange={undefined}
+        surface="insight"
+        autoRunInsight
+      />,
+    );
+
+    await waitFor(() => expect(getUaPerformanceDetailApiMock).toHaveBeenCalled());
+    expect(screen.queryByText("Expired cached insight")).not.toBeInTheDocument();
+    expect(generateInsightApiMock).not.toHaveBeenCalled();
+  });
+
+  it("regenerates instead of using an expired cached insight", async () => {
+    localStorage.setItem(
+      "smart_dashboard_insight_default",
+      JSON.stringify({
+        status: "success",
+        content: "Expired cached insight",
+        insightCard: null,
+        suggestions: [],
+        cache: null,
+        traceId: "expired-trace",
+        updatedAt: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
+        snapshot: {
+          viewType: "campaign",
+          metricPreset: "cpi",
+          filters: { game: "", geo: "", platform: "" },
+          dateFrom: "",
+          dateTo: "",
+        },
+      }),
+    );
+
+    render(
+      <SmartCreativeAnalysis filters={{ game: "", geo: "", platform: "" }} dateRange={undefined} />,
+    );
+
+    const insightButton = screen.getByRole("button", { name: /^insight$/i });
+    await waitFor(() => expect(insightButton).not.toBeDisabled());
+    fireEvent.click(insightButton);
+
+    await waitFor(() => expect(generateInsightApiMock).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText("Expired cached insight")).not.toBeInTheDocument();
+    expect(await screen.findByText("Insight content")).toBeInTheDocument();
+  });
+
+  it("renders the insight surface without analysis chrome or summary metadata", async () => {
+    localStorage.setItem(
+      "smart_dashboard_insight_default",
+      JSON.stringify({
+        status: "success",
+        content: "Fallback content",
+        insightCard: {
+          schema_version: "v1",
+          title: "UA Situation Card - Hidden Header",
+          scope: {
+            game: "cacheta_br",
+            geo: "BR",
+            platform: null,
+            view_type: "campaign",
+            analysis_lens: "all",
+            metric_preset: "cpi",
+            date_from: "2025-07-31",
+            date_to: "2025-08-30",
+          },
+          summary: {
+            primary_metric: "cpi",
+            value: 0.104,
+            benchmark: 0.104,
+            delta_pct: 0,
+            spend: 2065.41,
+            installs: 19846,
+            revenue: null,
+            status: "on_target",
+          },
+          sections: [
+            {
+              type: "diagnosis",
+              title: "Key Drivers",
+              severity: "neutral",
+              items: [{ text: "Driver text stays visible." }],
+            },
+          ],
+        },
+        suggestions: [],
+        cache: {
+          hit: true,
+          run_id: "run_content_only",
+          business_date: "2025-08-30",
+          status: "success",
+          generated_at: "2025-08-30T12:00:00.000Z",
+        },
+        traceId: "trace-content-only",
+        updatedAt: new Date().toISOString(),
+        snapshot: {
+          viewType: "campaign",
+          metricPreset: "cpi",
+          filters: { game: "", geo: "", platform: "" },
+          dateFrom: "",
+          dateTo: "",
+        },
+      }),
+    );
 
     render(
       <SmartCreativeAnalysis
@@ -277,6 +502,7 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     expect(screen.queryByText("Benchmark")).not.toBeInTheDocument();
     expect(screen.queryByText("Spend")).not.toBeInTheDocument();
     expect(screen.queryByText("Installs")).not.toBeInTheDocument();
+    expect(generateInsightApiMock).not.toHaveBeenCalled();
   });
 
   it("keeps the analysis surface free of insight controls", async () => {
@@ -760,20 +986,33 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     expect(screen.queryByText("Unexploited winning creative")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Hints" })).not.toBeInTheDocument();
     const hintsButton = screen.getByRole("button", { name: "Suggestion details" });
+    expect(hintsButton).not.toHaveAttribute("title");
     expect(hintsButton).toHaveAttribute(
-      "title",
+      "data-technical-hint",
       expect.stringContaining("Adset 100000000550 · Campaign 100000000055"),
     );
-    expect(hintsButton).toHaveAttribute("title", expect.stringContaining("Source level: adset"));
-    expect(hintsButton).toHaveAttribute("title", expect.stringContaining("Ad account: act_1"));
-    expect(hintsButton).toHaveAttribute("title", expect.stringContaining("Source ads: ad_1, ad_2"));
     expect(hintsButton).toHaveAttribute(
-      "title",
+      "data-technical-hint",
+      expect.stringContaining("Source level: adset"),
+    );
+    expect(hintsButton).toHaveAttribute(
+      "data-technical-hint",
+      expect.stringContaining("Ad account: act_1"),
+    );
+    expect(hintsButton).toHaveAttribute(
+      "data-technical-hint",
+      expect.stringContaining("Source ads: ad_1, ad_2"),
+    );
+    expect(hintsButton).toHaveAttribute(
+      "data-technical-hint",
       expect.stringContaining("Target adset: 120250561955520197"),
     );
-    expect(hintsButton).toHaveAttribute("title", expect.stringContaining("Trigger: T1"));
     expect(hintsButton).toHaveAttribute(
-      "title",
+      "data-technical-hint",
+      expect.stringContaining("Trigger: T1"),
+    );
+    expect(hintsButton).toHaveAttribute(
+      "data-technical-hint",
       expect.stringContaining("Evidence: CPI $0.0701 vs benchmark $0.104"),
     );
 
@@ -822,8 +1061,10 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     expect(await screen.findByText("Bad batch")).toBeInTheDocument();
     expect(screen.getByText("T4")).toBeInTheDocument();
     expect(screen.queryByText("Kill candidate")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Suggestion details" })).toHaveAttribute(
-      "title",
+    const unresolvedHintButton = screen.getByRole("button", { name: "Suggestion details" });
+    expect(unresolvedHintButton).not.toHaveAttribute("title");
+    expect(unresolvedHintButton).toHaveAttribute(
+      "data-technical-hint",
       expect.stringContaining("Trigger: T4 - Kill candidate"),
     );
     expect(screen.getByText("Source adset unresolved; regenerate insight")).toBeInTheDocument();

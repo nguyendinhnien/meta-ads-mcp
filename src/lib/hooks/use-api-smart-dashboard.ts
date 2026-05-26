@@ -329,6 +329,47 @@ export type GenerateInsightResponseDto = {
   cache?: InsightRunCacheMeta | null;
 };
 
+export type InsightRunListQuery = {
+  game?: string;
+  geo?: string;
+  platform?: string;
+  status?: "queued" | "running" | "success" | "failed";
+  instanceId?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  latestOnly?: boolean;
+  limit?: number;
+  offset?: number;
+};
+
+export type InsightRunListItem = {
+  run_id: string;
+  status: "queued" | "running" | "success" | "failed";
+  is_latest: boolean;
+  instance_id: string | null;
+  game: string | null;
+  geo: string | null;
+  platform: string | null;
+  view_type: "campaign" | "adset" | "ad";
+  metric_preset: "cpi" | "roas";
+  date_from: string;
+  date_to: string;
+  business_date: string;
+  title: string | null;
+  summary: Record<string, unknown>;
+  suggestions_count: number;
+  trace_id: string | null;
+  created_at: string;
+  completed_at: string | null;
+};
+
+export type InsightRunListResponse = {
+  items: InsightRunListItem[];
+  limit: number;
+  offset: number;
+  has_more: boolean;
+};
+
 const INSIGHT_RUN_MAX_POLLS = 40;
 
 function isPendingInsightRun(response: GenerateInsightResponseDto): boolean {
@@ -346,6 +387,18 @@ function getInsightRunPollDelayMs(response: GenerateInsightResponseDto): number 
 function waitForInsightRunPoll(ms: number): Promise<void> {
   if (ms <= 0) return Promise.resolve();
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function buildInsightRunRequestConfig(params: Record<string, unknown>) {
+  return {
+    params,
+    skipOptimizerScopeParams: true,
+    paramsSerializer: (requestParams: Record<string, unknown>) =>
+      qs.stringify(requestParams, { skipNulls: true, arrayFormat: "repeat" }),
+    headers: {
+      "Content-Type": "application/json",
+    },
+  };
 }
 
 // ---- The main hook ----
@@ -626,7 +679,7 @@ export function useDashboardApi(options?: {
         if (!runId) break;
         const pollResponse = await axiosInstance.get(
           `${runsUrl}/${encodeURIComponent(runId)}`,
-          requestConfig,
+          buildInsightRunRequestConfig({}),
         );
         data = pollResponse.data as GenerateInsightResponseDto;
       }
@@ -642,6 +695,49 @@ export function useDashboardApi(options?: {
     }
   };
 
+  const listInsightRunsApi = async (
+    query: InsightRunListQuery,
+  ): Promise<InsightRunListResponse> => {
+    const url = generateBaseDashboardApiUrl() + `/insights/runs`;
+    try {
+      const response = await axiosInstance.get(url, buildInsightRunRequestConfig(query));
+      return response.data as InsightRunListResponse;
+    } catch (error) {
+      console.error("listInsightRunsApi Error:", error);
+      throw error;
+    }
+  };
+
+  const getInsightRunApi = async (runId: string): Promise<GenerateInsightResponseDto> => {
+    const runsUrl = generateBaseDashboardApiUrl() + `/insights/runs`;
+    const requestConfig = buildInsightRunRequestConfig({});
+    try {
+      let data = (await axiosInstance.get(`${runsUrl}/${encodeURIComponent(runId)}`, requestConfig))
+        .data as GenerateInsightResponseDto;
+
+      for (
+        let pollCount = 0;
+        isPendingInsightRun(data) && pollCount < INSIGHT_RUN_MAX_POLLS;
+        pollCount += 1
+      ) {
+        await waitForInsightRunPoll(getInsightRunPollDelayMs(data));
+        const nextRunId = data.cache?.run_id || runId;
+        data = (
+          await axiosInstance.get(`${runsUrl}/${encodeURIComponent(nextRunId)}`, requestConfig)
+        ).data as GenerateInsightResponseDto;
+      }
+
+      if (isPendingInsightRun(data)) {
+        throw new Error("Insight is still running. Please retry shortly.");
+      }
+
+      return data;
+    } catch (error) {
+      console.error("getInsightRunApi Error:", error);
+      throw error;
+    }
+  };
+
   return {
     getUaOverallApi,
     getUaAiAnalysisApi,
@@ -651,5 +747,7 @@ export function useDashboardApi(options?: {
     getUaPerformanceBreakdownApi,
     getUaPerformanceGroupApi,
     generateInsightApi,
+    listInsightRunsApi,
+    getInsightRunApi,
   };
 }

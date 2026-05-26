@@ -90,10 +90,105 @@ describe("useDashboardApi generateInsightApi", () => {
     expect(mockedAxios.get).toHaveBeenCalledWith(
       "https://api.example.test/api/v1/dashboard/insights/runs/run_1",
       expect.objectContaining({
+        params: {},
+      }),
+    );
+  });
+});
+
+describe("useDashboardApi insight run history", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env.NEXT_PUBLIC_URL_OPTIMIZER_TRACKING_API = "https://api.example.test";
+  });
+
+  it("lists insight runs with the backend history query contract", async () => {
+    mockedAxios.get.mockResolvedValueOnce({
+      data: {
+        items: [
+          {
+            run_id: "run-history-1",
+            status: "success",
+            is_latest: true,
+            instance_id: "default",
+            game: "cacheta_br",
+            geo: "BR",
+            platform: "ios",
+            view_type: "campaign",
+            metric_preset: "cpi",
+            date_from: "2026-05-11",
+            date_to: "2026-05-25",
+            business_date: "2026-05-26",
+            title: "UA Situation Card",
+            summary: { primary_metric: "cpi", status: "above_target" },
+            suggestions_count: 2,
+            trace_id: "trace-history",
+            created_at: "2026-05-26T10:00:00",
+            completed_at: "2026-05-26T10:01:00",
+          },
+        ],
+        limit: 20,
+        offset: 0,
+        has_more: false,
+      },
+    });
+
+    const { result } = renderHook(() => useDashboardApi());
+
+    const response = await result.current.listInsightRunsApi({
+      game: "cacheta_br",
+      dateFrom: "2026-05-20",
+      dateTo: "2026-05-26",
+      limit: 20,
+      offset: 0,
+    });
+
+    expect(response.items).toHaveLength(1);
+    expect(mockedAxios.get).toHaveBeenCalledWith(
+      "https://api.example.test/api/v1/dashboard/insights/runs",
+      expect.objectContaining({
         params: {
-          workspace_code: "workspace_1",
-          ad_account_id: "act_1",
+          game: "cacheta_br",
+          dateFrom: "2026-05-20",
+          dateTo: "2026-05-26",
+          limit: 20,
+          offset: 0,
         },
+        skipOptimizerScopeParams: true,
+      }),
+    );
+  });
+
+  it("loads an insight run detail by run id", async () => {
+    mockedAxios.get.mockResolvedValueOnce({
+      data: {
+        success: true,
+        insights: "Historical insight",
+        suggestions: [],
+        trace_id: "trace-history",
+        tool_calls: [],
+        evidence_summary: {},
+        insight_card: null,
+        cache: {
+          hit: true,
+          run_id: "run-history-1",
+          business_date: "2026-05-26",
+          status: "success",
+          force: false,
+        },
+      },
+    });
+
+    const { result } = renderHook(() => useDashboardApi());
+
+    const response = await result.current.getInsightRunApi("run-history-1");
+
+    expect(response.insights).toBe("Historical insight");
+    expect(mockedAxios.get).toHaveBeenCalledWith(
+      "https://api.example.test/api/v1/dashboard/insights/runs/run-history-1",
+      expect.objectContaining({
+        params: {},
+        skipOptimizerScopeParams: true,
       }),
     );
   });

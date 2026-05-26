@@ -9,9 +9,9 @@ import { useModelSettings, modelShortName } from "../lib/use-model-settings";
 
 const MODELS = [
   { id: "claude-sonnet-4-6",   name: "Sonnet 4.6",        desc: "Balanced · Great for most tasks" },
-  { id: "claude-opus-4-6",     name: "Opus 4.6",           desc: "Complex tasks · Higher cost" },
   { id: "claude-haiku-4-5",    name: "Haiku 4.5",          desc: "Fast · Cost efficient" },
-  { id: "gemini/gemini-2.5-flash", name: "Gemini 2.5 Flash", desc: "Google · Fast & multimodal", disabled: true },
+  { id: "claude-opus-4-6",     name: "Opus 4.6",           desc: "Complex tasks · Higher cost", disabled: true, badge: "Soon" },
+  { id: "gemini/gemini-2.5-flash", name: "Gemini 2.5 Flash", desc: "Google · Fast & multimodal", disabled: true, badge: "Soon" },
 ] as const;
 
 export function ModelSettingsDropdown() {
@@ -80,7 +80,7 @@ export function ModelSettingsDropdown() {
                 <p className="text-sm font-medium">
                   {m.name}
                   {"disabled" in m && m.disabled && (
-                    <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">Soon</span>
+                    <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">{m.badge}</span>
                   )}
                 </p>
                 <p className="text-xs text-muted-foreground">{m.desc}</p>
