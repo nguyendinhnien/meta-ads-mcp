@@ -18,7 +18,7 @@ vi.mock("./components/SmartPerformanceDetails", () => ({
 }));
 
 // Radix Tabs only mounts the active TabsContent in jsdom, which makes the
-// tests below (driving Campaign Insights actions) brittle to the default
+// tests below (driving Custom Analysis actions) brittle to the default
 // value. Force every TabsContent to render so `getByRole("button", ...)` can
 // always find the mocked SmartCreativeAnalysis controls without orchestrating
 // pointer events through Radix's focus state machine.
@@ -70,6 +70,8 @@ vi.mock("./components/SmartCreativeAnalysis", () => ({
   default: ({
     instanceId = "default",
     displayName = "",
+    surface = "combined",
+    autoRunInsight = false,
     availableAdAccounts = [],
     selectedAdAccountIds = [],
     onClone,
@@ -77,13 +79,17 @@ vi.mock("./components/SmartCreativeAnalysis", () => ({
   }: {
     instanceId?: string;
     displayName?: string;
+    surface?: string;
+    autoRunInsight?: boolean;
     availableAdAccounts?: Array<{ id: string; name: string }>;
     selectedAdAccountIds?: string[];
     onClone?: (id: string) => void;
     onRename?: (id: string, nextName: string) => void;
   }) => (
-    <div data-testid={`smart-creative-analysis-${instanceId}`}>
+    <div data-testid={`smart-creative-analysis-${surface}-${instanceId}`}>
       <span>{displayName}</span>
+      <span data-testid={`surface-${surface}-${instanceId}`}>{surface}</span>
+      <span data-testid={`auto-run-${surface}-${instanceId}`}>{String(autoRunInsight)}</span>
       <span data-testid={`available-accounts-${instanceId}`}>
         {availableAdAccounts.map((account) => account.id).join(",")}
       </span>
@@ -132,28 +138,42 @@ describe("SmartDashboardPage", () => {
     expect(link).toHaveAttribute("href", "/dashboard/overview");
   });
 
-  it("renders FilterBar with all three tabs", () => {
+  it("renders FilterBar with dashboard, campaign analysis, and insight tabs", () => {
     render(<SmartDashboardPage />);
     expect(screen.getByTestId("filter-bar")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /ua overall/i })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /performance details/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /campaign insights/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /custom analysis/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /recommendations/i })).toBeInTheDocument();
+    expect(screen.getByText("Health check")).toBeInTheDocument();
+    expect(screen.getByText("Break down data")).toBeInTheDocument();
+    expect(screen.getByText("Diagnose drivers")).toBeInTheDocument();
+    expect(screen.getByText("Take action")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /drill into performance details/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /review custom analysis/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /view recommendations/i })).toBeInTheDocument();
     expect(screen.getByTestId("ua-overall-section")).toBeInTheDocument();
     expect(screen.getByTestId("smart-performance-details")).toBeInTheDocument();
-    expect(screen.getByTestId("smart-creative-analysis-default")).toBeInTheDocument();
+    expect(screen.getByTestId("smart-creative-analysis-analysis-default")).toBeInTheDocument();
+    expect(screen.getByTestId("smart-creative-analysis-insight-default")).toBeInTheDocument();
+    expect(screen.getByTestId("surface-analysis-default").textContent).toBe("analysis");
+    expect(screen.getByTestId("auto-run-analysis-default").textContent).toBe("false");
+    expect(screen.getByTestId("surface-insight-default").textContent).toBe("insight");
+    expect(screen.getByTestId("auto-run-insight-default").textContent).toBe("true");
   });
 
   it("clones creative analysis instance when clone action is triggered", () => {
     render(<SmartDashboardPage />);
-    fireEvent.click(screen.getByRole("button", { name: /clone-instance/i }));
-    expect(screen.getByTestId("smart-creative-analysis-clone-2")).toBeInTheDocument();
-    expect(toast.success).toHaveBeenCalledWith("Campaign Insights 2 created");
+    fireEvent.click(screen.getAllByRole("button", { name: /clone-instance/i })[0]);
+    expect(screen.getByTestId("smart-creative-analysis-analysis-clone-2")).toBeInTheDocument();
+    expect(screen.getByTestId("smart-creative-analysis-insight-clone-2")).toBeInTheDocument();
+    expect(toast.success).toHaveBeenCalledWith("Custom Analysis 2 created");
   });
 
   it("renames creative analysis instance", () => {
     render(<SmartDashboardPage />);
     fireEvent.click(screen.getAllByRole("button", { name: /rename-instance/i })[0]);
-    expect(screen.getByText(/campaign insights 1-renamed/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/custom analysis 1-renamed/i)).toHaveLength(2);
   });
 
   it("filters ad accounts by every workspace that manages the selected game", () => {
@@ -180,8 +200,8 @@ describe("SmartDashboardPage", () => {
 
     render(<SmartDashboardPage />);
 
-    expect(screen.getByTestId("available-accounts-default").textContent).toBe("ACT_A,ACT_B");
-    expect(screen.getByTestId("selected-accounts-default").textContent).toBe("ACT_A,ACT_B");
+    expect(screen.getAllByTestId("available-accounts-default")[0].textContent).toBe("ACT_A,ACT_B");
+    expect(screen.getAllByTestId("selected-accounts-default")[0].textContent).toBe("ACT_A,ACT_B");
   });
 
   it("does not expose all ad accounts when selected game has no workspace mapping", () => {
@@ -206,14 +226,14 @@ describe("SmartDashboardPage", () => {
 
     render(<SmartDashboardPage />);
 
-    expect(screen.getByTestId("available-accounts-default").textContent).toBe("");
-    expect(screen.getByTestId("selected-accounts-default").textContent).toBe("");
+    expect(screen.getAllByTestId("available-accounts-default")[0].textContent).toBe("");
+    expect(screen.getAllByTestId("selected-accounts-default")[0].textContent).toBe("");
   });
 
   it("shows limit toast when user reaches 10 cards", () => {
     const seeded = Array.from({ length: 10 }, (_, index) => ({
       id: index === 0 ? "default" : `clone-${index + 1}`,
-      name: `Campaign Insights ${index + 1}`,
+      name: `Custom Analysis ${index + 1}`,
       workspaceCode: "workspace_1",
       adAccountId: "act_1",
     }));

@@ -185,6 +185,108 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     await waitFor(() => expect(generateInsightApiMock).toHaveBeenCalled());
   });
 
+  it("auto-runs insight when rendered as the insight surface", async () => {
+    render(
+      <SmartCreativeAnalysis
+        filters={{ game: "", geo: "", platform: "" }}
+        dateRange={undefined}
+        surface="insight"
+        autoRunInsight
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: /^insight$/i })).not.toBeInTheDocument();
+    await waitFor(() => expect(generateInsightApiMock).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText("Insight content")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /open in chat/i })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("pagination")).not.toBeInTheDocument();
+  });
+
+  it("renders the insight surface without analysis chrome or summary metadata", async () => {
+    generateInsightApiMock.mockResolvedValueOnce({
+      success: true,
+      insights: "Fallback content",
+      insight_card: {
+        schema_version: "v1",
+        title: "UA Situation Card - Hidden Header",
+        scope: {
+          game: "cacheta_br",
+          geo: "BR",
+          platform: null,
+          view_type: "campaign",
+          analysis_lens: "all",
+          metric_preset: "cpi",
+          date_from: "2025-07-31",
+          date_to: "2025-08-30",
+        },
+        summary: {
+          primary_metric: "cpi",
+          value: 0.104,
+          benchmark: 0.104,
+          delta_pct: 0,
+          spend: 2065.41,
+          installs: 19846,
+          revenue: null,
+          status: "on_target",
+        },
+        sections: [
+          {
+            type: "diagnosis",
+            title: "Key Drivers",
+            severity: "neutral",
+            items: [{ text: "Driver text stays visible." }],
+          },
+        ],
+      },
+      suggestions: [],
+      cache: {
+        hit: true,
+        run_id: "run_content_only",
+        business_date: "2025-08-30",
+        status: "success",
+        generated_at: "2025-08-30T12:00:00.000Z",
+      },
+      trace_id: "trace-content-only",
+      tool_calls: [],
+      evidence_summary: {},
+    });
+
+    render(
+      <SmartCreativeAnalysis
+        filters={{ game: "", geo: "", platform: "" }}
+        dateRange={undefined}
+        surface="insight"
+        autoRunInsight
+      />,
+    );
+
+    expect(await screen.findByText("Key Drivers")).toBeInTheDocument();
+    expect(screen.getByText("Driver text stays visible.")).toBeInTheDocument();
+    expect(screen.getByText(/^Generated /)).toBeInTheDocument();
+    expect(screen.getByText("Cached")).toBeInTheDocument();
+    expect(screen.queryByText("UA Situation Card - Hidden Header")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Insight$/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Metric")).not.toBeInTheDocument();
+    expect(screen.queryByText("Benchmark")).not.toBeInTheDocument();
+    expect(screen.queryByText("Spend")).not.toBeInTheDocument();
+    expect(screen.queryByText("Installs")).not.toBeInTheDocument();
+  });
+
+  it("keeps the analysis surface free of insight controls", async () => {
+    render(
+      <SmartCreativeAnalysis
+        filters={{ game: "", geo: "", platform: "" }}
+        dateRange={undefined}
+        surface="analysis"
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: /^insight$/i })).not.toBeInTheDocument();
+    await waitFor(() => expect(getUaPerformanceDetailApiMock).toHaveBeenCalled());
+    expect(screen.getByTestId("pagination")).toBeInTheDocument();
+    expect(generateInsightApiMock).not.toHaveBeenCalled();
+  });
+
   it("keeps insight enabled and excludes raw rows from generate request", async () => {
     localStorage.setItem(
       "creative_groups::default::campaign",
@@ -487,6 +589,114 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     expect(screen.getByText("Launch new iOS arranging test.")).toBeInTheDocument();
   });
 
+  it("renders structured insight metadata as hints instead of noisy card text", async () => {
+    generateInsightApiMock.mockResolvedValueOnce({
+      success: true,
+      insights: "Markdown fallback content",
+      insight_card: {
+        schema_version: "v1",
+        title: "UA Situation Card - cacheta_br",
+        scope: {
+          game: "cacheta_br",
+          geo: "BR",
+          platform: null,
+          view_type: "campaign",
+          analysis_lens: "all",
+          metric_preset: "cpi",
+          date_from: "2025-07-31",
+          date_to: "2025-08-30",
+        },
+        summary: {
+          primary_metric: "cpi",
+          value: 0.104,
+          benchmark: 0.104,
+          delta_pct: 0,
+          spend: 2065.41,
+          installs: 19846,
+          revenue: null,
+          status: "on_target",
+        },
+        sections: [
+          {
+            type: "diagnosis",
+            title: "Key Drivers",
+            severity: "neutral",
+            items: [
+              {
+                text: "FAKE ADGROUP #167 [adset: 100000000811,budget: 0,status: unknown,account: ] drives highest CPI ($0.1477, +42% vs benchmark) due to elevated CPM.",
+                metric_value: 0.1477,
+                benchmark: 0.104,
+                entity_type: "adset",
+                entity_id: "100000000811",
+                action: "reduce",
+              },
+            ],
+          },
+        ],
+      },
+      suggestions: [
+        {
+          suggestionId: "suggestion_scale",
+          sourceLevel: "adset",
+          sourceAdAccountId: "act_1",
+          sourceCampaignId: "100000000055",
+          sourceAdsetId: "100000000550",
+          sourceAdIds: ["ad_1", "ad_2"],
+          reason: "Best performer at $0.0701 CPI - scale 30% into BR AND",
+          batchName: "SCALE_TOP_ADSET",
+          target: {
+            targetLevel: "adset",
+            targetAdsetId: "120250561955520197",
+          },
+          trigger: {
+            code: "T1",
+            label: "Unexploited winning creative",
+            severity: "positive",
+            evidence: "CPI $0.0701 vs benchmark $0.104",
+          },
+        },
+      ],
+      trace_id: "trace-test-clean-card",
+      tool_calls: [],
+      evidence_summary: {},
+    });
+
+    render(
+      <SmartCreativeAnalysis filters={{ game: "", geo: "", platform: "" }} dateRange={undefined} />,
+    );
+
+    const insightButton = screen.getByRole("button", { name: /^insight$/i });
+    await waitFor(() => expect(insightButton).not.toBeDisabled());
+    fireEvent.click(insightButton);
+
+    expect(await screen.findByText("Scale top adset")).toBeInTheDocument();
+    expect(screen.queryByText("SCALE_TOP_ADSET")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Adset 100000000550/)).not.toBeInTheDocument();
+    const hintsButton = screen.getByRole("button", { name: "Hints" });
+    expect(hintsButton).toHaveAttribute(
+      "title",
+      expect.stringContaining("Adset 100000000550 · Campaign 100000000055"),
+    );
+    expect(hintsButton).toHaveAttribute("title", expect.stringContaining("Source level: adset"));
+    expect(hintsButton).toHaveAttribute("title", expect.stringContaining("Ad account: act_1"));
+    expect(hintsButton).toHaveAttribute("title", expect.stringContaining("Source ads: ad_1, ad_2"));
+    expect(hintsButton).toHaveAttribute(
+      "title",
+      expect.stringContaining("Target adset: 120250561955520197"),
+    );
+    expect(hintsButton).toHaveAttribute("title", expect.stringContaining("Trigger: T1"));
+    expect(hintsButton).toHaveAttribute(
+      "title",
+      expect.stringContaining("Evidence: CPI $0.0701 vs benchmark $0.104"),
+    );
+
+    expect(screen.getByText(/FAKE ADGROUP #167 drives highest CPI/)).toBeInTheDocument();
+    expect(screen.queryByText(/\[adset:/)).not.toBeInTheDocument();
+    expect(
+      screen.getByTitle("[adset: 100000000811,budget: 0,status: unknown,account: ]"),
+    ).toBeInTheDocument();
+  });
+
   it("disables invalid campaign suggestions when source adset is unresolved", async () => {
     generateInsightApiMock.mockResolvedValueOnce({
       success: true,
@@ -551,49 +761,15 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     expect(screen.getByText("Không đủ data để phân tích")).toBeInTheDocument();
   });
 
-  it("redirects to campaign creator when clicking Tạo Camp button", async () => {
-    // Reset/setup default keys for facebook
-    mockKeys.workspace.manageAdAccounts = [
-      { id: "act_1", name: "Account 1", type: "facebook" as const },
-    ];
-
-    const { rerender } = render(
+  it("does not render the header create campaign shortcut", async () => {
+    render(
       <SmartCreativeAnalysis filters={{ game: "", geo: "", platform: "" }} dateRange={undefined} />,
     );
 
-    // Wait for initial async state updates to settle
     await waitFor(() => expect(getUaPerformanceDetailApiMock).toHaveBeenCalled());
 
-    const createCampButton = screen.getByRole("button", { name: /tạo camp/i });
-    expect(createCampButton).toBeInTheDocument();
-
-    // Click button and verify it redirects to facebook creator route
-    fireEvent.click(createCampButton);
-    expect(mockPush).toHaveBeenCalledWith(
-      "/fb/campaign-creator/?workspaceCode=workspace_1&adAccountId=act_1",
-    );
-
-    // Clear mock calls to prepare for Google test
-    mockPush.mockClear();
-
-    // Dynamically change type to google
-    mockKeys.workspace.manageAdAccounts = [
-      { id: "act_1", name: "Account 1", type: "google" as const },
-    ];
-
-    // Rerender to apply mock keys
-    rerender(
-      <SmartCreativeAnalysis filters={{ game: "", geo: "", platform: "" }} dateRange={undefined} />,
-    );
-
-    // Wait for the re-rendered async state updates to settle
-    await waitFor(() => expect(getUaPerformanceDetailApiMock).toHaveBeenCalled());
-
-    const createCampButtonGoogle = screen.getByRole("button", { name: /tạo camp/i });
-    fireEvent.click(createCampButtonGoogle);
-    expect(mockPush).toHaveBeenCalledWith(
-      "/gg/campaign-creator/?workspaceCode=workspace_1&adAccountId=act_1",
-    );
+    expect(screen.queryByRole("button", { name: /tạo camp/i })).not.toBeInTheDocument();
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it("allows adset-level campaign suggestions without seed ads", async () => {

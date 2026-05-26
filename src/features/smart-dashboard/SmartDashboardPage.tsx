@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { addDays } from "date-fns";
-import { ArrowUpRightIcon, SparklesIcon } from "lucide-react";
+import { ArrowRightIcon, ArrowUpRightIcon } from "lucide-react";
 import type { DateRange } from "react-day-picker";
 import { toast } from "sonner";
 
@@ -30,7 +30,60 @@ const SMART_DASHBOARD_FILTERS_KEY = "smart_dashboard_filters_v1";
 const SMART_CREATIVE_INSTANCES_KEY = "smart_dashboard_creative_instances_v1";
 const SMART_DASHBOARD_PERF_ACCOUNTS_KEY = "smart_dashboard_perf_accounts_v1";
 const MAX_CREATIVE_INSTANCES = 10;
-const CREATIVE_INSTANCE_NAME_PREFIX = "Campaign Insights";
+const CREATIVE_INSTANCE_NAME_PREFIX = "Custom Analysis";
+
+type DashboardTabValue = "ua-overall" | "performance" | "custom-analysis" | "insight";
+
+const SMART_DASHBOARD_FLOW: Array<{
+  value: DashboardTabValue;
+  step: string;
+  label: string;
+  hint: string;
+}> = [
+  { value: "ua-overall", step: "1", label: "UA Overall", hint: "Health check" },
+  { value: "performance", step: "2", label: "Performance Details", hint: "Break down data" },
+  { value: "custom-analysis", step: "3", label: "Custom Analysis", hint: "Diagnose drivers" },
+  { value: "insight", step: "4", label: "Recommendations", hint: "Take action" },
+];
+
+function FlowTabLabel({
+  step,
+  label,
+  hint,
+}: {
+  step: string;
+  label: string;
+  hint: string;
+}) {
+  return (
+    <span className="flex items-center gap-2 text-left">
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border bg-background text-[11px] font-semibold">
+        {step}
+      </span>
+      <span className="flex min-w-0 flex-col leading-tight">
+        <span>{label}</span>
+        <span className="text-[11px] font-normal text-muted-foreground">{hint}</span>
+      </span>
+    </span>
+  );
+}
+
+function FlowNextAction({
+  label,
+  onClick,
+}: {
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <div className="mt-4 flex justify-end border-t border-border/50 pt-4">
+      <Button type="button" variant="outline" size="sm" className="h-8 gap-1.5" onClick={onClick}>
+        {label}
+        <ArrowRightIcon className="h-3.5 w-3.5" />
+      </Button>
+    </div>
+  );
+}
 
 type CreativeInstance = {
   id: string;
@@ -142,6 +195,7 @@ export function SmartDashboardPage() {
     };
   });
   const [dateRange, setDateRange] = useState<DateRange | undefined>(getDefaultDateRange);
+  const [activeTab, setActiveTab] = useState<DashboardTabValue>("ua-overall");
   const [creativeInstances, setCreativeInstances] = useState<CreativeInstance[]>(
     loadStoredCreativeInstances,
   );
@@ -334,7 +388,7 @@ export function SmartDashboardPage() {
     const previousCount = previousCreativeCountRef.current;
     if (creativeInstances.length > previousCount) {
       const newestInstance = creativeInstances[creativeInstances.length - 1];
-      toast.success(`${newestInstance?.name || "Campaign Insights"} created`);
+      toast.success(`${newestInstance?.name || "Custom Analysis"} created`);
       requestAnimationFrame(() => {
         const container = pageScrollContainerRef.current;
         if (!container) return;
@@ -365,16 +419,21 @@ export function SmartDashboardPage() {
         />
       </div>
       <div className="px-6 pt-3 pb-6">
-        <Tabs defaultValue="ua-overall" className="w-full">
-          <TabsList className="mb-4">
-            <TabsTrigger value="ua-overall">UA Overall</TabsTrigger>
-            <TabsTrigger value="performance">Performance Details</TabsTrigger>
-            <TabsTrigger value="custom-analysis" className="gap-1.5">
-              Campaign Insights
-              <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-300">
-                <SparklesIcon className="h-2.5 w-2.5" />
-              </span>
-            </TabsTrigger>
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) => setActiveTab(value as DashboardTabValue)}
+          className="w-full"
+        >
+          <TabsList className="mb-4 h-auto flex-wrap items-stretch justify-start gap-1">
+            {SMART_DASHBOARD_FLOW.map((item) => (
+              <TabsTrigger
+                key={item.value}
+                value={item.value}
+                className="h-auto justify-start px-3 py-2"
+              >
+                <FlowTabLabel step={item.step} label={item.label} hint={item.hint} />
+              </TabsTrigger>
+            ))}
           </TabsList>
 
           <TabsContent value="custom-analysis" className="mt-0">
@@ -383,6 +442,7 @@ export function SmartDashboardPage() {
                 key={instance.id}
                 instanceId={instance.id}
                 displayName={instance.name}
+                surface="analysis"
                 filters={filters}
                 dateRange={dateRange}
                 onClone={handleCloneCreative}
@@ -390,6 +450,25 @@ export function SmartDashboardPage() {
                 onRename={handleRenameCreative}
                 canDelete={creativeInstances.length > 1}
                 canClone={creativeInstances.length < MAX_CREATIVE_INSTANCES}
+                availableAdAccounts={availableAdAccounts}
+                adAccountResolution={adAccountResolution}
+                selectedAdAccountIds={resolveEffectiveSelection(instance.selectedAdAccountIds)}
+                onAdAccountsChange={(ids) => handleCardAdAccountsChange(instance.id, ids)}
+              />
+            ))}
+            <FlowNextAction label="View Recommendations" onClick={() => setActiveTab("insight")} />
+          </TabsContent>
+
+          <TabsContent value="insight" className="mt-0">
+            {creativeInstances.map((instance) => (
+              <SmartCreativeAnalysis
+                key={instance.id}
+                instanceId={instance.id}
+                displayName={instance.name}
+                surface="insight"
+                autoRunInsight
+                filters={filters}
+                dateRange={dateRange}
                 availableAdAccounts={availableAdAccounts}
                 adAccountResolution={adAccountResolution}
                 selectedAdAccountIds={resolveEffectiveSelection(instance.selectedAdAccountIds)}
@@ -407,10 +486,18 @@ export function SmartDashboardPage() {
               selectedAdAccountIds={resolveEffectiveSelection(perfSelectedAdAccountIds ?? undefined)}
               onAdAccountsChange={handlePerformanceAdAccountChange}
             />
+            <FlowNextAction
+              label="Review Custom Analysis"
+              onClick={() => setActiveTab("custom-analysis")}
+            />
           </TabsContent>
 
           <TabsContent value="ua-overall" className="mt-0">
             <UAOverallSection filters={filters} dateRange={dateRange} />
+            <FlowNextAction
+              label="Drill into Performance Details"
+              onClick={() => setActiveTab("performance")}
+            />
           </TabsContent>
         </Tabs>
       </div>

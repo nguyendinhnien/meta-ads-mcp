@@ -1,5 +1,4 @@
 import React, { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 
 import {
   ArrowDownIcon,
@@ -12,7 +11,6 @@ import {
   InfoIcon,
   Loader2Icon,
   Maximize2Icon,
-  MessageSquareIcon,
   PencilIcon,
   PlusIcon,
   RefreshCwIcon,
@@ -180,6 +178,8 @@ interface PerformanceDetailsProps {
   dateRange: DateRange | undefined;
   instanceId?: string;
   displayName?: string;
+  surface?: "combined" | "analysis" | "insight";
+  autoRunInsight?: boolean;
   onClone?: (instanceId: string) => void;
   onDelete?: (instanceId: string) => void;
   onRename?: (instanceId: string, nextName: string) => void;
@@ -239,6 +239,61 @@ function formatInsightCardStatus(value: string, metric?: InsightCardV1["summary"
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ");
+}
+
+const STRUCTURED_INSIGHT_METADATA_PATTERN = /\[(?:adset|campaign|ad):[^\]]+\]/gi;
+
+type InsightSectionItem = NonNullable<InsightCardV1["sections"]>[number]["items"][number];
+
+function getInsightItemDisplay(item: InsightSectionItem) {
+  const metadata: string[] = [];
+  const text = String(item.text || "")
+    .replace(STRUCTURED_INSIGHT_METADATA_PATTERN, (match) => {
+      metadata.push(match);
+      return " ";
+    })
+    .replace(/\s+([,.;:!?])/g, "$1")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+
+  return {
+    text: text || item.text,
+    technicalHint: metadata.join(" "),
+  };
+}
+
+function formatSuggestionBatchName(value: string | null | undefined): string {
+  const label = String(value || "").trim();
+  if (!label) return "";
+  if (/^[A-Z0-9_]+$/.test(label) && label.includes("_")) {
+    const sentence = label.toLowerCase().replace(/_/g, " ");
+    return sentence.charAt(0).toUpperCase() + sentence.slice(1);
+  }
+  return label;
+}
+
+function formatSuggestionTechnicalHint(suggestion: AnalyzerCampaignSuggestion): string | undefined {
+  const sourceSummary = [
+    suggestion.sourceAdsetId ? `Adset ${suggestion.sourceAdsetId}` : "",
+    suggestion.sourceCampaignId ? `Campaign ${suggestion.sourceCampaignId}` : "",
+  ].filter(Boolean);
+  const trigger = suggestion.trigger;
+  const lines = [
+    sourceSummary.length > 0 ? sourceSummary.join(" · ") : "",
+    suggestion.suggestionId ? `Suggestion: ${suggestion.suggestionId}` : "",
+    suggestion.sourceLevel ? `Source level: ${suggestion.sourceLevel}` : "",
+    suggestion.sourceAdAccountId ? `Ad account: ${suggestion.sourceAdAccountId}` : "",
+    suggestion.sourceAdIds.length > 0
+      ? `Source ads: ${suggestion.sourceAdIds.join(", ")}`
+      : "Source ads: all ads from adset",
+    suggestion.target?.targetAdsetId ? `Target adset: ${suggestion.target.targetAdsetId}` : "",
+    suggestion.batchName ? `Batch: ${suggestion.batchName}` : "",
+    suggestion.reason ? `Reason: ${suggestion.reason}` : "",
+    trigger?.code ? `Trigger: ${trigger.code}${trigger.label ? ` - ${trigger.label}` : ""}` : "",
+    trigger?.severity ? `Trigger severity: ${trigger.severity}` : "",
+    trigger?.evidence ? `Evidence: ${trigger.evidence}` : "",
+  ].filter(Boolean);
+  return lines.length > 0 ? lines.join("\n") : undefined;
 }
 
 function insightSeverityClass(severity: InsightCardSeverity | undefined): string {
@@ -322,7 +377,13 @@ function normalizeInsightCard(raw: InsightCardV1 | null | undefined): InsightCar
   };
 }
 
-function InsightCardView({ card }: { card: InsightCardV1 }) {
+function InsightCardView({
+  card,
+  contentOnly = false,
+}: {
+  card: InsightCardV1;
+  contentOnly?: boolean;
+}) {
   const normalizedCard = normalizeInsightCard(card);
   if (!normalizedCard) return null;
   const situation = normalizedCard.situation ?? [];
@@ -341,70 +402,77 @@ function InsightCardView({ card }: { card: InsightCardV1 }) {
   ].filter(Boolean);
 
   return (
-    <div className="space-y-4 rounded-md border bg-background p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-semibold">{normalizedCard.title}</h3>
-            {normalizedCard.scope.analysis_lens === "all" && (
-              <Badge variant="secondary" className="h-5">
-                All lenses
-              </Badge>
-            )}
+    <div className={cn("space-y-4", !contentOnly && "rounded-md border bg-background p-4")}>
+      {!contentOnly && (
+        <>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-sm font-semibold">{normalizedCard.title}</h3>
+                {normalizedCard.scope.analysis_lens === "all" && (
+                  <Badge variant="secondary" className="h-5">
+                    All lenses
+                  </Badge>
+                )}
+              </div>
+              <p className="text-muted-foreground mt-1 text-xs">{scopeItems.join(" · ")}</p>
+            </div>
+            <Badge
+              variant="secondary"
+              className={cn(
+                "h-6 shrink-0 border",
+                insightSeverityClass(
+                  normalizedCard.summary.status === "above_target"
+                    ? "warning"
+                    : normalizedCard.summary.status === "below_target"
+                      ? "positive"
+                      : "neutral",
+                ),
+              )}
+            >
+              {formatInsightCardStatus(
+                normalizedCard.summary.status,
+                normalizedCard.summary.primary_metric,
+              )}
+            </Badge>
           </div>
-          <p className="text-muted-foreground mt-1 text-xs">{scopeItems.join(" · ")}</p>
-        </div>
-        <Badge
-          variant="secondary"
-          className={cn(
-            "h-6 shrink-0 border",
-            insightSeverityClass(
-              normalizedCard.summary.status === "above_target"
-                ? "warning"
-                : normalizedCard.summary.status === "below_target"
-                  ? "positive"
-                  : "neutral",
-            ),
-          )}
-        >
-          {formatInsightCardStatus(normalizedCard.summary.status, normalizedCard.summary.primary_metric)}
-        </Badge>
-      </div>
 
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-md border bg-muted/30 p-3">
-          <p className="text-muted-foreground text-xs">Metric</p>
-          <p className="mt-1 text-sm font-semibold">
-            {metricLabel}{" "}
-            {formatInsightMetricValue(
-              normalizedCard.summary.primary_metric,
-              normalizedCard.summary.value,
-            )}
-          </p>
-        </div>
-        <div className="rounded-md border bg-muted/30 p-3">
-          <p className="text-muted-foreground text-xs">Benchmark</p>
-          <p className="mt-1 text-sm font-semibold">
-            Cap{" "}
-            {formatInsightMetricValue(
-              normalizedCard.summary.primary_metric,
-              normalizedCard.summary.benchmark,
-            )}
-          </p>
-        </div>
-        <div className="rounded-md border bg-muted/30 p-3">
-          <p className="text-muted-foreground text-xs">Spend</p>
-          <p className="mt-1 text-sm font-semibold">
-            {formatInsightCardCurrency(normalizedCard.summary.spend)}
-          </p>
-        </div>
-        <div className="rounded-md border bg-muted/30 p-3">
-          <p className="text-muted-foreground text-xs">Installs</p>
-          <p className="mt-1 text-sm font-semibold">
-            {formatInsightCardCount(normalizedCard.summary.installs)}
-          </p>
-        </div>
-      </div>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-md border bg-muted/30 p-3">
+              <p className="text-muted-foreground text-xs">Metric</p>
+              <p className="mt-1 text-sm font-semibold">
+                {metricLabel}{" "}
+                {formatInsightMetricValue(
+                  normalizedCard.summary.primary_metric,
+                  normalizedCard.summary.value,
+                )}
+              </p>
+            </div>
+            <div className="rounded-md border bg-muted/30 p-3">
+              <p className="text-muted-foreground text-xs">Benchmark</p>
+              <p className="mt-1 text-sm font-semibold">
+                Cap{" "}
+                {formatInsightMetricValue(
+                  normalizedCard.summary.primary_metric,
+                  normalizedCard.summary.benchmark,
+                )}
+              </p>
+            </div>
+            <div className="rounded-md border bg-muted/30 p-3">
+              <p className="text-muted-foreground text-xs">Spend</p>
+              <p className="mt-1 text-sm font-semibold">
+                {formatInsightCardCurrency(normalizedCard.summary.spend)}
+              </p>
+            </div>
+            <div className="rounded-md border bg-muted/30 p-3">
+              <p className="text-muted-foreground text-xs">Installs</p>
+              <p className="mt-1 text-sm font-semibold">
+                {formatInsightCardCount(normalizedCard.summary.installs)}
+              </p>
+            </div>
+          </div>
+        </>
+      )}
 
       {hasCanonicalSections && (
         <div className="space-y-3">
@@ -416,39 +484,45 @@ function InsightCardView({ card }: { card: InsightCardV1 }) {
               <div key={`${section.type}:${title}:${sectionIndex}`} className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm font-medium">{title}</p>
-                  <Badge
-                    variant="outline"
-                    className={cn("h-5 border", insightSeverityClass(section.severity))}
-                  >
-                    {SECTION_TITLES[section.type] || section.type}
-                  </Badge>
+                  {!contentOnly && (
+                    <Badge
+                      variant="outline"
+                      className={cn("h-5 border", insightSeverityClass(section.severity))}
+                    >
+                      {SECTION_TITLES[section.type] || section.type}
+                    </Badge>
+                  )}
                 </div>
                 <div className="grid gap-2">
-                  {items.map((item, itemIndex) => (
-                    <div
-                      key={`${section.type}:${item.label ?? itemIndex}:${item.text}`}
-                      className="rounded-md border p-3"
-                    >
-                      <div className="flex flex-wrap items-center gap-2">
-                        {item.label && (
-                          <Badge
-                            variant="outline"
-                            className={cn("h-5 border", insightSeverityClass(section.severity))}
-                          >
-                            {item.label}
-                          </Badge>
-                        )}
-                        {item.action && (
-                          <Badge variant="secondary" className="h-5">
-                            {formatInsightCardStatus(item.action)}
-                          </Badge>
-                        )}
+                  {items.map((item, itemIndex) => {
+                    const itemDisplay = getInsightItemDisplay(item);
+                    return (
+                      <div
+                        key={`${section.type}:${item.label ?? itemIndex}:${item.text}`}
+                        className="rounded-md border p-3"
+                        title={itemDisplay.technicalHint || undefined}
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          {item.label && (
+                            <Badge
+                              variant="outline"
+                              className={cn("h-5 border", insightSeverityClass(section.severity))}
+                            >
+                              {item.label}
+                            </Badge>
+                          )}
+                          {item.action && (
+                            <Badge variant="secondary" className="h-5">
+                              {formatInsightCardStatus(item.action)}
+                            </Badge>
+                          )}
+                        </div>
+                        <p className={cn("text-sm", item.label || item.action ? "mt-2" : "")}>
+                          {itemDisplay.text}
+                        </p>
                       </div>
-                      <p className={cn("text-sm", item.label || item.action ? "mt-2" : "")}>
-                        {item.text}
-                      </p>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             );
@@ -670,6 +744,8 @@ const CreativeAnalysis = ({
   dateRange,
   instanceId = "default",
   displayName = "Custom Analysis",
+  surface = "combined",
+  autoRunInsight = false,
   onClone,
   onDelete,
   onRename,
@@ -680,7 +756,6 @@ const CreativeAnalysis = ({
   selectedAdAccountIds,
   onAdAccountsChange,
 }: PerformanceDetailsProps) => {
-  const router = useRouter();
   const {
     getUaPerformanceDetailApi,
     getUaPerformanceDailyApi,
@@ -716,6 +791,11 @@ const CreativeAnalysis = ({
   const [insightError, setInsightError] = useState("");
   const [insightUpdatedAt, setInsightUpdatedAt] = useState("");
   const trackedSuggestionViewKeyRef = useRef("");
+  const autoRunInsightKeyRef = useRef("");
+  const showAnalysisSurface = surface !== "insight";
+  const showInsightSurface = surface !== "analysis";
+  const showManualInsightControls = surface === "combined";
+  const isInsightOnlySurface = surface === "insight";
   const effectiveAdAccountResolution = useMemo<SmartDashboardAdAccountResolution>(
     () =>
       adAccountResolution ?? {
@@ -956,19 +1036,6 @@ const CreativeAnalysis = ({
       `https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=${adAccountId}&business_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&global_scope_id=${process.env.NEXT_PUBLIC_BUSINESS_ID}&nav_entry_point=lep_237&selected_campaign_ids=${campaign_platform_id}&treenav=false&breakdown_regrouping=true&nav_source=no_referrer`,
       "_blank",
     );
-  };
-
-  const handleCreateCampaign = () => {
-    if (!workspaceCode || !adAccountId) {
-      toast.error("Missing workspace or ad account context.");
-      return;
-    }
-    const activeAccount = keys.workspace?.manageAdAccounts?.find((acc) => acc.id === adAccountId);
-    const isGoogle = activeAccount?.type === "google";
-    const path = isGoogle
-      ? `/gg/campaign-creator/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`
-      : `/fb/campaign-creator/?workspaceCode=${workspaceCode}&adAccountId=${adAccountId}`;
-    router.push(path);
   };
 
   const handleBulkCreateCampaign = useCallback(
@@ -1663,13 +1730,34 @@ const CreativeAnalysis = ({
     ],
   );
 
-  const openInsightInChat = useCallback(() => {
-    if (workspaceCode && adAccountId) {
-      setScope(workspaceCode, adAccountId);
+  useEffect(() => {
+    if (!autoRunInsight || !showInsightSurface || insightStatus !== "idle" || isInsightDisabled) {
+      return;
     }
-    setActiveAgent(INSIGHT_AGENT_ID);
-    router.push(`/v2/chat?newChat=1&agent=${INSIGHT_AGENT_ID}`);
-  }, [adAccountId, router, setActiveAgent, setScope, workspaceCode]);
+    const autoRunKey = JSON.stringify({
+      instanceId,
+      viewType,
+      metricPreset,
+      filters,
+      dateFrom: toIsoDate(dateRange?.from),
+      dateTo: toIsoDate(dateRange?.to),
+    });
+    if (autoRunInsightKeyRef.current === autoRunKey) return;
+    autoRunInsightKeyRef.current = autoRunKey;
+    void runInsight();
+  }, [
+    autoRunInsight,
+    dateRange?.from,
+    dateRange?.to,
+    filters,
+    instanceId,
+    insightStatus,
+    isInsightDisabled,
+    metricPreset,
+    runInsight,
+    showInsightSurface,
+    viewType,
+  ]);
 
   // 🔥 PURE TRANSFORMATION: Expanded view data (all loaded + groups)
   const expandedViewData = useMemo(() => {
@@ -2378,7 +2466,13 @@ const CreativeAnalysis = ({
       ) : (
         // NORMAL VIEW
         <section id="creative-analysis" className="mb-8 scroll-mt-20">
-          <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
+          <Card
+            className={cn(
+              "border-border/50 bg-card/80 backdrop-blur-sm",
+              isInsightOnlySurface && "rounded-none border-0 bg-transparent shadow-none backdrop-blur-0",
+            )}
+          >
+            {!isInsightOnlySurface && (
             <CardHeader className="p-4 md:p-6 pb-2 md:pb-4">
               <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div>
@@ -2438,17 +2532,6 @@ const CreativeAnalysis = ({
                             <PencilIcon className="h-3.5 w-3.5" />
                           </Button>
                         )}
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="h-7 gap-1 px-2.5 border-primary/20 hover:bg-primary/5 hover:text-primary transition-all text-primary font-medium text-xs rounded-full ml-1"
-                          onClick={() => handleCreateCampaign()}
-                          title="Create a new campaign with the active workspace and ad account"
-                        >
-                          <PlusIcon className="h-3 w-3" />
-                          Tạo Camp
-                        </Button>
                       </>
                     )}
                   </div>
@@ -2494,30 +2577,31 @@ const CreativeAnalysis = ({
                         </TooltipProvider>
                       </div>
                     )}
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="h-8 gap-1.5"
-                      onClick={() => runInsight()}
-                      disabled={isInsightDisabled}
-                      title={insightDisabledReason || "Generate insight"}
-                    >
-                      {insightStatus === "loading" ? (
-                        <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <SparklesIcon className="h-3.5 w-3.5" />
-                      )}
-                      Insight
-                    </Button>
-                    {canShowTestInsight && (
+                  {showManualInsightControls && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="h-8 gap-1.5 text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300 border-amber-200 hover:border-amber-300 dark:border-amber-900/50"
-                        onClick={() => {
+                        className="h-8 gap-1.5"
+                        onClick={() => runInsight()}
+                        disabled={isInsightDisabled}
+                        title={insightDisabledReason || "Generate insight"}
+                      >
+                        {insightStatus === "loading" ? (
+                          <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <SparklesIcon className="h-3.5 w-3.5" />
+                        )}
+                        Insight
+                      </Button>
+                      {canShowTestInsight && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-8 gap-1.5 text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300 border-amber-200 hover:border-amber-300 dark:border-amber-900/50"
+                          onClick={() => {
                           const testAdAccountId = "301031781327416";
                           const testSuggestions: AnalyzerCampaignSuggestion[] = [
                             {
@@ -2669,30 +2753,32 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                           setInsightError("");
                           setInsightUpdatedAt(new Date().toISOString());
                           toast.success("Simulated test insight loaded successfully!");
-                        }}
-                      >
-                        <SparklesIcon className="h-3.5 w-3.5 text-amber-500 animate-pulse" />
-                        Test Insight
-                      </Button>
-                    )}
-                    {insightStatus === "success" && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => runInsight({ skipCache: true })}
-                        title="Regenerate insight"
-                        aria-label="Regenerate insight"
-                      >
-                        <RefreshCwIcon className="h-3.5 w-3.5" />
-                      </Button>
-                    )}
-                    {isInsightDisabled && (
-                      <span className="text-muted-foreground text-xs">{insightDisabledReason}</span>
-                    )}
-                  </div>
+                          }}
+                        >
+                          <SparklesIcon className="h-3.5 w-3.5 text-amber-500 animate-pulse" />
+                          Test Insight
+                        </Button>
+                      )}
+                      {insightStatus === "success" && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          onClick={() => runInsight({ skipCache: true })}
+                          title="Regenerate insight"
+                          aria-label="Regenerate insight"
+                        >
+                          <RefreshCwIcon className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
+                      {isInsightDisabled && (
+                        <span className="text-muted-foreground text-xs">{insightDisabledReason}</span>
+                      )}
+                    </div>
+                  )}
                 </div>
+                {showAnalysisSurface && (
                 <div className="flex flex-wrap items-center gap-2">
                   <input
                     type="text"
@@ -2790,10 +2876,18 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
+                )}
               </div>
             </CardHeader>
-            <CardContent className="space-y-6 p-2.5 sm:p-4 md:p-6 pt-0 sm:pt-0 md:pt-0">
+            )}
+            <CardContent
+              className={cn(
+                "space-y-6 p-2.5 sm:p-4 md:p-6 pt-0 sm:pt-0 md:pt-0",
+                isInsightOnlySurface && "space-y-0 p-0 sm:p-0 md:p-0",
+              )}
+            >
               {/* AI Summary Section */}
+              {showAnalysisSurface && (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3" hidden>
                 {/* What's Working Card */}
                 <Card className="border-emerald-500/30 bg-emerald-500/5">
@@ -3010,17 +3104,37 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                   </Collapsible>
                 </Card>
               </div>
+              )}
 
-              {insightStatus !== "idle" && (
-                <div className="rounded-md border border-border/60 bg-muted/30 p-3">
-                  <div className="mb-2 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <SparklesIcon className="h-4 w-4 text-amber-500" />
-                      <p className="text-sm font-semibold">Insight</p>
+              {showInsightSurface && (surface === "insight" || insightStatus !== "idle") && (
+                <div
+                  className={cn(
+                    "rounded-md border border-border/60 bg-muted/30 p-3",
+                    isInsightOnlySurface && "rounded-none border-0 bg-transparent p-0",
+                  )}
+                >
+                  {!isInsightOnlySurface && (
+                    <div className="mb-2 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <SparklesIcon className="h-4 w-4 text-amber-500" />
+                        <p className="text-sm font-semibold">Insight</p>
+                        {insightUpdatedAt && (
+                          <span className="text-muted-foreground text-xs">
+                            {new Date(insightUpdatedAt).toLocaleString()}
+                          </span>
+                        )}
+                        {insightCache && (
+                          <Badge variant="outline" className="h-5 text-xs">
+                            {insightCache.hit ? "Cached" : insightCache.status}
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  {isInsightOnlySurface && (insightUpdatedAt || insightCache) && (
+                    <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                       {insightUpdatedAt && (
-                        <span className="text-muted-foreground text-xs">
-                          {new Date(insightUpdatedAt).toLocaleString()}
-                        </span>
+                        <span>Generated {new Date(insightUpdatedAt).toLocaleString()}</span>
                       )}
                       {insightCache && (
                         <Badge variant="outline" className="h-5 text-xs">
@@ -3028,17 +3142,7 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                         </Badge>
                       )}
                     </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 gap-1.5"
-                      onClick={openInsightInChat}
-                    >
-                      <MessageSquareIcon className="h-3.5 w-3.5" />
-                      Open in Chat
-                    </Button>
-                  </div>
+                  )}
 
                   {insightStatus === "loading" && (
                     <div className="text-muted-foreground flex items-center gap-2 text-sm">
@@ -3046,10 +3150,21 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                     </div>
                   )}
 
+                  {insightStatus === "idle" && (
+                    <div className="text-muted-foreground text-sm">
+                      {isInsightDisabled ? insightDisabledReason : "Preparing insight..."}
+                    </div>
+                  )}
+
                   {insightStatus === "success" && (
-                    <div className="space-y-3">
+                    <div className={cn("space-y-3", isInsightOnlySurface && "space-y-4")}>
                       {insightSuggestions.length > 0 && (
-                        <div className="rounded-md border bg-background p-3">
+                        <div
+                          className={cn(
+                            "rounded-md border bg-background p-3",
+                            isInsightOnlySurface && "rounded-md border-border/60",
+                          )}
+                        >
                           <div className="flex flex-wrap items-center justify-between gap-3">
                             <div className="flex items-center gap-2">
                               <Checkbox
@@ -3079,9 +3194,12 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                           <div className="mt-3 grid gap-2 md:grid-cols-2">
                             {insightSuggestions.map((suggestion) => {
                               const selected = selectedSuggestionIds.has(suggestion.suggestionId);
-                              const batchLabel = suggestion.batchName || "Creative batch";
+                              const batchLabel =
+                                formatSuggestionBatchName(suggestion.batchName) || "Creative batch";
                               const sourceResolved = isSuggestionSourceResolved(suggestion);
                               const trigger = suggestion.trigger;
+                              const suggestionTitle = batchLabel || trigger?.label || "Creative batch";
+                              const technicalHint = formatSuggestionTechnicalHint(suggestion);
                               return (
                                 <label
                                   key={suggestion.suggestionId}
@@ -3105,7 +3223,7 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                                   <div className="min-w-0 flex-1 space-y-1">
                                     <div className="flex flex-wrap items-center gap-2">
                                       <span className="truncate text-sm font-medium">
-                                        {suggestion.batchName || trigger?.label || batchLabel}
+                                        {suggestionTitle}
                                       </span>
                                       {trigger && (
                                         <Badge
@@ -3123,13 +3241,32 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                                           ? `${suggestion.sourceAdIds.length} seed ads`
                                           : "all ads from adset"}
                                       </Badge>
+                                      {technicalHint && (
+                                        <TooltipProvider>
+                                          <Tooltip>
+                                            <TooltipTrigger asChild>
+                                              <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                className="h-5 gap-1 px-1.5 text-[10px]"
+                                                title={technicalHint}
+                                                onClick={(event) => {
+                                                  event.preventDefault();
+                                                  event.stopPropagation();
+                                                }}
+                                              >
+                                                <InfoIcon className="h-3 w-3" />
+                                                Hints
+                                              </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent className="max-w-sm whitespace-pre-line p-3 text-xs leading-relaxed">
+                                              {technicalHint}
+                                            </TooltipContent>
+                                          </Tooltip>
+                                        </TooltipProvider>
+                                      )}
                                     </div>
-                                    <p className="text-muted-foreground text-xs">
-                                      Adset {suggestion.sourceAdsetId}
-                                      {suggestion.sourceCampaignId
-                                        ? ` · Campaign ${suggestion.sourceCampaignId}`
-                                        : ""}
-                                    </p>
                                     {suggestion.reason && (
                                       <p className="line-clamp-2 text-xs">{suggestion.reason}</p>
                                     )}
@@ -3151,7 +3288,7 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                         </div>
                       )}
                       {insightCard ? (
-                        <InsightCardView card={insightCard} />
+                        <InsightCardView card={insightCard} contentOnly={isInsightOnlySurface} />
                       ) : (
                         <MarkdownRenderer
                           content={insightContent}
@@ -3182,22 +3319,24 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                 </div>
               )}
 
-              {/* Row Grouping Manager */}
-              <RowGroupingManager
-                data={filteredData}
-                selectedRows={selectedRows}
-                onSelectionChange={setSelectedRows}
-                groups={customGroups}
-                onCreateGroup={handleCreateGroup}
-                onRemoveGroup={handleRemoveGroup}
-                onViewGroupDetails={setViewingGroup}
-              />
+              {showAnalysisSurface && (
+                <>
+                  {/* Row Grouping Manager */}
+                  <RowGroupingManager
+                    data={filteredData}
+                    selectedRows={selectedRows}
+                    onSelectionChange={setSelectedRows}
+                    groups={customGroups}
+                    onCreateGroup={handleCreateGroup}
+                    onRemoveGroup={handleRemoveGroup}
+                    onViewGroupDetails={setViewingGroup}
+                  />
 
-              {/* Creative Table */}
-              <div className="relative">
-                <div className="w-full overflow-x-auto whitespace-nowrap">
-                  <div className="border-border/50 rounded-md border">
-                    <Table className="border-collapse">
+                  {/* Creative Table */}
+                  <div className="relative">
+                    <div className="w-full overflow-x-auto whitespace-nowrap">
+                      <div className="border-border/50 rounded-md border">
+                        <Table className="border-collapse">
                       <TableHeader>
                         <TableRow className="hover:bg-muted">
                           <TableHead className="bg-card sticky left-0 z-20 w-8"></TableHead>
@@ -3424,16 +3563,20 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                   </span>
                 </div>
               </div>
+                </>
+              )}
             </CardContent>
 
-            <CardFooter className="mx-auto flex w-fit flex-col items-center p-4 md:p-6 pt-0 sm:pt-0 md:pt-0">
-              <PaginationComponent
-                currentPage={currentPage}
-                totalPages={data?.metadata?.total_pages || 1}
-                totalItems={data?.metadata?.total || 0}
-                onPageChange={setCurrentPage}
-              />
-            </CardFooter>
+            {showAnalysisSurface && (
+              <CardFooter className="mx-auto flex w-fit flex-col items-center p-4 md:p-6 pt-0 sm:pt-0 md:pt-0">
+                <PaginationComponent
+                  currentPage={currentPage}
+                  totalPages={data?.metadata?.total_pages || 1}
+                  totalItems={data?.metadata?.total || 0}
+                  onPageChange={setCurrentPage}
+                />
+              </CardFooter>
+            )}
           </Card>
 
           {/* Group Details Dialog */}
