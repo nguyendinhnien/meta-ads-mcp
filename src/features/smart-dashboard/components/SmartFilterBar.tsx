@@ -9,8 +9,6 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-import { useKeys } from "@/providers/keys-provider";
-
 import { platformOptions } from "@/constants/dashboard-constants";
 import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 
@@ -28,9 +26,7 @@ interface SmartFilterBarProps {
 }
 
 const SmartFilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateRangeChange }: SmartFilterBarProps) => {
-  const { keys } = useKeys();
   const { allGameOptions } = useV2Scope();
-  const workspace = keys.workspace;
   const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [showCustomCalendar, setShowCustomCalendar] = useState(false);
   const [customDateRange, setCustomDateRange] = useState<DateRange | undefined>(dateRange);
@@ -117,31 +113,11 @@ const SmartFilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateR
   };
 
   const gameOptions = useMemo(() => {
-    if (allGameOptions.length > 0) {
-      return allGameOptions.map((game) => ({
-        value: game.app_name,
-        label: `${game.game_id} - ${game.app_name}`,
-      }));
-    }
-
-    const games = keys.games ?? [];
-    const userGames = keys.userInfo?.manageGames ?? [];
-    const workspaceGames = keys.workspace?.manageGames ?? [];
-    const manageGames = userGames.filter((g) => workspaceGames.includes(g));
-
-    if (!Array.isArray(games) || !Array.isArray(manageGames)) {
-      return [];
-    }
-
-    const filtered = games
-      .filter((game: any) => manageGames.includes(game.appNameID))
-      .map((game: any) => ({
-        value: game.appName,
-        label: `${game.appNameID} - ${game.appName}`,
-      }));
-
-    return filtered;
-  }, [allGameOptions, keys.games, keys.userInfo?.manageGames, keys.workspace?.manageGames]);
+    return allGameOptions.map((game) => ({
+      value: game.app_name,
+      label: `${game.game_id} - ${game.app_name}`,
+    }));
+  }, [allGameOptions]);
 
   useEffect(() => {
     if (gameOptions.length === 0) return;
@@ -152,22 +128,8 @@ const SmartFilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateR
   }, [gameOptions, filters.game]);
 
   const geoOptions = useMemo(() => {
-    const countries = keys.countries ?? [];
-    const manageCountries = workspace?.manageCountries ?? [];
-
-    if (!Array.isArray(countries) || !Array.isArray(manageCountries)) {
-      return [{ value: "All", label: "All" }];
-    }
-
-    const filtered = countries
-      .filter((country: any) => manageCountries.includes(country.code))
-      .map((country: any) => ({
-        value: country.code,
-        label: `${country.code.toUpperCase()} - ${country.name}`,
-      }));
-
     return [{ value: "All", label: "All" }];
-  }, [keys.countries, workspace?.manageCountries]);
+  }, []);
 
   useEffect(() => {
     const validGeoValues = geoOptions.map((o) => (typeof o === "string" ? o : o.value));

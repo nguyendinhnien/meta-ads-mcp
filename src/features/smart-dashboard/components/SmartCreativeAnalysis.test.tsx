@@ -157,6 +157,22 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     await waitFor(() => expect(getUaPerformanceDetailApiMock).toHaveBeenCalled());
   });
 
+  it("does not fetch performance data when selected game has no workspace mapping", () => {
+    render(
+      <SmartCreativeAnalysis
+        filters={{ game: "cacheta_br", geo: "", platform: "" }}
+        dateRange={undefined}
+        adAccountResolution={{ status: "missing_mapping", workspaceCodes: [], accounts: [] }}
+        availableAdAccounts={[]}
+        selectedAdAccountIds={[]}
+        onAdAccountsChange={vi.fn()}
+      />,
+    );
+
+    expect(getUaPerformanceDetailApiMock).not.toHaveBeenCalled();
+    expect(getUaPerformanceDailyApiMock).not.toHaveBeenCalled();
+  });
+
   it("runs insight action from header button", async () => {
     render(
       <SmartCreativeAnalysis filters={{ game: "", geo: "", platform: "" }} dateRange={undefined} />,

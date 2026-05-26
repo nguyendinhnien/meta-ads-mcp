@@ -348,28 +348,10 @@ export function V2ScopeProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    // 3. Fallback/merge path: add games from legacy catalog that are managed but missing
-    const legacyManagedGameIds = new Set(
-      (keys.userInfo?.manageGames ?? []).map((id) => String(id).trim())
-    );
-    for (const game of keys.games ?? []) {
-      const gameIdStr = String(game.appNameID).trim();
-      if (!legacyManagedGameIds.has(gameIdStr)) continue;
-      
-      const existing = gamesMap.get(gameIdStr);
-      if (!existing) {
-        gamesMap.set(gameIdStr, {
-          game_id: gameIdStr,
-          app_name: game.appName,
-          scope: "cross_jwt",
-        });
-      }
-    }
-
     const out = Array.from(gamesMap.values());
     out.sort((a, b) => a.app_name.localeCompare(b.app_name));
     return out;
-  }, [crossScope, keys.userInfo?.manageGames, keys.games]);
+  }, [crossScope, keys.games]);
 
   const value = useMemo<V2ScopeContextValue>(
     () => ({

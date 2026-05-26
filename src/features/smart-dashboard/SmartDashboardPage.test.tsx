@@ -184,6 +184,32 @@ describe("SmartDashboardPage", () => {
     expect(screen.getByTestId("selected-accounts-default").textContent).toBe("ACT_A,ACT_B");
   });
 
+  it("does not expose all ad accounts when selected game has no workspace mapping", () => {
+    window.localStorage.setItem(
+      "smart_dashboard_filters_v1",
+      JSON.stringify({ game: "cacheta_br", geo: "", platform: "" }),
+    );
+    v2ScopeMock = {
+      ...v2ScopeMock,
+      adAccountOptionsByWorkspace: {
+        WS_A: [{ adAccountId: "ACT_A", label: "Account A" }],
+        WS_B: [{ adAccountId: "ACT_B", label: "Account B" }],
+      },
+      allGameOptions: [
+        {
+          game_id: "129",
+          app_name: "cacheta_br",
+          scope: "cross_jwt",
+        },
+      ],
+    };
+
+    render(<SmartDashboardPage />);
+
+    expect(screen.getByTestId("available-accounts-default").textContent).toBe("");
+    expect(screen.getByTestId("selected-accounts-default").textContent).toBe("");
+  });
+
   it("shows limit toast when user reaches 10 cards", () => {
     const seeded = Array.from({ length: 10 }, (_, index) => ({
       id: index === 0 ? "default" : `clone-${index + 1}`,

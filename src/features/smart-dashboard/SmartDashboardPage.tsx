@@ -14,6 +14,10 @@ import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
 import SmartFilterBar from "./components/SmartFilterBar";
 import SmartCreativeAnalysis from "./components/SmartCreativeAnalysis";
 import SmartPerformanceDetails from "./components/SmartPerformanceDetails";
+import {
+  resolveSmartDashboardAdAccounts,
+  type SmartDashboardAdAccountResolution,
+} from "./scope-resolution";
 
 type Filters = {
   game: string;
@@ -60,17 +64,6 @@ function getNextCreativeInstanceName(instances: CreativeInstance[]): string {
 
 function getDefaultDateRange(): DateRange {
   return { from: addDays(new Date(), -14), to: new Date() };
-}
-
-function dedupeAdAccountsById(accounts: Array<{ id: string; name: string }>): Array<{ id: string; name: string }> {
-  const seen = new Set<string>();
-  const result: Array<{ id: string; name: string }> = [];
-  for (const account of accounts) {
-    if (!account.id || seen.has(account.id)) continue;
-    seen.add(account.id);
-    result.push(account);
-  }
-  return result;
 }
 
 function loadStoredFilters(): Pick<Filters, "game" | "geo" | "platform"> {
@@ -164,33 +157,16 @@ export function SmartDashboardPage() {
   // scoped `gameOptions` which only returns games of the currently selected
   // workspace and would shrink to [] in cross-workspace mode).
   const { adAccountOptionsByWorkspace, allGameOptions } = useV2Scope();
-  const availableAdAccounts = useMemo(() => {
-    if (!filters.game || filters.game === "All") {
-      const raw = Object.values(adAccountOptionsByWorkspace)
-        .flat()
-        .map((a) => ({ id: a.adAccountId, name: a.label }));
-      return dedupeAdAccountsById(raw);
-    }
-    const matchingWorkspaces = new Set(
-      allGameOptions
-        .filter((g) => g.app_name === filters.game)
-        .flatMap((g) => [g.workspace_code, ...(g.workspace_codes ?? [])])
-        .filter((code): code is string => typeof code === "string" && code.length > 0),
-    );
-    // No game→workspace mapping (legacy games without workspace_code) —
-    // safest fallback is to keep every option visible so the user isn't
-    // stranded with an empty chip popover.
-    if (matchingWorkspaces.size === 0) {
-      const raw = Object.values(adAccountOptionsByWorkspace)
-        .flat()
-        .map((a) => ({ id: a.adAccountId, name: a.label }));
-      return dedupeAdAccountsById(raw);
-    }
-    const raw = Object.entries(adAccountOptionsByWorkspace)
-      .filter(([workspaceCode]) => matchingWorkspaces.has(workspaceCode))
-      .flatMap(([, accounts]) => accounts.map((a) => ({ id: a.adAccountId, name: a.label })));
-    return dedupeAdAccountsById(raw);
-  }, [adAccountOptionsByWorkspace, allGameOptions, filters.game]);
+  const adAccountResolution = useMemo<SmartDashboardAdAccountResolution>(
+    () =>
+      resolveSmartDashboardAdAccounts({
+        gameName: filters.game,
+        allGameOptions,
+        adAccountOptionsByWorkspace,
+      }),
+    [adAccountOptionsByWorkspace, allGameOptions, filters.game],
+  );
+  const availableAdAccounts = adAccountResolution.accounts;
   const availableAdAccountIds = useMemo(
     () => availableAdAccounts.map((a) => a.id),
     [availableAdAccounts],
@@ -415,6 +391,7 @@ export function SmartDashboardPage() {
                 canDelete={creativeInstances.length > 1}
                 canClone={creativeInstances.length < MAX_CREATIVE_INSTANCES}
                 availableAdAccounts={availableAdAccounts}
+                adAccountResolution={adAccountResolution}
                 selectedAdAccountIds={resolveEffectiveSelection(instance.selectedAdAccountIds)}
                 onAdAccountsChange={(ids) => handleCardAdAccountsChange(instance.id, ids)}
               />
@@ -426,6 +403,7 @@ export function SmartDashboardPage() {
               filters={filters}
               dateRange={dateRange}
               availableAdAccounts={availableAdAccounts}
+              adAccountResolution={adAccountResolution}
               selectedAdAccountIds={resolveEffectiveSelection(perfSelectedAdAccountIds ?? undefined)}
               onAdAccountsChange={handlePerformanceAdAccountChange}
             />

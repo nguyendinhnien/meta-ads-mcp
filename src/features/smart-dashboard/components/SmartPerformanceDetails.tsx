@@ -35,6 +35,7 @@ import type {
 import { cn } from "@/lib/utils";
 
 import { useKeys } from "@/providers/keys-provider";
+import type { SmartDashboardAdAccountResolution } from "../scope-resolution";
 
 import { BulkEdit } from "@/components/layout/pages/campaigns/bulk-edit";
 
@@ -186,6 +187,7 @@ interface SmartPerformanceDetailsProps {
   dateRange: DateRange | undefined;
   selectedAdAccountIds: string[];
   availableAdAccounts: Array<{ id: string; name: string }>;
+  adAccountResolution: SmartDashboardAdAccountResolution;
   onAdAccountsChange: (ids: string[]) => void;
 }
 
@@ -194,6 +196,7 @@ const SmartPerformanceDetails = ({
   dateRange,
   selectedAdAccountIds,
   availableAdAccounts,
+  adAccountResolution,
   onAdAccountsChange,
 }: SmartPerformanceDetailsProps) => {
   const { keys } = useKeys();
@@ -204,7 +207,7 @@ const SmartPerformanceDetails = ({
 
   // Action targets (bulk edit, FB redirect) still need a single workspace +
   // ad account anchor; queries themselves run cross-workspace via the chips.
-  const { selectedWorkspaceCode, selectedAdAccountId, allGameOptions, resolveWorkspaceLabel } = useV2Scope();
+  const { selectedWorkspaceCode, selectedAdAccountId, resolveWorkspaceLabel } = useV2Scope();
   const workspaceCode = selectedWorkspaceCode || keys.workspace?.workspaceCode || "";
   const adAccountId =
     selectedAdAccountId || keys.workspace?.manageAdAccounts?.[0]?.id || "";
@@ -308,30 +311,25 @@ const SmartPerformanceDetails = ({
     if (!game || game === "All") {
       return "Hiển thị tất cả tài khoản quảng cáo của tất cả game và workspace.";
     }
-    const matchingWorkspaces = allGameOptions
-      .filter((g) => g.app_name === game)
-      .map((g) => g.workspace_code)
-      .filter((code): code is string => typeof code === "string" && code.length > 0);
-    
-    const uniqueCodes = Array.from(new Set(matchingWorkspaces));
-    if (uniqueCodes.length === 0) {
-      return `Không tìm thấy Workspace nào quản lý game "${game}". Hiển thị tất cả tài khoản quảng cáo làm dự phòng.`;
+
+    if (adAccountResolution.status === "missing_mapping") {
+      return `Chưa có mapping Workspace quản lý game "${game}". Smart Dashboard sẽ không gửi toàn bộ tài khoản quảng cáo làm dự phòng.`;
     }
     
-    const workspaceLabels = uniqueCodes.map((code) => {
+    const workspaceLabels = adAccountResolution.workspaceCodes.map((code) => {
       const label = resolveWorkspaceLabel(code);
       return label === code ? code : `${label} (${code})`;
     });
 
     return `Danh sách tài khoản quảng cáo được lọc theo các Workspace quản lý game "${game}":\n` + workspaceLabels.map((lbl) => `• ${lbl}`).join("\n");
-  }, [filters.game, allGameOptions, resolveWorkspaceLabel]);
+  }, [filters.game, adAccountResolution, resolveWorkspaceLabel]);
 
   const adAccountOptions = useMemo(() => {
     if (!availableAdAccounts) return [];
     return availableAdAccounts.map((a) => ({ label: a.name, value: a.id }));
   }, [availableAdAccounts]);
 
-  // selectedAdAccountIds flows through useDashboardApi closure into manage_accounts.
+  // selectedAdAccountIds narrows scan_all dashboard queries through ad_account_id.
   // It's not part of the request body, so we use a content signature to force
   // baseRequest to re-memo (and downstream fetch effects to re-fire) when the
   // user changes the ad-account selection.
@@ -354,6 +352,12 @@ const SmartPerformanceDetails = ({
   );
 
   useEffect(() => {
+    if (adAccountResolution.status === "missing_mapping") {
+      setLoading(false);
+      setError("Missing workspace mapping for this game.");
+      setData(null);
+      return;
+    }
     let cancelled = false;
     setLoading(true);
     setError(null);
@@ -372,9 +376,15 @@ const SmartPerformanceDetails = ({
     return () => {
       cancelled = true;
     };
-  }, [request]);
+  }, [request, adAccountResolution.status]);
 
   useEffect(() => {
+    if (adAccountResolution.status === "missing_mapping") {
+      setLoadingDaily(false);
+      setErrorDaily("Missing workspace mapping for this game.");
+      setDataDaily(null);
+      return;
+    }
     let cancelled = false;
     setLoadingDaily(true);
     setErrorDaily(null);
@@ -402,7 +412,7 @@ const SmartPerformanceDetails = ({
     return () => {
       cancelled = true;
     };
-  }, [baseRequest, viewType, searchNameSubmitted]);
+  }, [baseRequest, viewType, searchNameSubmitted, adAccountResolution.status]);
 
   const toggleRow = (id: string) => {
     const newExpanded = new Set(expandedRows);

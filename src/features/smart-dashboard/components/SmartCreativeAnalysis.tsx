@@ -80,6 +80,7 @@ import {
   type InsightCacheEntry,
   type InsightStatus,
 } from "@/features/smart-dashboard/hooks/use-card-insight";
+import type { SmartDashboardAdAccountResolution } from "../scope-resolution";
 
 import { BulkEdit } from "@/components/layout/pages/campaigns/bulk-edit";
 
@@ -184,6 +185,7 @@ interface PerformanceDetailsProps {
   // per card across re-mounts. `selectedAdAccountIds` narrows the BE
   // aggregation; empty/full list = scan_all over every accessible account.
   availableAdAccounts?: Array<{ id: string; name: string }>;
+  adAccountResolution?: SmartDashboardAdAccountResolution;
   selectedAdAccountIds?: string[];
   onAdAccountsChange?: (ids: string[]) => void;
 }
@@ -506,6 +508,7 @@ const CreativeAnalysis = ({
   canDelete = false,
   canClone = true,
   availableAdAccounts,
+  adAccountResolution,
   selectedAdAccountIds,
   onAdAccountsChange,
 }: PerformanceDetailsProps) => {
@@ -524,7 +527,6 @@ const CreativeAnalysis = ({
     selectedWorkspaceCode,
     selectedAdAccountId,
     setScope,
-    allGameOptions,
     resolveWorkspaceLabel,
     adAccountOptionsByWorkspace,
   } = useV2Scope();
@@ -544,6 +546,16 @@ const CreativeAnalysis = ({
   const [selectedSuggestionIds, setSelectedSuggestionIds] = useState<Set<string>>(new Set());
   const [insightError, setInsightError] = useState("");
   const [insightUpdatedAt, setInsightUpdatedAt] = useState("");
+  const effectiveAdAccountResolution = useMemo<SmartDashboardAdAccountResolution>(
+    () =>
+      adAccountResolution ?? {
+        status: "all",
+        workspaceCodes: [],
+        accounts: availableAdAccounts ?? [],
+      },
+    [adAccountResolution, availableAdAccounts],
+  );
+  const hasSmartDashboardMapping = effectiveAdAccountResolution.status !== "missing_mapping";
   const limitBudgetCampaignInput =
     (Number(keys?.limits?.find((l) => l.code === "campaign_budget")?.maxValue) ?? 20000) / 100;
 
@@ -632,17 +644,12 @@ const CreativeAnalysis = ({
     if (!game || game === "All") {
       return "Hiển thị tất cả tài khoản quảng cáo của tất cả game và workspace.";
     }
-    const matchingWorkspaces = allGameOptions
-      .filter((g) => g.app_name === game)
-      .map((g) => g.workspace_code)
-      .filter((code): code is string => typeof code === "string" && code.length > 0);
 
-    const uniqueCodes = Array.from(new Set(matchingWorkspaces));
-    if (uniqueCodes.length === 0) {
-      return `Không tìm thấy Workspace nào quản lý game "${game}". Hiển thị tất cả tài khoản quảng cáo làm dự phòng.`;
+    if (effectiveAdAccountResolution.status === "missing_mapping") {
+      return `Chưa có mapping Workspace quản lý game "${game}". Smart Dashboard sẽ không gửi toàn bộ tài khoản quảng cáo làm dự phòng.`;
     }
 
-    const workspaceLabels = uniqueCodes.map((code) => {
+    const workspaceLabels = effectiveAdAccountResolution.workspaceCodes.map((code) => {
       const label = resolveWorkspaceLabel(code);
       return label === code ? code : `${label} (${code})`;
     });
@@ -651,7 +658,7 @@ const CreativeAnalysis = ({
       `Danh sách tài khoản quảng cáo được lọc theo các Workspace quản lý game "${game}":\n` +
       workspaceLabels.map((lbl) => `• ${lbl}`).join("\n")
     );
-  }, [filters.game, allGameOptions, resolveWorkspaceLabel]);
+  }, [filters.game, effectiveAdAccountResolution, resolveWorkspaceLabel]);
 
   const adAccountOptions = useMemo(() => {
     if (!availableAdAccounts) return [];
@@ -743,7 +750,7 @@ const CreativeAnalysis = ({
     setSearchNameSubmitted("");
   }, [viewType]);
 
-  // selectedAdAccountIds flows through useDashboardApi closure into manage_accounts.
+  // selectedAdAccountIds narrows scan_all dashboard queries through ad_account_id.
   // It's not part of the request body, so we use a content signature to force
   // baseRequest to re-memo (and downstream fetch effects to re-fire) when the
   // user changes the ad-account selection.
@@ -980,6 +987,11 @@ const CreativeAnalysis = ({
   const [baseReady, setBaseReady] = useState(false);
 
   useEffect(() => {
+    if (!hasSmartDashboardMapping) {
+      setLoading(false);
+      setData(null);
+      return;
+    }
     let cancelled = false;
     setLoading(true);
 
@@ -994,9 +1006,14 @@ const CreativeAnalysis = ({
     return () => {
       cancelled = true;
     };
-  }, [request]);
+  }, [request, hasSmartDashboardMapping]);
 
   useEffect(() => {
+    if (!hasSmartDashboardMapping) {
+      setLoadingDaily(false);
+      setDataDaily(null);
+      return;
+    }
     let cancelled = false;
     setLoadingDaily(true);
 
@@ -1021,10 +1038,13 @@ const CreativeAnalysis = ({
     return () => {
       cancelled = true;
     };
-  }, [baseRequest, viewType, searchNameSubmitted]);
+  }, [baseRequest, viewType, searchNameSubmitted, hasSmartDashboardMapping]);
 
   useEffect(() => {
-    if (!workspaceCode || !adAccountId) return;
+    if (!workspaceCode || !adAccountId || !hasSmartDashboardMapping) {
+      if (!hasSmartDashboardMapping) setGlobalAllRows([]);
+      return;
+    }
 
     let cancelled = false;
     setLoadingGlobalRows(true);
@@ -1050,7 +1070,7 @@ const CreativeAnalysis = ({
     return () => {
       cancelled = true;
     };
-  }, [baseRequest, viewType, searchNameSubmitted, workspaceCode, adAccountId]);
+  }, [baseRequest, viewType, searchNameSubmitted, workspaceCode, adAccountId, hasSmartDashboardMapping]);
 
   useEffect(() => {
     if (!loading && !loadingDaily && data && dataDaily) {
@@ -1295,6 +1315,13 @@ const CreativeAnalysis = ({
         toast.error("Missing workspace or ad account context.");
         return;
       }
+      if (!hasSmartDashboardMapping) {
+        const message = "Missing workspace mapping for this game.";
+        setInsightStatus("error");
+        setInsightError(message);
+        toast.error(message);
+        return;
+      }
 
       const currentSnapshot: InsightCacheEntry["snapshot"] = {
         viewType,
@@ -1382,6 +1409,7 @@ const CreativeAnalysis = ({
       instanceId,
       metricPreset,
       generateInsightApi,
+      hasSmartDashboardMapping,
       setActiveAgent,
       setScope,
       viewType,

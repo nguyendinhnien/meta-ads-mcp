@@ -65,11 +65,11 @@ describe("useDashboardApi", () => {
       workspace_code: "WS_NEW",
       ad_account_id: "ACT_NEW",
       manage_games: ["app.new.one", "app.new.two"],
-      manage_accounts: ["ACT_NEW", "ACT_NEW_2"],
     });
+    expect(config?.params.manage_accounts).toBeUndefined();
   });
 
-  it("scan_all scope omits single-account fields and flattens manage_accounts across workspaces", async () => {
+  it("scan_all scope omits workspace and account fields when no account list is selected", async () => {
     mockUseKeys.mockReturnValue({
       keys: {
         workspace: { manageAdAccounts: [] },
@@ -107,7 +107,44 @@ describe("useDashboardApi", () => {
     expect(config?.params.workspace_code).toBeUndefined();
     expect(config?.params.ad_account_id).toBeUndefined();
     expect(config?.params.manage_games).toEqual(["app.one", "app.two"]);
-    expect(config?.params.manage_accounts).toEqual(["ACT_A1", "ACT_A2", "ACT_B1"]);
+    expect(config?.params.manage_accounts).toBeUndefined();
+  });
+
+  it("scan_all scope sends selected account ids through ad_account_id", async () => {
+    mockUseKeys.mockReturnValue({
+      keys: {
+        workspace: { manageAdAccounts: [] },
+        userInfo: { manageGames: [] },
+        games: [],
+      },
+    });
+    mockUseV2Scope.mockReturnValue({
+      selectedWorkspaceCode: "WS_A",
+      selectedAdAccountId: "ACT_A1",
+      adAccountOptionsByWorkspace: {},
+      gameOptions: [
+        { game_id: "g1", app_name: "app.one", scope: "active" },
+      ],
+      hasCrossWorkspaceScope: true,
+      setScope: vi.fn(),
+      workspaceOptions: [],
+    });
+
+    const { result } = renderHook(() =>
+      useDashboardApi({ scope: "scan_all", selectedAdAccountIds: ["ACT_A1", "ACT_A2"] }),
+    );
+    await result.current.getUaPerformanceDetailApi({
+      start_date: "2026-05-01",
+      end_date: "2026-05-02",
+      target_type: "campaign",
+    });
+
+    const getMock = vi.mocked(axiosInstance.get);
+    const [, config] = getMock.mock.calls[0];
+    expect(config?.params.workspace_code).toBeUndefined();
+    expect(config?.params.ad_account_id).toEqual(["ACT_A1", "ACT_A2"]);
+    expect(config?.params.manage_games).toEqual(["app.one"]);
+    expect(config?.params.manage_accounts).toBeUndefined();
   });
 
   it("falls back to legacy keys-derived scope when cross-workspace scope is unavailable", async () => {
@@ -147,8 +184,7 @@ describe("useDashboardApi", () => {
       workspace_code: "WS_LEGACY",
       ad_account_id: "ACT_LEGACY",
       manage_games: ["legacy.app.one"],
-      manage_accounts: ["ACT_LEGACY"],
     });
+    expect(config?.params.manage_accounts).toBeUndefined();
   });
 });
-

@@ -11,8 +11,11 @@ vi.mock("@/providers/keys-provider", () => ({
         manageAdAccounts: [{ id: "ACT_A", name: "Account A" }],
       },
       adAccounts: [],
-      games: [{ appNameID: "487", appName: "cash.game" }],
-      userInfo: { manageGames: ["487"] },
+      games: [
+        { appNameID: "129", appName: "cacheta_br" },
+        { appNameID: "487", appName: "cash.game" },
+      ],
+      userInfo: { manageGames: ["129", "487"] },
       crossWorkspaceScope: {
         scope_version: "v2",
         active: { workspace_code: "WS_A", ad_account_id: "ACT_A" },
@@ -63,5 +66,16 @@ describe("V2ScopeProvider", () => {
       app_name: "cash.game",
       workspace_codes: ["WS_A", "WS_B"],
     });
+  });
+
+  it("does not add legacy-only managed games without workspace mapping", () => {
+    render(
+      <V2ScopeProvider>
+        <ScopeProbe />
+      </V2ScopeProvider>,
+    );
+
+    const games = JSON.parse(screen.getByTestId("all-games").textContent || "[]");
+    expect(games.map((game: { game_id: string }) => game.game_id)).toEqual(["487"]);
   });
 });
