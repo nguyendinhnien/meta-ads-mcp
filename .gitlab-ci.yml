@@ -48,34 +48,34 @@ build-dev:
     - the-creator
 
 # Build job for production branch (first registry)
-build-prod:
-  stage: build
-  image:
-    name: gcr.io/kaniko-project/executor:debug
-    entrypoint: [""]
-  cache:
-    key: $CI_COMMIT_REF_SLUG
-    paths:
-      - ${BRANCH_PROD}
-  before_script:
-    - >-
-      echo {\"auths\":{\"${CI_REGISTRY}\":{\"auth\":\"$(printf "%s:%s" "${CI_REGISTRY_USER}" "${CI_REGISTRY_PASSWORD}" | base64 | tr -d '\n')\"}}} > /kaniko/.docker/config.json
-  script:
-    - /kaniko/executor
-      --context "${CI_PROJECT_DIR}"
-      --dockerfile "${CI_PROJECT_DIR}/Dockerfile.production"
-      --destination "${CI_REGISTRY_IMAGE}:${BRANCH_PROD}-${CI_COMMIT_SHORT_SHA}"
-      --destination "${CI_REGISTRY_IMAGE}:${BRANCH_PROD}"
-      --cache=true
-      --cache-copy-layers=false
-      --cache-run-layers=true
-  rules:
-    - if: $CI_COMMIT_BRANCH == "production"
-      exists:
-        - Dockerfile.production
-  needs: []
-  tags:
-    - the-creator
+# build-prod:
+#   stage: build
+#   image:
+#     name: gcr.io/kaniko-project/executor:debug
+#     entrypoint: [""]
+#   cache:
+#     key: $CI_COMMIT_REF_SLUG
+#     paths:
+#       - ${BRANCH_PROD}
+#   before_script:
+#     - >-
+#       echo {\"auths\":{\"${CI_REGISTRY}\":{\"auth\":\"$(printf "%s:%s" "${CI_REGISTRY_USER}" "${CI_REGISTRY_PASSWORD}" | base64 | tr -d '\n')\"}}} > /kaniko/.docker/config.json
+#   script:
+#     - /kaniko/executor
+#       --context "${CI_PROJECT_DIR}"
+#       --dockerfile "${CI_PROJECT_DIR}/Dockerfile.production"
+#       --destination "${CI_REGISTRY_IMAGE}:${BRANCH_PROD}-${CI_COMMIT_SHORT_SHA}"
+#       --destination "${CI_REGISTRY_IMAGE}:${BRANCH_PROD}"
+#       --cache=true
+#       --cache-copy-layers=false
+#       --cache-run-layers=true
+#   rules:
+#     - if: $CI_COMMIT_BRANCH == "production"
+#       exists:
+#         - Dockerfile.production
+#   needs: []
+#   tags:
+#     - the-creator
 
 # Build job for production branch (second registry)
 build-prod2:

@@ -204,8 +204,9 @@ export function useDashboardApi() {
 
   // Shared extra params injected into every request
   const sharedParams = useMemo(() => {
-    // get overlapping game in user and workspace
-    const userGames = keys.userInfo?.manageGames ?? [];
+    const isAdmin = keys.userInfo?.permission?.admin === 1;
+    // For admin users, trust the active workspace scope first.
+    const userGames = isAdmin ? (keys.workspace?.manageGames ?? []) : (keys.userInfo?.manageGames ?? []);
     const workspaceGames = keys.workspace?.manageGames ?? [];
     const games = userGames.filter((g) => workspaceGames.includes(g));
     const gameNames =
@@ -300,7 +301,8 @@ export function useDashboardApi() {
           manage_games: sharedParams.manage_games,
           ad_account_id: sharedParams.ad_account_id,
         },
-        paramsSerializer: (params) => qs.stringify(params, { skipNulls: true }),
+        paramsSerializer: (params) =>
+          qs.stringify(params, { skipNulls: true, arrayFormat: "repeat" }),
       });
 
       return response.data;
@@ -322,7 +324,8 @@ export function useDashboardApi() {
           manage_games: sharedParams.manage_games,
           ad_account_id: sharedParams.ad_account_id,
         },
-        paramsSerializer: (params) => qs.stringify(params, { skipNulls: true }),
+        paramsSerializer: (params) =>
+          qs.stringify(params, { skipNulls: true, arrayFormat: "repeat" }),
       });
 
       return response.data;

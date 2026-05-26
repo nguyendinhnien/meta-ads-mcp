@@ -230,22 +230,87 @@ function insightSeverityClass(severity: InsightCardSeverity | undefined): string
   return "border-border bg-muted text-muted-foreground";
 }
 
+type LegacyInsightSection = {
+  type?: string;
+  title?: string;
+  severity?: InsightCardSeverity;
+  items?: Array<{
+    label?: string;
+    text?: string;
+  }>;
+};
+
+function normalizeInsightCard(raw: InsightCardV1 | null | undefined): InsightCardV1 | null {
+  if (!raw) return null;
+  const card = raw as InsightCardV1 & { sections?: LegacyInsightSection[] };
+  const situation = Array.isArray(card.situation) ? card.situation : [];
+  const opportunities = Array.isArray(card.opportunities) ? card.opportunities : [];
+  const actions = Array.isArray(card.actions) ? card.actions : [];
+
+  if (situation.length > 0 || opportunities.length > 0 || actions.length > 0) {
+    return {
+      ...card,
+      situation,
+      opportunities,
+      actions,
+    };
+  }
+
+  const sections = Array.isArray(card.sections) ? card.sections : [];
+  if (sections.length === 0) {
+    return {
+      ...card,
+      situation: [],
+      opportunities: [],
+      actions: [],
+    };
+  }
+
+  const fallbackSituation = sections
+    .filter((section) => section.type === "situation")
+    .flatMap((section, sectionIndex) =>
+      (section.items ?? [])
+        .map((item, itemIndex) => {
+          const text = String(item.text ?? "").trim();
+          if (!text) return null;
+          return {
+            label: String(item.label ?? section.title ?? `S${sectionIndex + 1}.${itemIndex + 1}`),
+            severity: section.severity ?? "neutral",
+            text,
+          };
+        })
+        .filter(Boolean),
+    ) as InsightCardV1["situation"];
+
+  return {
+    ...card,
+    situation: fallbackSituation,
+    opportunities: [],
+    actions: [],
+  };
+}
+
 function InsightCardView({ card }: { card: InsightCardV1 }) {
+  const normalizedCard = normalizeInsightCard(card);
+  if (!normalizedCard) return null;
+  const situation = normalizedCard.situation ?? [];
+  const opportunities = normalizedCard.opportunities ?? [];
+  const actions = normalizedCard.actions ?? [];
   const metricLabel = card.summary.primary_metric.toUpperCase();
   const scopeItems = [
-    card.scope.game,
-    card.scope.geo,
-    card.scope.platform,
-    card.scope.view_type,
-    card.scope.metric_preset.toUpperCase(),
-    `${card.scope.date_from} to ${card.scope.date_to}`,
+    normalizedCard.scope.game,
+    normalizedCard.scope.geo,
+    normalizedCard.scope.platform,
+    normalizedCard.scope.view_type,
+    normalizedCard.scope.metric_preset.toUpperCase(),
+    `${normalizedCard.scope.date_from} to ${normalizedCard.scope.date_to}`,
   ].filter(Boolean);
 
   return (
     <div className="space-y-4 rounded-md border bg-background p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold">{card.title}</h3>
+          <h3 className="text-sm font-semibold">{normalizedCard.title}</h3>
           <p className="text-muted-foreground mt-1 text-xs">{scopeItems.join(" · ")}</p>
         </div>
         <Badge
@@ -253,15 +318,15 @@ function InsightCardView({ card }: { card: InsightCardV1 }) {
           className={cn(
             "h-6 shrink-0 border",
             insightSeverityClass(
-              card.summary.status === "above_target"
+              normalizedCard.summary.status === "above_target"
                 ? "warning"
-                : card.summary.status === "below_target"
+                : normalizedCard.summary.status === "below_target"
                   ? "positive"
                   : "neutral",
             ),
           )}
         >
-          {formatInsightCardStatus(card.summary.status)}
+          {formatInsightCardStatus(normalizedCard.summary.status)}
         </Badge>
       </div>
 
@@ -269,34 +334,34 @@ function InsightCardView({ card }: { card: InsightCardV1 }) {
         <div className="rounded-md border bg-muted/30 p-3">
           <p className="text-muted-foreground text-xs">Metric</p>
           <p className="mt-1 text-sm font-semibold">
-            {metricLabel} {formatInsightCardNumber(card.summary.value)}
+            {metricLabel} {formatInsightCardNumber(normalizedCard.summary.value)}
           </p>
         </div>
         <div className="rounded-md border bg-muted/30 p-3">
           <p className="text-muted-foreground text-xs">Benchmark</p>
           <p className="mt-1 text-sm font-semibold">
-            Cap {formatInsightCardNumber(card.summary.benchmark)}
+            Cap {formatInsightCardNumber(normalizedCard.summary.benchmark)}
           </p>
         </div>
         <div className="rounded-md border bg-muted/30 p-3">
           <p className="text-muted-foreground text-xs">Spend</p>
           <p className="mt-1 text-sm font-semibold">
-            {formatInsightCardCurrency(card.summary.spend)}
+            {formatInsightCardCurrency(normalizedCard.summary.spend)}
           </p>
         </div>
         <div className="rounded-md border bg-muted/30 p-3">
           <p className="text-muted-foreground text-xs">Installs</p>
           <p className="mt-1 text-sm font-semibold">
-            {formatInsightCardNumber(card.summary.installs)}
+            {formatInsightCardNumber(normalizedCard.summary.installs)}
           </p>
         </div>
       </div>
 
-      {card.situation.length > 0 && (
+      {situation.length > 0 && (
         <div className="space-y-2">
           <p className="text-sm font-medium">Situation</p>
           <div className="grid gap-2">
-            {card.situation.map((item) => (
+            {situation.map((item) => (
               <div key={`${item.label}:${item.text}`} className="rounded-md border p-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge
@@ -313,11 +378,11 @@ function InsightCardView({ card }: { card: InsightCardV1 }) {
         </div>
       )}
 
-      {card.opportunities.length > 0 && (
+      {opportunities.length > 0 && (
         <div className="space-y-2">
           <p className="text-sm font-medium">Create New</p>
           <div className="grid gap-2 md:grid-cols-2">
-            {card.opportunities.map((opportunity) => (
+            {opportunities.map((opportunity) => (
               <div
                 key={`${opportunity.trigger.code}:${opportunity.title}`}
                 className="rounded-md border p-3"
@@ -342,7 +407,7 @@ function InsightCardView({ card }: { card: InsightCardV1 }) {
         </div>
       )}
 
-      {card.actions.length > 0 && (
+      {actions.length > 0 && (
         <div className="space-y-2">
           <p className="text-sm font-medium">Actions</p>
           <div className="overflow-x-auto rounded-md border">
@@ -357,7 +422,7 @@ function InsightCardView({ card }: { card: InsightCardV1 }) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {card.actions.map((action) => (
+                {actions.map((action) => (
                   <TableRow
                     key={`${action.entity_type}:${action.entity_id ?? action.entity_name}:${action.action}`}
                   >
@@ -381,9 +446,9 @@ function InsightCardView({ card }: { card: InsightCardV1 }) {
         </div>
       )}
 
-      {card.notes && card.notes.length > 0 && (
+      {normalizedCard.notes && normalizedCard.notes.length > 0 && (
         <div className="text-muted-foreground space-y-1 text-xs">
-          {card.notes.map((note) => (
+          {normalizedCard.notes.map((note) => (
             <p key={note}>{note}</p>
           ))}
         </div>
@@ -1414,7 +1479,7 @@ const CreativeAnalysis = ({
             ) {
               setInsightStatus("success");
               setInsightContent(parsed.content);
-              setInsightCard(parsed.insightCard ?? null);
+              setInsightCard(normalizeInsightCard(parsed.insightCard ?? null));
               setInsightCache(parsed.cache ?? null);
               setInsightTraceId(parsed.traceId ?? null);
               setInsightSuggestions(parsed.suggestions ?? []);
@@ -1453,7 +1518,7 @@ const CreativeAnalysis = ({
 
         if (response && response.success && (response.insights || response.insight_card)) {
           setInsightContent(response.insights ?? "");
-          setInsightCard(response.insight_card ?? null);
+          setInsightCard(normalizeInsightCard(response.insight_card ?? null));
           setInsightCache(response.cache ?? null);
           setInsightTraceId(response.trace_id ?? null);
           setInsightSuggestions(response.suggestions ?? []);
