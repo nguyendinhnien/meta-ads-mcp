@@ -157,6 +157,9 @@ export const formatUser = (data: any) => {
     ...(data.manage_apps && {
       manageApps: data.manage_apps ?? [],
     }),
+    ...("management" in data && {
+      management: data.management ?? {},
+    }),
     // Pass through governance_role / governanceRole when present so the
     // GOVERNANCE-workspace role from /auth/me survives the format pass.
     // Null is meaningful (user not in governance ws) — keep it; only strip
