@@ -1,5 +1,7 @@
 # Smart Dashboard Scope Refactor Implementation Plan
 
+> Superseded note, 2026-05-26: Production debugging showed this plan's original reporter-only source assumption was incomplete. Use `docs/modules/2026-05-26-smart-dashboard-scope-source-of-truth.md` as the current source of truth. Smart Dashboard scope should merge Creator JWT `management`, `/v1/general/data`, and `/v1/workspaces/?limit=9999&position=team`; reporter `/api/v1/auth/me` `cross_workspace_scope` is supplementary, not authoritative by itself.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Make Smart Dashboard filter ad accounts from BE-provided game-to-workspace scope without widening to unrelated accounts when mapping is missing.
