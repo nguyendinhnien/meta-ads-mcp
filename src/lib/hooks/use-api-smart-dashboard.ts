@@ -244,6 +244,7 @@ export type InsightCardV1 = {
     geo?: string | null;
     platform?: string | null;
     view_type: "campaign" | "adset" | "ad";
+    analysis_lens?: "all" | null;
     metric_preset: "cpi" | "roas";
     date_from: string;
     date_to: string;
@@ -258,12 +259,12 @@ export type InsightCardV1 = {
     revenue?: number | null;
     status: "above_target" | "on_target" | "below_target" | "mixed" | "unknown";
   };
-  situation: Array<{
+  situation?: Array<{
     label: string;
     severity?: InsightCardSeverity;
     text: string;
   }>;
-  opportunities: Array<{
+  opportunities?: Array<{
     trigger: AnalyzerCampaignSuggestionTrigger;
     title: string;
     creative?: string | null;
@@ -271,7 +272,7 @@ export type InsightCardV1 = {
     rationale: string;
     launch?: string | null;
   }>;
-  actions: Array<{
+  actions?: Array<{
     entity_name: string;
     entity_type: "campaign" | "adset" | "ad";
     entity_id?: string | null;
@@ -281,6 +282,28 @@ export type InsightCardV1 = {
     benchmark?: number | null;
     driver: string;
     recommendation: string;
+  }>;
+  sections?: Array<{
+    type: "situation" | "diagnosis" | "recommendation" | "risk" | "note";
+    title?: string | null;
+    severity?: InsightCardSeverity;
+    items: Array<{
+      label?: string | null;
+      text: string;
+      metric_value?: number | null;
+      benchmark?: number | null;
+      entity_type?: "campaign" | "adset" | "ad" | null;
+      entity_id?: string | null;
+      action?:
+        | "scale"
+        | "keep"
+        | "reduce"
+        | "kill"
+        | "pause"
+        | "reactivate"
+        | "insufficient_data"
+        | null;
+    }>;
   }>;
   notes?: string[];
 };

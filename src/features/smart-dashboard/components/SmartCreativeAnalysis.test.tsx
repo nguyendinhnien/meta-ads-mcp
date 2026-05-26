@@ -337,8 +337,8 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     fireEvent.click(insightButton);
 
     expect(await screen.findByText("UA Situation Card - pusoydn_id")).toBeInTheDocument();
-    expect(screen.getByText("CPI 6.42")).toBeInTheDocument();
-    expect(screen.getByText("Cap 5")).toBeInTheDocument();
+    expect(screen.getByText("CPI $6.42")).toBeInTheDocument();
+    expect(screen.getByText("Cap $5.00")).toBeInTheDocument();
     expect(screen.getByText("Create New")).toBeInTheDocument();
     expect(screen.getByText("T1")).toBeInTheDocument();
     expect(screen.getByText("Scale Caishen to Mass")).toBeInTheDocument();
@@ -405,6 +405,132 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText("Legacy markdown fallback content")).not.toBeInTheDocument();
+  });
+
+  it("renders all-lens canonical sections with CPI-specific formatting", async () => {
+    generateInsightApiMock.mockResolvedValueOnce({
+      success: true,
+      insights: "Markdown fallback content",
+      insight_card: {
+        schema_version: "v1",
+        title: "UA Situation Card - all lenses",
+        scope: {
+          game: "pusoydn_id",
+          geo: "ID",
+          platform: null,
+          view_type: "campaign",
+          analysis_lens: "all",
+          metric_preset: "cpi",
+          date_from: "2026-05-12",
+          date_to: "2026-05-26",
+        },
+        summary: {
+          primary_metric: "cpi",
+          value: 1.24,
+          benchmark: 0.9,
+          delta_pct: 37.8,
+          spend: 16288.77,
+          installs: 13137,
+          revenue: null,
+          status: "above_target",
+        },
+        sections: [
+          {
+            type: "situation",
+            title: "Campaign lens",
+            severity: "warning",
+            items: [{ text: "Portfolio CPI is above cap." }],
+          },
+          {
+            type: "diagnosis",
+            title: "Adset lens",
+            severity: "positive",
+            items: [{ label: "Winner", text: "Arranging adsets are strongest." }],
+          },
+          {
+            type: "risk",
+            title: "Creative lens",
+            severity: "critical",
+            items: [{ label: "Fatigue", text: "Animation creative has CTI failure." }],
+          },
+          {
+            type: "recommendation",
+            title: "Create New",
+            severity: "warning",
+            items: [{ label: "T1", text: "Launch new iOS arranging test." }],
+          },
+        ],
+      },
+      suggestions: [],
+      trace_id: "trace-test-all-lens",
+      tool_calls: [],
+      evidence_summary: {},
+    });
+
+    render(
+      <SmartCreativeAnalysis filters={{ game: "", geo: "", platform: "" }} dateRange={undefined} />,
+    );
+
+    const insightButton = screen.getByRole("button", { name: /^insight$/i });
+    await waitFor(() => expect(insightButton).not.toBeDisabled());
+    fireEvent.click(insightButton);
+
+    expect(await screen.findByText("All lenses")).toBeInTheDocument();
+    expect(screen.getByText("Above Cap")).toBeInTheDocument();
+    expect(screen.getByText("CPI $1.24")).toBeInTheDocument();
+    expect(screen.getByText("Cap $0.90")).toBeInTheDocument();
+    expect(screen.getByText("$16,289")).toBeInTheDocument();
+    expect(screen.getByText("13,137")).toBeInTheDocument();
+    expect(screen.getByText("Campaign lens")).toBeInTheDocument();
+    expect(screen.getByText("Adset lens")).toBeInTheDocument();
+    expect(screen.getByText("Creative lens")).toBeInTheDocument();
+    expect(screen.getByText("Launch new iOS arranging test.")).toBeInTheDocument();
+  });
+
+  it("disables invalid campaign suggestions when source adset is unresolved", async () => {
+    generateInsightApiMock.mockResolvedValueOnce({
+      success: true,
+      insights: "Insight content",
+      suggestions: [
+        {
+          suggestionId: "bad_suggestion",
+          sourceLevel: "adset",
+          sourceAdAccountId: "act_1",
+          sourceCampaignId: "120252386693890197",
+          sourceAdsetId: "120252386693890197",
+          sourceAdIds: [],
+          reason: "Bad model output.",
+          batchName: "Bad batch",
+          trigger: {
+            code: "T4",
+            label: "Kill candidate",
+            severity: "critical",
+          },
+        },
+      ],
+      trace_id: "trace-test",
+      tool_calls: [],
+      evidence_summary: {},
+    });
+    const openSpy = vi.spyOn(window, "open").mockReturnValue({} as Window);
+
+    render(
+      <SmartCreativeAnalysis filters={{ game: "", geo: "", platform: "" }} dateRange={undefined} />,
+    );
+
+    const insightButton = screen.getByRole("button", { name: /^insight$/i });
+    await waitFor(() => expect(insightButton).not.toBeDisabled());
+    fireEvent.click(insightButton);
+
+    expect(await screen.findByText("Bad batch")).toBeInTheDocument();
+    expect(screen.getByText("Kill candidate")).toBeInTheDocument();
+    expect(screen.getByText("Source adset unresolved; regenerate insight")).toBeInTheDocument();
+
+    const createButton = screen.getByRole("button", { name: /create campaign/i });
+    expect(createButton).toBeDisabled();
+    expect(openSpy).not.toHaveBeenCalled();
+
+    openSpy.mockRestore();
   });
 
   it("disables insight button with hint when no data", async () => {
@@ -549,8 +675,8 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     fireEvent.click(testInsightButton);
 
     await screen.findByText(/Simulated Test/i);
-    expect(screen.getByText("CPI 4.2")).toBeInTheDocument();
-    expect(screen.getByText("Cap 5")).toBeInTheDocument();
+    expect(screen.getByText("CPI $4.20")).toBeInTheDocument();
+    expect(screen.getByText("Cap $5.00")).toBeInTheDocument();
     expect(screen.getByText("Create New")).toBeInTheDocument();
     expect(screen.getByText("Test cross-pollination")).toBeInTheDocument();
     expect(openSpy).not.toHaveBeenCalled();

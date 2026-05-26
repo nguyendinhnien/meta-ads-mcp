@@ -215,7 +215,25 @@ function formatInsightCardCurrency(value: number | null | undefined): string {
   }).format(value);
 }
 
-function formatInsightCardStatus(value: string): string {
+function formatInsightCardCount(value: number | null | undefined): string {
+  if (typeof value !== "number" || Number.isNaN(value)) return "-";
+  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(value);
+}
+
+function formatInsightMetricValue(
+  metric: InsightCardV1["summary"]["primary_metric"],
+  value: number | null | undefined,
+): string {
+  if (metric === "cpi") return formatInsightCardCurrency(value);
+  return formatInsightCardNumber(value);
+}
+
+function formatInsightCardStatus(value: string, metric?: InsightCardV1["summary"]["primary_metric"]): string {
+  if (metric === "cpi") {
+    if (value === "above_target") return "Above Cap";
+    if (value === "below_target") return "Below Cap";
+    if (value === "on_target") return "On Cap";
+  }
   return value
     .split("_")
     .filter(Boolean)
@@ -239,6 +257,20 @@ type LegacyInsightSection = {
     text?: string;
   }>;
 };
+
+const SECTION_TITLES: Record<string, string> = {
+  situation: "Situation",
+  diagnosis: "Diagnosis",
+  risk: "Risk",
+  recommendation: "Recommendation",
+  note: "Notes",
+};
+
+function isSuggestionSourceResolved(suggestion: AnalyzerCampaignSuggestion): boolean {
+  const sourceAdsetId = String(suggestion.sourceAdsetId || "").trim();
+  const sourceCampaignId = String(suggestion.sourceCampaignId || "").trim();
+  return Boolean(sourceAdsetId) && (!sourceCampaignId || sourceAdsetId !== sourceCampaignId);
+}
 
 function normalizeInsightCard(raw: InsightCardV1 | null | undefined): InsightCardV1 | null {
   if (!raw) return null;
@@ -296,12 +328,14 @@ function InsightCardView({ card }: { card: InsightCardV1 }) {
   const situation = normalizedCard.situation ?? [];
   const opportunities = normalizedCard.opportunities ?? [];
   const actions = normalizedCard.actions ?? [];
+  const sections = Array.isArray(normalizedCard.sections) ? normalizedCard.sections : [];
+  const hasCanonicalSections = sections.length > 0;
   const metricLabel = card.summary.primary_metric.toUpperCase();
   const scopeItems = [
     normalizedCard.scope.game,
     normalizedCard.scope.geo,
     normalizedCard.scope.platform,
-    normalizedCard.scope.view_type,
+    normalizedCard.scope.analysis_lens === "all" ? "All lenses" : normalizedCard.scope.view_type,
     normalizedCard.scope.metric_preset.toUpperCase(),
     `${normalizedCard.scope.date_from} to ${normalizedCard.scope.date_to}`,
   ].filter(Boolean);
@@ -310,7 +344,14 @@ function InsightCardView({ card }: { card: InsightCardV1 }) {
     <div className="space-y-4 rounded-md border bg-background p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold">{normalizedCard.title}</h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-sm font-semibold">{normalizedCard.title}</h3>
+            {normalizedCard.scope.analysis_lens === "all" && (
+              <Badge variant="secondary" className="h-5">
+                All lenses
+              </Badge>
+            )}
+          </div>
           <p className="text-muted-foreground mt-1 text-xs">{scopeItems.join(" · ")}</p>
         </div>
         <Badge
@@ -326,7 +367,7 @@ function InsightCardView({ card }: { card: InsightCardV1 }) {
             ),
           )}
         >
-          {formatInsightCardStatus(normalizedCard.summary.status)}
+          {formatInsightCardStatus(normalizedCard.summary.status, normalizedCard.summary.primary_metric)}
         </Badge>
       </div>
 
@@ -334,13 +375,21 @@ function InsightCardView({ card }: { card: InsightCardV1 }) {
         <div className="rounded-md border bg-muted/30 p-3">
           <p className="text-muted-foreground text-xs">Metric</p>
           <p className="mt-1 text-sm font-semibold">
-            {metricLabel} {formatInsightCardNumber(normalizedCard.summary.value)}
+            {metricLabel}{" "}
+            {formatInsightMetricValue(
+              normalizedCard.summary.primary_metric,
+              normalizedCard.summary.value,
+            )}
           </p>
         </div>
         <div className="rounded-md border bg-muted/30 p-3">
           <p className="text-muted-foreground text-xs">Benchmark</p>
           <p className="mt-1 text-sm font-semibold">
-            Cap {formatInsightCardNumber(normalizedCard.summary.benchmark)}
+            Cap{" "}
+            {formatInsightMetricValue(
+              normalizedCard.summary.primary_metric,
+              normalizedCard.summary.benchmark,
+            )}
           </p>
         </div>
         <div className="rounded-md border bg-muted/30 p-3">
@@ -352,12 +401,62 @@ function InsightCardView({ card }: { card: InsightCardV1 }) {
         <div className="rounded-md border bg-muted/30 p-3">
           <p className="text-muted-foreground text-xs">Installs</p>
           <p className="mt-1 text-sm font-semibold">
-            {formatInsightCardNumber(normalizedCard.summary.installs)}
+            {formatInsightCardCount(normalizedCard.summary.installs)}
           </p>
         </div>
       </div>
 
-      {situation.length > 0 && (
+      {hasCanonicalSections && (
+        <div className="space-y-3">
+          {sections.map((section, sectionIndex) => {
+            const title = section.title || SECTION_TITLES[section.type] || "Insight";
+            const items = Array.isArray(section.items) ? section.items : [];
+            if (items.length === 0) return null;
+            return (
+              <div key={`${section.type}:${title}:${sectionIndex}`} className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-sm font-medium">{title}</p>
+                  <Badge
+                    variant="outline"
+                    className={cn("h-5 border", insightSeverityClass(section.severity))}
+                  >
+                    {SECTION_TITLES[section.type] || section.type}
+                  </Badge>
+                </div>
+                <div className="grid gap-2">
+                  {items.map((item, itemIndex) => (
+                    <div
+                      key={`${section.type}:${item.label ?? itemIndex}:${item.text}`}
+                      className="rounded-md border p-3"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        {item.label && (
+                          <Badge
+                            variant="outline"
+                            className={cn("h-5 border", insightSeverityClass(section.severity))}
+                          >
+                            {item.label}
+                          </Badge>
+                        )}
+                        {item.action && (
+                          <Badge variant="secondary" className="h-5">
+                            {formatInsightCardStatus(item.action)}
+                          </Badge>
+                        )}
+                      </div>
+                      <p className={cn("text-sm", item.label || item.action ? "mt-2" : "")}>
+                        {item.text}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {!hasCanonicalSections && situation.length > 0 && (
         <div className="space-y-2">
           <p className="text-sm font-medium">Situation</p>
           <div className="grid gap-2">
@@ -378,7 +477,7 @@ function InsightCardView({ card }: { card: InsightCardV1 }) {
         </div>
       )}
 
-      {opportunities.length > 0 && (
+      {!hasCanonicalSections && opportunities.length > 0 && (
         <div className="space-y-2">
           <p className="text-sm font-medium">Create New</p>
           <div className="grid gap-2 md:grid-cols-2">
@@ -407,7 +506,7 @@ function InsightCardView({ card }: { card: InsightCardV1 }) {
         </div>
       )}
 
-      {actions.length > 0 && (
+      {!hasCanonicalSections && actions.length > 0 && (
         <div className="space-y-2">
           <p className="text-sm font-medium">Actions</p>
           <div className="overflow-x-auto rounded-md border">
@@ -947,7 +1046,11 @@ const CreativeAnalysis = ({
 
   const selectedStructuredSuggestions = useMemo(
     () =>
-      insightSuggestions.filter((suggestion) => selectedSuggestionIds.has(suggestion.suggestionId)),
+      insightSuggestions.filter(
+        (suggestion) =>
+          selectedSuggestionIds.has(suggestion.suggestionId) &&
+          isSuggestionSourceResolved(suggestion),
+      ),
     [insightSuggestions, selectedSuggestionIds],
   );
 
@@ -985,20 +1088,25 @@ const CreativeAnalysis = ({
   const toggleStructuredSuggestion = useCallback((suggestionId: string, checked: boolean) => {
     setSelectedSuggestionIds((prev) => {
       const next = new Set(prev);
-      if (checked) {
+      const suggestion = insightSuggestions.find((item) => item.suggestionId === suggestionId);
+      if (checked && suggestion && isSuggestionSourceResolved(suggestion)) {
         next.add(suggestionId);
       } else {
         next.delete(suggestionId);
       }
       return next;
     });
-  }, []);
+  }, [insightSuggestions]);
 
   const toggleAllStructuredSuggestions = useCallback(
     (checked: boolean) => {
       setSelectedSuggestionIds(
         checked
-          ? new Set(insightSuggestions.map((suggestion) => suggestion.suggestionId))
+          ? new Set(
+              insightSuggestions
+                .filter((suggestion) => isSuggestionSourceResolved(suggestion))
+                .map((suggestion) => suggestion.suggestionId),
+            )
           : new Set(),
       );
     },
@@ -2972,16 +3080,20 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                             {insightSuggestions.map((suggestion) => {
                               const selected = selectedSuggestionIds.has(suggestion.suggestionId);
                               const batchLabel = suggestion.batchName || "Creative batch";
+                              const sourceResolved = isSuggestionSourceResolved(suggestion);
+                              const trigger = suggestion.trigger;
                               return (
                                 <label
                                   key={suggestion.suggestionId}
                                   className={cn(
                                     "flex cursor-pointer gap-3 rounded-md border p-3 transition-colors",
                                     selected ? "border-primary bg-primary/5" : "hover:bg-muted/50",
+                                    !sourceResolved && "cursor-not-allowed opacity-60",
                                   )}
                                 >
                                   <Checkbox
                                     checked={selected}
+                                    disabled={!sourceResolved}
                                     onCheckedChange={(checked) =>
                                       toggleStructuredSuggestion(
                                         suggestion.suggestionId,
@@ -2993,8 +3105,19 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                                   <div className="min-w-0 flex-1 space-y-1">
                                     <div className="flex flex-wrap items-center gap-2">
                                       <span className="truncate text-sm font-medium">
-                                        {batchLabel}
+                                        {suggestion.batchName || trigger?.label || batchLabel}
                                       </span>
+                                      {trigger && (
+                                        <Badge
+                                          variant="outline"
+                                          className={cn(
+                                            "h-5 border",
+                                            insightSeverityClass(trigger.severity),
+                                          )}
+                                        >
+                                          {trigger.code}
+                                        </Badge>
+                                      )}
                                       <Badge variant="secondary" className="h-5">
                                         {suggestion.sourceAdIds.length > 0
                                           ? `${suggestion.sourceAdIds.length} seed ads`
@@ -3009,6 +3132,16 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                                     </p>
                                     {suggestion.reason && (
                                       <p className="line-clamp-2 text-xs">{suggestion.reason}</p>
+                                    )}
+                                    {trigger?.label && suggestion.batchName && (
+                                      <p className="text-muted-foreground text-xs">
+                                        {trigger.label}
+                                      </p>
+                                    )}
+                                    {!sourceResolved && (
+                                      <p className="text-destructive text-xs">
+                                        Source adset unresolved; regenerate insight
+                                      </p>
                                     )}
                                   </div>
                                 </label>
