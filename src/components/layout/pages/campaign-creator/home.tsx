@@ -42,6 +42,12 @@ import { useKeys } from "@/providers/keys-provider";
 import { AssetConfig, DataConfigCreator, QueueGroupConfig } from "@/lib/types";
 import { useApiCampaign } from "@/lib/hooks/use-api-campaign";
 import type { AnalyzerCampaignSuggestion } from "@/lib/hooks/use-api-smart-dashboard";
+import {
+  buildSuggestionPublishCounts,
+  trackSuggestionPublishSuccess,
+  trackSuggestionUsageEvent,
+  type SuggestionTrackingMeta,
+} from "@/features/smart-dashboard/lib/suggestion-tracking";
 import { EditCampaign } from "./edit-campaign";
 import { EditAdset } from "./edit-adset";
 import HoverZoomImage from "@/components/custom/hover-zoom-image";
@@ -85,6 +91,7 @@ type AssetEditTarget = GroupEditTarget | AllImportedAdsetsTarget;
 type StructuredSuggestionDraftPayload = {
   suggestions?: AnalyzerCampaignSuggestion[];
   createdAt?: string;
+  suggestionTracking?: SuggestionTrackingMeta | null;
 };
 
 const normalizeCreativeNamePart = (value: string) =>
@@ -760,6 +767,9 @@ function MainComponent() {
 
         const parsed = JSON.parse(rawDraft) as StructuredSuggestionDraftPayload | AnalyzerCampaignSuggestion[];
         const rawSuggestions = Array.isArray(parsed) ? parsed : parsed.suggestions;
+        const suggestionTracking = Array.isArray(parsed)
+          ? null
+          : parsed.suggestionTracking ?? null;
         const suggestions = (rawSuggestions ?? [])
           .map((suggestion: any) => {
             const rawTargetPresent = suggestion.target !== undefined && suggestion.target !== null;
@@ -1069,6 +1079,7 @@ function MainComponent() {
         const importedDraft: any = {
           imported: true,
           structuredSuggestions: true,
+          suggestionTracking,
           sourceSuggestionIds: suggestions.map((suggestion) => suggestion.suggestionId),
           sourceAdsetIds,
           targetAdsetIds,
@@ -2184,6 +2195,34 @@ function MainComponent() {
           toast.success(
             res.stats.total + " queues created successfully." + (res.allowAutoApprove ? " Auto-approved" : " Waiting for approval (" + res.finalApproveRole + ")"),
           );
+          const suggestionTracking = dataConfig?.suggestionTracking;
+          if (suggestionTracking?.insightRunId && suggestionTracking.selectedSuggestionIds?.length) {
+            const counts = buildSuggestionPublishCounts(dataConfig ?? {});
+            const queueId = res.idQueueGroup ?? res.queueGroup?.idQueueGroup;
+            trackSuggestionPublishSuccess({
+              tracking: suggestionTracking,
+              queueId,
+              queueStatus: "success",
+              counts,
+            });
+            trackSuggestionUsageEvent({
+              eventName: "publish_succeeded",
+              eventTime: new Date().toISOString(),
+              game: suggestionTracking.game,
+              source: suggestionTracking.source,
+              flow: suggestionTracking.flow,
+              insightRunId: suggestionTracking.insightRunId,
+              traceId: suggestionTracking.traceId || undefined,
+              suggestionsDraftKey: suggestionTracking.suggestionsDraftKey,
+              publishQueueId: queueId === undefined || queueId === null ? undefined : String(queueId),
+              viaAgent: true,
+              counts,
+              clientContext: {
+                page: "campaign_creator",
+                component: "CampaignCreator",
+              },
+            });
+          }
         } else {
           toast.error("No queues created. Please check your selection.");
         }

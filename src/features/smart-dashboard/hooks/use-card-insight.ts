@@ -15,6 +15,7 @@ export type InsightCacheEntry = {
   insightCard?: InsightCardV1 | null;
   suggestions?: AnalyzerCampaignSuggestion[];
   cache?: InsightRunCacheMeta | null;
+  traceId?: string | null;
   error?: string;
   updatedAt: string;
   snapshot: {

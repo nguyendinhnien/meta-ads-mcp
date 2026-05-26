@@ -262,6 +262,8 @@ export const useApiQueue = () => {
       return {
         result: response.result,
         stats: response.stats,
+        queueGroup: response.queue_group ? formatQueueGroup(response.queue_group) : undefined,
+        idQueueGroup: response.queue_group?.id_queue_group ?? response.id_queue_group,
         allowAutoApprove: response.final_approve_role == "auto",
         finalApproveRole: response.final_approve_role,
       };

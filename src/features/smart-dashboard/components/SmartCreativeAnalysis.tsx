@@ -80,6 +80,10 @@ import {
   type InsightCacheEntry,
   type InsightStatus,
 } from "@/features/smart-dashboard/hooks/use-card-insight";
+import {
+  buildSuggestionTrackingMeta,
+  trackSuggestionUsageEvent,
+} from "@/features/smart-dashboard/lib/suggestion-tracking";
 import type { SmartDashboardAdAccountResolution } from "../scope-resolution";
 
 import { BulkEdit } from "@/components/layout/pages/campaigns/bulk-edit";
@@ -542,10 +546,12 @@ const CreativeAnalysis = ({
   const [insightContent, setInsightContent] = useState("");
   const [insightCard, setInsightCard] = useState<InsightCardV1 | null>(null);
   const [insightCache, setInsightCache] = useState<InsightRunCacheMeta | null>(null);
+  const [insightTraceId, setInsightTraceId] = useState<string | null>(null);
   const [insightSuggestions, setInsightSuggestions] = useState<AnalyzerCampaignSuggestion[]>([]);
   const [selectedSuggestionIds, setSelectedSuggestionIds] = useState<Set<string>>(new Set());
   const [insightError, setInsightError] = useState("");
   const [insightUpdatedAt, setInsightUpdatedAt] = useState("");
+  const trackedSuggestionViewKeyRef = useRef("");
   const effectiveAdAccountResolution = useMemo<SmartDashboardAdAccountResolution>(
     () =>
       adAccountResolution ?? {
@@ -880,6 +886,37 @@ const CreativeAnalysis = ({
     [insightSuggestions, selectedSuggestionIds],
   );
 
+  useEffect(() => {
+    if (insightStatus !== "success" || insightSuggestions.length === 0) return;
+    const suggestionIds = insightSuggestions.map((suggestion) => suggestion.suggestionId).join(",");
+    const runId = insightCache?.run_id || "";
+    const trackingKey = `view:${runId || instanceId}:${suggestionIds}`;
+    if (trackedSuggestionViewKeyRef.current === trackingKey) return;
+    trackedSuggestionViewKeyRef.current = trackingKey;
+
+    trackSuggestionUsageEvent({
+      eventName: "suggestion_view_opened",
+      eventTime: new Date().toISOString(),
+      game: filters.game || insightCard?.scope?.game || "",
+      source: "smart_dashboard_insight_card",
+      insightRunId: runId || undefined,
+      traceId: insightTraceId || undefined,
+      clientContext: {
+        page: "smart_dashboard",
+        component: "SmartCreativeAnalysis",
+        instanceId,
+      },
+    });
+  }, [
+    filters.game,
+    insightCache?.run_id,
+    insightCard?.scope?.game,
+    insightStatus,
+    insightSuggestions,
+    insightTraceId,
+    instanceId,
+  ]);
+
   const toggleStructuredSuggestion = useCallback((suggestionId: string, checked: boolean) => {
     setSelectedSuggestionIds((prev) => {
       const next = new Set(prev);
@@ -957,10 +994,19 @@ const CreativeAnalysis = ({
         ? crypto.randomUUID()
         : `${Date.now()}_${Math.random().toString(36).slice(2)}`;
     const draftKey = `${CAMPAIGN_SUGGESTION_DRAFT_PREFIX}:${instanceId}:${draftId}`;
+    const selectedIds = selectedStructuredSuggestions.map((suggestion) => suggestion.suggestionId);
+    const suggestionTracking = buildSuggestionTrackingMeta({
+      game: filters.game || insightCard?.scope?.game || "",
+      insightRunId: insightCache?.run_id,
+      traceId: insightTraceId,
+      suggestionsDraftKey: draftKey,
+      selectedSuggestionIds: selectedIds,
+    });
 
     const draftPayload = JSON.stringify({
       createdAt: new Date().toISOString(),
       suggestions: selectedStructuredSuggestions,
+      suggestionTracking,
     });
 
     try {
@@ -971,6 +1017,23 @@ const CreativeAnalysis = ({
       return;
     }
 
+    trackSuggestionUsageEvent({
+      eventName: "create_clicked",
+      eventTime: new Date().toISOString(),
+      game: suggestionTracking?.game || filters.game || insightCard?.scope?.game || "",
+      source: "smart_dashboard_insight_card",
+      flow: "campaign",
+      insightRunId: suggestionTracking?.insightRunId,
+      traceId: suggestionTracking?.traceId || undefined,
+      suggestionsDraftKey: draftKey,
+      selectedSuggestionCount: selectedIds.length,
+      clientContext: {
+        page: "smart_dashboard",
+        component: "SmartCreativeAnalysis",
+        instanceId,
+      },
+    });
+
     const campaignCreatorUrl = `/fb/campaign-creator/?workspaceCode=${encodeURIComponent(targetWorkspaceCode)}&adAccountId=${encodeURIComponent(targetAdAccountId)}&suggestions_draft_key=${encodeURIComponent(draftKey)}`;
     const opened = window.open(campaignCreatorUrl, "_blank", "noopener,noreferrer");
     if (!opened) {
@@ -979,7 +1042,11 @@ const CreativeAnalysis = ({
   }, [
     adAccountId,
     adAccountOptionsByWorkspace,
+    filters.game,
     instanceId,
+    insightCache?.run_id,
+    insightCard?.scope?.game,
+    insightTraceId,
     selectedStructuredSuggestions,
     workspaceCode,
   ]);
@@ -1276,6 +1343,7 @@ const CreativeAnalysis = ({
       insightCard,
       suggestions: insightSuggestions,
       cache: insightCache,
+      traceId: insightTraceId,
       error: insightError || undefined,
       updatedAt: insightUpdatedAt || new Date().toISOString(),
       snapshot: {
@@ -1298,6 +1366,7 @@ const CreativeAnalysis = ({
     insightContent,
     insightCard,
     insightCache,
+    insightTraceId,
     insightError,
     insightSuggestions,
     insightStatus,
@@ -1347,6 +1416,7 @@ const CreativeAnalysis = ({
               setInsightContent(parsed.content);
               setInsightCard(parsed.insightCard ?? null);
               setInsightCache(parsed.cache ?? null);
+              setInsightTraceId(parsed.traceId ?? null);
               setInsightSuggestions(parsed.suggestions ?? []);
               setSelectedSuggestionIds(new Set());
               setInsightError("");
@@ -1365,6 +1435,7 @@ const CreativeAnalysis = ({
       setInsightError("");
       setInsightCard(null);
       setInsightCache(null);
+      setInsightTraceId(null);
 
       try {
         const from = toIsoDate(dateRange?.from) || toIsoDate(new Date());
@@ -1384,6 +1455,7 @@ const CreativeAnalysis = ({
           setInsightContent(response.insights ?? "");
           setInsightCard(response.insight_card ?? null);
           setInsightCache(response.cache ?? null);
+          setInsightTraceId(response.trace_id ?? null);
           setInsightSuggestions(response.suggestions ?? []);
           setSelectedSuggestionIds(new Set());
           setInsightStatus("success");
@@ -1397,6 +1469,7 @@ const CreativeAnalysis = ({
         setInsightStatus("error");
         setInsightCard(null);
         setInsightCache(null);
+        setInsightTraceId(null);
         setInsightError(message);
         setInsightUpdatedAt(new Date().toISOString());
         toast.error(message);

@@ -16,6 +16,15 @@ export type DataConfigCreator = {
   structuredSuggestions?: boolean;
   sourceAdsetIds?: string[];
   sourceSuggestionIds?: string[];
+  suggestionTracking?: {
+    source: "smart_dashboard_insight_card";
+    flow: "campaign";
+    game: string;
+    insightRunId: string;
+    traceId?: string | null;
+    suggestionsDraftKey: string;
+    selectedSuggestionIds: string[];
+  } | null;
 };
 export type DataConfigCreatorAdset = {
   campaigns: any[];
