@@ -1,16 +1,21 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { addDays, format } from "date-fns";
-import { CalendarIcon, RefreshCwIcon } from "lucide-react";
+import { CalendarIcon, CheckIcon, ChevronDownIcon, RefreshCwIcon, SearchIcon } from "lucide-react";
 import { DateRange } from "react-day-picker";
 
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
+import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import { platformOptions } from "@/constants/dashboard-constants";
 import { useV2Scope } from "@/features/v2-scope/use-v2-scope";
+import { cn } from "@/lib/utils";
+
+const SMART_DASHBOARD_RECENT_GAMES_KEY = "smart_dashboard_recent_games_v1";
+const MAX_RECENT_GAMES = 4;
 
 interface SmartFilterBarProps {
   filters: {
@@ -148,6 +153,7 @@ const SmartFilterBar = ({ filters, onFilterChange, onRefresh, dateRange, onDateR
             options={gameOptions}
             allowAll={false}
             onChange={(v) => onFilterChange("game", v)}
+            searchable
           />
           <FilterSelect
             label="IP2Country"
@@ -296,17 +302,54 @@ interface FilterSelectProps {
   options: OptionItem[];
   allowAll?: boolean;
   onChange: (value: string) => void;
+  searchable?: boolean;
 }
 
-const FilterSelect = ({ label, value, options, allowAll = true, onChange }: FilterSelectProps) => {
+const normalizeOption = (option: OptionItem) => (typeof option === "string" ? { value: option, label: option } : option);
+
+const readRecentGames = () => {
+  if (typeof window === "undefined") return [];
+
+  try {
+    const raw = window.localStorage.getItem(SMART_DASHBOARD_RECENT_GAMES_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeRecentGames = (values: string[]) => {
+  if (typeof window === "undefined") return;
+
+  try {
+    window.localStorage.setItem(SMART_DASHBOARD_RECENT_GAMES_KEY, JSON.stringify(values));
+  } catch {
+    // localStorage can be unavailable in private browsing; filtering should still work.
+  }
+};
+
+const FilterSelect = ({ label, value, options, allowAll = true, onChange, searchable = false }: FilterSelectProps) => {
   const normalizedOptions = options.map((option) =>
-    typeof option === "string" ? { value: option, label: option } : option,
+    normalizeOption(option),
   );
 
   const fallbackValue = allowAll ? "All" : normalizedOptions[0]?.value || "";
   const fallbackLabel = allowAll ? "All" : normalizedOptions[0]?.label || "";
   const selectedLabel = normalizedOptions.find((opt) => opt.value === value)?.label || (value === "" ? fallbackLabel : value);
   const selectedValue = value === "" ? fallbackValue : value;
+
+  if (searchable) {
+    return (
+      <SearchableFilterSelect
+        label={label}
+        selectedLabel={selectedLabel}
+        selectedValue={selectedValue}
+        options={normalizedOptions}
+        onChange={onChange}
+      />
+    );
+  }
 
   return (
     <div className="flex items-center gap-2">
@@ -332,6 +375,131 @@ const FilterSelect = ({ label, value, options, allowAll = true, onChange }: Filt
           ))}
         </SelectContent>
       </Select>
+    </div>
+  );
+};
+
+interface SearchableFilterSelectProps {
+  label: string;
+  selectedLabel: string;
+  selectedValue: string;
+  options: Array<{ value: string; label: string }>;
+  onChange: (value: string) => void;
+}
+
+const SearchableFilterSelect = ({
+  label,
+  selectedLabel,
+  selectedValue,
+  options,
+  onChange,
+}: SearchableFilterSelectProps) => {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [recentValues, setRecentValues] = useState<string[]>([]);
+
+  useEffect(() => {
+    setRecentValues(readRecentGames());
+  }, []);
+
+  const validValues = useMemo(() => new Set(options.map((option) => option.value)), [options]);
+
+  const recentOptions = useMemo(() => {
+    return recentValues
+      .filter((recentValue) => validValues.has(recentValue))
+      .map((recentValue) => options.find((option) => option.value === recentValue))
+      .filter((option): option is { value: string; label: string } => Boolean(option));
+  }, [options, recentValues, validValues]);
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const matchesQuery = (option: { value: string; label: string }) => {
+    if (!normalizedQuery) return true;
+    return `${option.value} ${option.label}`.toLowerCase().includes(normalizedQuery);
+  };
+
+  const visibleRecentOptions = recentOptions.filter(matchesQuery);
+  const visibleRecentValues = new Set(visibleRecentOptions.map((option) => option.value));
+  const allOptions = options.filter((option) => matchesQuery(option) && !visibleRecentValues.has(option.value));
+
+  const rememberSelection = (nextValue: string) => {
+    const nextRecentValues = [nextValue, ...recentValues.filter((recentValue) => recentValue !== nextValue)].slice(
+      0,
+      MAX_RECENT_GAMES,
+    );
+    setRecentValues(nextRecentValues);
+    writeRecentGames(nextRecentValues);
+  };
+
+  const handleSelect = (nextValue: string) => {
+    onChange(nextValue);
+    rememberSelection(nextValue);
+    setQuery("");
+    setOpen(false);
+  };
+
+  const renderOption = (option: { value: string; label: string }) => (
+    <button
+      key={option.value}
+      type="button"
+      role="option"
+      aria-selected={selectedValue === option.value}
+      className={cn(
+        "hover:bg-accent hover:text-accent-foreground flex w-full items-center gap-2 rounded-sm px-2 py-2 text-left text-sm",
+        selectedValue === option.value && "bg-accent/70",
+      )}
+      onClick={() => handleSelect(option.value)}
+    >
+      <span className="min-w-0 flex-1 truncate">{option.label}</span>
+      {selectedValue === option.value ? <CheckIcon className="h-4 w-4 shrink-0" /> : null}
+    </button>
+  );
+
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-muted-foreground text-xs font-medium">{label}</span>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label={`${label} ${selectedLabel}`}
+            className="h-8 w-48 justify-between gap-2 px-3 text-sm font-normal"
+          >
+            <span className="min-w-0 flex-1 truncate text-left">{selectedLabel}</span>
+            <ChevronDownIcon className="h-4 w-4 shrink-0 opacity-60" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-72 p-2" align="start">
+          <div className="border-input mb-2 flex h-9 items-center gap-2 rounded-md border px-2">
+            <SearchIcon className="text-muted-foreground h-4 w-4 shrink-0" />
+            <Input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search game"
+              className="h-7 border-0 px-0 shadow-none focus-visible:ring-0"
+            />
+          </div>
+
+          <div role="listbox" aria-label={`${label} options`} className="max-h-80 overflow-y-auto">
+            {visibleRecentOptions.length > 0 ? (
+              <div role="group" aria-label="Your most viewed" className="mb-1">
+                <div className="text-foreground px-2 py-1 text-sm font-semibold">Your most viewed</div>
+                {visibleRecentOptions.map(renderOption)}
+              </div>
+            ) : null}
+
+            {allOptions.length > 0 ? (
+              <div role="group" aria-label="All games">
+                <div className="text-foreground px-2 py-1 text-sm font-semibold">All</div>
+                {allOptions.map(renderOption)}
+              </div>
+            ) : (
+              <div className="text-muted-foreground px-2 py-6 text-center text-sm">No games found</div>
+            )}
+          </div>
+        </PopoverContent>
+      </Popover>
     </div>
   );
 };
