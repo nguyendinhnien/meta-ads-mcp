@@ -186,6 +186,9 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
   });
 
   it("auto-runs insight when rendered as the insight surface", async () => {
+    const previousEnv = process.env.NEXT_PUBLIC_ENVIRONMENT;
+    process.env.NEXT_PUBLIC_ENVIRONMENT = "qc";
+
     render(
       <SmartCreativeAnalysis
         filters={{ game: "", geo: "", platform: "" }}
@@ -194,8 +197,12 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
         autoRunInsight
       />,
     );
+    process.env.NEXT_PUBLIC_ENVIRONMENT = previousEnv;
 
-    expect(screen.queryByRole("button", { name: /^insight$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^insight$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^test insight$/i })).toBeInTheDocument();
+    expect(screen.queryByText("Custom Analysis")).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("Search campaign name...")).not.toBeInTheDocument();
     await waitFor(() => expect(generateInsightApiMock).toHaveBeenCalledTimes(1));
     expect(await screen.findByText("Insight content")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /open in chat/i })).not.toBeInTheDocument();
@@ -265,7 +272,7 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     expect(screen.getByText(/^Generated /)).toBeInTheDocument();
     expect(screen.getByText("Cached")).toBeInTheDocument();
     expect(screen.queryByText("UA Situation Card - Hidden Header")).not.toBeInTheDocument();
-    expect(screen.queryByText(/^Insight$/)).not.toBeInTheDocument();
+    expect(screen.queryByText("UA Situation Card - Hidden Header")).not.toBeInTheDocument();
     expect(screen.queryByText("Metric")).not.toBeInTheDocument();
     expect(screen.queryByText("Benchmark")).not.toBeInTheDocument();
     expect(screen.queryByText("Spend")).not.toBeInTheDocument();
@@ -445,6 +452,83 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     expect(screen.getByText("T1")).toBeInTheDocument();
     expect(screen.getByText("Scale Caishen to Mass")).toBeInTheDocument();
     expect(screen.getByText("ID - Core (Caishen)")).toBeInTheDocument();
+    expect(screen.queryByText("Markdown fallback content")).not.toBeInTheDocument();
+  });
+
+  it("renders structured insight card as fragmented decision blocks", async () => {
+    generateInsightApiMock.mockResolvedValueOnce({
+      success: true,
+      insights: "Markdown fallback content",
+      insight_card: {
+        schema_version: "v1",
+        title: "UA Situation Card - fragmented",
+        scope: {
+          game: "pusoydn_id",
+          geo: "ID",
+          platform: "iOS",
+          view_type: "adset",
+          metric_preset: "cpi",
+          date_from: "2026-05-11",
+          date_to: "2026-05-25",
+        },
+        summary: {
+          primary_metric: "cpi",
+          value: 6.42,
+          benchmark: 5,
+          delta_pct: 28,
+          spend: 5388.73,
+          installs: 839,
+          status: "above_target",
+        },
+        sections: [
+          {
+            type: "diagnosis",
+            title: "Diagnosis block",
+            severity: "warning",
+            items: [{ label: "Driver", text: "**FAKE ADGROUP #167** drives high CPI." }],
+          },
+          {
+            type: "recommendation",
+            title: "Top Actions",
+            severity: "positive",
+            items: [
+              {
+                label: "Scale",
+                text: "SCALE FAKE ADGROUP #116 by 30% — CPI $0.0701 well below benchmark.",
+              },
+            ],
+          },
+        ],
+        notes: ["One note stays attached to the card."],
+      },
+      suggestions: [],
+      trace_id: "trace-test-fragmented",
+      tool_calls: [],
+      evidence_summary: {},
+    });
+
+    render(
+      <SmartCreativeAnalysis filters={{ game: "", geo: "", platform: "" }} dateRange={undefined} />,
+    );
+
+    const insightButton = screen.getByRole("button", { name: /^insight$/i });
+    await waitFor(() => expect(insightButton).not.toBeDisabled());
+    fireEvent.click(insightButton);
+
+    expect(await screen.findByText("UA Situation Card - fragmented")).toBeInTheDocument();
+    expect(screen.getByText("Scope")).toBeInTheDocument();
+    expect(screen.getByText("Primary metric")).toBeInTheDocument();
+    expect(screen.getByText("Target cap")).toBeInTheDocument();
+    expect(screen.getByText("Volume")).toBeInTheDocument();
+    expect(screen.getByText("Evidence")).toBeInTheDocument();
+    expect(screen.getByText("Diagnosis block")).toBeInTheDocument();
+    expect(screen.getByText("FAKE ADGROUP #167").tagName).toBe("STRONG");
+    expect(screen.getByText("drives high CPI.")).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "Recommended actions" })).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /Scale SCALE FAKE ADGROUP #116/ })).toBeInTheDocument();
+    expect(screen.getByText("One note stays attached to the card.")).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Insight sections" })).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem", { name: /Insight section/ })).toHaveLength(2);
     expect(screen.queryByText("Markdown fallback content")).not.toBeInTheDocument();
   });
 
@@ -672,7 +756,10 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     expect(await screen.findByText("Scale top adset")).toBeInTheDocument();
     expect(screen.queryByText("SCALE_TOP_ADSET")).not.toBeInTheDocument();
     expect(screen.queryByText(/Adset 100000000550/)).not.toBeInTheDocument();
-    const hintsButton = screen.getByRole("button", { name: "Hints" });
+    expect(screen.getByText("T1")).toBeInTheDocument();
+    expect(screen.queryByText("Unexploited winning creative")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Hints" })).not.toBeInTheDocument();
+    const hintsButton = screen.getByRole("button", { name: "Suggestion details" });
     expect(hintsButton).toHaveAttribute(
       "title",
       expect.stringContaining("Adset 100000000550 · Campaign 100000000055"),
@@ -733,7 +820,12 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     fireEvent.click(insightButton);
 
     expect(await screen.findByText("Bad batch")).toBeInTheDocument();
-    expect(screen.getByText("Kill candidate")).toBeInTheDocument();
+    expect(screen.getByText("T4")).toBeInTheDocument();
+    expect(screen.queryByText("Kill candidate")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Suggestion details" })).toHaveAttribute(
+      "title",
+      expect.stringContaining("Trigger: T4 - Kill candidate"),
+    );
     expect(screen.getByText("Source adset unresolved; regenerate insight")).toBeInTheDocument();
 
     const createButton = screen.getByRole("button", { name: /create campaign/i });
@@ -755,10 +847,10 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
 
     await waitFor(() => expect(getUaPerformanceDetailApiMock).toHaveBeenCalled());
 
-    const insightButton = screen.getByRole("button", { name: /insight/i });
+    const insightButton = screen.getByRole("button", { name: /^insight$/i });
     expect(insightButton).toBeDisabled();
     expect(insightButton).toHaveAttribute("title", "Không đủ data để phân tích");
-    expect(screen.getByText("Không đủ data để phân tích")).toBeInTheDocument();
+    expect(screen.getAllByText("Không đủ data để phân tích")).toHaveLength(1);
   });
 
   it("does not render the header create campaign shortcut", async () => {
@@ -855,6 +947,8 @@ describe("SmartCreativeAnalysis (legacy clone)", () => {
     expect(screen.getByText("Cap $5.00")).toBeInTheDocument();
     expect(screen.getByText("Create New")).toBeInTheDocument();
     expect(screen.getByText("Test cross-pollination")).toBeInTheDocument();
+    expect(screen.getAllByText("T1").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Unexploited winner")).not.toBeInTheDocument();
     expect(openSpy).not.toHaveBeenCalled();
     expect(generateInsightApiMock).not.toHaveBeenCalled();
     expect(screen.getAllByText("Test_AllAds_Source_A")).toHaveLength(2);

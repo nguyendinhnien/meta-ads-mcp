@@ -13,6 +13,10 @@ vi.mock("@/features/v2-scope/use-v2-scope", () => ({
   useV2Scope: () => v2ScopeMock,
 }));
 
+vi.mock("@/components/ui/sidebar", () => ({
+  SidebarTrigger: () => <button type="button">Toggle Sidebar</button>,
+}));
+
 vi.mock("./components/SmartPerformanceDetails", () => ({
   default: () => <div data-testid="smart-performance-details" />,
 }));
@@ -24,16 +28,44 @@ vi.mock("./components/SmartPerformanceDetails", () => ({
 // pointer events through Radix's focus state machine.
 vi.mock("@/components/ui/tabs", async () => {
   const React = await import("react");
+  type TabsContextValue = {
+    value?: string;
+    onValueChange?: (value: string) => void;
+  };
+  const TabsContext = React.createContext<TabsContextValue>({});
   return {
-    Tabs: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-    TabsList: ({ children }: { children: React.ReactNode }) => (
-      <div role="tablist">{children}</div>
-    ),
-    TabsTrigger: ({ value, children }: { value: string; children: React.ReactNode }) => (
-      <button type="button" role="tab" data-value={value}>
-        {children}
-      </button>
-    ),
+    Tabs: ({
+      children,
+      value,
+      onValueChange,
+    }: {
+      children: React.ReactNode;
+      value?: string;
+      onValueChange?: (value: string) => void;
+    }) => <TabsContext.Provider value={{ value, onValueChange }}>{children}</TabsContext.Provider>,
+    TabsList: ({ children }: { children: React.ReactNode }) => <div role="tablist">{children}</div>,
+    TabsTrigger: ({
+      value,
+      children,
+      ...props
+    }: {
+      value: string;
+      children: React.ReactNode;
+    } & React.ButtonHTMLAttributes<HTMLButtonElement>) => {
+      const context = React.useContext(TabsContext);
+      return (
+        <button
+          type="button"
+          role="tab"
+          data-value={value}
+          aria-selected={context.value === value}
+          onClick={() => context.onValueChange?.(value)}
+          {...props}
+        >
+          {children}
+        </button>
+      );
+    },
     TabsContent: ({ children }: { value: string; children: React.ReactNode }) => (
       <div>{children}</div>
     ),
@@ -41,7 +73,9 @@ vi.mock("@/components/ui/tabs", async () => {
 });
 
 vi.mock("@/lib/hooks/use-api-smart-dashboard", () => ({
-  useDashboardApi: () => ({ getUaOverallApi: vi.fn().mockResolvedValue({ kpiMetrics: [], chartData: [] }) }),
+  useDashboardApi: () => ({
+    getUaOverallApi: vi.fn().mockResolvedValue({ kpiMetrics: [], chartData: [] }),
+  }),
   buildUaDashboardRequest: vi.fn(() => ({})),
 }));
 
@@ -93,9 +127,7 @@ vi.mock("./components/SmartCreativeAnalysis", () => ({
       <span data-testid={`available-accounts-${instanceId}`}>
         {availableAdAccounts.map((account) => account.id).join(",")}
       </span>
-      <span data-testid={`selected-accounts-${instanceId}`}>
-        {selectedAdAccountIds.join(",")}
-      </span>
+      <span data-testid={`selected-accounts-${instanceId}`}>{selectedAdAccountIds.join(",")}</span>
       <button onClick={() => onClone?.(instanceId)}>clone-instance</button>
       <button onClick={() => onRename?.(instanceId, `${displayName}-renamed`)}>
         rename-instance
@@ -141,15 +173,18 @@ describe("SmartDashboardPage", () => {
   it("renders FilterBar with dashboard, campaign analysis, and insight tabs", () => {
     render(<SmartDashboardPage />);
     expect(screen.getByTestId("filter-bar")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /ua overall/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /performance details/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /custom analysis/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /overall/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /breakdown/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /^3 custom$/i })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /recommendations/i })).toBeInTheDocument();
-    expect(screen.getByText("Health check")).toBeInTheDocument();
-    expect(screen.getByText("Break down data")).toBeInTheDocument();
-    expect(screen.getByText("Diagnose drivers")).toBeInTheDocument();
-    expect(screen.getByText("Take action")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /drill into performance details/i })).toBeInTheDocument();
+    expect(screen.queryByText("Health check")).not.toBeInTheDocument();
+    expect(screen.queryByText("Break down data")).not.toBeInTheDocument();
+    expect(screen.queryByText("Diagnose drivers")).not.toBeInTheDocument();
+    expect(screen.queryByText("Take action")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Analyze UA performance/i)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /drill into performance details/i }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /review custom analysis/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /view recommendations/i })).toBeInTheDocument();
     expect(screen.getByTestId("ua-overall-section")).toBeInTheDocument();
@@ -160,6 +195,20 @@ describe("SmartDashboardPage", () => {
     expect(screen.getByTestId("auto-run-analysis-default").textContent).toBe("false");
     expect(screen.getByTestId("surface-insight-default").textContent).toBe("insight");
     expect(screen.getByTestId("auto-run-insight-default").textContent).toBe("true");
+  });
+
+  it("marks recommendations as unseen until the tab is viewed today", () => {
+    render(<SmartDashboardPage />);
+
+    const recommendationsTab = screen.getByRole("tab", { name: /recommendations/i });
+    expect(screen.getByTestId("recommendations-unseen-dot")).toBeInTheDocument();
+
+    fireEvent.click(recommendationsTab);
+
+    expect(screen.queryByTestId("recommendations-unseen-dot")).not.toBeInTheDocument();
+    expect(window.localStorage.getItem("smart_dashboard_recommendations_seen_date_v1")).toMatch(
+      /^\d{4}-\d{2}-\d{2}$/,
+    );
   });
 
   it("clones creative analysis instance when clone action is triggered", () => {

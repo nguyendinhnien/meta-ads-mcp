@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarIcon, PlusIcon, RefreshCwIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 
 import { useAgentList } from "../lib/use-agent-list";
@@ -25,6 +24,7 @@ import { ScheduleCard } from "./ScheduleCard";
 import { ScheduleResultDrawer } from "./ScheduleResultDrawer";
 import { ScheduleWizardModal } from "./ScheduleWizardModal";
 import { ScheduleEditModal } from "./ScheduleEditModal";
+import { V2PageFrame } from "./V2PageFrame";
 import type { AgentId } from "@/lib/types/agent-objects";
 import type { ScheduleDescriptor } from "@/lib/types/schedule";
 
@@ -288,60 +288,57 @@ export function SchedulesPage() {
   const createTooltip = createDisabled
     ? `Beta: tối đa ${limit.limit} schedule (admin: 5, member: 1). Hiện tại ${limit.count}/${limit.limit}.`
     : undefined;
+  const limitTone = overLimit
+    ? "bg-amber-500/15 text-amber-400"
+    : limit.atLimit
+      ? "bg-amber-500/10 text-amber-400"
+      : "bg-muted text-muted-foreground";
 
   return (
-    <div className="flex min-h-svh flex-col bg-background">
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3">
-        <SidebarTrigger className="-ml-1" />
-        <CalendarIcon className="size-4 text-muted-foreground" />
-        <h1 className="text-sm font-medium">Schedules</h1>
-        <span
-          className={cn(
-            "ml-1 rounded px-1.5 py-0.5 text-[11px]",
-            overLimit
-              ? "bg-amber-500/15 text-amber-400"
-              : limit.atLimit
-                ? "bg-amber-500/10 text-amber-400"
-                : "bg-muted text-muted-foreground",
-          )}
-        >
+    <V2PageFrame
+      title="Schedules"
+      icon={<CalendarIcon className="size-4" />}
+      meta={
+        <span className={cn("rounded px-1.5 py-0.5 text-[11px]", limitTone)}>
           {limit.count}/{limit.limit} lịch
         </span>
-      </header>
-
-      <main className="flex-1 overflow-auto px-6 py-5">
+      }
+      actions={
+        <Button
+          size="sm"
+          className="h-9 gap-1"
+          onClick={() => setCreateOpen(true)}
+          disabled={createDisabled}
+          title={createTooltip}
+        >
+          <PlusIcon className="size-3.5" /> Create
+        </Button>
+      }
+      toolbar={
+        <div className="flex items-center gap-3">
+          <select
+            value={filter}
+            onChange={(e) => setFilter(e.target.value as AgentId | "all")}
+            className="h-9 rounded border border-input bg-background px-2 text-sm"
+          >
+            {FILTER_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </select>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-9 gap-1 text-xs"
+            onClick={list.reload}
+            title="Reload"
+          >
+            <RefreshCwIcon className={cn("size-3.5", list.loading && "animate-spin")} />
+            <span className="sr-only">Reload</span>
+          </Button>
+        </div>
+      }
+    >
         <div className="mx-auto w-full max-w-5xl space-y-4">
-          <div className="flex items-center gap-3">
-            <select
-              value={filter}
-              onChange={(e) => setFilter(e.target.value as AgentId | "all")}
-              className="rounded border border-input bg-background px-2 py-1 text-sm"
-            >
-              {FILTER_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </select>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="h-9 gap-1 text-xs"
-              onClick={list.reload}
-              title="Reload"
-            >
-              <RefreshCwIcon className={cn("size-3.5", list.loading && "animate-spin")} />
-              <span className="sr-only">Reload</span>
-            </Button>
-            <Button
-              size="sm"
-              className="ml-auto h-9 gap-1"
-              onClick={() => setCreateOpen(true)}
-              disabled={createDisabled}
-              title={createTooltip}
-            >
-              <PlusIcon className="size-3.5" /> Create
-            </Button>
-          </div>
-
           {overLimit && (
             <p className="rounded-md border border-amber-500/30 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/20 dark:bg-amber-950/30 dark:text-amber-300">
               Bạn đang vượt giới hạn beta ({limit.count}/{limit.limit}) — xoá bớt để
@@ -403,7 +400,6 @@ export function SchedulesPage() {
             </div>
           )}
         </div>
-      </main>
 
       <ScheduleWizardModal
         open={createOpen}
@@ -425,6 +421,6 @@ export function SchedulesPage() {
         result={resultDrawerState}
         onClose={() => setResultDrawerScheduleId(null)}
       />
-    </div>
+    </V2PageFrame>
   );
 }

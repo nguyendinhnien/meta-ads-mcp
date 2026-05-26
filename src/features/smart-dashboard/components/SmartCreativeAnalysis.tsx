@@ -1,4 +1,5 @@
 import React, { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import ReactMarkdown, { type Components } from "react-markdown";
 
 import {
   ArrowDownIcon,
@@ -136,6 +137,27 @@ function toIsoDate(value: Date | undefined): string {
   return value.toISOString().slice(0, 10);
 }
 
+const insightInlineMarkdownComponents: Components = {
+  p: ({ children }) => <>{children}</>,
+  strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
+  em: ({ children }) => <em>{children}</em>,
+  code: ({ children }) => (
+    <code className="rounded bg-muted px-1 py-0.5 text-[0.85em] font-medium">{children}</code>
+  ),
+};
+
+function InsightInlineMarkdown({ content }: { content: string }) {
+  return (
+    <ReactMarkdown
+      allowedElements={["p", "strong", "em", "code"]}
+      unwrapDisallowed
+      components={insightInlineMarkdownComponents}
+    >
+      {content}
+    </ReactMarkdown>
+  );
+}
+
 // Helper: Generate a storage key per (instanceId + viewType + metricPreset only - NOT page)
 function generateGroupStorageKey(viewType: ViewType, instanceId: string) {
   // Persist groups by instance + level only (not by metric preset)
@@ -228,7 +250,10 @@ function formatInsightMetricValue(
   return formatInsightCardNumber(value);
 }
 
-function formatInsightCardStatus(value: string, metric?: InsightCardV1["summary"]["primary_metric"]): string {
+function formatInsightCardStatus(
+  value: string,
+  metric?: InsightCardV1["summary"]["primary_metric"],
+): string {
   if (metric === "cpi") {
     if (value === "above_target") return "Above Cap";
     if (value === "below_target") return "Below Cap";
@@ -392,6 +417,18 @@ function InsightCardView({
   const sections = Array.isArray(normalizedCard.sections) ? normalizedCard.sections : [];
   const hasCanonicalSections = sections.length > 0;
   const metricLabel = card.summary.primary_metric.toUpperCase();
+  const summarySeverity =
+    normalizedCard.summary.status === "above_target"
+      ? "warning"
+      : normalizedCard.summary.status === "below_target"
+        ? "positive"
+        : "neutral";
+  const deltaLabel =
+    typeof normalizedCard.summary.delta_pct === "number"
+      ? `${normalizedCard.summary.delta_pct > 0 ? "+" : ""}${formatInsightCardNumber(
+          normalizedCard.summary.delta_pct,
+        )}% vs cap`
+      : "";
   const scopeItems = [
     normalizedCard.scope.game,
     normalizedCard.scope.geo,
@@ -402,54 +439,61 @@ function InsightCardView({
   ].filter(Boolean);
 
   return (
-    <div className={cn("space-y-4", !contentOnly && "rounded-md border bg-background p-4")}>
+    <div className={cn("space-y-3", !contentOnly && "rounded-lg border bg-background p-3")}>
       {!contentOnly && (
         <>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-sm font-semibold">{normalizedCard.title}</h3>
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_240px]">
+            <div className="min-w-0 rounded-md border border-border/70 bg-muted/20 p-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-muted-foreground text-[11px] font-medium uppercase">
+                    Insight card
+                  </p>
+                  <h3 className="mt-1 text-base leading-6 font-semibold">{normalizedCard.title}</h3>
+                </div>
                 {normalizedCard.scope.analysis_lens === "all" && (
-                  <Badge variant="secondary" className="h-5">
+                  <Badge variant="secondary" className="h-5 shrink-0">
                     All lenses
                   </Badge>
                 )}
               </div>
-              <p className="text-muted-foreground mt-1 text-xs">{scopeItems.join(" · ")}</p>
             </div>
-            <Badge
-              variant="secondary"
-              className={cn(
-                "h-6 shrink-0 border",
-                insightSeverityClass(
-                  normalizedCard.summary.status === "above_target"
-                    ? "warning"
-                    : normalizedCard.summary.status === "below_target"
-                      ? "positive"
-                      : "neutral",
-                ),
-              )}
-            >
-              {formatInsightCardStatus(
-                normalizedCard.summary.status,
-                normalizedCard.summary.primary_metric,
-              )}
-            </Badge>
+            <div className="rounded-md border border-border/70 bg-muted/20 p-3">
+              <p className="text-muted-foreground text-[11px] font-medium uppercase">Scope</p>
+              <p className="mt-1 text-sm leading-5 font-medium">{scopeItems.join(" · ")}</p>
+              <Badge
+                variant="secondary"
+                className={cn("mt-3 h-6 border", insightSeverityClass(summarySeverity))}
+              >
+                {formatInsightCardStatus(
+                  normalizedCard.summary.status,
+                  normalizedCard.summary.primary_metric,
+                )}
+              </Badge>
+            </div>
           </div>
 
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-md border bg-muted/30 p-3">
-              <p className="text-muted-foreground text-xs">Metric</p>
-              <p className="mt-1 text-sm font-semibold">
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            <div
+              className={cn(
+                "rounded-md border p-3",
+                summarySeverity === "positive" && "border-emerald-200 bg-emerald-50/70",
+                summarySeverity === "warning" && "border-amber-200 bg-amber-50/70",
+                summarySeverity === "neutral" && "border-border bg-muted/30",
+              )}
+            >
+              <p className="text-muted-foreground text-xs">Primary metric</p>
+              <p className="mt-1 text-lg leading-6 font-semibold">
                 {metricLabel}{" "}
                 {formatInsightMetricValue(
                   normalizedCard.summary.primary_metric,
                   normalizedCard.summary.value,
                 )}
               </p>
+              {deltaLabel && <p className="mt-1 text-xs text-muted-foreground">{deltaLabel}</p>}
             </div>
-            <div className="rounded-md border bg-muted/30 p-3">
-              <p className="text-muted-foreground text-xs">Benchmark</p>
+            <div className="rounded-md border border-border/70 bg-muted/20 p-3">
+              <p className="text-muted-foreground text-xs">Target cap</p>
               <p className="mt-1 text-sm font-semibold">
                 Cap{" "}
                 {formatInsightMetricValue(
@@ -458,84 +502,154 @@ function InsightCardView({
                 )}
               </p>
             </div>
-            <div className="rounded-md border bg-muted/30 p-3">
-              <p className="text-muted-foreground text-xs">Spend</p>
+            <div className="rounded-md border border-border/70 bg-muted/20 p-3">
+              <p className="text-muted-foreground text-xs">Volume</p>
               <p className="mt-1 text-sm font-semibold">
                 {formatInsightCardCurrency(normalizedCard.summary.spend)}
               </p>
+              <p className="mt-1 text-xs text-muted-foreground">Spend</p>
             </div>
-            <div className="rounded-md border bg-muted/30 p-3">
-              <p className="text-muted-foreground text-xs">Installs</p>
+            <div className="rounded-md border border-border/70 bg-muted/20 p-3">
+              <p className="text-muted-foreground text-xs">Evidence</p>
               <p className="mt-1 text-sm font-semibold">
                 {formatInsightCardCount(normalizedCard.summary.installs)}
               </p>
+              <p className="mt-1 text-xs text-muted-foreground">Installs</p>
             </div>
           </div>
         </>
       )}
 
       {hasCanonicalSections && (
-        <div className="space-y-3">
+        <ol
+          aria-label="Insight sections"
+          className="overflow-hidden rounded-lg border border-border/70 bg-background"
+        >
           {sections.map((section, sectionIndex) => {
             const title = section.title || SECTION_TITLES[section.type] || "Insight";
             const items = Array.isArray(section.items) ? section.items : [];
+            const isActionSection =
+              section.type === "recommendation" || /action|recommend/i.test(title);
             if (items.length === 0) return null;
             return (
-              <div key={`${section.type}:${title}:${sectionIndex}`} className="space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-medium">{title}</p>
+              <li
+                key={`${section.type}:${title}:${sectionIndex}`}
+                aria-label={`Insight section ${sectionIndex + 1}: ${title}`}
+                className="grid gap-2.5 border-b border-border/60 px-3 py-3 last:border-b-0 md:grid-cols-[132px_minmax(0,1fr)] md:gap-4"
+              >
+                <div className="min-w-0">
+                  <p className="text-muted-foreground text-[11px] font-medium uppercase">
+                    {SECTION_TITLES[section.type] || section.type || "Insight"}
+                  </p>
+                  <p className="mt-0.5 text-sm leading-5 font-semibold">{title}</p>
                   {!contentOnly && (
                     <Badge
                       variant="outline"
-                      className={cn("h-5 border", insightSeverityClass(section.severity))}
+                      className={cn("mt-1.5 h-5 border", insightSeverityClass(section.severity))}
                     >
-                      {SECTION_TITLES[section.type] || section.type}
+                      {section.severity || "neutral"}
                     </Badge>
                   )}
                 </div>
-                <div className="grid gap-2">
-                  {items.map((item, itemIndex) => {
-                    const itemDisplay = getInsightItemDisplay(item);
-                    return (
-                      <div
-                        key={`${section.type}:${item.label ?? itemIndex}:${item.text}`}
-                        className="rounded-md border p-3"
-                        title={itemDisplay.technicalHint || undefined}
-                      >
-                        <div className="flex flex-wrap items-center gap-2">
-                          {item.label && (
-                            <Badge
-                              variant="outline"
-                              className={cn("h-5 border", insightSeverityClass(section.severity))}
-                            >
-                              {item.label}
-                            </Badge>
+                <div className="grid gap-1.5">
+                  {isActionSection ? (
+                    <div className="overflow-x-auto rounded-md bg-muted/20">
+                      <Table aria-label="Recommended actions">
+                        <TableHeader>
+                          <TableRow className="hover:bg-transparent">
+                            <TableHead className="h-7 w-28 px-2 py-1 text-[11px]">Action</TableHead>
+                            <TableHead className="h-7 px-2 py-1 text-[11px]">
+                              Recommendation
+                            </TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {items.map((item, itemIndex) => {
+                            const itemDisplay = getInsightItemDisplay(item);
+                            return (
+                              <TableRow
+                                key={`${section.type}:${item.label ?? itemIndex}:${item.text}`}
+                                title={itemDisplay.technicalHint || undefined}
+                                className="hover:bg-muted/40"
+                              >
+                                <TableCell className="w-28 px-2 py-1.5 align-top">
+                                  <Badge
+                                    variant="outline"
+                                    className={cn(
+                                      "h-5 border bg-background",
+                                      insightSeverityClass(section.severity),
+                                    )}
+                                  >
+                                    {item.label || item.action || "Action"}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell className="px-2 py-1.5 text-sm leading-5">
+                                  <InsightInlineMarkdown content={itemDisplay.text} />
+                                </TableCell>
+                              </TableRow>
+                            );
+                          })}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  ) : (
+                    items.map((item, itemIndex) => {
+                      const itemDisplay = getInsightItemDisplay(item);
+                      return (
+                        <div
+                          key={`${section.type}:${item.label ?? itemIndex}:${item.text}`}
+                          className={cn(
+                            "rounded-md px-2.5 py-2",
+                            itemIndex === 0 ? "bg-muted/30" : "bg-muted/15",
                           )}
-                          {item.action && (
-                            <Badge variant="secondary" className="h-5">
-                              {formatInsightCardStatus(item.action)}
-                            </Badge>
-                          )}
+                          title={itemDisplay.technicalHint || undefined}
+                        >
+                          <div className="flex flex-wrap items-center gap-2">
+                            {item.label && (
+                              <Badge
+                                variant="outline"
+                                className={cn(
+                                  "h-5 border bg-background",
+                                  insightSeverityClass(section.severity),
+                                )}
+                              >
+                                {item.label}
+                              </Badge>
+                            )}
+                            {item.action && (
+                              <Badge variant="secondary" className="h-5">
+                                {formatInsightCardStatus(item.action)}
+                              </Badge>
+                            )}
+                          </div>
+                          <p
+                            className={cn(
+                              "text-sm leading-5",
+                              item.label || item.action ? "mt-1.5" : "",
+                            )}
+                          >
+                            <InsightInlineMarkdown content={itemDisplay.text} />
+                          </p>
                         </div>
-                        <p className={cn("text-sm", item.label || item.action ? "mt-2" : "")}>
-                          {itemDisplay.text}
-                        </p>
-                      </div>
-                    );
-                  })}
+                      );
+                    })
+                  )}
                 </div>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ol>
       )}
 
       {!hasCanonicalSections && situation.length > 0 && (
-        <div className="space-y-2">
-          <p className="text-sm font-medium">Situation</p>
-          <div className="grid gap-2">
+        <div className="rounded-md border bg-muted/15 p-3">
+          <p className="text-muted-foreground text-[11px] font-medium uppercase">Situation</p>
+          <div className="mt-3 grid gap-2">
             {situation.map((item) => (
-              <div key={`${item.label}:${item.text}`} className="rounded-md border p-3">
+              <div
+                key={`${item.label}:${item.text}`}
+                className="rounded-md border border-border/70 bg-background p-3"
+              >
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge
                     variant="outline"
@@ -544,7 +658,9 @@ function InsightCardView({
                     {item.label}
                   </Badge>
                 </div>
-                <p className="mt-2 text-sm">{item.text}</p>
+                <p className="mt-2 text-sm">
+                  <InsightInlineMarkdown content={item.text} />
+                </p>
               </div>
             ))}
           </div>
@@ -552,13 +668,13 @@ function InsightCardView({
       )}
 
       {!hasCanonicalSections && opportunities.length > 0 && (
-        <div className="space-y-2">
-          <p className="text-sm font-medium">Create New</p>
-          <div className="grid gap-2 md:grid-cols-2">
+        <div className="rounded-md border bg-muted/15 p-3">
+          <p className="text-muted-foreground text-[11px] font-medium uppercase">Create New</p>
+          <div className="mt-3 grid gap-2 md:grid-cols-2">
             {opportunities.map((opportunity) => (
               <div
                 key={`${opportunity.trigger.code}:${opportunity.title}`}
-                className="rounded-md border p-3"
+                className="rounded-md border border-border/70 bg-background p-3"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge
@@ -573,7 +689,9 @@ function InsightCardView({
                   {opportunity.target_audience && <span>TA: {opportunity.target_audience}</span>}
                   {opportunity.launch && <span>Launch: {opportunity.launch}</span>}
                 </div>
-                <p className="mt-2 text-sm">{opportunity.rationale}</p>
+                <p className="mt-2 text-sm">
+                  <InsightInlineMarkdown content={opportunity.rationale} />
+                </p>
               </div>
             ))}
           </div>
@@ -581,9 +699,9 @@ function InsightCardView({
       )}
 
       {!hasCanonicalSections && actions.length > 0 && (
-        <div className="space-y-2">
-          <p className="text-sm font-medium">Actions</p>
-          <div className="overflow-x-auto rounded-md border">
+        <div className="rounded-md border bg-muted/15 p-3">
+          <p className="text-muted-foreground text-[11px] font-medium uppercase">Actions</p>
+          <div className="mt-3 overflow-x-auto rounded-md border bg-background">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -609,8 +727,12 @@ function InsightCardView({
                       </Badge>
                     </TableCell>
                     <TableCell>{formatInsightCardNumber(action.metric_value)}</TableCell>
-                    <TableCell className="min-w-64 text-sm">{action.driver}</TableCell>
-                    <TableCell className="min-w-64 text-sm">{action.recommendation}</TableCell>
+                    <TableCell className="min-w-64 text-sm">
+                      <InsightInlineMarkdown content={action.driver} />
+                    </TableCell>
+                    <TableCell className="min-w-64 text-sm">
+                      <InsightInlineMarkdown content={action.recommendation} />
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -620,9 +742,11 @@ function InsightCardView({
       )}
 
       {normalizedCard.notes && normalizedCard.notes.length > 0 && (
-        <div className="text-muted-foreground space-y-1 text-xs">
+        <div className="text-muted-foreground space-y-1 rounded-md border border-dashed bg-muted/10 p-3 text-xs">
           {normalizedCard.notes.map((note) => (
-            <p key={note}>{note}</p>
+            <p key={note}>
+              <InsightInlineMarkdown content={note} />
+            </p>
           ))}
         </div>
       )}
@@ -794,7 +918,7 @@ const CreativeAnalysis = ({
   const autoRunInsightKeyRef = useRef("");
   const showAnalysisSurface = surface !== "insight";
   const showInsightSurface = surface !== "analysis";
-  const showManualInsightControls = surface === "combined";
+  const showManualInsightControls = surface !== "analysis";
   const isInsightOnlySurface = surface === "insight";
   const effectiveAdAccountResolution = useMemo<SmartDashboardAdAccountResolution>(
     () =>
@@ -1152,18 +1276,21 @@ const CreativeAnalysis = ({
     instanceId,
   ]);
 
-  const toggleStructuredSuggestion = useCallback((suggestionId: string, checked: boolean) => {
-    setSelectedSuggestionIds((prev) => {
-      const next = new Set(prev);
-      const suggestion = insightSuggestions.find((item) => item.suggestionId === suggestionId);
-      if (checked && suggestion && isSuggestionSourceResolved(suggestion)) {
-        next.add(suggestionId);
-      } else {
-        next.delete(suggestionId);
-      }
-      return next;
-    });
-  }, [insightSuggestions]);
+  const toggleStructuredSuggestion = useCallback(
+    (suggestionId: string, checked: boolean) => {
+      setSelectedSuggestionIds((prev) => {
+        const next = new Set(prev);
+        const suggestion = insightSuggestions.find((item) => item.suggestionId === suggestionId);
+        if (checked && suggestion && isSuggestionSourceResolved(suggestion)) {
+          next.add(suggestionId);
+        } else {
+          next.delete(suggestionId);
+        }
+        return next;
+      });
+    },
+    [insightSuggestions],
+  );
 
   const toggleAllStructuredSuggestions = useCallback(
     (checked: boolean) => {
@@ -1377,7 +1504,14 @@ const CreativeAnalysis = ({
     return () => {
       cancelled = true;
     };
-  }, [baseRequest, viewType, searchNameSubmitted, workspaceCode, adAccountId, hasSmartDashboardMapping]);
+  }, [
+    baseRequest,
+    viewType,
+    searchNameSubmitted,
+    workspaceCode,
+    adAccountId,
+    hasSmartDashboardMapping,
+  ]);
 
   useEffect(() => {
     if (!loading && !loadingDaily && data && dataDaily) {
@@ -2469,276 +2603,316 @@ const CreativeAnalysis = ({
           <Card
             className={cn(
               "border-border/50 bg-card/80 backdrop-blur-sm",
-              isInsightOnlySurface && "rounded-none border-0 bg-transparent shadow-none backdrop-blur-0",
+              isInsightOnlySurface &&
+                "rounded-none border-0 bg-transparent shadow-none backdrop-blur-0",
             )}
           >
-            {!isInsightOnlySurface && (
-            <CardHeader className="p-4 md:p-6 pb-2 md:pb-4">
-              <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {isRenamingTitle ? (
+            {(!isInsightOnlySurface || showManualInsightControls) && (
+              <CardHeader
+                className={cn(
+                  "p-4 md:p-6 pb-2 md:pb-4",
+                  isInsightOnlySurface && "px-0 pt-0 pb-3 md:px-0 md:pt-0 md:pb-3",
+                )}
+              >
+                <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                  <div>
+                    {!isInsightOnlySurface && (
                       <>
-                        <input
-                          type="text"
-                          value={titleDraft}
-                          onChange={(e) => setTitleDraft(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              handleSaveTitle();
-                            } else if (e.key === "Escape") {
-                              setTitleDraft(displayName);
-                              setIsRenamingTitle(false);
-                            }
-                          }}
-                          className="border-border bg-background placeholder:text-muted-foreground focus:ring-primary/40 h-8 w-56 rounded-md border px-2 text-sm focus:ring-2 focus:outline-none"
-                          placeholder="Card name"
-                        />
-                        <Button
-                          type="button"
-                          size="icon"
-                          className="h-8 w-8"
-                          onClick={handleSaveTitle}
-                          title="Save name"
-                        >
-                          <CheckIcon className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8"
-                          title="Cancel rename"
-                          onClick={() => {
-                            setTitleDraft(displayName);
-                            setIsRenamingTitle(false);
-                          }}
-                        >
-                          <XIcon className="h-4 w-4" />
-                        </Button>
-                      </>
-                    ) : (
-                      <>
-                        <CardTitle className="text-lg">{displayName}</CardTitle>
-                        {onRename && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                            title="Edit name"
-                            onClick={() => setIsRenamingTitle(true)}
-                          >
-                            <PencilIcon className="h-3.5 w-3.5" />
-                          </Button>
-                        )}
-                      </>
-                    )}
-                  </div>
-                  {availableAdAccounts &&
-                    availableAdAccounts.length > 0 &&
-                    selectedAdAccountIds &&
-                    onAdAccountsChange && (
-                      <div className="mt-2 flex items-center gap-2">
-                        <MultiSelect
-                          options={adAccountOptions}
-                          values={selectedAdAccountIds}
-                          onChange={onAdAccountsChange}
-                          placeholder="Chọn tài khoản quảng cáo"
-                          className="w-72"
-                          showAsTags={false}
-                          applyOnClose={true}
-                        />
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="h-9 shrink-0 text-xs"
-                          onClick={() => onAdAccountsChange(availableAdAccounts.map((a) => a.id))}
-                        >
-                          Chọn tất cả
-                        </Button>
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {isRenamingTitle ? (
+                            <>
+                              <input
+                                type="text"
+                                value={titleDraft}
+                                onChange={(e) => setTitleDraft(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    handleSaveTitle();
+                                  } else if (e.key === "Escape") {
+                                    setTitleDraft(displayName);
+                                    setIsRenamingTitle(false);
+                                  }
+                                }}
+                                className="border-border bg-background placeholder:text-muted-foreground focus:ring-primary/40 h-8 w-56 rounded-md border px-2 text-sm focus:ring-2 focus:outline-none"
+                                placeholder="Card name"
+                              />
+                              <Button
+                                type="button"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={handleSaveTitle}
+                                title="Save name"
+                              >
+                                <CheckIcon className="h-4 w-4" />
+                              </Button>
                               <Button
                                 type="button"
                                 variant="ghost"
                                 size="icon"
-                                className="h-8 w-8 text-muted-foreground hover:text-foreground shrink-0"
+                                className="h-8 w-8"
+                                title="Cancel rename"
+                                onClick={() => {
+                                  setTitleDraft(displayName);
+                                  setIsRenamingTitle(false);
+                                }}
                               >
-                                <InfoIcon className="h-4 w-4" />
+                                <XIcon className="h-4 w-4" />
                               </Button>
-                            </TooltipTrigger>
-                            <TooltipContent className="max-w-xs whitespace-pre-line p-3 text-xs leading-relaxed">
-                              {adAccountTooltipText}
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      </div>
+                            </>
+                          ) : (
+                            <>
+                              <CardTitle className="text-lg">{displayName}</CardTitle>
+                              {onRename && (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                                  title="Edit name"
+                                  onClick={() => setIsRenamingTitle(true)}
+                                >
+                                  <PencilIcon className="h-3.5 w-3.5" />
+                                </Button>
+                              )}
+                            </>
+                          )}
+                        </div>
+                        {availableAdAccounts &&
+                          availableAdAccounts.length > 0 &&
+                          selectedAdAccountIds &&
+                          onAdAccountsChange && (
+                            <div className="mt-2 flex items-center gap-2">
+                              <MultiSelect
+                                options={adAccountOptions}
+                                values={selectedAdAccountIds}
+                                onChange={onAdAccountsChange}
+                                placeholder="Chọn tài khoản quảng cáo"
+                                className="w-72"
+                                showAsTags={false}
+                                applyOnClose={true}
+                              />
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-9 shrink-0 text-xs"
+                                onClick={() =>
+                                  onAdAccountsChange(availableAdAccounts.map((a) => a.id))
+                                }
+                              >
+                                Chọn tất cả
+                              </Button>
+                              <TooltipProvider>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-8 w-8 text-muted-foreground hover:text-foreground shrink-0"
+                                    >
+                                      <InfoIcon className="h-4 w-4" />
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent className="max-w-xs whitespace-pre-line p-3 text-xs leading-relaxed">
+                                    {adAccountTooltipText}
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            </div>
+                          )}
+                      </>
                     )}
-                  {showManualInsightControls && (
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="h-8 gap-1.5"
-                        onClick={() => runInsight()}
-                        disabled={isInsightDisabled}
-                        title={insightDisabledReason || "Generate insight"}
-                      >
-                        {insightStatus === "loading" ? (
-                          <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <SparklesIcon className="h-3.5 w-3.5" />
-                        )}
-                        Insight
-                      </Button>
-                      {canShowTestInsight && (
+                    {showManualInsightControls && (
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
                         <Button
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="h-8 gap-1.5 text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300 border-amber-200 hover:border-amber-300 dark:border-amber-900/50"
-                          onClick={() => {
-                          const testAdAccountId = "301031781327416";
-                          const testSuggestions: AnalyzerCampaignSuggestion[] = [
-                            {
-                              suggestionId:
-                                "test-301031781327416-120242463410620705-to-120230395923980705",
-                              sourceLevel: "adset",
-                              sourceAdAccountId: testAdAccountId,
-                              sourceCampaignId: null,
-                              sourceAdsetId: "120242463410620705",
-                              sourceAdIds: [],
-                              reason:
-                                "Test matrix 1: launch all ads from source adset into a different target adset.",
-                              batchName: "Test_AllAds_Source_A",
-                              target: {
-                                targetLevel: "adset",
-                                targetAdsetId: "120230395923980705",
-                              },
-                            },
-                            {
-                              suggestionId:
-                                "test-301031781327416-120242463410620705-to-120242463410620705",
-                              sourceLevel: "adset",
-                              sourceAdAccountId: testAdAccountId,
-                              sourceCampaignId: null,
-                              sourceAdsetId: "120242463410620705",
-                              sourceAdIds: [],
-                              reason:
-                                "Test matrix 2: launch all ads from the same source adset into its own target row.",
-                              batchName: "Test_AllAds_Source_A",
-                              target: {
-                                targetLevel: "adset",
-                                targetAdsetId: "120242463410620705",
-                              },
-                            },
-                            {
-                              suggestionId:
-                                "test-301031781327416-120230395923980705-to-120242463410620705",
-                              sourceLevel: "adset",
-                              sourceAdAccountId: testAdAccountId,
-                              sourceCampaignId: null,
-                              sourceAdsetId: "120230395923980705",
-                              sourceAdIds: ["120230395919800705", "120230395926260705"],
-                              reason:
-                                "Test matrix 3: launch two source ads into a different target adset.",
-                              batchName: "Test_TwoAds_Source_B",
-                              target: {
-                                targetLevel: "adset",
-                                targetAdsetId: "120242463410620705",
-                              },
-                            },
-                            {
-                              suggestionId:
-                                "test-301031781327416-120230395923980705-to-120230395923980705",
-                              sourceLevel: "adset",
-                              sourceAdAccountId: testAdAccountId,
-                              sourceCampaignId: null,
-                              sourceAdsetId: "120230395923980705",
-                              sourceAdIds: ["120230395919800705", "120230395926260705"],
-                              reason:
-                                "Test matrix 4: launch the same two source ads into its own target row.",
-                              batchName: "Test_TwoAds_Source_B",
-                              target: {
-                                targetLevel: "adset",
-                                targetAdsetId: "120230395923980705",
-                              },
-                            },
-                          ];
-                          const testInsightCard: InsightCardV1 = {
-                            schema_version: "v1",
-                            title: "UA Situation Card — Simulated Test — 2026-05-25",
-                            scope: {
-                              game: "test_game",
-                              geo: "ID",
-                              platform: "iOS",
-                              view_type: viewType,
-                              metric_preset: metricPreset,
-                              date_from: "2026-05-11",
-                              date_to: "2026-05-25",
-                            },
-                            summary: {
-                              primary_metric: metricPreset,
-                              value: 4.2,
-                              benchmark: 5,
-                              delta_pct: -16,
-                              spend: 420,
-                              installs: 100,
-                              status: "below_target",
-                            },
-                            situation: [
-                              {
-                                label: "CPI vs cap",
-                                severity: "positive",
-                                text: "Simulated CPI is below cap and ready for matrix launch testing.",
-                              },
-                              {
-                                label: "Coverage",
-                                severity: "neutral",
-                                text: "The test payload covers all-ads and selected-ads source batches across two target adsets.",
-                              },
-                            ],
-                            opportunities: [
-                              {
-                                trigger: {
-                                  code: "T1",
-                                  label: "Unexploited winner",
-                                  severity: "positive",
-                                  evidence: "Source A has all-ads coverage and two target rows.",
+                          className="h-8 gap-1.5"
+                          onClick={() => runInsight()}
+                          disabled={isInsightDisabled}
+                          title={insightDisabledReason || "Generate insight"}
+                        >
+                          {insightStatus === "loading" ? (
+                            <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <SparklesIcon className="h-3.5 w-3.5" />
+                          )}
+                          Insight
+                        </Button>
+                        {canShowTestInsight && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-8 gap-1.5 text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300 border-amber-200 hover:border-amber-300 dark:border-amber-900/50"
+                            onClick={() => {
+                              const testAdAccountId = "301031781327416";
+                              const testSuggestions: AnalyzerCampaignSuggestion[] = [
+                                {
+                                  suggestionId:
+                                    "test-301031781327416-120242463410620705-to-120230395923980705",
+                                  sourceLevel: "adset",
+                                  sourceAdAccountId: testAdAccountId,
+                                  sourceCampaignId: null,
+                                  sourceAdsetId: "120242463410620705",
+                                  sourceAdIds: [],
+                                  reason:
+                                    "Test matrix 1: launch all ads from source adset into a different target adset.",
+                                  batchName: "Test_AllAds_Source_A",
+                                  target: {
+                                    targetLevel: "adset",
+                                    targetAdsetId: "120230395923980705",
+                                  },
+                                  trigger: {
+                                    code: "T1",
+                                    label: "Unexploited winner",
+                                    severity: "positive",
+                                    evidence: "Source A has all-ads coverage and two target rows.",
+                                  },
                                 },
-                                title: "Test cross-pollination",
-                                creative: "All ads from Source A",
-                                target_audience: "Target adsets A/B",
-                                rationale:
-                                  "Validate visual rendering and Campaign Creator import using the same structured suggestion matrix.",
-                                launch: "Create campaign from selected Test Insight suggestions.",
-                              },
-                            ],
-                            actions: [
-                              {
-                                entity_name: "Test source-to-target matrix",
-                                entity_type: "adset",
-                                entity_id: "120242463410620705",
-                                action: "scale",
-                                severity: "positive",
-                                metric_value: 4.2,
-                                benchmark: 5,
-                                driver:
-                                  "Synthetic CPI is below benchmark with complete source/target metadata.",
-                                recommendation:
-                                  "Use this card to verify visual sections, trigger chip, and suggestion selection.",
-                              },
-                            ],
-                            notes: ["Simulated card generated locally by the Test Insight button."],
-                          };
-                          setInsightStatus("success");
-                          setInsightCard(testInsightCard);
-                          setInsightCache(null);
-                          setInsightContent(`### UA Situation Card — Simulated Test — 2026-05-25
+                                {
+                                  suggestionId:
+                                    "test-301031781327416-120242463410620705-to-120242463410620705",
+                                  sourceLevel: "adset",
+                                  sourceAdAccountId: testAdAccountId,
+                                  sourceCampaignId: null,
+                                  sourceAdsetId: "120242463410620705",
+                                  sourceAdIds: [],
+                                  reason:
+                                    "Test matrix 2: launch all ads from the same source adset into its own target row.",
+                                  batchName: "Test_AllAds_Source_A",
+                                  target: {
+                                    targetLevel: "adset",
+                                    targetAdsetId: "120242463410620705",
+                                  },
+                                  trigger: {
+                                    code: "T1",
+                                    label: "Unexploited winner",
+                                    severity: "positive",
+                                    evidence: "Source A has all-ads coverage and two target rows.",
+                                  },
+                                },
+                                {
+                                  suggestionId:
+                                    "test-301031781327416-120230395923980705-to-120242463410620705",
+                                  sourceLevel: "adset",
+                                  sourceAdAccountId: testAdAccountId,
+                                  sourceCampaignId: null,
+                                  sourceAdsetId: "120230395923980705",
+                                  sourceAdIds: ["120230395919800705", "120230395926260705"],
+                                  reason:
+                                    "Test matrix 3: launch two source ads into a different target adset.",
+                                  batchName: "Test_TwoAds_Source_B",
+                                  target: {
+                                    targetLevel: "adset",
+                                    targetAdsetId: "120242463410620705",
+                                  },
+                                  trigger: {
+                                    code: "T3",
+                                    label: "Selected ads ready",
+                                    severity: "neutral",
+                                    evidence: "Source B has selected seed ads for launch testing.",
+                                  },
+                                },
+                                {
+                                  suggestionId:
+                                    "test-301031781327416-120230395923980705-to-120230395923980705",
+                                  sourceLevel: "adset",
+                                  sourceAdAccountId: testAdAccountId,
+                                  sourceCampaignId: null,
+                                  sourceAdsetId: "120230395923980705",
+                                  sourceAdIds: ["120230395919800705", "120230395926260705"],
+                                  reason:
+                                    "Test matrix 4: launch the same two source ads into its own target row.",
+                                  batchName: "Test_TwoAds_Source_B",
+                                  target: {
+                                    targetLevel: "adset",
+                                    targetAdsetId: "120230395923980705",
+                                  },
+                                  trigger: {
+                                    code: "T3",
+                                    label: "Selected ads ready",
+                                    severity: "neutral",
+                                    evidence: "Source B has selected seed ads for launch testing.",
+                                  },
+                                },
+                              ];
+                              const testInsightCard: InsightCardV1 = {
+                                schema_version: "v1",
+                                title: "UA Situation Card — Simulated Test — 2026-05-25",
+                                scope: {
+                                  game: "test_game",
+                                  geo: "ID",
+                                  platform: "iOS",
+                                  view_type: viewType,
+                                  metric_preset: metricPreset,
+                                  date_from: "2026-05-11",
+                                  date_to: "2026-05-25",
+                                },
+                                summary: {
+                                  primary_metric: metricPreset,
+                                  value: 4.2,
+                                  benchmark: 5,
+                                  delta_pct: -16,
+                                  spend: 420,
+                                  installs: 100,
+                                  status: "below_target",
+                                },
+                                situation: [
+                                  {
+                                    label: "CPI vs cap",
+                                    severity: "positive",
+                                    text: "Simulated CPI is below cap and ready for matrix launch testing.",
+                                  },
+                                  {
+                                    label: "Coverage",
+                                    severity: "neutral",
+                                    text: "The test payload covers all-ads and selected-ads source batches across two target adsets.",
+                                  },
+                                ],
+                                opportunities: [
+                                  {
+                                    trigger: {
+                                      code: "T1",
+                                      label: "Unexploited winner",
+                                      severity: "positive",
+                                      evidence:
+                                        "Source A has all-ads coverage and two target rows.",
+                                    },
+                                    title: "Test cross-pollination",
+                                    creative: "All ads from Source A",
+                                    target_audience: "Target adsets A/B",
+                                    rationale:
+                                      "Validate visual rendering and Campaign Creator import using the same structured suggestion matrix.",
+                                    launch:
+                                      "Create campaign from selected Test Insight suggestions.",
+                                  },
+                                ],
+                                actions: [
+                                  {
+                                    entity_name: "Test source-to-target matrix",
+                                    entity_type: "adset",
+                                    entity_id: "120242463410620705",
+                                    action: "scale",
+                                    severity: "positive",
+                                    metric_value: 4.2,
+                                    benchmark: 5,
+                                    driver:
+                                      "Synthetic CPI is below benchmark with complete source/target metadata.",
+                                    recommendation:
+                                      "Use this card to verify visual sections, trigger chip, and suggestion selection.",
+                                  },
+                                ],
+                                notes: [
+                                  "Simulated card generated locally by the Test Insight button.",
+                                ],
+                              };
+                              setInsightStatus("success");
+                              setInsightCard(testInsightCard);
+                              setInsightCache(null);
+                              setInsightContent(`### UA Situation Card — Simulated Test — 2026-05-25
 
 This simulated insight verifies Phase B target-adset matrix suggestions.
 
@@ -2748,137 +2922,139 @@ Test Matrix 1 | 120242463410620705 | 120230395923980705 | All ads from adset | C
 Test Matrix 2 | 120242463410620705 | 120242463410620705 | All ads from adset | CREATE CAMPAIGN
 Test Matrix 3 | 120230395923980705 | 120242463410620705 | 120230395919800705, 120230395926260705 | CREATE CAMPAIGN
 Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 120230395926260705 | CREATE CAMPAIGN`);
-                          setInsightSuggestions(testSuggestions);
-                          setSelectedSuggestionIds(new Set());
-                          setInsightError("");
-                          setInsightUpdatedAt(new Date().toISOString());
-                          toast.success("Simulated test insight loaded successfully!");
-                          }}
-                        >
-                          <SparklesIcon className="h-3.5 w-3.5 text-amber-500 animate-pulse" />
-                          Test Insight
-                        </Button>
+                              setInsightSuggestions(testSuggestions);
+                              setSelectedSuggestionIds(new Set());
+                              setInsightError("");
+                              setInsightUpdatedAt(new Date().toISOString());
+                              toast.success("Simulated test insight loaded successfully!");
+                            }}
+                          >
+                            <SparklesIcon className="h-3.5 w-3.5 text-amber-500 animate-pulse" />
+                            Test Insight
+                          </Button>
+                        )}
+                        {insightStatus === "success" && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            onClick={() => runInsight({ skipCache: true })}
+                            title="Regenerate insight"
+                            aria-label="Regenerate insight"
+                          >
+                            <RefreshCwIcon className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                        {isInsightDisabled && (
+                          <span className="text-muted-foreground text-xs">
+                            {insightDisabledReason}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  {showAnalysisSurface && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        placeholder={`Search ${viewType} name...`}
+                        value={searchName}
+                        onChange={(e) => setSearchName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            setSearchNameSubmitted(searchName);
+                            setCurrentPage(1);
+                          }
+                        }}
+                        className="border-border bg-background placeholder:text-muted-foreground focus:ring-primary/40 h-9 w-55 rounded-md border px-3 text-sm focus:ring-2 focus:outline-none"
+                      />
+                      <Select value={viewType} onValueChange={(v: ViewType) => setViewType(v)}>
+                        <SelectTrigger className="w-35">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="campaign">Campaign</SelectItem>
+                          <SelectItem value="adset">Ad Set</SelectItem>
+                          <SelectItem value="ad">Ad</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Select
+                        value={metricPreset}
+                        onValueChange={(v: MetricPreset) => setMetricPreset(v)}
+                      >
+                        <SelectTrigger className="w-37.5">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="cpi">CPI-view</SelectItem>
+                          <SelectItem value="roas">ROAS-view</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      {metricPreset === "roas" && (
+                        <ColumnPicker
+                          cols={ROAS_ALL_COLS}
+                          visibleCols={roasVisibleCols}
+                          onChange={updateRoasCols}
+                        />
                       )}
-                      {insightStatus === "success" && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8"
-                          onClick={() => runInsight({ skipCache: true })}
-                          title="Regenerate insight"
-                          aria-label="Regenerate insight"
-                        >
-                          <RefreshCwIcon className="h-3.5 w-3.5" />
-                        </Button>
+                      {metricPreset === "cpi" && (
+                        <ColumnPicker
+                          cols={CPI_ALL_COLS}
+                          visibleCols={cpiVisibleCols}
+                          onChange={updateCpiCols}
+                        />
                       )}
-                      {isInsightDisabled && (
-                        <span className="text-muted-foreground text-xs">{insightDisabledReason}</span>
-                      )}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className="h-8 w-8"
+                            title="Card actions"
+                          >
+                            <EllipsisIcon className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-44">
+                          <DropdownMenuItem
+                            onClick={() => {
+                              setIsTableExpanded(true);
+                              setRawExpandedData([]);
+                              setExpandedPages(new Set([1]));
+                            }}
+                          >
+                            <Maximize2Icon className="mr-2 h-4 w-4" />
+                            Zoom table
+                          </DropdownMenuItem>
+                          {onRename && !isRenamingTitle && (
+                            <DropdownMenuItem onClick={() => setIsRenamingTitle(true)}>
+                              <PencilIcon className="mr-2 h-4 w-4" />
+                              Edit name
+                            </DropdownMenuItem>
+                          )}
+                          {canClone && (
+                            <DropdownMenuItem onClick={() => onClone?.(instanceId)}>
+                              <PlusIcon className="mr-2 h-4 w-4" />
+                              Clone
+                            </DropdownMenuItem>
+                          )}
+                          {canDelete && onDelete && (
+                            <DropdownMenuItem
+                              onClick={() => onDelete(instanceId)}
+                              className="text-destructive focus:text-destructive"
+                            >
+                              <XIcon className="mr-2 h-4 w-4" />
+                              Remove
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   )}
                 </div>
-                {showAnalysisSurface && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <input
-                    type="text"
-                    placeholder={`Search ${viewType} name...`}
-                    value={searchName}
-                    onChange={(e) => setSearchName(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        setSearchNameSubmitted(searchName);
-                        setCurrentPage(1);
-                      }
-                    }}
-                    className="border-border bg-background placeholder:text-muted-foreground focus:ring-primary/40 h-9 w-55 rounded-md border px-3 text-sm focus:ring-2 focus:outline-none"
-                  />
-                  <Select value={viewType} onValueChange={(v: ViewType) => setViewType(v)}>
-                    <SelectTrigger className="w-35">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="campaign">Campaign</SelectItem>
-                      <SelectItem value="adset">Ad Set</SelectItem>
-                      <SelectItem value="ad">Ad</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Select
-                    value={metricPreset}
-                    onValueChange={(v: MetricPreset) => setMetricPreset(v)}
-                  >
-                    <SelectTrigger className="w-37.5">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="cpi">CPI-view</SelectItem>
-                      <SelectItem value="roas">ROAS-view</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {metricPreset === "roas" && (
-                    <ColumnPicker
-                      cols={ROAS_ALL_COLS}
-                      visibleCols={roasVisibleCols}
-                      onChange={updateRoasCols}
-                    />
-                  )}
-                  {metricPreset === "cpi" && (
-                    <ColumnPicker
-                      cols={CPI_ALL_COLS}
-                      visibleCols={cpiVisibleCols}
-                      onChange={updateCpiCols}
-                    />
-                  )}
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        className="h-8 w-8"
-                        title="Card actions"
-                      >
-                        <EllipsisIcon className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-44">
-                      <DropdownMenuItem
-                        onClick={() => {
-                          setIsTableExpanded(true);
-                          setRawExpandedData([]);
-                          setExpandedPages(new Set([1]));
-                        }}
-                      >
-                        <Maximize2Icon className="mr-2 h-4 w-4" />
-                        Zoom table
-                      </DropdownMenuItem>
-                      {onRename && !isRenamingTitle && (
-                        <DropdownMenuItem onClick={() => setIsRenamingTitle(true)}>
-                          <PencilIcon className="mr-2 h-4 w-4" />
-                          Edit name
-                        </DropdownMenuItem>
-                      )}
-                      {canClone && (
-                        <DropdownMenuItem onClick={() => onClone?.(instanceId)}>
-                          <PlusIcon className="mr-2 h-4 w-4" />
-                          Clone
-                        </DropdownMenuItem>
-                      )}
-                      {canDelete && onDelete && (
-                        <DropdownMenuItem
-                          onClick={() => onDelete(instanceId)}
-                          className="text-destructive focus:text-destructive"
-                        >
-                          <XIcon className="mr-2 h-4 w-4" />
-                          Remove
-                        </DropdownMenuItem>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-                )}
-              </div>
-            </CardHeader>
+              </CardHeader>
             )}
             <CardContent
               className={cn(
@@ -2888,222 +3064,231 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
             >
               {/* AI Summary Section */}
               {showAnalysisSurface && (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-3" hidden>
-                {/* What's Working Card */}
-                <Card className="border-emerald-500/30 bg-emerald-500/5">
-                  <Collapsible
-                    open={expandedCard === "working"}
-                    onOpenChange={() => toggleCard("working")}
-                  >
-                    <CardHeader className="pb-2">
-                      <CardTitle className="flex items-center gap-2 text-sm text-emerald-400">
-                        {/* sparkle indicator */}
-                        <div className="relative h-4 w-4">
-                          <div className="absolute inset-0 rounded-full bg-emerald-400/30" />
-                          <div className="absolute inset-1 rounded-full bg-emerald-400" />
-                        </div>
-                        What&apos;s Working
-                        {customGroups.length > 0 && (
-                          <Badge variant="secondary" className="ml-auto flex items-center text-xs">
-                            {/* layers / count indicator */}
-                            <div className="relative mr-1 h-3 w-3">
-                              <div className="bg-muted-foreground/40 absolute inset-0 rounded-sm" />
-                              <div className="bg-muted-foreground absolute inset-0.5 rounded-sm" />
-                            </div>
-                            {customGroups.length}
-                          </Badge>
-                        )}
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      {overallAiLoading ? (
-                        <div className="text-muted-foreground flex items-center gap-2">
-                          {/* spinner */}
-                          <div className="border-muted-foreground/30 border-t-muted-foreground h-4 w-4 animate-spin rounded-full border-2" />
-                          <span className="text-sm">Analyzing...</span>
-                        </div>
-                      ) : (
-                        <>
-                          <p className="text-muted-foreground text-sm">
-                            {overallAiSummary?.working}
-                          </p>
-
-                          <CollapsibleTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-auto w-full justify-between p-2 text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-300"
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3" hidden>
+                  {/* What's Working Card */}
+                  <Card className="border-emerald-500/30 bg-emerald-500/5">
+                    <Collapsible
+                      open={expandedCard === "working"}
+                      onOpenChange={() => toggleCard("working")}
+                    >
+                      <CardHeader className="pb-2">
+                        <CardTitle className="flex items-center gap-2 text-sm text-emerald-400">
+                          {/* sparkle indicator */}
+                          <div className="relative h-4 w-4">
+                            <div className="absolute inset-0 rounded-full bg-emerald-400/30" />
+                            <div className="absolute inset-1 rounded-full bg-emerald-400" />
+                          </div>
+                          What&apos;s Working
+                          {customGroups.length > 0 && (
+                            <Badge
+                              variant="secondary"
+                              className="ml-auto flex items-center text-xs"
                             >
-                              <span className="text-xs font-medium">View optimization actions</span>
+                              {/* layers / count indicator */}
+                              <div className="relative mr-1 h-3 w-3">
+                                <div className="bg-muted-foreground/40 absolute inset-0 rounded-sm" />
+                                <div className="bg-muted-foreground absolute inset-0.5 rounded-sm" />
+                              </div>
+                              {customGroups.length}
+                            </Badge>
+                          )}
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-3">
+                        {overallAiLoading ? (
+                          <div className="text-muted-foreground flex items-center gap-2">
+                            {/* spinner */}
+                            <div className="border-muted-foreground/30 border-t-muted-foreground h-4 w-4 animate-spin rounded-full border-2" />
+                            <span className="text-sm">Analyzing...</span>
+                          </div>
+                        ) : (
+                          <>
+                            <p className="text-muted-foreground text-sm">
+                              {overallAiSummary?.working}
+                            </p>
 
-                              {/* chevron */}
-                              <div
-                                className={`h-3 w-3 border-r-2 border-b-2 border-current transition-transform ${
-                                  expandedCard === "working" ? "-rotate-135" : "rotate-45"
-                                }`}
-                              />
-                            </Button>
-                          </CollapsibleTrigger>
+                            <CollapsibleTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-auto w-full justify-between p-2 text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-300"
+                              >
+                                <span className="text-xs font-medium">
+                                  View optimization actions
+                                </span>
 
-                          <CollapsibleContent className="space-y-2">
-                            <div className="space-y-2 border-t border-emerald-500/20 pt-3">
-                              {overallAiSummary?.workingActions?.map((action, idx) => (
+                                {/* chevron */}
                                 <div
-                                  key={idx}
-                                  className="text-muted-foreground hover:text-foreground group flex cursor-pointer items-start gap-2 text-sm transition-colors"
-                                >
-                                  {/* check indicator */}
-                                  <div className="mt-1 flex h-3 w-3 shrink-0 items-center justify-center rounded-full border border-emerald-400">
-                                    <div className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                                  className={`h-3 w-3 border-r-2 border-b-2 border-current transition-transform ${
+                                    expandedCard === "working" ? "-rotate-135" : "rotate-45"
+                                  }`}
+                                />
+                              </Button>
+                            </CollapsibleTrigger>
+
+                            <CollapsibleContent className="space-y-2">
+                              <div className="space-y-2 border-t border-emerald-500/20 pt-3">
+                                {overallAiSummary?.workingActions?.map((action, idx) => (
+                                  <div
+                                    key={idx}
+                                    className="text-muted-foreground hover:text-foreground group flex cursor-pointer items-start gap-2 text-sm transition-colors"
+                                  >
+                                    {/* check indicator */}
+                                    <div className="mt-1 flex h-3 w-3 shrink-0 items-center justify-center rounded-full border border-emerald-400">
+                                      <div className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                                    </div>
+
+                                    <span className="group-hover:underline">{action}</span>
                                   </div>
+                                ))}
+                              </div>
+                            </CollapsibleContent>
+                          </>
+                        )}
+                      </CardContent>
+                    </Collapsible>
+                  </Card>
 
-                                  <span className="group-hover:underline">{action}</span>
-                                </div>
-                              ))}
-                            </div>
-                          </CollapsibleContent>
-                        </>
-                      )}
-                    </CardContent>
-                  </Collapsible>
-                </Card>
+                  {/* What's Churning Card */}
+                  <Card className="border-destructive/30 bg-destructive/5">
+                    <Collapsible
+                      open={expandedCard === "churning"}
+                      onOpenChange={() => toggleCard("churning")}
+                    >
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-destructive flex items-center gap-2 text-sm">
+                          {/* alert indicator */}
+                          <div className="relative h-4 w-4 shrink-0">
+                            <div className="border-destructive/60 absolute inset-0 rotate-45 border" />
+                            <div className="bg-destructive absolute inset-1 rounded-sm" />
+                          </div>
+                          What&apos;s Churning
+                        </CardTitle>
+                      </CardHeader>
 
-                {/* What's Churning Card */}
-                <Card className="border-destructive/30 bg-destructive/5">
-                  <Collapsible
-                    open={expandedCard === "churning"}
-                    onOpenChange={() => toggleCard("churning")}
-                  >
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-destructive flex items-center gap-2 text-sm">
-                        {/* alert indicator */}
-                        <div className="relative h-4 w-4 shrink-0">
-                          <div className="border-destructive/60 absolute inset-0 rotate-45 border" />
-                          <div className="bg-destructive absolute inset-1 rounded-sm" />
-                        </div>
-                        What&apos;s Churning
-                      </CardTitle>
-                    </CardHeader>
+                      <CardContent className="space-y-3">
+                        {overallAiLoading ? (
+                          <div className="text-muted-foreground flex items-center gap-2">
+                            {/* spinner */}
+                            <div className="border-muted-foreground/30 border-t-muted-foreground h-4 w-4 animate-spin rounded-full border-2" />
+                            <span className="text-sm">Analyzing...</span>
+                          </div>
+                        ) : (
+                          <>
+                            <p className="text-muted-foreground text-sm">
+                              {overallAiSummary?.churning}
+                            </p>
 
-                    <CardContent className="space-y-3">
-                      {overallAiLoading ? (
-                        <div className="text-muted-foreground flex items-center gap-2">
-                          {/* spinner */}
-                          <div className="border-muted-foreground/30 border-t-muted-foreground h-4 w-4 animate-spin rounded-full border-2" />
-                          <span className="text-sm">Analyzing...</span>
-                        </div>
-                      ) : (
-                        <>
-                          <p className="text-muted-foreground text-sm">
-                            {overallAiSummary?.churning}
-                          </p>
+                            <CollapsibleTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-destructive hover:text-destructive/80 hover:bg-destructive/10 h-auto w-full justify-between p-2"
+                              >
+                                <span className="text-xs font-medium">
+                                  View optimization actions
+                                </span>
 
-                          <CollapsibleTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="text-destructive hover:text-destructive/80 hover:bg-destructive/10 h-auto w-full justify-between p-2"
-                            >
-                              <span className="text-xs font-medium">View optimization actions</span>
-
-                              {/* chevron */}
-                              <div
-                                className={`h-3 w-3 border-r-2 border-b-2 border-current transition-transform ${
-                                  expandedCard === "churning" ? "-rotate-135" : "rotate-45"
-                                }`}
-                              />
-                            </Button>
-                          </CollapsibleTrigger>
-
-                          <CollapsibleContent className="space-y-2">
-                            <div className="border-destructive/20 space-y-2 border-t pt-3">
-                              {overallAiSummary?.churningActions?.map((action, idx) => (
+                                {/* chevron */}
                                 <div
-                                  key={idx}
-                                  className="text-muted-foreground hover:text-foreground group flex cursor-pointer items-start gap-2 text-sm transition-colors"
-                                >
-                                  {/* action marker */}
-                                  <div className="bg-destructive mt-1 h-3 w-3 shrink-0 rounded-sm" />
+                                  className={`h-3 w-3 border-r-2 border-b-2 border-current transition-transform ${
+                                    expandedCard === "churning" ? "-rotate-135" : "rotate-45"
+                                  }`}
+                                />
+                              </Button>
+                            </CollapsibleTrigger>
 
-                                  <span className="group-hover:underline">{action}</span>
-                                </div>
-                              ))}
-                            </div>
-                          </CollapsibleContent>
-                        </>
-                      )}
-                    </CardContent>
-                  </Collapsible>
-                </Card>
+                            <CollapsibleContent className="space-y-2">
+                              <div className="border-destructive/20 space-y-2 border-t pt-3">
+                                {overallAiSummary?.churningActions?.map((action, idx) => (
+                                  <div
+                                    key={idx}
+                                    className="text-muted-foreground hover:text-foreground group flex cursor-pointer items-start gap-2 text-sm transition-colors"
+                                  >
+                                    {/* action marker */}
+                                    <div className="bg-destructive mt-1 h-3 w-3 shrink-0 rounded-sm" />
 
-                {/* Creative Direction Card */}
-                <Card className="border-primary/30 bg-primary/5">
-                  <Collapsible
-                    open={expandedCard === "direction"}
-                    onOpenChange={() => toggleCard("direction")}
-                  >
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-primary flex items-center gap-2 text-sm">
-                        {/* lightbulb indicator */}
-                        <div className="relative h-4 w-4 shrink-0">
-                          <div className="bg-primary/20 absolute inset-0 rounded-full" />
-                          <div className="bg-primary absolute inset-1 rounded-full" />
-                        </div>
-                        Creative Direction
-                      </CardTitle>
-                    </CardHeader>
+                                    <span className="group-hover:underline">{action}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            </CollapsibleContent>
+                          </>
+                        )}
+                      </CardContent>
+                    </Collapsible>
+                  </Card>
 
-                    <CardContent className="space-y-3">
-                      {overallAiLoading ? (
-                        <div className="text-muted-foreground flex items-center gap-2">
-                          {/* spinner */}
-                          <div className="border-muted-foreground/30 border-t-muted-foreground h-4 w-4 animate-spin rounded-full border-2" />
-                          <span className="text-sm">Analyzing...</span>
-                        </div>
-                      ) : (
-                        <>
-                          <p className="text-muted-foreground text-sm">
-                            {overallAiSummary?.direction}
-                          </p>
+                  {/* Creative Direction Card */}
+                  <Card className="border-primary/30 bg-primary/5">
+                    <Collapsible
+                      open={expandedCard === "direction"}
+                      onOpenChange={() => toggleCard("direction")}
+                    >
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-primary flex items-center gap-2 text-sm">
+                          {/* lightbulb indicator */}
+                          <div className="relative h-4 w-4 shrink-0">
+                            <div className="bg-primary/20 absolute inset-0 rounded-full" />
+                            <div className="bg-primary absolute inset-1 rounded-full" />
+                          </div>
+                          Creative Direction
+                        </CardTitle>
+                      </CardHeader>
 
-                          <CollapsibleTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="text-primary hover:text-primary/80 hover:bg-primary/10 h-auto w-full justify-between p-2"
-                            >
-                              <span className="text-xs font-medium">View optimization actions</span>
+                      <CardContent className="space-y-3">
+                        {overallAiLoading ? (
+                          <div className="text-muted-foreground flex items-center gap-2">
+                            {/* spinner */}
+                            <div className="border-muted-foreground/30 border-t-muted-foreground h-4 w-4 animate-spin rounded-full border-2" />
+                            <span className="text-sm">Analyzing...</span>
+                          </div>
+                        ) : (
+                          <>
+                            <p className="text-muted-foreground text-sm">
+                              {overallAiSummary?.direction}
+                            </p>
 
-                              {/* chevron */}
-                              <div
-                                className={`h-3 w-3 border-r-2 border-b-2 border-current transition-transform ${
-                                  expandedCard === "direction" ? "-rotate-135" : "rotate-45"
-                                }`}
-                              />
-                            </Button>
-                          </CollapsibleTrigger>
+                            <CollapsibleTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-primary hover:text-primary/80 hover:bg-primary/10 h-auto w-full justify-between p-2"
+                              >
+                                <span className="text-xs font-medium">
+                                  View optimization actions
+                                </span>
 
-                          <CollapsibleContent className="space-y-2">
-                            <div className="border-primary/20 space-y-2 border-t pt-3">
-                              {overallAiSummary?.directionActions?.map((action, idx) => (
+                                {/* chevron */}
                                 <div
-                                  key={idx}
-                                  className="text-muted-foreground hover:text-foreground group flex cursor-pointer items-start gap-2 text-sm transition-colors"
-                                >
-                                  {/* action marker */}
-                                  <div className="bg-primary mt-1 h-3 w-3 shrink-0 rounded-full" />
+                                  className={`h-3 w-3 border-r-2 border-b-2 border-current transition-transform ${
+                                    expandedCard === "direction" ? "-rotate-135" : "rotate-45"
+                                  }`}
+                                />
+                              </Button>
+                            </CollapsibleTrigger>
 
-                                  <span className="group-hover:underline">{action}</span>
-                                </div>
-                              ))}
-                            </div>
-                          </CollapsibleContent>
-                        </>
-                      )}
-                    </CardContent>
-                  </Collapsible>
-                </Card>
-              </div>
+                            <CollapsibleContent className="space-y-2">
+                              <div className="border-primary/20 space-y-2 border-t pt-3">
+                                {overallAiSummary?.directionActions?.map((action, idx) => (
+                                  <div
+                                    key={idx}
+                                    className="text-muted-foreground hover:text-foreground group flex cursor-pointer items-start gap-2 text-sm transition-colors"
+                                  >
+                                    {/* action marker */}
+                                    <div className="bg-primary mt-1 h-3 w-3 shrink-0 rounded-full" />
+
+                                    <span className="group-hover:underline">{action}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            </CollapsibleContent>
+                          </>
+                        )}
+                      </CardContent>
+                    </Collapsible>
+                  </Card>
+                </div>
               )}
 
               {showInsightSurface && (surface === "insight" || insightStatus !== "idle") && (
@@ -3150,10 +3335,8 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                     </div>
                   )}
 
-                  {insightStatus === "idle" && (
-                    <div className="text-muted-foreground text-sm">
-                      {isInsightDisabled ? insightDisabledReason : "Preparing insight..."}
-                    </div>
+                  {insightStatus === "idle" && !isInsightDisabled && (
+                    <div className="text-muted-foreground text-sm">Preparing insight...</div>
                   )}
 
                   {insightStatus === "success" && (
@@ -3161,11 +3344,11 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                       {insightSuggestions.length > 0 && (
                         <div
                           className={cn(
-                            "rounded-md border bg-background p-3",
+                            "rounded-md border bg-background p-2.5",
                             isInsightOnlySurface && "rounded-md border-border/60",
                           )}
                         >
-                          <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
                               <Checkbox
                                 checked={selectedSuggestionIds.size === insightSuggestions.length}
@@ -3183,7 +3366,7 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                             <Button
                               type="button"
                               size="sm"
-                              className="h-8 gap-1.5"
+                              className="h-8 gap-1.5 px-3"
                               disabled={selectedStructuredSuggestions.length === 0}
                               onClick={handleCreateCampaignFromStructuredSuggestions}
                             >
@@ -3191,20 +3374,21 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                               Create Campaign
                             </Button>
                           </div>
-                          <div className="mt-3 grid gap-2 md:grid-cols-2">
+                          <div className="mt-2 grid gap-2 md:grid-cols-2">
                             {insightSuggestions.map((suggestion) => {
                               const selected = selectedSuggestionIds.has(suggestion.suggestionId);
                               const batchLabel =
                                 formatSuggestionBatchName(suggestion.batchName) || "Creative batch";
                               const sourceResolved = isSuggestionSourceResolved(suggestion);
                               const trigger = suggestion.trigger;
-                              const suggestionTitle = batchLabel || trigger?.label || "Creative batch";
+                              const suggestionTitle =
+                                batchLabel || trigger?.label || "Creative batch";
                               const technicalHint = formatSuggestionTechnicalHint(suggestion);
                               return (
                                 <label
                                   key={suggestion.suggestionId}
                                   className={cn(
-                                    "flex cursor-pointer gap-3 rounded-md border p-3 transition-colors",
+                                    "flex cursor-pointer gap-2.5 rounded-md border px-3 py-2.5 transition-colors",
                                     selected ? "border-primary bg-primary/5" : "hover:bg-muted/50",
                                     !sourceResolved && "cursor-not-allowed opacity-60",
                                   )}
@@ -3221,35 +3405,39 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                                     className="mt-0.5"
                                   />
                                   <div className="min-w-0 flex-1 space-y-1">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                      <span className="truncate text-sm font-medium">
-                                        {suggestionTitle}
-                                      </span>
-                                      {trigger && (
-                                        <Badge
-                                          variant="outline"
-                                          className={cn(
-                                            "h-5 border",
-                                            insightSeverityClass(trigger.severity),
-                                          )}
-                                        >
-                                          {trigger.code}
+                                    <div className="flex items-start gap-2">
+                                      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                                        <span className="truncate text-sm font-medium">
+                                          {suggestionTitle}
+                                        </span>
+                                        {trigger && (
+                                          <Badge
+                                            variant="outline"
+                                            className={cn(
+                                              "h-5 border",
+                                              insightSeverityClass(trigger.severity),
+                                            )}
+                                            title={trigger.label}
+                                          >
+                                            {trigger.code}
+                                          </Badge>
+                                        )}
+                                        <Badge variant="secondary" className="h-5">
+                                          {suggestion.sourceAdIds.length > 0
+                                            ? `${suggestion.sourceAdIds.length} seed ads`
+                                            : "all ads from adset"}
                                         </Badge>
-                                      )}
-                                      <Badge variant="secondary" className="h-5">
-                                        {suggestion.sourceAdIds.length > 0
-                                          ? `${suggestion.sourceAdIds.length} seed ads`
-                                          : "all ads from adset"}
-                                      </Badge>
+                                      </div>
                                       {technicalHint && (
                                         <TooltipProvider>
                                           <Tooltip>
                                             <TooltipTrigger asChild>
                                               <Button
                                                 type="button"
-                                                variant="outline"
-                                                size="sm"
-                                                className="h-5 gap-1 px-1.5 text-[10px]"
+                                                variant="ghost"
+                                                size="icon"
+                                                className="ml-auto h-5 w-5 shrink-0 text-muted-foreground hover:text-foreground"
+                                                aria-label="Suggestion details"
                                                 title={technicalHint}
                                                 onClick={(event) => {
                                                   event.preventDefault();
@@ -3257,7 +3445,6 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                                                 }}
                                               >
                                                 <InfoIcon className="h-3 w-3" />
-                                                Hints
                                               </Button>
                                             </TooltipTrigger>
                                             <TooltipContent className="max-w-sm whitespace-pre-line p-3 text-xs leading-relaxed">
@@ -3268,12 +3455,7 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                                       )}
                                     </div>
                                     {suggestion.reason && (
-                                      <p className="line-clamp-2 text-xs">{suggestion.reason}</p>
-                                    )}
-                                    {trigger?.label && suggestion.batchName && (
-                                      <p className="text-muted-foreground text-xs">
-                                        {trigger.label}
-                                      </p>
+                                      <p className="line-clamp-1 text-xs">{suggestion.reason}</p>
                                     )}
                                     {!sourceResolved && (
                                       <p className="text-destructive text-xs">
@@ -3337,232 +3519,238 @@ Test Matrix 4 | 120230395923980705 | 120230395923980705 | 120230395919800705, 12
                     <div className="w-full overflow-x-auto whitespace-nowrap">
                       <div className="border-border/50 rounded-md border">
                         <Table className="border-collapse">
-                      <TableHeader>
-                        <TableRow className="hover:bg-muted">
-                          <TableHead className="bg-card sticky left-0 z-20 w-8"></TableHead>
-                          <TableHead
-                            className="bg-card sticky z-20 w-10"
-                            style={{ left: 32 }}
-                          ></TableHead>
-                          <ResizableNameHeader
-                            label={`${viewType.charAt(0).toUpperCase() + viewType.slice(1)} Name`}
-                            width={nameColWidths.name}
-                            onWidthChange={(w) => updateNameColWidth("name", w)}
-                            align="left"
-                            column="name"
-                            sortState={sortState}
-                            onSort={handleSort}
-                            className="bg-card sticky z-20"
-                            style={{ left: 72 }}
-                          />
-                          <ResizableNameHeader
-                            label={`Status`}
-                            width={nameColWidths.status}
-                            onWidthChange={(w) => updateNameColWidth("status", w)}
-                            align="left"
-                            column="status"
-                            sortState={sortState}
-                            onSort={handleSort}
-                            className="bg-card sticky z-20"
-                            style={{ left: 72 + nameColWidths.name }}
-                          />
-                          {metricPreset === "cpi" && (
-                            <CpiMetricHeaders
-                              visibleCols={cpiVisibleCols}
-                              sortState={sortState}
-                              onSort={handleSort}
-                            />
-                          )}
-                          {metricPreset === "roas" && (
-                            <RoasMetricHeaders
-                              visibleCols={roasVisibleCols}
-                              sortState={sortState}
-                              onSort={handleSort}
-                            />
-                          )}
-                          <TableHead className="bg-card border-border/50 sticky right-0 z-20 w-16 border-l">
-                            Actions
-                          </TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {normalViewData.length === 0 ? (
-                          <TableRow>
-                            <TableCell
-                              colSpan={getColSpan()}
-                              className="text-muted-foreground py-8 text-center"
-                            >
-                              No creatives match the selected filters
-                            </TableCell>
-                          </TableRow>
-                        ) : (
-                          normalViewData.map((item) => {
-                            const isRowExpanded = expandedRows.has(item.id);
-                            const isSelected = selectedRows.has(item.id);
-                            const isCustomGroup = customGroups.some(
-                              (group) => group.id === item.id,
-                            );
-
-                            return (
-                              <Fragment key={item.id}>
-                                {/* MAIN ROW */}
-                                <TableRow
-                                  className={`hover:bg-muted/20 group ${isSelected ? "bg-primary/10" : ""}`}
+                          <TableHeader>
+                            <TableRow className="hover:bg-muted">
+                              <TableHead className="bg-card sticky left-0 z-20 w-8"></TableHead>
+                              <TableHead
+                                className="bg-card sticky z-20 w-10"
+                                style={{ left: 32 }}
+                              ></TableHead>
+                              <ResizableNameHeader
+                                label={`${viewType.charAt(0).toUpperCase() + viewType.slice(1)} Name`}
+                                width={nameColWidths.name}
+                                onWidthChange={(w) => updateNameColWidth("name", w)}
+                                align="left"
+                                column="name"
+                                sortState={sortState}
+                                onSort={handleSort}
+                                className="bg-card sticky z-20"
+                                style={{ left: 72 }}
+                              />
+                              <ResizableNameHeader
+                                label={`Status`}
+                                width={nameColWidths.status}
+                                onWidthChange={(w) => updateNameColWidth("status", w)}
+                                align="left"
+                                column="status"
+                                sortState={sortState}
+                                onSort={handleSort}
+                                className="bg-card sticky z-20"
+                                style={{ left: 72 + nameColWidths.name }}
+                              />
+                              {metricPreset === "cpi" && (
+                                <CpiMetricHeaders
+                                  visibleCols={cpiVisibleCols}
+                                  sortState={sortState}
+                                  onSort={handleSort}
+                                />
+                              )}
+                              {metricPreset === "roas" && (
+                                <RoasMetricHeaders
+                                  visibleCols={roasVisibleCols}
+                                  sortState={sortState}
+                                  onSort={handleSort}
+                                />
+                              )}
+                              <TableHead className="bg-card border-border/50 sticky right-0 z-20 w-16 border-l">
+                                Actions
+                              </TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {normalViewData.length === 0 ? (
+                              <TableRow>
+                                <TableCell
+                                  colSpan={getColSpan()}
+                                  className="text-muted-foreground py-8 text-center"
                                 >
-                                  <TableCell className="bg-card group-hover:bg-muted sticky left-0 z-10 w-8 !pr-2">
-                                    <Checkbox
-                                      checked={isSelected}
-                                      onCheckedChange={() => toggleRowSelection(item.id)}
-                                      disabled={isCustomGroup}
-                                    />
-                                  </TableCell>
+                                  No creatives match the selected filters
+                                </TableCell>
+                              </TableRow>
+                            ) : (
+                              normalViewData.map((item) => {
+                                const isRowExpanded = expandedRows.has(item.id);
+                                const isSelected = selectedRows.has(item.id);
+                                const isCustomGroup = customGroups.some(
+                                  (group) => group.id === item.id,
+                                );
 
-                                  <TableCell
-                                    className="bg-card group-hover:bg-muted sticky z-10 w-10"
-                                    style={{ left: 32 }}
-                                  >
-                                    <RowExpandedButton
-                                      toggleRow={toggleRow}
-                                      isRowExpanded={isRowExpanded}
-                                      itemId={item.id}
-                                    />
-                                  </TableCell>
-
-                                  <TableCell
-                                    className="bg-card group-hover:bg-muted sticky z-10 overflow-hidden font-medium"
-                                    style={{
-                                      left: 72,
-                                      width: nameColWidths.name,
-                                      minWidth: nameColWidths.name,
-                                      maxWidth: nameColWidths.name,
-                                    }}
-                                  >
-                                    <div className="flex items-center gap-2">
-                                      {isCustomGroup && (
-                                        <div className="relative h-4 w-4 shrink-0">
-                                          <div className="bg-primary/40 absolute inset-0 rounded-sm" />
-                                          <div className="bg-primary absolute inset-0.75 rounded-sm" />
-                                        </div>
-                                      )}
-                                      <TruncatedText text={item.name} />
-                                    </div>
-                                  </TableCell>
-
-                                  <TableCell
-                                    className="bg-card group-hover:bg-muted sticky z-10 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
-                                    style={{
-                                      left: 72 + nameColWidths.name,
-                                      width: nameColWidths.status,
-                                      minWidth: nameColWidths.status,
-                                      maxWidth: nameColWidths.status,
-                                    }}
-                                  >
-                                    <div className="w-full flex items-center justify-start overflow-hidden">
-                                      {getStatusBadge(item.status)}
-                                    </div>
-                                  </TableCell>
-
-                                  {metricPreset === "cpi" && (
-                                    <CpiMetricCells metric={item} visibleCols={cpiVisibleCols} />
-                                  )}
-                                  {metricPreset === "roas" && (
-                                    <RoasMetricCells metric={item} visibleCols={roasVisibleCols} />
-                                  )}
-
-                                  <TableCell className="bg-card group-hover:bg-muted border-border/50 sticky right-0 z-20 border-l text-center">
-                                    <DropdownMenu>
-                                      <DropdownMenuTrigger asChild>
-                                        <EllipsisIcon className="h-8 w-8 p-0 hover:cursor-pointer" />
-                                      </DropdownMenuTrigger>
-
-                                      <DropdownMenuContent align="end">
-                                        <DropdownMenuItem
-                                          className="gap-2"
-                                          hidden={viewType === "campaign"}
-                                          onClick={() => handleShowBreakdown(item)}
-                                        >
-                                          <ExternalLinkIcon className="h-4 w-4" />
-                                          Show Details
-                                        </DropdownMenuItem>
-
-                                        <DropdownMenuItem
-                                          className="gap-2"
-                                          hidden={viewType !== "campaign"}
-                                          onClick={() => handleActionImmediately(item)}
-                                        >
-                                          <SettingsIcon className="h-4 w-4" />
-                                          Action immediately
-                                        </DropdownMenuItem>
-
-                                        <DropdownMenuItem
-                                          className="gap-2"
-                                          hidden={viewType !== "campaign"}
-                                          onClick={() => handleViewFacebook(item.campaign_id)}
-                                        >
-                                          <ExternalLinkIcon className="h-4 w-4" />
-                                          Redirect to Ads Manager
-                                        </DropdownMenuItem>
-                                      </DropdownMenuContent>
-                                    </DropdownMenu>
-                                  </TableCell>
-                                </TableRow>
-
-                                {/* EXPANDED ROW */}
-                                {isRowExpanded && (
-                                  <TableRow className="bg-muted/30">
-                                    <TableCell
-                                      colSpan={metricPreset === "cpi" ? 11 : 24}
-                                      className="p-0"
+                                return (
+                                  <Fragment key={item.id}>
+                                    {/* MAIN ROW */}
+                                    <TableRow
+                                      className={`hover:bg-muted/20 group ${isSelected ? "bg-primary/10" : ""}`}
                                     >
-                                      <div className="border-border border-t p-4 px-0">
-                                        <div className="sticky left-0 mb-2 inline-block px-4">
-                                          <p className="text-muted-foreground text-xs font-medium">
-                                            Day by Day Performance
-                                          </p>
-                                        </div>
-                                        <div className="border-border bg-card rounded-lg border">
-                                          {renderDayByDayTable(item.id, false)}
-                                        </div>
-                                      </div>
-                                    </TableCell>
-                                  </TableRow>
-                                )}
-                              </Fragment>
-                            );
-                          })
-                        )}
-                      </TableBody>
-                    </Table>
-                  </div>
-                </div>
-              </div>
+                                      <TableCell className="bg-card group-hover:bg-muted sticky left-0 z-10 w-8 !pr-2">
+                                        <Checkbox
+                                          checked={isSelected}
+                                          onCheckedChange={() => toggleRowSelection(item.id)}
+                                          disabled={isCustomGroup}
+                                        />
+                                      </TableCell>
 
-              <div className="text-muted-foreground flex items-center justify-between text-sm">
-                <span>
-                  Showing {normalViewData.length} {viewType}
-                  {normalViewData.length > 1 ? "s" : ""}
-                </span>
-                <div className="flex gap-4">
-                  <span className="flex items-center gap-1">
-                    <div className="h-2 w-2 rounded-full bg-emerald-500" /> Active:{" "}
-                    {normalViewData.filter((c) => c.status?.toLowerCase() === "active").length}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <div className="bg-muted-foreground h-2 w-2 rounded-full" /> Paused:{" "}
-                    {normalViewData.filter((c) => c.status?.toLowerCase() === "paused").length}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <div className="bg-destructive h-2 w-2 rounded-full" /> Others:{" "}
-                    {
-                      normalViewData.filter(
-                        (c) =>
-                          c.status?.toLowerCase() !== "active" &&
-                          c.status?.toLowerCase() !== "paused",
-                      ).length
-                    }
-                  </span>
-                </div>
-              </div>
+                                      <TableCell
+                                        className="bg-card group-hover:bg-muted sticky z-10 w-10"
+                                        style={{ left: 32 }}
+                                      >
+                                        <RowExpandedButton
+                                          toggleRow={toggleRow}
+                                          isRowExpanded={isRowExpanded}
+                                          itemId={item.id}
+                                        />
+                                      </TableCell>
+
+                                      <TableCell
+                                        className="bg-card group-hover:bg-muted sticky z-10 overflow-hidden font-medium"
+                                        style={{
+                                          left: 72,
+                                          width: nameColWidths.name,
+                                          minWidth: nameColWidths.name,
+                                          maxWidth: nameColWidths.name,
+                                        }}
+                                      >
+                                        <div className="flex items-center gap-2">
+                                          {isCustomGroup && (
+                                            <div className="relative h-4 w-4 shrink-0">
+                                              <div className="bg-primary/40 absolute inset-0 rounded-sm" />
+                                              <div className="bg-primary absolute inset-0.75 rounded-sm" />
+                                            </div>
+                                          )}
+                                          <TruncatedText text={item.name} />
+                                        </div>
+                                      </TableCell>
+
+                                      <TableCell
+                                        className="bg-card group-hover:bg-muted sticky z-10 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.1)]"
+                                        style={{
+                                          left: 72 + nameColWidths.name,
+                                          width: nameColWidths.status,
+                                          minWidth: nameColWidths.status,
+                                          maxWidth: nameColWidths.status,
+                                        }}
+                                      >
+                                        <div className="w-full flex items-center justify-start overflow-hidden">
+                                          {getStatusBadge(item.status)}
+                                        </div>
+                                      </TableCell>
+
+                                      {metricPreset === "cpi" && (
+                                        <CpiMetricCells
+                                          metric={item}
+                                          visibleCols={cpiVisibleCols}
+                                        />
+                                      )}
+                                      {metricPreset === "roas" && (
+                                        <RoasMetricCells
+                                          metric={item}
+                                          visibleCols={roasVisibleCols}
+                                        />
+                                      )}
+
+                                      <TableCell className="bg-card group-hover:bg-muted border-border/50 sticky right-0 z-20 border-l text-center">
+                                        <DropdownMenu>
+                                          <DropdownMenuTrigger asChild>
+                                            <EllipsisIcon className="h-8 w-8 p-0 hover:cursor-pointer" />
+                                          </DropdownMenuTrigger>
+
+                                          <DropdownMenuContent align="end">
+                                            <DropdownMenuItem
+                                              className="gap-2"
+                                              hidden={viewType === "campaign"}
+                                              onClick={() => handleShowBreakdown(item)}
+                                            >
+                                              <ExternalLinkIcon className="h-4 w-4" />
+                                              Show Details
+                                            </DropdownMenuItem>
+
+                                            <DropdownMenuItem
+                                              className="gap-2"
+                                              hidden={viewType !== "campaign"}
+                                              onClick={() => handleActionImmediately(item)}
+                                            >
+                                              <SettingsIcon className="h-4 w-4" />
+                                              Action immediately
+                                            </DropdownMenuItem>
+
+                                            <DropdownMenuItem
+                                              className="gap-2"
+                                              hidden={viewType !== "campaign"}
+                                              onClick={() => handleViewFacebook(item.campaign_id)}
+                                            >
+                                              <ExternalLinkIcon className="h-4 w-4" />
+                                              Redirect to Ads Manager
+                                            </DropdownMenuItem>
+                                          </DropdownMenuContent>
+                                        </DropdownMenu>
+                                      </TableCell>
+                                    </TableRow>
+
+                                    {/* EXPANDED ROW */}
+                                    {isRowExpanded && (
+                                      <TableRow className="bg-muted/30">
+                                        <TableCell
+                                          colSpan={metricPreset === "cpi" ? 11 : 24}
+                                          className="p-0"
+                                        >
+                                          <div className="border-border border-t p-4 px-0">
+                                            <div className="sticky left-0 mb-2 inline-block px-4">
+                                              <p className="text-muted-foreground text-xs font-medium">
+                                                Day by Day Performance
+                                              </p>
+                                            </div>
+                                            <div className="border-border bg-card rounded-lg border">
+                                              {renderDayByDayTable(item.id, false)}
+                                            </div>
+                                          </div>
+                                        </TableCell>
+                                      </TableRow>
+                                    )}
+                                  </Fragment>
+                                );
+                              })
+                            )}
+                          </TableBody>
+                        </Table>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="text-muted-foreground flex items-center justify-between text-sm">
+                    <span>
+                      Showing {normalViewData.length} {viewType}
+                      {normalViewData.length > 1 ? "s" : ""}
+                    </span>
+                    <div className="flex gap-4">
+                      <span className="flex items-center gap-1">
+                        <div className="h-2 w-2 rounded-full bg-emerald-500" /> Active:{" "}
+                        {normalViewData.filter((c) => c.status?.toLowerCase() === "active").length}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <div className="bg-muted-foreground h-2 w-2 rounded-full" /> Paused:{" "}
+                        {normalViewData.filter((c) => c.status?.toLowerCase() === "paused").length}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <div className="bg-destructive h-2 w-2 rounded-full" /> Others:{" "}
+                        {
+                          normalViewData.filter(
+                            (c) =>
+                              c.status?.toLowerCase() !== "active" &&
+                              c.status?.toLowerCase() !== "paused",
+                          ).length
+                        }
+                      </span>
+                    </div>
+                  </div>
                 </>
               )}
             </CardContent>

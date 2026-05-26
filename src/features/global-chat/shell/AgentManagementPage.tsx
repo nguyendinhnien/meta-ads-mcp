@@ -24,7 +24,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 
 import {
@@ -39,6 +38,7 @@ import { AgentDetailSheet } from "./AgentDetailSheet";
 import { CreateAgentDialog } from "./CreateAgentDialog";
 import { DeleteAgentDialog } from "./DeleteAgentDialog";
 import { ScheduleModal } from "./ScheduleModal";
+import { V2PageFrame } from "./V2PageFrame";
 import type { AgentDescriptor, AgentId } from "@/lib/types/agent-objects";
 
 /**
@@ -96,50 +96,53 @@ export function AgentManagementPage() {
   };
 
   return (
-    <div className="flex min-h-svh flex-col bg-background">
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3">
-        <SidebarTrigger className="-ml-1" />
-        <BotIcon className="size-4 text-muted-foreground" />
-        <h1 className="text-sm font-medium">Agents</h1>
-        {list.source === "static" && !list.loading && (
-          <span className="text-[11px] text-muted-foreground">· local catalog</span>
-        )}
-      </header>
-
-      <main className="flex-1 overflow-auto px-6 py-5">
-        <div className="mx-auto w-full max-w-5xl space-y-4">
-          <div className="flex items-center gap-3">
-            <div className="relative w-full max-w-sm">
-              <SearchIcon className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search agents…"
-                className="h-9 pl-7 text-sm"
-              />
-            </div>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="h-9 gap-1 text-xs"
-              onClick={list.reload}
-              title="Reload list"
-            >
-              <RefreshCwIcon className={cn("size-3.5", list.loading && "animate-spin")} />
-              <span className="sr-only">Reload</span>
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="ml-auto h-9 gap-1"
-              disabled
-              title="Create Agent coming soon"
-            >
-              <PlusIcon className="size-3.5" />
-              <span>Create Agent · Coming soon</span>
-            </Button>
+    <V2PageFrame
+      title="Agents"
+      icon={<BotIcon className="size-4" />}
+      meta={
+        list.source === "static" && !list.loading ? (
+          <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+            local catalog
+          </span>
+        ) : null
+      }
+      actions={
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-9 gap-1"
+          disabled
+          title="Create Agent coming soon"
+        >
+          <PlusIcon className="size-3.5" />
+          <span>Create Agent</span>
+        </Button>
+      }
+      toolbar={
+        <div className="flex items-center gap-3">
+          <div className="relative w-full max-w-sm">
+            <SearchIcon className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search agents..."
+              className="h-9 pl-7 text-sm"
+            />
           </div>
-
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-9 gap-1 text-xs"
+            onClick={list.reload}
+            title="Reload list"
+          >
+            <RefreshCwIcon className={cn("size-3.5", list.loading && "animate-spin")} />
+            <span className="sr-only">Reload</span>
+          </Button>
+        </div>
+      }
+    >
+        <div className="mx-auto w-full max-w-5xl space-y-4">
           {list.error && list.source === "static" && (
             <p className="rounded-md border border-amber-500/30 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/20 dark:bg-amber-950/30 dark:text-amber-300">
               Không tải được agent từ BE ({list.error}). Đang dùng catalog local.
@@ -179,7 +182,6 @@ export function AgentManagementPage() {
             </div>
           )}
         </div>
-      </main>
 
       <ScheduleModal
         key={scheduleAgentId ?? "schedule-modal"}
@@ -227,7 +229,7 @@ export function AgentManagementPage() {
           list.reload();
         }}
       />
-    </div>
+    </V2PageFrame>
   );
 }
 

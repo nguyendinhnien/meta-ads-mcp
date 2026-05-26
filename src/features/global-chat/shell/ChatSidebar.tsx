@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -10,6 +10,7 @@ import {
   ChevronDownIcon,
   ClockIcon,
   LayoutDashboardIcon,
+  MessageCircleIcon,
   LibraryIcon,
   MoreHorizontalIcon,
   PencilIcon,
@@ -20,6 +21,20 @@ import {
   Trash2Icon,
 } from "lucide-react";
 
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,7 +48,6 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarHeader,
-  SidebarInput,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -47,12 +61,37 @@ import { useAutoSessionFlags } from "../lib/use-auto-session-flags";
 import { ClaudeFilesSection } from "@/features/dashboard/claude-files/components/claude-files-section";
 import type { SessionMeta } from "../chat-types";
 
-function BetaBadge() {
+function PreviewBadge() {
   return (
-    <span className="ml-auto rounded-sm bg-amber-100 px-1 text-[10px] font-semibold uppercase leading-4 tracking-wide text-amber-700 dark:bg-amber-950 dark:text-amber-300">
-      Beta
+    <span className="shrink-0 text-[10px] font-normal uppercase leading-4 tracking-wide text-muted-foreground/45">
+      Preview
     </span>
   );
+}
+
+const sidebarSectionLabelClass =
+  "flex h-7 items-center px-2 text-sm font-normal text-muted-foreground/70";
+const sidebarGroupToggleClass =
+  "grid h-8 w-full min-w-0 grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-3 overflow-hidden whitespace-nowrap rounded-md pl-2 pr-1 text-sm text-muted-foreground outline-hidden ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2";
+const sidebarNavButtonClass = "h-9 justify-start gap-3 pl-2 pr-1 text-[15px]";
+const sidebarNavIconClass = "size-4 shrink-0";
+const sidebarGroupChevronClass = "size-3.5 shrink-0 transition-transform";
+const sidebarGroupLabelClass = "min-w-0 flex-1 truncate text-left";
+const sidebarMenuLabelClass = "min-w-0 flex-1 truncate text-left";
+const sidebarSectionInsetClass = "pl-3 pr-1";
+const sidebarContentGroupClass = "py-1 pl-3 pr-1";
+const SIDEBAR_WIDTH_STORAGE_KEY = "ua-companion-sidebar-width-v2";
+const SIDEBAR_DEFAULT_WIDTH = 320;
+const SIDEBAR_MIN_WIDTH = 280;
+const SIDEBAR_MAX_WIDTH = 460;
+
+function clampSidebarWidth(width: number) {
+  return Math.min(SIDEBAR_MAX_WIDTH, Math.max(SIDEBAR_MIN_WIDTH, width));
+}
+
+function setSidebarWrapperWidth(width: number) {
+  const wrapper = document.querySelector<HTMLElement>('[data-slot="sidebar-wrapper"]');
+  wrapper?.style.setProperty("--sidebar-width", `${width}px`);
 }
 
 interface Props {
@@ -75,113 +114,174 @@ export function ChatSidebar({
   onRename,
 }: Props) {
   const pathname = usePathname();
-  const [searchQuery, setSearchQuery] = useState("");
   const [pinnedOpen, setPinnedOpen] = useState(true);
   const [recentsOpen, setRecentsOpen] = useState(true);
-  const [dataOpen, setDataOpen] = useState(true);
+  const [automationOpen, setAutomationOpen] = useState(false);
+  const [dataOpen, setDataOpen] = useState(false);
+  const [chatSearchOpen, setChatSearchOpen] = useState(false);
   const [skillsOpen, setSkillsOpen] = useState(false);
-  const q = searchQuery.trim().toLowerCase();
-  const matchesQuery = (s: SessionMeta) =>
-    q === "" || s.title.toLowerCase().includes(q);
+  const [sidebarWidth, setSidebarWidth] = useState(SIDEBAR_DEFAULT_WIDTH);
+  const [isDividerDragging, setIsDividerDragging] = useState(false);
   const autoFlags = useAutoSessionFlags();
   const handleSelect = (id: string) => {
     if (autoFlags.unreadAutoIds.has(id)) autoFlags.markRead(id);
     onSelect(id);
   };
 
+  useEffect(() => {
+    const stored = window.localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY);
+    if (!stored) {
+      setSidebarWrapperWidth(SIDEBAR_DEFAULT_WIDTH);
+      return;
+    }
+    const parsed = Number(stored);
+    if (Number.isFinite(parsed)) {
+      const nextWidth = clampSidebarWidth(parsed);
+      setSidebarWidth(nextWidth);
+      setSidebarWrapperWidth(nextWidth);
+    }
+  }, []);
+
+  useEffect(() => {
+    setSidebarWrapperWidth(sidebarWidth);
+  }, [sidebarWidth]);
+
+  const handleSidebarDividerPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    const startX = event.clientX;
+    const startWidth = sidebarWidth;
+    const previousCursor = document.body.style.cursor;
+    const previousUserSelect = document.body.style.userSelect;
+
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+    setIsDividerDragging(true);
+
+    const handlePointerMove = (moveEvent: PointerEvent) => {
+      const nextWidth = clampSidebarWidth(startWidth + moveEvent.clientX - startX);
+      setSidebarWrapperWidth(nextWidth);
+      setSidebarWidth(nextWidth);
+    };
+
+    const handlePointerUp = (upEvent: PointerEvent) => {
+      const nextWidth = clampSidebarWidth(startWidth + upEvent.clientX - startX);
+      setSidebarWrapperWidth(nextWidth);
+      setSidebarWidth(nextWidth);
+      window.localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(nextWidth));
+      document.body.style.cursor = previousCursor;
+      document.body.style.userSelect = previousUserSelect;
+      setIsDividerDragging(false);
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+    };
+
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+  };
+
   const pinned = sessions
-    .filter((s) => s.isPinned && matchesQuery(s))
+    .filter((s) => s.isPinned)
     .sort((a, b) => b.updatedAt - a.updatedAt);
   const recents = sessions
-    .filter((s) => !s.isPinned && matchesQuery(s))
+    .filter((s) => !s.isPinned)
     .sort((a, b) => b.updatedAt - a.updatedAt);
-  const showEmptyState = q !== "" && pinned.length === 0 && recents.length === 0;
 
   return (
     <>
-    <Sidebar variant="inset" collapsible="offcanvas">
-      <SidebarHeader>
+    <Sidebar
+      variant="inset"
+      collapsible="offcanvas"
+    >
+      <SidebarHeader className="gap-3 px-0 pb-2 pt-4">
         <ChatSidebarBranding />
-        <div className="px-2 space-y-1">
-          <div className="relative">
-            <SearchIcon className="h-4 w-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-            <SidebarInput
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search chats"
-              className="h-9 pl-8 text-sm"
-            />
-          </div>
-          <SidebarMenuButton
-            asChild
-            tooltip="Smart Dashboard"
-            className={cn("justify-start gap-3 font-medium", pathname.startsWith("/v2/smart-dashboard") && "bg-primary/10 text-primary font-semibold")}
-            isActive={pathname.startsWith("/v2/smart-dashboard")}
-          >
-            <Link href="/v2/smart-dashboard">
-              <LayoutDashboardIcon className="h-5 w-5" />
-              <span>Smart Dashboard</span>
-            </Link>
-          </SidebarMenuButton>
-          <SidebarMenuButton onClick={onNew} className="justify-start gap-3 font-medium">
-            <SquarePenIcon className="h-5 w-5" />
-            <span>New Chat</span>
-          </SidebarMenuButton>
+        <div className={cn("space-y-1", sidebarSectionInsetClass)}>
+          <p className={sidebarSectionLabelClass}>
+            Workspace
+          </p>
           <SidebarMenu className="gap-0.5">
             <SidebarMenuItem>
               <SidebarMenuButton
                 asChild
-                tooltip="Agents"
-                className={cn("gap-3", pathname.startsWith("/v2/agents") && "bg-primary/10 text-primary font-semibold")}
-                isActive={pathname.startsWith("/v2/agents")}
+                tooltip="Smart Dashboard"
+                className={cn(
+                  sidebarNavButtonClass,
+                  pathname.startsWith("/v2/smart-dashboard") && "bg-primary/10 text-primary font-semibold",
+                )}
+                isActive={pathname.startsWith("/v2/smart-dashboard")}
               >
-                <Link href="/v2/agents">
-                  <BotIcon className="h-5 w-5" />
-                  <span>Agents</span>
-                  <BetaBadge />
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                asChild
-                tooltip="Schedules"
-                className={cn("gap-3", pathname.startsWith("/v2/schedules") && "bg-primary/10 text-primary font-semibold")}
-                isActive={pathname.startsWith("/v2/schedules")}
-              >
-                <Link href="/v2/schedules">
-                  <CalendarIcon className="h-5 w-5" />
-                  <span>Schedules</span>
-                  <BetaBadge />
+                <Link href="/v2/smart-dashboard">
+                  <LayoutDashboardIcon className={sidebarNavIconClass} />
+                  <span className={sidebarMenuLabelClass}>Smart Dashboard</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
+          <button
+            type="button"
+            aria-label="Automation Preview"
+            onClick={() => setAutomationOpen((v) => !v)}
+            className={sidebarGroupToggleClass}
+          >
+            <ChevronDownIcon className={cn(sidebarGroupChevronClass, !automationOpen && "-rotate-90")} />
+            <span className={sidebarGroupLabelClass}>Automation</span>
+            <PreviewBadge />
+          </button>
+          {automationOpen && (
+            <SidebarMenu className="gap-0.5 mt-0.5">
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  tooltip="Agents"
+                  className={cn(sidebarNavButtonClass, pathname.startsWith("/v2/agents") && "bg-primary/10 text-primary font-semibold")}
+                  isActive={pathname.startsWith("/v2/agents")}
+                >
+                  <Link href="/v2/agents">
+                    <BotIcon className={sidebarNavIconClass} />
+                    <span className={sidebarMenuLabelClass}>Agents</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  tooltip="Schedules"
+                  className={cn(sidebarNavButtonClass, pathname.startsWith("/v2/schedules") && "bg-primary/10 text-primary font-semibold")}
+                  isActive={pathname.startsWith("/v2/schedules")}
+                >
+                  <Link href="/v2/schedules">
+                    <CalendarIcon className={sidebarNavIconClass} />
+                    <span className={sidebarMenuLabelClass}>Schedules</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          )}
           <div>
             <button
               type="button"
+              aria-label="Data & Knowledge Preview"
               onClick={() => setDataOpen((v) => !v)}
-              className="flex items-center gap-1 h-6 px-0 text-xs font-normal text-muted-foreground/70 hover:text-muted-foreground w-full"
+              className={sidebarGroupToggleClass}
             >
-              <ChevronDownIcon className={cn("size-3 shrink-0 transition-transform", !dataOpen && "-rotate-90")} />
-              Data
+              <ChevronDownIcon className={cn(sidebarGroupChevronClass, !dataOpen && "-rotate-90")} />
+              <span className={sidebarGroupLabelClass}>Data & Knowledge</span>
+              <PreviewBadge />
             </button>
             {dataOpen && (
               <SidebarMenu className="gap-0.5 mt-0.5">
                 <SidebarMenuItem>
-                  <SidebarMenuButton asChild tooltip="Knowledge Bases" className="gap-3">
+                  <SidebarMenuButton asChild tooltip="Knowledge Bases" className={sidebarNavButtonClass}>
                     <Link href="/knowledge/principles">
-                      <BookOpenIcon className="h-5 w-5" />
-                      <span>Knowledge Bases</span>
-                      <BetaBadge />
+                      <BookOpenIcon className={sidebarNavIconClass} />
+                      <span className={sidebarMenuLabelClass}>Knowledge Bases</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
-                  <SidebarMenuButton onClick={() => setSkillsOpen(true)} tooltip="Skill Management" className="gap-3">
-                    <LibraryIcon className="h-5 w-5" />
-                    <span>Skill Management</span>
-                    <BetaBadge />
+                  <SidebarMenuButton onClick={() => setSkillsOpen(true)} tooltip="Skill Management" className={sidebarNavButtonClass}>
+                    <LibraryIcon className={sidebarNavIconClass} />
+                    <span className={sidebarMenuLabelClass}>Skill Management</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>
@@ -191,15 +291,39 @@ export function ChatSidebar({
       </SidebarHeader>
 
       <SidebarContent>
+        <SidebarGroup className={sidebarContentGroupClass}>
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <p className={sidebarSectionLabelClass}>
+              Chats
+            </p>
+          </div>
+          <SidebarMenu className="gap-0.5">
+            <SidebarMenuItem>
+              <SidebarMenuButton onClick={onNew} className={cn(sidebarNavButtonClass, "font-medium")}>
+                <SquarePenIcon className={sidebarNavIconClass} />
+                <span className={sidebarMenuLabelClass}>New Chat</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                onClick={() => setChatSearchOpen(true)}
+                className={sidebarNavButtonClass}
+              >
+                <SearchIcon className={sidebarNavIconClass} />
+                <span className={sidebarMenuLabelClass}>Search chats</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
         {pinned.length > 0 && (
-          <SidebarGroup className="py-1 px-4">
+          <SidebarGroup className={sidebarContentGroupClass}>
             <button
               type="button"
               onClick={() => setPinnedOpen((v) => !v)}
-              className="flex items-center gap-1 h-6 px-0 text-xs font-normal text-muted-foreground/70 hover:text-muted-foreground w-full"
+              className={sidebarGroupToggleClass}
             >
-              <ChevronDownIcon className={cn("size-3 shrink-0 transition-transform", !pinnedOpen && "-rotate-90")} />
-              📌 Pinned
+              <ChevronDownIcon className={cn(sidebarGroupChevronClass, !pinnedOpen && "-rotate-90")} />
+              <span className={sidebarGroupLabelClass}>Pinned</span>
             </button>
             {pinnedOpen && (
               <SidebarMenu>
@@ -220,14 +344,14 @@ export function ChatSidebar({
             )}
           </SidebarGroup>
         )}
-        <SidebarGroup className="py-1 px-4">
+        <SidebarGroup className={sidebarContentGroupClass}>
           <button
             type="button"
             onClick={() => setRecentsOpen((v) => !v)}
-            className="flex items-center gap-1 h-6 px-0 text-xs font-normal text-muted-foreground/70 hover:text-muted-foreground w-full"
+            className={sidebarGroupToggleClass}
           >
-            <ChevronDownIcon className={cn("size-3 shrink-0 transition-transform", !recentsOpen && "-rotate-90")} />
-            Recents
+            <ChevronDownIcon className={cn(sidebarGroupChevronClass, !recentsOpen && "-rotate-90")} />
+            <span className={sidebarGroupLabelClass}>Recents</span>
           </button>
           {recentsOpen && (
             <SidebarMenu>
@@ -247,11 +371,6 @@ export function ChatSidebar({
             </SidebarMenu>
           )}
         </SidebarGroup>
-        {showEmptyState && (
-          <div className="px-4 py-3 text-xs text-muted-foreground">
-            No chats match &ldquo;{searchQuery.trim()}&rdquo;.
-          </div>
-        )}
       </SidebarContent>
 
       <SidebarSeparator />
@@ -259,6 +378,24 @@ export function ChatSidebar({
       <SidebarFooter>
         <NavUser compact />
       </SidebarFooter>
+      <button
+        type="button"
+        aria-label="Move sidebar divider"
+        title="Drag left or right to move the sidebar divider"
+        onDoubleClick={() => {
+          setSidebarWidth(SIDEBAR_DEFAULT_WIDTH);
+          setSidebarWrapperWidth(SIDEBAR_DEFAULT_WIDTH);
+          window.localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(SIDEBAR_DEFAULT_WIDTH));
+        }}
+        onPointerDown={handleSidebarDividerPointerDown}
+        className={cn(
+          "absolute inset-y-0 -right-1 z-30 hidden w-2 cursor-col-resize touch-none select-none md:block",
+          "before:absolute before:inset-y-0 before:left-1/2 before:w-px before:-translate-x-1/2 before:bg-sidebar-border/40",
+          "after:absolute after:inset-y-0 after:left-1/2 after:w-1 after:-translate-x-1/2 after:bg-transparent hover:after:bg-sidebar-ring/30",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+          isDividerDragging && "after:bg-sidebar-ring/40",
+        )}
+      />
     </Sidebar>
 
     <Sheet open={skillsOpen} onOpenChange={setSkillsOpen}>
@@ -277,7 +414,79 @@ export function ChatSidebar({
         </div>
       </SheetContent>
     </Sheet>
+    <ChatSearchDialog
+      open={chatSearchOpen}
+      onOpenChange={setChatSearchOpen}
+      sessions={sessions}
+      onSelect={handleSelect}
+      autoSessionIds={autoFlags.autoSessionIds}
+      unreadAutoIds={autoFlags.unreadAutoIds}
+    />
     </>
+  );
+}
+
+function ChatSearchDialog({
+  open,
+  onOpenChange,
+  sessions,
+  onSelect,
+  autoSessionIds,
+  unreadAutoIds,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  sessions: SessionMeta[];
+  onSelect: (id: string) => void;
+  autoSessionIds: Set<string>;
+  unreadAutoIds: Set<string>;
+}) {
+  const sorted = [...sessions].sort((a, b) => {
+    if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+    return b.updatedAt - a.updatedAt;
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="overflow-hidden p-0 sm:max-w-xl">
+        <DialogHeader className="sr-only">
+          <DialogTitle>Search chats</DialogTitle>
+        </DialogHeader>
+        <Command className="rounded-none">
+          <CommandInput placeholder="Search chats..." />
+          <CommandList className="max-h-[420px]">
+            <CommandEmpty>No chats found.</CommandEmpty>
+            <CommandGroup heading="Chats">
+              {sorted.map((session) => (
+                <CommandItem
+                  key={session.id}
+                  value={`${session.title} ${session.id}`}
+                  onSelect={() => {
+                    onSelect(session.id);
+                    onOpenChange(false);
+                  }}
+                  className="gap-3 py-2.5"
+                >
+                  {unreadAutoIds.has(session.id) ? (
+                    <span className="size-1.5 rounded-full bg-blue-500" aria-label="Auto-generated, unread" />
+                  ) : autoSessionIds.has(session.id) ? (
+                    <ClockIcon className="size-3.5 text-muted-foreground" aria-label="Auto-generated" />
+                  ) : (
+                    <SearchIcon className="size-3.5 text-muted-foreground" />
+                  )}
+                  <span className="min-w-0 flex-1 truncate">{session.title}</span>
+                  {session.isPinned && (
+                    <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                      Pinned
+                    </span>
+                  )}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -341,14 +550,17 @@ function SessionListItem({
         isActive={isActive}
         size="sm"
         tooltip={session.title}
-        className="text-sm pr-8"
+        className="h-8 justify-start gap-3 pl-2 pr-6 text-[15px]"
       >
-        {isUnreadAuto && (
-          <span className="size-1.5 rounded-full bg-blue-500 shrink-0" title="Tự động · chưa đọc" aria-label="Auto-generated, unread" />
-        )}
-        {isAuto && !isUnreadAuto && (
-          <ClockIcon className="size-3 shrink-0 text-muted-foreground" aria-label="Auto-generated" />
-        )}
+        <span className="flex size-4 shrink-0 items-center justify-center text-muted-foreground">
+          {isUnreadAuto ? (
+            <span className="size-1.5 rounded-full bg-blue-500" title="Tự động · chưa đọc" aria-label="Auto-generated, unread" />
+          ) : isAuto ? (
+            <ClockIcon className="size-3.5" aria-label="Auto-generated" />
+          ) : (
+            <MessageCircleIcon className="size-4" aria-hidden="true" />
+          )}
+        </span>
         {isRenaming ? (
           <input
             ref={inputRef}
@@ -368,7 +580,18 @@ function SessionListItem({
             className="bg-transparent border-b border-primary/40 text-sm w-full focus:outline-none"
           />
         ) : (
-          <span className="truncate">{session.title}</span>
+          <span className="relative min-w-0 flex-1 overflow-hidden whitespace-nowrap">
+            <span className="block truncate pr-1">{session.title}</span>
+            <span
+              aria-hidden="true"
+              className={cn(
+                "pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l to-transparent",
+                isActive
+                  ? "from-sidebar-accent via-sidebar-accent/90"
+                  : "from-sidebar via-sidebar/90 group-hover/item:from-sidebar-accent group-hover/item:via-sidebar-accent/90",
+              )}
+            />
+          </span>
         )}
       </SidebarMenuButton>
 
@@ -380,7 +603,7 @@ function SessionListItem({
               aria-label={`Actions for ${session.title}`}
               onClick={(e) => e.stopPropagation()}
               className={cn(
-                "absolute right-1 top-1/2 -translate-y-1/2 inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-opacity",
+                "absolute right-0 top-1/2 -translate-y-1/2 inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-opacity",
                 "opacity-0 group-hover/item:opacity-100 data-[state=open]:opacity-100",
                 menuOpen && "opacity-100",
               )}
