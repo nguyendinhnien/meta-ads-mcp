@@ -2,9 +2,17 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
-import { deriveScopedGames, normalizeCrossWorkspaceScope, resolveCrossWorkspaceSelection } from "@/lib/cross-workspace-scope";
-import { resolveScope as resolveScopeCore, type ResolvedScope, type ScopeHint } from "@/lib/scope-resolver";
-import type { CrossWorkspaceGameScope } from "@/lib/types";
+import {
+  deriveScopedGames,
+  normalizeCrossWorkspaceScope,
+  resolveCrossWorkspaceSelection,
+} from "@/lib/cross-workspace-scope";
+import {
+  resolveScope as resolveScopeCore,
+  type ResolvedScope,
+  type ScopeHint,
+} from "@/lib/scope-resolver";
+import type { CrossWorkspaceGameScope, GameConfig, WorkspaceConfig } from "@/lib/types";
 import { useKeys } from "@/providers/keys-provider";
 import { useApiWorkspace } from "@/lib/hooks/use-api-workspace";
 
@@ -17,6 +25,72 @@ type AdAccountOption = {
   adAccountId: string;
   label: string;
 };
+
+function buildFriendlyGameNames(games: GameConfig[] | undefined) {
+  const friendlyNames = new Map<string, string>();
+  for (const game of games ?? []) {
+    const id = String(game.appNameID).trim();
+    const name = String(game.appName).trim();
+    const isFallbackName = id === name || /^\d+$/.test(name);
+    if (id && name && !isFallbackName) {
+      friendlyNames.set(id, name);
+    }
+  }
+  return friendlyNames;
+}
+
+function isFallbackGameName(name: string, id: string) {
+  const trimmedName = name.trim();
+  const trimmedId = id.trim();
+  return trimmedName === trimmedId || /^\d+$/.test(trimmedName);
+}
+
+function getWorkspaceCodes(game: CrossWorkspaceGameScope | undefined) {
+  if (!game) return [];
+  const codes = new Set<string>();
+  if (game.workspace_code) codes.add(game.workspace_code);
+  for (const code of game.workspace_codes ?? []) {
+    if (code) codes.add(code);
+  }
+  return Array.from(codes);
+}
+
+function mergeScopedGame(
+  gamesMap: Map<string, CrossWorkspaceGameScope>,
+  game: CrossWorkspaceGameScope,
+  friendlyNames: Map<string, string>,
+) {
+  const gameIdStr = String(game.game_id).trim();
+  if (!gameIdStr) return;
+
+  const friendlyName = friendlyNames.get(gameIdStr);
+  const normalizedGame =
+    friendlyName && isFallbackGameName(game.app_name, game.game_id)
+      ? { ...game, app_name: friendlyName }
+      : game;
+  const existing = gamesMap.get(gameIdStr);
+  const workspaceCodes = Array.from(
+    new Set([...getWorkspaceCodes(existing), ...getWorkspaceCodes(normalizedGame)]),
+  );
+
+  if (!existing) {
+    gamesMap.set(gameIdStr, {
+      ...normalizedGame,
+      ...(workspaceCodes.length > 0 ? { workspace_codes: workspaceCodes } : {}),
+    });
+    return;
+  }
+
+  const shouldUpgradeName =
+    isFallbackGameName(existing.app_name, existing.game_id) &&
+    !isFallbackGameName(normalizedGame.app_name, normalizedGame.game_id);
+  const base = shouldUpgradeName ? normalizedGame : existing;
+
+  gamesMap.set(gameIdStr, {
+    ...base,
+    ...(workspaceCodes.length > 0 ? { workspace_codes: workspaceCodes } : {}),
+  });
+}
 
 type V2ScopeContextValue = {
   selectedWorkspaceCode: string;
@@ -73,12 +147,14 @@ export function V2ScopeProvider({ children }: { children: React.ReactNode }) {
     { workspaceCode: string; adAccountId: string } | null | "cleared"
   >(null);
   const [workspaceNameByCode, setWorkspaceNameByCode] = useState<Record<string, string>>({});
+  const [teamWorkspaces, setTeamWorkspaces] = useState<WorkspaceConfig[]>([]);
 
   useEffect(() => {
     let active = true;
     const fetchWorkspaceNames = async () => {
       const response = await getListWorkspaces({ position: "team", limit: 9999 });
       if (!active || !response?.workspaces || !Array.isArray(response.workspaces)) return;
+      setTeamWorkspaces(response.workspaces);
       const mapping: Record<string, string> = {};
       for (const workspace of response.workspaces) {
         if (!workspace?.workspaceCode) continue;
@@ -102,8 +178,14 @@ export function V2ScopeProvider({ children }: { children: React.ReactNode }) {
       if (!account?.adAccountId) continue;
       map[account.adAccountId] = account.adAccountName || account.adAccountId;
     }
+    for (const workspace of teamWorkspaces) {
+      for (const account of workspace.manageAdAccounts ?? []) {
+        if (!account?.id) continue;
+        map[account.id] = account.name || account.id;
+      }
+    }
     return map;
-  }, [keys.adAccounts, keys.workspace?.manageAdAccounts]);
+  }, [keys.adAccounts, keys.workspace?.manageAdAccounts, teamWorkspaces]);
 
   const resolveWorkspaceLabel = useCallback(
     (workspaceCode: string) => workspaceNameByCode[workspaceCode] || workspaceCode,
@@ -129,7 +211,12 @@ export function V2ScopeProvider({ children }: { children: React.ReactNode }) {
     if (!crossScope) {
       const fallbackWorkspaceCode = keys.workspace?.workspaceCode || "";
       return fallbackWorkspaceCode
-        ? [{ workspaceCode: fallbackWorkspaceCode, label: resolveWorkspaceLabel(fallbackWorkspaceCode) }]
+        ? [
+            {
+              workspaceCode: fallbackWorkspaceCode,
+              label: resolveWorkspaceLabel(fallbackWorkspaceCode),
+            },
+          ]
         : [];
     }
     return Object.keys(crossScope.workspace_to_ad_accounts)
@@ -138,17 +225,6 @@ export function V2ScopeProvider({ children }: { children: React.ReactNode }) {
   }, [crossScope, keys.workspace?.workspaceCode, resolveWorkspaceLabel]);
 
   const adAccountOptionsByWorkspace = useMemo<Record<string, AdAccountOption[]>>(() => {
-    if (!crossScope) {
-      const workspaceCode = keys.workspace?.workspaceCode || "";
-      const legacyAdAccounts = keys.workspace?.manageAdAccounts ?? [];
-      if (!workspaceCode || legacyAdAccounts.length === 0) return {};
-      return {
-        [workspaceCode]: legacyAdAccounts.map((account) => ({
-          adAccountId: account.id,
-          label: resolveAdAccountLabel(account.id),
-        })),
-      };
-    }
     const outByWorkspace = new Map<string, Map<string, AdAccountOption>>();
 
     const ensureWorkspaceBucket = (workspaceCode: string) => {
@@ -170,15 +246,19 @@ export function V2ScopeProvider({ children }: { children: React.ReactNode }) {
       });
     };
 
-    for (const [workspaceCode, adAccounts] of Object.entries(crossScope.workspace_to_ad_accounts)) {
-      for (const adAccountId of adAccounts) {
-        addOption(workspaceCode, adAccountId);
+    if (crossScope) {
+      for (const [workspaceCode, adAccounts] of Object.entries(
+        crossScope.workspace_to_ad_accounts,
+      )) {
+        for (const adAccountId of adAccounts) {
+          addOption(workspaceCode, adAccountId);
+        }
       }
-    }
 
-    for (const [adAccountId, workspaces] of Object.entries(crossScope.ad_account_to_workspaces)) {
-      for (const workspaceCode of workspaces) {
-        addOption(workspaceCode, adAccountId);
+      for (const [adAccountId, workspaces] of Object.entries(crossScope.ad_account_to_workspaces)) {
+        for (const workspaceCode of workspaces) {
+          addOption(workspaceCode, adAccountId);
+        }
       }
     }
 
@@ -189,12 +269,37 @@ export function V2ScopeProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    const management = keys.userInfo?.management;
+    const allowedWorkspaces = new Set((management?.workspaces ?? []).map(String));
+    const allowedAdAccounts = new Set((management?.ad_accounts ?? []).map(String));
+    const canUseWorkspace = (workspaceCode: string) =>
+      allowedWorkspaces.size === 0 || allowedWorkspaces.has(workspaceCode);
+    const canUseAdAccount = (adAccountId: string) =>
+      allowedAdAccounts.size === 0 || allowedAdAccounts.has(adAccountId);
+
+    for (const workspace of teamWorkspaces) {
+      const workspaceCode = workspace.workspaceCode;
+      if (!workspaceCode || !canUseWorkspace(workspaceCode)) continue;
+      for (const account of workspace.manageAdAccounts ?? []) {
+        if (!account?.id || !canUseAdAccount(account.id)) continue;
+        addOption(workspaceCode, account.id);
+      }
+    }
+
     const out: Record<string, AdAccountOption[]> = {};
     for (const [workspaceCode, optionsMap] of outByWorkspace.entries()) {
-      out[workspaceCode] = Array.from(optionsMap.values()).sort((a, b) => a.label.localeCompare(b.label));
+      out[workspaceCode] = Array.from(optionsMap.values()).sort((a, b) =>
+        a.label.localeCompare(b.label),
+      );
     }
     return out;
-  }, [crossScope, keys.workspace, resolveAdAccountLabel]);
+  }, [
+    crossScope,
+    keys.userInfo?.management,
+    keys.workspace,
+    resolveAdAccountLabel,
+    teamWorkspaces,
+  ]);
 
   const scopeFromLegacy = useMemo(() => {
     const workspaceCode = keys.workspace?.workspaceCode || "";
@@ -247,111 +352,86 @@ export function V2ScopeProvider({ children }: { children: React.ReactNode }) {
 
   const gameOptions = useMemo(() => {
     if (!crossScope || !selectedScope?.workspaceCode) return [];
-    
-    const rawScopedGames = deriveScopedGames(crossScope, selectedScope.workspaceCode);
-    
-    const legacyFriendlyNames = new Map<string, string>();
-    for (const game of keys.games ?? []) {
-      const id = String(game.appNameID).trim();
-      const name = String(game.appName).trim();
-      const isFallbackName = id === name || /^\d+$/.test(name);
-      if (id && name && !isFallbackName) {
-        legacyFriendlyNames.set(id, name);
-      }
+    const gamesMap = new Map<string, CrossWorkspaceGameScope>();
+    const friendlyNames = buildFriendlyGameNames(keys.games);
+
+    for (const game of deriveScopedGames(crossScope, selectedScope.workspaceCode)) {
+      mergeScopedGame(gamesMap, game, friendlyNames);
     }
 
-    const isFallback = (name: string, id: string) => {
-      const trimmedName = name.trim();
-      const trimmedId = id.trim();
-      return trimmedName === trimmedId || /^\d+$/.test(trimmedName);
-    };
+    const managementGames = new Set((keys.userInfo?.management?.games ?? []).map(String));
+    const selectedWorkspace = teamWorkspaces.find(
+      (workspace) => workspace.workspaceCode === selectedScope.workspaceCode,
+    );
+    for (const gameId of selectedWorkspace?.manageGames ?? []) {
+      const normalizedGameId = String(gameId).trim();
+      if (!normalizedGameId || !friendlyNames.has(normalizedGameId)) continue;
+      if (managementGames.size > 0 && !managementGames.has(normalizedGameId)) continue;
+      mergeScopedGame(
+        gamesMap,
+        {
+          game_id: normalizedGameId,
+          app_name: friendlyNames.get(normalizedGameId) || normalizedGameId,
+          scope: "cross_jwt",
+          workspace_code: selectedScope.workspaceCode,
+          workspace_codes: [selectedScope.workspaceCode],
+        },
+        friendlyNames,
+      );
+    }
 
-    return rawScopedGames.map((game) => {
-      const friendlyName = legacyFriendlyNames.get(String(game.game_id));
-      if (friendlyName && isFallback(game.app_name, game.game_id)) {
-        return {
-          ...game,
-          app_name: friendlyName,
-        };
-      }
-      return game;
-    });
-  }, [crossScope, selectedScope?.workspaceCode, keys.games]);
+    return Array.from(gamesMap.values()).sort((a, b) => a.app_name.localeCompare(b.app_name));
+  }, [
+    crossScope,
+    selectedScope?.workspaceCode,
+    keys.games,
+    keys.userInfo?.management?.games,
+    teamWorkspaces,
+  ]);
 
   const allGameOptions = useMemo(() => {
     const gamesMap = new Map<string, CrossWorkspaceGameScope>();
+    const friendlyNames = buildFriendlyGameNames(keys.games);
 
-    // 1. Build friendly names map from legacy database catalog (with string normalization)
-    const friendlyNames = new Map<string, string>();
-    for (const game of keys.games ?? []) {
-      const id = String(game.appNameID).trim();
-      const name = String(game.appName).trim();
-      const isFallbackName = id === name || /^\d+$/.test(name);
-      if (id && name && !isFallbackName) {
-        friendlyNames.set(id, name);
+    if (crossScope) {
+      for (const game of crossScope.games) {
+        mergeScopedGame(gamesMap, game, friendlyNames);
       }
     }
 
-    const isFallback = (name: string, id: string) => {
-      const trimmedName = name.trim();
-      const trimmedId = id.trim();
-      return trimmedName === trimmedId || /^\d+$/.test(trimmedName);
-    };
+    const management = keys.userInfo?.management;
+    const allowedWorkspaces = new Set((management?.workspaces ?? []).map(String));
+    const allowedGames = new Set((management?.games ?? []).map(String));
+    const canUseWorkspace = (workspaceCode: string) =>
+      allowedWorkspaces.size === 0 || allowedWorkspaces.has(workspaceCode);
+    const canUseGame = (gameId: string) => allowedGames.size === 0 || allowedGames.has(gameId);
 
-    const getWorkspaceCodes = (game: CrossWorkspaceGameScope | undefined) => {
-      if (!game) return [];
-      const codes = new Set<string>();
-      if (game.workspace_code) codes.add(game.workspace_code);
-      for (const code of game.workspace_codes ?? []) {
-        if (code) codes.add(code);
-      }
-      return Array.from(codes);
-    };
-
-    const mergeGame = (game: CrossWorkspaceGameScope) => {
-      const gameIdStr = String(game.game_id).trim();
-      if (!gameIdStr) return;
-
-      const friendlyName = friendlyNames.get(gameIdStr);
-      const normalizedGame =
-        friendlyName && isFallback(game.app_name, game.game_id)
-          ? { ...game, app_name: friendlyName }
-          : game;
-      const existing = gamesMap.get(gameIdStr);
-      const workspaceCodes = Array.from(
-        new Set([...getWorkspaceCodes(existing), ...getWorkspaceCodes(normalizedGame)]),
-      );
-
-      if (!existing) {
-        gamesMap.set(gameIdStr, {
-          ...normalizedGame,
-          ...(workspaceCodes.length > 0 ? { workspace_codes: workspaceCodes } : {}),
-        });
-        return;
-      }
-
-      const shouldUpgradeName =
-        isFallback(existing.app_name, existing.game_id) &&
-        !isFallback(normalizedGame.app_name, normalizedGame.game_id);
-      const base = shouldUpgradeName ? normalizedGame : existing;
-
-      gamesMap.set(gameIdStr, {
-        ...base,
-        ...(workspaceCodes.length > 0 ? { workspace_codes: workspaceCodes } : {}),
-      });
-    };
-
-    // 2. Populate from crossScope.games and upgrade fallback names if a friendly name exists
-    if (crossScope) {
-      for (const game of crossScope.games) {
-        mergeGame(game);
+    for (const workspace of teamWorkspaces) {
+      const workspaceCode = workspace.workspaceCode;
+      if (!workspaceCode || !canUseWorkspace(workspaceCode)) continue;
+      for (const gameId of workspace.manageGames ?? []) {
+        const normalizedGameId = String(gameId).trim();
+        if (!normalizedGameId || !canUseGame(normalizedGameId)) continue;
+        const appName = friendlyNames.get(normalizedGameId);
+        if (!appName) continue;
+        mergeScopedGame(
+          gamesMap,
+          {
+            game_id: normalizedGameId,
+            app_name: appName,
+            scope: "cross_jwt",
+            workspace_code: workspaceCode,
+            workspace_codes: [workspaceCode],
+          },
+          friendlyNames,
+        );
       }
     }
 
     const out = Array.from(gamesMap.values());
     out.sort((a, b) => a.app_name.localeCompare(b.app_name));
     return out;
-  }, [crossScope, keys.games]);
+  }, [crossScope, keys.games, keys.userInfo?.management, teamWorkspaces]);
 
   const value = useMemo<V2ScopeContextValue>(
     () => ({

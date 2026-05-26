@@ -42,6 +42,25 @@ describe("Smart Dashboard scope resolution", () => {
     expect(result.accounts.map((account) => account.id)).toEqual(["ACT_A", "ACT_B"]);
   });
 
+  it("filters accounts for tongits_ph by all mapped workspaces", () => {
+    const result = resolveSmartDashboardAdAccounts({
+      gameName: "tongits_ph",
+      allGameOptions: [
+        {
+          game_id: "103",
+          app_name: "tongits_ph",
+          scope: "cross_jwt",
+          workspace_codes: ["WS_A", "WS_C"],
+        },
+      ],
+      adAccountOptionsByWorkspace: accountsByWorkspace,
+    });
+
+    expect(result.status).toBe("mapped");
+    expect(result.workspaceCodes).toEqual(["WS_A", "WS_C"]);
+    expect(result.accounts.map((account) => account.id)).toEqual(["ACT_A", "ACT_C"]);
+  });
+
   it("does not fallback to all accounts when game mapping is missing", () => {
     const result = resolveSmartDashboardAdAccounts({
       gameName: "cacheta_br",

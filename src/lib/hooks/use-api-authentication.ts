@@ -123,8 +123,9 @@ export const useApiAuthentication = () => {
           try {
             const meRes = await getMeApi();
             if (meRes && typeof meRes === "object" && "governance_role" in meRes) {
-              governanceRole = (meRes as { governance_role?: UserConfig["governanceRole"] })
-                .governance_role ?? null;
+              governanceRole =
+                (meRes as { governance_role?: UserConfig["governanceRole"] }).governance_role ??
+                null;
             }
             if (meRes && typeof meRes === "object" && "cross_workspace_scope" in meRes) {
               crossWorkspaceScope = normalizeCrossWorkspaceScope(
@@ -144,6 +145,7 @@ export const useApiAuthentication = () => {
             manage_games: user.manage_games,
             manage_apps: user.manage_apps,
             manage_pages: user.manage_pages,
+            ...(user.management && { management: user.management }),
             workspaces: user.workspaces,
             ...(governanceRole !== undefined && { governanceRole }),
           };

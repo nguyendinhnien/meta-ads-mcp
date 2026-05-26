@@ -82,6 +82,11 @@ export type UserConfig = {
   manageGames: string[];
   managePages: string[];
   manageApps: string[];
+  management?: {
+    workspaces?: string[];
+    ad_accounts?: string[];
+    games?: string[];
+  };
   workspaces: Array<{ workspaceCode: string; role: string }>;
   role: string;
   // Cross-workspace governance role for the GOVERNANCE workspace, sourced

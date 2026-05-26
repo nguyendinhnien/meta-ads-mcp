@@ -16,6 +16,7 @@ describe("SmartFilterBar", () => {
     allGameOptionsMock = [
       { game_id: "1", app_name: "dummy" },
       { game_id: "2", app_name: "tongitstonk_us" },
+      { game_id: "103", app_name: "tongits_ph" },
       { game_id: "3", app_name: "tonk_us" },
       { game_id: "479", app_name: "cachetapro_br" },
       { game_id: "4", app_name: "bidala_br" },
@@ -45,6 +46,26 @@ describe("SmartFilterBar", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /game.*dummy/i }));
     const recentSection = screen.getByRole("group", { name: /your most viewed/i });
-    expect(within(recentSection).getByRole("option", { name: /cachetapro_br/i })).toBeInTheDocument();
+    expect(
+      within(recentSection).getByRole("option", { name: /cachetapro_br/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("finds tongits_ph by search name", () => {
+    render(
+      <SmartFilterBar
+        filters={{ game: "dummy", geo: "", platform: "", channel: "" }}
+        onFilterChange={vi.fn()}
+        onRefresh={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /game.*dummy/i }));
+    fireEvent.change(screen.getByPlaceholderText(/search game/i), {
+      target: { value: "tongits_ph" },
+    });
+
+    expect(screen.getByRole("option", { name: /tongits_ph/i })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /cachetapro_br/i })).not.toBeInTheDocument();
   });
 });
